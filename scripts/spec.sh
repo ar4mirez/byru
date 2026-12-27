@@ -138,12 +138,28 @@ else
   export LC_ALL=C.UTF-8
 fi
 if [[ -n "$tagged" ]]; then export SPINEL_SPEC_TAGGED=1; fi
+# The longest process first, so that it runs beside the others rather than alone
+# after them. The files each process gets are the same in any order.
+#
+# ponytail: one file, named by hand, because one stands out: minutes for a Float
+# of a million digits, where every other process ends in seconds. The report
+# below says when that changes; past a few names, keep the last run's times.
+slowest=security/cve_2013_4164_spec.rb
+first=() rest=()
 for index in "${!units[@]}"; do
-  printf '%s\0' "$index"
-done | xargs -0 -n 1 -P "${SPEC_JOBS:-$(getconf _NPROCESSORS_ONLN)}" \
-  sh -c 'status=0; SPEC_TEMP_DIR="$4/$5" "$0" run "$1" -B "$2" $(cat "$3/$5.files") > "$3/$5.out" 2> "$3/$5.err" || status=$?; echo "$status" > "$3/$5.status"' \
+  if grep -qF "/$slowest" "$scratch/$index.files"; then first+=("$index"); else rest+=("$index"); fi
+done
+printf '%s\0' ${first[@]+"${first[@]}"} ${rest[@]+"${rest[@]}"} | xargs -0 -n 1 -P "${SPEC_JOBS:-$(getconf _NPROCESSORS_ONLN)}" \
+  sh -c 'status=0; began=$(date +%s); SPEC_TEMP_DIR="$4/$5" "$0" run "$1" -B "$2" $(cat "$3/$5.files") > "$3/$5.out" 2> "$3/$5.err" || status=$?; echo "$status" > "$3/$5.status"; echo "$(($(date +%s) - began)) $5" > "$3/$5.seconds"' \
   "$spinel" "$mspec/bin/mspec-run" "$repo_root/spec/spinel.mspec" "$scratch" "$spec_tmp"
 
+# On a run of the corpus, what its wall time went on.
+if ((${#units[@]} > 100)); then
+  echo "spec.sh: the slowest of ${#units[@]} processes, by the first file of each:" >&2
+  sort -rn "$scratch"/*.seconds | head -n 12 | while read -r seconds index; do
+    echo "    ${seconds}s ${units[$index]#"$corpus"/}" >&2
+  done
+fi
 
 # mspec exits 0, or 1 when an example failed. Anything else, or no records at
 # all, is a process that stopped before it could report.

@@ -16,16 +16,37 @@ env:
   RUSTFLAGS: -D warnings
 
 jobs:
-  # The two tier-1 targets from README.md. A slice is not done until both are green.
-  test:
-    name: test (${{ matrix.name }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: macos-26, name: macos-arm64 }
-          - { os: ubuntu-latest, name: linux-x64 }
+  # A pull request that changes only prose skips the long jobs, those with an
+  # `if:` on this one. `scripts/ci-docs-only.sh` says which paths are prose; any
+  # other path, and any push to main or run by hand, is a full run.
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    outputs:
+      docs_only: ${{ steps.docs.outputs.docs_only }}
+    steps:
+      # The merge commit and both its parents.
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+      - id: docs
+        run: |
+          docs_only=false
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            docs_only=$(./scripts/ci-docs-only.sh)
+          fi
+          echo "docs_only=$docs_only" | tee -a "$GITHUB_OUTPUT"
+
+  # The two tier-1 targets from README.md. A slice is not done until both are
+  # green. Each is two jobs side by side: the workspace's tests, on a build with
+  # debug assertions and overflow checks (`[profile.ci]` in Cargo.toml), and
+  # what needs the release build. `test (linux-x64)` and `test (macos-arm64)`
+  # below are the names to watch or require.
+  workspace-linux:
+    name: workspace tests (linux-x64)
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
+    runs-on: ubuntu-latest
     steps:
       # `spec/ruby` is the ruby/spec submodule and `spec/mspec` the runner;
       # tests read the corpus, so a shallow checkout without them fails.
@@ -35,39 +56,13 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
-      # `openssl` (#106) builds against the system's OpenSSL 3, headers and
-      # all (`crates/spinel-vm/build.rs` refuses an older one): libssl-dev on
-      # Linux, Homebrew's openssl@3 on macOS, named by OPENSSL_DIR so the
-      # build cannot pick up anything else. Both runner images have it; this
-      # says so rather than relying on it.
-      - name: OpenSSL 3 (Linux)
-        if: runner.os == 'Linux'
-        run: sudo apt-get install -y --no-install-recommends libssl-dev pkg-config
-      - name: OpenSSL 3 (macOS)
-        if: runner.os == 'macOS'
-        run: |
-          brew list openssl@3 >/dev/null 2>&1 || HOMEBREW_NO_AUTO_UPDATE=1 brew install openssl@3
-          echo "OPENSSL_DIR=$(brew --prefix openssl@3)" >> "$GITHUB_ENV"
-
-      # The pg-spinel gem (#114) links the system's libpq, as the pg gem's
-      # source build does: libpq-dev on Linux, Homebrew's keg-only libpq on
-      # macOS, whose `pg_config` `gems/pg-spinel/ext/pg_spinel/build.rs` is
-      # pointed at.
-      - name: libpq (Linux)
-        if: runner.os == 'Linux'
-        run: sudo apt-get install -y --no-install-recommends libpq-dev
-      - name: libpq (macOS)
-        if: runner.os == 'macOS'
-        run: |
-          brew list libpq >/dev/null 2>&1 || HOMEBREW_NO_AUTO_UPDATE=1 brew install libpq
-          echo "PG_CONFIG=$(brew --prefix libpq)/bin/pg_config" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/build-deps
 
       # A PostgreSQL 18 server in a container for `tests/pg.rs` (#114), on the
       # Linux leg, where the runner has Docker; it reaches it through
       # SPINEL_PG_TEST_URL, and skips the server's checks where that is unset.
-      # Started here so it is ready by the Test step, and checked ready there.
-      - name: PostgreSQL (Linux)
-        if: matrix.name == 'linux-x64'
+      # Started here so it is ready by the Test step, which waits for it.
+      - name: PostgreSQL
         run: |
           docker run -d --name spinel-pg -p 127.0.0.1:5432:5432 \
             -e POSTGRES_USER=spinel -e POSTGRES_PASSWORD=spinel -e POSTGRES_DB=spinel \
@@ -75,8 +70,93 @@ jobs:
           echo "SPINEL_PG_TEST_URL=postgres://spinel:spinel@127.0.0.1:5432/spinel" >> "$GITHUB_ENV"
 
       - uses: Swatinem/rust-cache@v2
+
+      - uses: taiki-e/install-action@v2
         with:
-          key: ${{ matrix.name }}
+          tool: cargo-nextest
+
+      - name: Build
+        run: cargo nextest run --workspace --cargo-profile ci --no-run
+
+      - name: PostgreSQL ready
+        run: |
+          for _ in $(seq 60); do
+            docker exec spinel-pg pg_isready -h 127.0.0.1 -U spinel -d spinel && exit 0
+            sleep 1
+          done
+          docker logs spinel-pg
+          exit 1
+
+      - name: Test
+        run: cargo nextest run --workspace --cargo-profile ci --no-fail-fast
+        # The one test that leaves the machine: `net/https` fetches a real
+        # page (#107, tests/openssl_tls.rs); unset, it skips.
+        env:
+          SPINEL_TLS_NET_TEST_URL: https://example.com/
+
+      # nextest does not run doctests.
+      - name: Doctests
+        run: cargo test --workspace --profile ci --doc
+
+      # The tests that need CRuby 4.0's own Bundler and RubyGems, which the run
+      # above skips:
+      #
+      # - Plain Bundler in a project `spinel install` made (#71): CRuby's own
+      #   `bundle check` and `bundle exec` must find the gems Spinel installed,
+      #   and run their executables on CRuby.
+      # - Stock Bundler on a project whose gem `spinel install` substituted
+      #   with its Spinel-native build (#112): `bundle install` installs the
+      #   gem itself, never asks for `<gem>-spinel`, and leaves the lockfile
+      #   byte for byte as it was.
+      # - Stock RubyGems and Bundler against a source that lists the
+      #   sqlite3-spinel gem (#113) beside sqlite3: `bundle lock --update`,
+      #   `bundle install` and `gem install sqlite3` resolve sqlite3 by name,
+      #   never ask for sqlite3-spinel, and leave the lockfile as it was. The
+      #   same for pg-spinel (#114), nio4r-spinel (#115) and puma-spinel (#116).
+      #
+      # After the steps above, so no other test sees this Ruby on PATH; on
+      # Linux only, as what they check does not depend on the platform. The
+      # count is checked because a renamed test would otherwise leave the
+      # filter unnoticed.
+      - uses: ruby/setup-ruby@v1
+        with:
+          # The oracles are recorded against CRuby 4.0.9; a newer patch is adopted deliberately.
+          ruby-version: '4.0.9'
+      - name: Stock Bundler and RubyGems agree with Spinel
+        run: |
+          filter='package(spinel-cli) & (
+            (binary(=bundler_setup) & test(plain_bundle_exec))
+            + (binary(=substitute) & test(stock_bundler))
+            + (binary(/^(sqlite3|pg|nio4r|puma)$/) & test(stock_rubygems_and_bundler)))'
+          cargo nextest run --workspace --cargo-profile ci --no-fail-fast -E "$filter" 2>&1 | tee stock.txt
+          if ! grep -q ' 7 tests run: 7 passed' <(sed 's/\x1b\[[0-9;]*m//g' stock.txt); then
+            echo "::error::expected the seven stock Bundler and RubyGems tests to run"
+            exit 1
+          fi
+        shell: bash
+        env:
+          SPINEL_CRUBY_BUNDLER: '1'
+
+  release-linux:
+    name: release build (linux-x64)
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: true
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: ./.github/actions/build-deps
+
+      # The dependencies of the release build, which the ruby/spec jobs and the
+      # sweep below make too: saved here, where all of it is built, and read
+      # there.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release
 
       - name: Build release
         run: cargo build --release --workspace
@@ -87,83 +167,73 @@ jobs:
           ./target/release/spinel --version
           ./target/release/spinel --version | grep -Eq '^spinel [0-9]+\.[0-9]+\.[0-9]+ \(ruby [0-9]+\.[0-9]+\.[0-9]+\) \[.+\]$'
 
-      - name: PostgreSQL ready (Linux)
-        if: matrix.name == 'linux-x64'
-        run: |
-          for i in $(seq 60); do
-            docker exec spinel-pg pg_isready -h 127.0.0.1 -U spinel -d spinel && exit 0
-            sleep 1
-          done
-          docker logs spinel-pg
-          exit 1
+      # Puma's own test suite on puma-spinel (#116), which times its servers
+      # against seconds-long deadlines an unoptimized spinel does not keep,
+      # so it runs on the release build made above; the workspace job's run,
+      # with debug assertions, skips it. Linux only: `suite.txt`, what CRuby's
+      # run of it ended with, is Linux's. No setup-ruby in this job, so no
+      # CRuby is on PATH.
+      - name: Puma's own suite on puma-spinel
+        run: cargo test --release -p spinel-cli --test puma pumas_own_suite
+
+  workspace-macos:
+    name: workspace tests (macos-arm64)
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: true
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: ./.github/actions/build-deps
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-nextest
+
+      - name: Build
+        run: cargo nextest run --workspace --cargo-profile ci --no-run
 
       - name: Test
-        run: cargo test --workspace
+        run: cargo nextest run --workspace --cargo-profile ci --no-fail-fast
         # The one test that leaves the machine: `net/https` fetches a real
         # page (#107, tests/openssl_tls.rs); unset, it skips.
         env:
           SPINEL_TLS_NET_TEST_URL: https://example.com/
 
-      # Puma's own test suite on puma-spinel (#116), which times its servers
-      # against seconds-long deadlines an unoptimized spinel does not keep,
-      # so it runs on the release build made above; the debug run above
-      # skips it. Linux only: `suite.txt`, what CRuby's run of it ended
-      # with, is Linux's. Before setup-ruby, so no CRuby is on PATH.
-      - name: Puma's own suite on puma-spinel
-        if: matrix.name == 'linux-x64'
-        run: cargo test --release -p spinel-cli --test puma pumas_own_suite
+      # nextest does not run doctests.
+      - name: Doctests
+        run: cargo test --workspace --profile ci --doc
 
-      # Plain Bundler in a project `spinel install` made (#71): CRuby's own
-      # `bundle check` and `bundle exec` must find the gems Spinel installed,
-      # and run their executables on CRuby.
-      # After the step above, so no other test sees this Ruby on PATH; on
-      # Linux only, as what it checks does not depend on the platform.
-      - uses: ruby/setup-ruby@v1
-        if: matrix.name == 'linux-x64'
+  release-macos:
+    name: release build (macos-arm64)
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
         with:
-          # The oracles are recorded against CRuby 4.0.9; a newer patch is adopted deliberately.
-          ruby-version: '4.0.9'
-      - name: Plain bundle exec agrees with spinel install
-        if: matrix.name == 'linux-x64'
-        run: cargo test -p spinel-cli --test bundler_setup plain_bundle_exec
-        env:
-          SPINEL_CRUBY_BUNDLER: '1'
-      # Stock Bundler on a project whose gem `spinel install` substituted
-      # with its Spinel-native build (#112): `bundle install` installs the
-      # gem itself, never asks for `<gem>-spinel`, and leaves the lockfile
-      # byte for byte as it was.
-      - name: Stock Bundler ignores Spinel-native substitutes
-        if: matrix.name == 'linux-x64'
-        run: cargo test -p spinel-cli --test substitute stock_bundler
-        env:
-          SPINEL_CRUBY_BUNDLER: '1'
-      # Stock RubyGems and Bundler against a source that lists the
-      # sqlite3-spinel gem (#113) beside sqlite3: `bundle lock --update`,
-      # `bundle install` and `gem install sqlite3` resolve sqlite3 by name,
-      # never ask for sqlite3-spinel, and leave the lockfile as it was.
-      - name: Stock RubyGems and Bundler ignore sqlite3-spinel
-        if: matrix.name == 'linux-x64'
-        run: cargo test -p spinel-cli --test sqlite3 stock_rubygems_and_bundler
-        env:
-          SPINEL_CRUBY_BUNDLER: '1'
-      # The same for the pg-spinel gem (#114) beside pg.
-      - name: Stock RubyGems and Bundler ignore pg-spinel
-        if: matrix.name == 'linux-x64'
-        run: cargo test -p spinel-cli --test pg stock_rubygems_and_bundler
-        env:
-          SPINEL_CRUBY_BUNDLER: '1'
-      # The same for the nio4r-spinel gem (#115) beside nio4r.
-      - name: Stock RubyGems and Bundler ignore nio4r-spinel
-        if: matrix.name == 'linux-x64'
-        run: cargo test -p spinel-cli --test nio4r stock_rubygems_and_bundler
-        env:
-          SPINEL_CRUBY_BUNDLER: '1'
-      # The same for the puma-spinel gem (#116) beside puma.
-      - name: Stock RubyGems and Bundler ignore puma-spinel
-        if: matrix.name == 'linux-x64'
-        run: cargo test -p spinel-cli --test puma stock_rubygems_and_bundler
-        env:
-          SPINEL_CRUBY_BUNDLER: '1'
+          submodules: true
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: ./.github/actions/build-deps
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build release
+        run: cargo build --release --workspace
+
+      # The issue's definition of done, asserted in CI and not just by a human.
+      - name: spinel --version
+        run: |
+          ./target/release/spinel --version
+          ./target/release/spinel --version | grep -Eq '^spinel [0-9]+\.[0-9]+\.[0-9]+ \(ruby [0-9]+\.[0-9]+\.[0-9]+\) \[.+\]$'
 
       # ruby/spec runs on Linux in the jobs below. These four directories are
       # where the platform shows (#41, S10): `platform_is :darwin` examples —
@@ -184,7 +254,6 @@ jobs:
       # process as stopped, and the step fails. macOS has no coreutils
       # `timeout`, hence the loop.
       - name: ruby/spec core/{io,file,dir,filetest}
-        if: runner.os == 'macOS'
         timeout-minutes: 20
         shell: bash
         run: |
@@ -199,6 +268,7 @@ jobs:
             done
             if kill -0 "$pid" 2>/dev/null; then
               echo "::error::$dir was still running after ${bound}s; the mspec processes left, each with the spec file it was given:"
+              # shellcheck disable=SC2009
               ps -ax -ww -o pid,etime,command | grep '[m]spec-run' || true
               pkill -f 'release/spinel run .*mspec-run' || true
               wait "$pid" || true
@@ -219,6 +289,46 @@ jobs:
             echo "$dir: $(grep -E '^[0-9]+ files? ·' spec-report.txt)" >> "$GITHUB_STEP_SUMMARY"
           done
 
+  # The names to watch or require: each green only when every part of it is, or
+  # when only prose changed and the parts were skipped for that.
+  test-linux:
+    name: test (linux-x64)
+    needs: [changes, workspace-linux, release-linux]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every linux-x64 job passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          if ! jq -e '
+            (if .changes.outputs.docs_only == "true" then "skipped" else "success" end) as $want
+            | .changes.result == "success" and all(del(.changes)[]; .result == $want)
+          ' <<< "$NEEDS" > /dev/null; then
+            echo "::error::a part of this check did not pass"
+            exit 1
+          fi
+
+  test-macos:
+    name: test (macos-arm64)
+    needs: [changes, workspace-macos, release-macos]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every macos-arm64 job passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          if ! jq -e '
+            (if .changes.outputs.docs_only == "true" then "skipped" else "success" end) as $want
+            | .changes.result == "success" and all(del(.changes)[]; .result == $want)
+          ' <<< "$NEEDS" > /dev/null; then
+            echo "::error::a part of this check did not pass"
+            exit 1
+          fi
+
   lint:
     name: fmt + clippy
     runs-on: ubuntu-latest
@@ -236,8 +346,6 @@ jobs:
         run: sudo apt-get install -y --no-install-recommends libssl-dev pkg-config
 
       - uses: Swatinem/rust-cache@v2
-        with:
-          key: lint
 
       - run: cargo fmt --all --check
 
@@ -251,16 +359,19 @@ jobs:
   # integer-to-pointer round trip, and a tagged `Value` *is* that round trip. The
   # default model tracks exposed provenance, which is the one `Value` is written in.
   #
-  # Split four ways by `cargo nextest --partition`, because one runner's four
-  # cores took 30-41 minutes over the whole suite. Every test still runs under
-  # miri exactly once: the partitions are disjoint and together are the suite.
+  # Split four ways, and run by `scripts/miri.sh`, which deals the unit tests out
+  # to a few processes rather than starting one for each: a miri process compiles
+  # the crate's front end again before its first test, which was most of the
+  # suite's time. Every test still runs under miri exactly once.
   miri-shard:
-    name: miri (${{ matrix.partition }}/4)
+    name: miri (${{ matrix.shard }}/4)
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        partition: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v5
 
@@ -275,8 +386,6 @@ jobs:
         run: sudo apt-get install -y --no-install-recommends libssl-dev pkg-config
 
       - uses: Swatinem/rust-cache@v2
-        with:
-          key: miri
 
       - uses: taiki-e/install-action@v2
         with:
@@ -284,31 +393,25 @@ jobs:
 
       # The heap's tests scale themselves down under `cfg(miri)`: what is being checked
       # here is the pointer arithmetic, not ten million iterations of it.
-      #
-      # Through nextest, which runs each test in its own miri process, so the
-      # runner's cores share the work: interpreted, one heap bootstrap took
-      # ~185s on ubuntu-latest (November 2026) until the primitives stopped
-      # walking every class per definition, which cut it to under half, and
-      # most tests do one; `cargo miri test` runs them one at a time. `count:`
-      # deals the tests out round-robin, which spreads the bootstrapping ones
-      # across the shards.
-      - run: cargo miri nextest run -p spinel-vm --partition count:${{ matrix.partition }}/4
-      # nextest does not run doctests, so they keep a `cargo miri test` of
-      # their own, in one shard so they run once.
-      - if: matrix.partition == 1
-        run: cargo miri test -p spinel-vm --doc
+      - run: ./scripts/miri.sh ${{ matrix.shard }} 4
 
-  # The one name to watch or require: green only when every shard is.
+  # The one name to watch or require, as `test (linux-x64)` is above.
   miri:
     name: miri
-    needs: miri-shard
+    needs: [changes, miri-shard]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Every miri shard passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          if [ "${{ needs.miri-shard.result }}" != "success" ]; then
-            echo "::error::a miri shard did not pass: ${{ needs.miri-shard.result }}"
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          if ! jq -e '
+            (if .changes.outputs.docs_only == "true" then "skipped" else "success" end) as $want
+            | .changes.result == "success" and all(del(.changes)[]; .result == $want)
+          ' <<< "$NEEDS" > /dev/null; then
+            echo "::error::a part of this check did not pass"
             exit 1
           fi
 
@@ -321,8 +424,6 @@ jobs:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-        with:
-          key: layering
       # Direct dependencies only: spinel-cli depends on spinel-parse, so a
       # transitive edge to Prism is expected and fine. A direct one is the bug.
       - name: No Prism outside spinel-parse
@@ -538,6 +639,8 @@ jobs:
   # too.
   passes:
     name: verify passes on real ruby
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -555,7 +658,8 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          key: passes
+          shared-key: release
+          save-if: false
       - run: ruby scripts/verify-passes.rb core language library command_line optional security
 
   # The definition of done for the lowering (#3): every Ruby file in a real
@@ -584,7 +688,8 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          key: sweep
+          shared-key: release
+          save-if: false
 
       - run: cargo build --release -p spinel-cli
 
@@ -620,7 +725,8 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          key: spec
+          shared-key: release
+          save-if: false
 
       - name: Run language/if_spec.rb
         run: ./scripts/spec.sh language/if_spec.rb
@@ -655,6 +761,8 @@ jobs:
 
   status:
     name: spec status table
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -671,7 +779,8 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          key: status
+          shared-key: release
+          save-if: false
 
       # The progress bar is regenerated, not checked against a rule: if the
       # committed table is not what a run produces today, the diff says which
