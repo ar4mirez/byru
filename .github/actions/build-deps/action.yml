@@ -1,0 +1,28 @@
+name: Build dependencies
+description: The system libraries `cargo build --workspace` links, on Linux and macOS.
+
+runs:
+  using: composite
+  steps:
+    # `openssl` (#106) builds against the system's OpenSSL 3, headers and
+    # all (`crates/spinel-vm/build.rs` refuses an older one): libssl-dev on
+    # Linux, Homebrew's openssl@3 on macOS, named by OPENSSL_DIR so the
+    # build cannot pick up anything else. Both runner images have it; this
+    # says so rather than relying on it.
+    #
+    # The pg-spinel gem (#114) links the system's libpq, as the pg gem's
+    # source build does: libpq-dev on Linux, Homebrew's keg-only libpq on
+    # macOS, whose `pg_config` `gems/pg-spinel/ext/pg_spinel/build.rs` is
+    # pointed at.
+    - name: OpenSSL 3 and libpq (Linux)
+      if: runner.os == 'Linux'
+      shell: bash
+      run: sudo apt-get install -y --no-install-recommends libssl-dev pkg-config libpq-dev
+    - name: OpenSSL 3 and libpq (macOS)
+      if: runner.os == 'macOS'
+      shell: bash
+      run: |
+        brew list openssl@3 >/dev/null 2>&1 || HOMEBREW_NO_AUTO_UPDATE=1 brew install openssl@3
+        echo "OPENSSL_DIR=$(brew --prefix openssl@3)" >> "$GITHUB_ENV"
+        brew list libpq >/dev/null 2>&1 || HOMEBREW_NO_AUTO_UPDATE=1 brew install libpq
+        echo "PG_CONFIG=$(brew --prefix libpq)/bin/pg_config" >> "$GITHUB_ENV"

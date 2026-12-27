@@ -55,6 +55,15 @@ opt-level = 2
 [profile.dev.package.regalloc2]
 opt-level = 2
 
+# What CI's test jobs build (`--cargo-profile ci`): the dev profile, so its
+# debug assertions and overflow checks are on, over optimised code. Most of the
+# suite's time is Ruby running on the `spinel` under test, and six tests alone
+# were half of it when that was unoptimised.
+[profile.ci]
+inherits = "dev"
+opt-level = 1
+debug = "line-tables-only"
+
 [profile.release]
 lto = "thin"
 codegen-units = 1

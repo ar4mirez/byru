@@ -1,0 +1,21 @@
+# cargo-nextest, which CI runs the tests with. It runs each test in a process
+# of its own, those of every test binary side by side, where `cargo test` runs
+# one binary at a time.
+
+# These time one program against a larger run of itself, and each is the only
+# test in its binary, so `cargo test` gives them the machine to themselves.
+[[profile.default.overrides]]
+filter = 'package(spinel-cli) & binary(/_(linear|constant)$/)'
+threads-required = "num-test-threads"
+
+# The longest tests, started first so that none is left running alone at the
+# end.
+[[profile.default.overrides]]
+filter = '''
+  test(=dumping_the_heap_makes_no_singleton_classes)
+  + test(=the_eval_table_answers_the_same_with_the_jit_forced)
+  + test(=spinel_agrees_with_the_ruby_that_measured_the_table)
+  + test(=zlib_compresses_and_decompresses_as_ruby_does)
+  + test(=one_read_goes_as_far_as_cruby_buffers)
+'''
+priority = 100
