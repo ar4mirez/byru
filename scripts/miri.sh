@@ -66,7 +66,7 @@ for ((job = 0; job < jobs; job++)); do
   names+=("unit-$job") pids+=($!) counts+=("${#batch[@]}")
 done
 
-failed=0
+failed=0 all_passed=0 all_ignored=0
 for index in "${!pids[@]}"; do
   name="${names[index]}"
   status=0
@@ -78,13 +78,15 @@ for index in "${!pids[@]}"; do
     echo "::error::miri: $name failed (exit $status)"
     failed=1
   elif ((counts[index] != 0)); then
-    ran="$(sed -nE 's/^test result: ok\. ([0-9]+) passed; 0 failed; ([0-9]+) ignored;.*/\1 \2/p' "$logs/$name" \
-      | awk '{ n += $1 + $2 } END { print n + 0 }')"
-    if ((ran != counts[index])); then
-      echo "::error::miri: $name was given ${counts[index]} tests and reported $ran"
+    passed=0 ignored=0
+    read -r passed ignored < <(sed -nE \
+      's/^test result: ok\. ([0-9]+) passed; 0 failed; ([0-9]+) ignored;.*/\1 \2/p' "$logs/$name") || true
+    if ((passed + ignored != counts[index])); then
+      echo "::error::miri: $name was given ${counts[index]} tests and reported $((passed + ignored))"
       failed=1
     fi
+    all_passed=$((all_passed + passed)) all_ignored=$((all_ignored + ignored))
   fi
 done
-echo "miri: shard $shard/$shards ran $(cat "$logs"/unit-* | grep -cE '^test .* \.\.\. ok$') of ${#tests[@]} unit tests"
+echo "miri: shard $shard/$shards ran $all_passed unit tests, $all_ignored more ignored, of ${#tests[@]}"
 exit "$failed"
