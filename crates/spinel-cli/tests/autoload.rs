@@ -94,6 +94,12 @@ false
 false
 \"Struct::Ωmega\"
 NameError: identifier ωmega needs to be constant
+ArgumentError: the temporary name must not be a constant path to avoid confusion
+ArgumentError: the temporary name must not be a constant path to avoid confusion
+ArgumentError: the temporary name must not be a constant path to avoid confusion
+ArgumentError: the temporary name must not be a constant path to avoid confusion
+ωmega
+A::ω
 "
     );
 }

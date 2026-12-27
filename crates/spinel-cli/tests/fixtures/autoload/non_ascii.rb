@@ -2,7 +2,7 @@
 # letter (#130).
 def try
   p yield
-rescue NameError => e
+rescue NameError, ArgumentError => e
   puts "#{e.class}: #{e.message}"
 end
 
@@ -17,3 +17,4 @@ try { Object.const_defined?("É".encode("ISO-8859-1")) }
 try { Object.const_defined?("Vπ".b) }
 try { Struct.new("Ωmega", :a).name }
 try { Struct.new("ωmega", :a) }
+%w[Ωmega A::Ω ::Ω ǅ ωmega A::ω].each { |name| try { Module.new.set_temporary_name(name) } }

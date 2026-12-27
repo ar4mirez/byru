@@ -592,7 +592,7 @@ class Module
   def self.__constant_path__(text)
     text = text[2, text.length - 2] if text.start_with?("::")
     parts = text.split("::", -1)
-    parts.all? { |part| part.match?(/\A[A-Z](?:[A-Za-z0-9_]|[^\x00-\x7F])*\z/) }
+    parts.all? { |part| __constant_name__?(part) }
   end
 
   # The `NameError` a primitive that takes method names raises for one this
