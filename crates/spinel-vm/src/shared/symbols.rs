@@ -254,6 +254,46 @@ pub fn all() -> Vec<SymbolId> {
     (0..count).map(SymbolId).collect()
 }
 
+/// A compiled unit's symbols as ids, resolved the first time a frame runs it.
+///
+/// It lives here because it is this table's answer, kept: the table is one per
+/// process and only grows, so a name's id is the same for as long as the
+/// process lives and one resolution serves every call. It holds ids and no
+/// `Value`, and nothing can change it once set.
+///
+/// It is not part of what the unit *is* — two units with the same
+/// instructions are equal whether or not either has run, and a clone starts
+/// unresolved — so equality ignores it.
+#[derive(Debug, Default)]
+pub struct Linked(OnceLock<std::sync::Arc<[SymbolId]>>);
+
+impl Linked {
+    /// The ids, from `resolve` the first time and from memory after.
+    pub fn get_or_resolve(
+        &self,
+        resolve: impl FnOnce() -> Vec<SymbolId>,
+    ) -> std::sync::Arc<[SymbolId]> {
+        std::sync::Arc::clone(self.0.get_or_init(|| resolve().into()))
+    }
+
+    /// [`Linked::get_or_resolve`], borrowed.
+    pub fn get_or_resolve_ref(&self, resolve: impl FnOnce() -> Vec<SymbolId>) -> &[SymbolId] {
+        self.0.get_or_init(|| resolve().into())
+    }
+}
+
+impl Clone for Linked {
+    fn clone(&self) -> Linked {
+        Linked::default()
+    }
+}
+
+impl PartialEq for Linked {
+    fn eq(&self, _: &Linked) -> bool {
+        true
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -344,45 +384,5 @@ mod tests {
     fn all_names_every_interned_id() {
         let id = intern("listed_by_all");
         assert!(all().contains(&id));
-    }
-}
-
-/// A compiled unit's symbols as ids, resolved the first time a frame runs it.
-///
-/// It lives here because it is this table's answer, kept: the table is one per
-/// process and only grows, so a name's id is the same for as long as the
-/// process lives and one resolution serves every call. It holds ids and no
-/// `Value`, and nothing can change it once set.
-///
-/// It is not part of what the unit *is* — two units with the same
-/// instructions are equal whether or not either has run, and a clone starts
-/// unresolved — so equality ignores it.
-#[derive(Debug, Default)]
-pub struct Linked(OnceLock<std::sync::Arc<[SymbolId]>>);
-
-impl Linked {
-    /// The ids, from `resolve` the first time and from memory after.
-    pub fn get_or_resolve(
-        &self,
-        resolve: impl FnOnce() -> Vec<SymbolId>,
-    ) -> std::sync::Arc<[SymbolId]> {
-        std::sync::Arc::clone(self.0.get_or_init(|| resolve().into()))
-    }
-
-    /// [`Linked::get_or_resolve`], borrowed.
-    pub fn get_or_resolve_ref(&self, resolve: impl FnOnce() -> Vec<SymbolId>) -> &[SymbolId] {
-        self.0.get_or_init(|| resolve().into())
-    }
-}
-
-impl Clone for Linked {
-    fn clone(&self) -> Linked {
-        Linked::default()
-    }
-}
-
-impl PartialEq for Linked {
-    fn eq(&self, _: &Linked) -> bool {
-        true
     }
 }
