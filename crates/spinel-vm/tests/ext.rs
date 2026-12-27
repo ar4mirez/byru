@@ -207,6 +207,38 @@ fn a_failure_is_a_ruby_exception() {
     });
 }
 
+/// Defines a constant for each capital Ruby takes, and says what it answers
+/// for names that start with no capital.
+fn naming_init(cx: &mut Context<'_>) -> ExtResult<()> {
+    let outer = cx.define_module("Ωuter")?;
+    cx.define_module_under(outer, "Ünder")?;
+    // `ǅ` is titlecase: neither uppercase nor lowercase.
+    cx.define_module_under(outer, "ǅ")?;
+    cx.const_get("Ωuter::Ünder")?;
+    for name in ["ωuter", "ßharp", "日本", "_Under", ""] {
+        assert!(cx.define_module(name).is_err(), "{name:?} names no module");
+        assert!(cx.const_get(name).is_err(), "{name:?} names no constant");
+    }
+    Ok(())
+}
+
+unsafe extern "C" fn naming_entry(cx: *mut RawContext) -> Status {
+    // SAFETY: the host's context, passed on.
+    unsafe { spinel_ext::__init(cx, naming_init) }
+}
+
+#[test]
+fn a_constants_name_starts_with_a_capital_of_any_alphabet() {
+    let header = Header::new("naming", "1.0.0");
+    let naming = Extension::new("naming.spinel", &header, naming_entry).expect("ABI 1");
+    with_extension(&naming, |scope| {
+        assert_eq!(
+            eval(scope, "[Ωuter::Ünder, Ωuter::ǅ].map(&:name)"),
+            r#"["Ωuter::Ünder", "Ωuter::ǅ"]"#
+        );
+    });
+}
+
 fn raising_init(_cx: &mut Context<'_>) -> ExtResult<()> {
     Err(ExtError::new("ArgumentError", "no configuration"))
 }

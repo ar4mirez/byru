@@ -17,5 +17,6 @@ filter = '''
   + test(=spinel_agrees_with_the_ruby_that_measured_the_table)
   + test(=zlib_compresses_and_decompresses_as_ruby_does)
   + test(=one_read_goes_as_far_as_cruby_buffers)
+  + test(=zeitwerks_own_suite_passes_as_on_cruby)
 '''
 priority = 100

@@ -1,5 +1,5 @@
 //! `autoload` edges ruby/spec has no example for, on the `spinel` binary
-//! (#709). Each expectation is CRuby 4.0.9's output for the same fixture.
+//! (#709, #130). Each expectation is CRuby 4.0.9's output for the same fixture.
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -34,4 +34,66 @@ fn a_qualified_const_get_does_not_reach_an_autoload_on_object() {
 #[test]
 fn a_throw_out_of_an_autoloaded_file_leaves_nothing_marked_loading() {
     assert_eq!(run("throw_out.rb"), ":thrown\n");
+}
+
+/// A file an autoload runs may make its constant private (#130, Zeitwerk's
+/// `TestPrivateConstants`): `A::B` and `::B` are then refused by the very
+/// reference that ran it, a lexical one and `const_get` answered.
+#[test]
+fn an_autoloaded_constant_made_private_is_private_to_the_reference_that_loaded_it() {
+    assert_eq!(
+        run("private_constant.rb"),
+        "NameError: private constant Qualified::X referenced\n\
+         NameError: private constant Qualified::X referenced\n\
+         1\n\
+         1\n\
+         1\n\
+         [:missing, :X]\n\
+         NameError: private constant Included::Y referenced\n\
+         3\n\
+         NameError: private constant Object::TopLevel referenced\n\
+         NameError: private constant Object::TopLevel referenced\n\
+         2\n"
+    );
+}
+
+/// A module's own `hash`, `==` and `eql?` are not called to look up a
+/// constant in it (#130, Zeitwerk's `TestExplicitNamespace`).
+#[test]
+fn a_constant_is_looked_up_in_a_module_that_overrides_hash_and_equality() {
+    assert_eq!(
+        run("own_hash.rb"),
+        ":bar\nuninitialized constant Own::Nope\nuninitialized constant Own::Nope\n"
+    );
+}
+
+/// Constants named in other alphabets (#130, Zeitwerk's `TestUTF8`).
+#[test]
+fn a_constant_name_starts_with_a_capital_of_any_alphabet() {
+    assert_eq!(
+        run("non_ascii.rb"),
+        "\
+:omega
+:omega
+:omega
+NameError: autoload must be constant name: ωmega
+NameError: autoload must be constant name: A-b
+[\"É\", false]
+[\"Ж\", false]
+[\"Ⅷ\", false]
+[\"Ⓐ\", false]
+[\"Ǆ\", false]
+[\"ǅ\", false]
+NameError: wrong constant name ǆ
+NameError: wrong constant name ß
+NameError: wrong constant name é
+NameError: wrong constant name あ
+[\"Ω1\", false]
+NameError: wrong constant name Ω-
+false
+false
+\"Struct::Ωmega\"
+NameError: identifier ωmega needs to be constant
+"
+    );
 }

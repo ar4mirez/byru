@@ -174,25 +174,25 @@ module Kernel
     realpaths = @__realpaths__
     real = @__realpath_map__[path] || __realpath_of__(path)
     return false if realpaths.key?(real)
-    # Recorded before the file runs, so a file requiring itself while it
-    # loads answers false rather than recursing; removed again if it raises.
-    features.push(path)
-    __provided__(path, real)
+    # While the file runs it is only in `loaders`, which is how a `require`
+    # of it from within answers false rather than recursing. It is recorded
+    # once it has loaded, so after the files it required, as CRuby's
+    # `rb_provide_feature` does: Zeitwerk reads `$LOADED_FEATURES.last` to
+    # learn what a `require` loaded (#130).
     loaders[path] = me
     autoloads = __autoload_feature__(path, me)
-    loaded = false
     begin
       if found == :s
         __load_extension__(path)
       else
         __load_file__(path, nil)
       end
+      # Not reached by a load that did not finish — an exception, or a
+      # `throw` out of the file — so the next `require` runs it again.
+      features.push(path)
+      __provided__(path, real)
       __autoload_feature_done__(autoloads, path)
-      loaded = true
     ensure
-      # A load that did not finish — an exception, or a `throw` out of the
-      # file — is not recorded, so the next `require` runs it again.
-      features.delete(path) unless loaded
       loaders.delete(path)
       __load_ended__(@__barriers__, path)
       autoloads&.each { |owner, name| __autoload_ended__(owner, name) }
@@ -382,8 +382,8 @@ module Kernel
   end
 
   # CRuby's `rb_feature_p`: whether `$LOADED_FEATURES` provides `feature`, as
-  # `[kind, loading]`, where `loading` is the entry when its file is still
-  # loading, or nil. `ext` is the extension `feature` ends in, if it is one
+  # `[kind, nil]`, or a file still loading will, as `[kind, path]`
+  # (`__loading_p__`). `ext` is the extension `feature` ends in, if it is one
   # `require` knows, and `rb` whether that is `.rb`. Unless `expanded`, an
   # entry also matches as "load path entry/feature.ext", for the load path
   # as it is now, so `require "foo"` finds the `foo.rb` an entry gave.
@@ -398,8 +398,8 @@ module Kernel
     # A name with its extension, matched only as given, is provided exactly
     # when an entry is that name: what the scan below comes to, in one look.
     if expanded && ext
-      return nil unless $LOADED_FEATURES.include?(feature)
-      return [type, __loading_entry__(feature)]
+      return [type, nil] if $LOADED_FEATURES.include?(feature)
+      return __loading_p__(feature, ext, len, type, expanded)
     end
     base = feature[0, len]
     # The entries CRuby's index lists under `feature`, in its order: for a
@@ -423,11 +423,34 @@ module Kernel
       end
       if rest.empty?
         next if ext
-        return [:u, __loading_entry__(entry)]
+        return [:u, nil]
       end
       next unless rest.start_with?(".")
-      return [:s, __loading_entry__(entry)] if (!rb || !ext) && __so_exts__.include?(rest)
-      return [:r, __loading_entry__(entry)] if (rb || !ext) && rest == ".rb"
+      return [:s, nil] if (!rb || !ext) && __so_exts__.include?(rest)
+      return [:r, nil] if (rb || !ext) && rest == ".rb"
+    end
+    __loading_p__(feature, ext, len, type, expanded)
+  end
+
+  # The rest of `rb_feature_p`, for a feature `$LOADED_FEATURES` does not
+  # provide: whether a file some thread is part-way through loading will, as
+  # `[kind, path]`. The keys are copied, since another thread may start or
+  # end a load while they are looked at.
+  def self.__loading_p__(feature, ext, len, type, expanded)
+    loaders = @__loaders__
+    return nil if loaders.nil? || loaders.empty?
+    unless expanded
+      load_path = __expanded_load_path__
+      loaders.keys.each do |path|
+        next if __loaded_feature_path__(path, feature, len, type, load_path).nil?
+        return [type || :u, path]
+      end
+    end
+    return [type || :u, feature] if loaders.key?(feature)
+    return nil if ext
+    __loadable_ext__.each do |tried|
+      path = feature + tried
+      return [tried == ".rb" ? :r : :s, path] if loaders.key?(path)
     end
     nil
   end
@@ -465,11 +488,6 @@ module Kernel
     plen -= 1 if plen > 0
     prefix = name[0, plen]
     load_path.include?(prefix) ? prefix : nil
-  end
-
-  def self.__loading_entry__(entry)
-    loaders = @__loaders__
-    loaders && loaders.key?(entry) ? entry : nil
   end
 
   # The extension `name` ends in: from its last `.`, unless a separator
