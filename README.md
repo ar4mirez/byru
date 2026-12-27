@@ -119,7 +119,7 @@ Each item below is covered by tests in this repository: ruby/spec under `spec/`,
   [spinel-demo](https://github.com/ar4mirez/spinel-demo) is a worked example of these steps.
 
   Until [#894](https://github.com/ar4mirez/spinel/issues/894) is fixed, `spinel install --frozen` rejects a lockfile whose gems come from a `source` block.
-- **Rails** does not boot yet. `spinel install` can install a `rails new` lockfile, but loading Rails waits on the `zeitwerk` and `activesupport` test suites passing ([#130](https://github.com/ar4mirez/spinel/issues/130)) and on a first boot ([#131](https://github.com/ar4mirez/spinel/issues/131)).
+- **Rails** does not boot yet. `spinel install` can install a `rails new` lockfile, and `zeitwerk`'s own test suite passes, but loading Rails waits on `activesupport`'s passing too ([#130](https://github.com/ar4mirez/spinel/issues/130)) and on a first boot ([#131](https://github.com/ar4mirez/spinel/issues/131)).
 
 ## Building from source
 

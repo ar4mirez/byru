@@ -47,3 +47,29 @@ fn provided_features_answer_false_and_a_c_extension_is_refused_without_a_path() 
          false\nfalse\nfalse\ntrue\ntrue\n[true, nil]\n"
     );
 }
+
+/// `$LOADED_FEATURES.last` after a `require` is the file it loaded, which
+/// Zeitwerk reads to learn what one loaded (#130).
+#[test]
+fn a_file_is_recorded_once_it_has_loaded_after_those_it_required() {
+    assert_eq!(
+        run("order.rb"),
+        "\
+true
+[:outer, []]
+[:self, false]
+[:inner, []]
+[:outer_end, [\"inner\"]]
+[\"inner\", \"outer\"]
+false
+false
+\"no\"
+[\"inner\", \"outer\"]
+true
+false
+[\"inner\", \"outer\", \"fails\"]
+[:fails, false, [\"inner\", \"outer\"]]
+[:fails, false, [\"inner\", \"outer\"]]
+"
+    );
+}

@@ -653,7 +653,7 @@ impl<'s, 'h> Host<'s, 'h> {
     /// A constant name the extension passed, or a pending `NameError`.
     fn constant_name(&mut self, bytes: Bytes) -> Result<String, Status> {
         let name = self.name(bytes)?;
-        if name.starts_with(|c: char| c.is_ascii_uppercase()) {
+        if names_constant(&name) {
             Ok(name)
         } else {
             Err(self.raise(Error::raise(
@@ -662,6 +662,15 @@ impl<'s, 'h> Host<'s, 'h> {
             )))
         }
     }
+}
+
+/// Whether `name` starts as a constant's does: with an uppercase letter, or a
+/// titlecase one such as `ǅ`, which has both an uppercase and a lowercase
+/// form other than itself. `Module.__constant_name__?` in `core/module.rb`.
+fn names_constant(name: &str) -> bool {
+    name.starts_with(|c: char| {
+        c.is_uppercase() || (!c.to_lowercase().eq([c]) && !c.to_uppercase().eq([c]))
+    })
 }
 
 /// The bytes a [`Bytes`] borrows; empty for a null pointer.
@@ -923,7 +932,7 @@ unsafe extern "C" fn api_const_get(cx: *mut RawContext, path: Bytes, out: *mut R
             let mut value = host.scope.class_object(owner);
             let segments: Vec<&str> = path.split("::").collect();
             for (at, segment) in segments.iter().enumerate() {
-                if !segment.starts_with(|c: char| c.is_ascii_uppercase()) {
+                if !names_constant(segment) {
                     return Err(host.raise(Error::raise(
                         "NameError",
                         format!("wrong constant name {segment}"),

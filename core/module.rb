@@ -139,11 +139,20 @@ class Module
     else
       raise TypeError, "no implicit conversion of #{name.nil? ? "nil" : name.class} into String"
     end
-    # A capital, then word characters — which past ASCII is any character.
-    unless symbol.to_s.match?(/\A[A-Z](?:[A-Za-z0-9_]|[^\x00-\x7F])*\z/)
-      raise NameError.new("wrong constant name #{symbol}", symbol)
-    end
+    raise NameError.new("wrong constant name #{symbol}", symbol) unless Module.__constant_name__?(symbol.to_s)
     symbol
+  end
+
+  # CRuby's `rb_is_const_name`: a capital, then word characters, which past
+  # ASCII is any character. A capital is one in any alphabet, so `Ω` is a
+  # constant's name and `ω` is not, and a titlecase letter such as `ǅ` is one.
+  def self.__constant_name__?(text)
+    return true if text.match?(/\A[A-Z](?:[A-Za-z0-9_]|[^\x00-\x7F])*\z/)
+    return false if text.ascii_only?
+    text = text.encode(Encoding::UTF_8) unless text.encoding == Encoding::UTF_8
+    text.match?(/\A[[:upper:]\p{Lt}](?:[A-Za-z0-9_]|[^\x00-\x7F])*\z/)
+  rescue EncodingError
+    false
   end
 
   # `"A::B"` as `["A", "B"]`, and whether it started at the top level.
@@ -189,8 +198,10 @@ class Module
           # it does not fall back to `Object`. Measured.
           symbol = __const_name__(part)
           found = __reflect_const_lookup__(base, symbol, inherit ? :qualified : false, true)
+          # Unlike `A::B` it sees a private constant, as `const_get` does.
+          found = base.__send__(:__const_again__, symbol, :path, []) if found.nil? && inherit
           # A miss is an autoload's turn first, then `const_missing`.
-          base = found.nil? ? base.__send__(:__const_missing__, symbol, inherit ? :qualified : :own, []) : found[0]
+          base = found.nil? ? base.__send__(:__const_missing__, symbol, inherit ? :path : :own, []) : found[0]
         end
         i += 1
       end
@@ -305,7 +316,7 @@ class Module
 
   def autoload(name, path)
     symbol = Symbol === name ? name : IO.__str__(name).to_sym
-    unless symbol.to_s.match?(/\A[A-Z]/)
+    unless Module.__constant_name__?(symbol.to_s)
       raise NameError.new("autoload must be constant name: #{symbol}", symbol)
     end
     path = path.respond_to?(:to_path) && !(String === path) ? path.to_path : IO.__str__(path)
@@ -318,7 +329,10 @@ class Module
     rescue LoadError
       nil
     end
-    return nil if feature && $LOADED_FEATURES.include?(feature)
+    if feature
+      return nil if $LOADED_FEATURES.include?(feature)
+      return nil if Kernel.instance_variable_get(:@__loaders__)&.key?(feature)
+    end
     entries = instance_variable_get(:@__autoloads__) || instance_variable_set(:@__autoloads__, {})
     __mark_autoloads__(symbol, true) unless entries.key?(symbol)
     entries[symbol] = path.dup.freeze
@@ -423,29 +437,17 @@ class Module
   # A constant the VM did not find (#39): an autoload for the name, where the
   # reference would have looked — the lexical scopes, the ancestors, `Object`
   # — then the program's `const_missing`, then the `NameError` the VM would
-  # have raised itself. `A::B` does not look in `Object` unless `A` is it;
+  # have raised itself. `A::B` does not look in `Object` unless `A` is it, nor
+  # does `const_get("A::B")`, which is `:path`;
   # `const_get(:B)` does, as `const_defined?` has it; `const_get(:B, false)`
   # looks only here.
   def __const_missing__(name, how, nesting)
-    search = lambda do
-      owners = case how
-               when :lexical then nesting + (nesting.first || self).ancestors + [Object]
-               when :top then Object.ancestors
-               when :inherit then instance_of?(Module) ? ancestors + [Object] : ancestors
-               when :own then [self]
-               else equal?(Object) ? ancestors : ancestors - [Object]
-               end
-      owners.uniq
-    end
-    owners = search.call
-    owners.each do |owner|
+    __const_owners__(how, nesting).each do |owner|
       # Another thread is loading it: wait for that load, then look again.
       if owner.__autoloading_elsewhere__(name)
         Kernel.__await_autoload__(owner, name)
-        search.call.each do |scope|
-          found = __reflect_const_lookup__(scope, name, false)
-          return found[0] unless found.nil?
-        end
+        found = __const_again__(name, how, nesting)
+        return found[0] unless found.nil?
       end
       path = owner.__autoload_pending__(name)
       next if path.nil?
@@ -457,10 +459,8 @@ class Module
       # would have looked, an outer scope as well as the one it was declared
       # in — and in a module the file included or prepended, so the
       # ancestors are read afresh.
-      search.call.each do |scope|
-        found = __reflect_const_lookup__(scope, name, false)
-        return found[0] unless found.nil?
-      end
+      found = __const_again__(name, how, nesting)
+      return found[0] unless found.nil?
     end
     location = method(:const_missing).source_location
     unless location.nil? || location[0].start_with?("<internal:")
@@ -469,6 +469,36 @@ class Module
     __const_uninitialized__(self, name, how)
   end
   private :__const_missing__
+
+  # The modules a reference looks in, in order, each once. Told apart by
+  # identity, as CRuby tells them: a program may define `hash` or `==` on a
+  # module of its own, and a constant's lookup calls neither.
+  def __const_owners__(how, nesting)
+    owners = case how
+             when :lexical then nesting + (nesting.first || self).ancestors + [Object]
+             when :top then Object.ancestors
+             when :inherit then instance_of?(Module) ? ancestors + [Object] : ancestors
+             when :own then [self]
+             else equal?(Object) ? ancestors : ancestors.reject { |owner| Object.equal?(owner) }
+             end
+    seen = {}.compare_by_identity
+    owners.each { |owner| seen[owner] = true }
+    seen.keys
+  end
+  private :__const_owners__
+
+  # The reference made again once an autoload has run: `[value]`, or nil. One
+  # through a scope, `A::B` or `::B`, does not see a constant the file made
+  # private, and goes on to `const_missing` and the `NameError` saying so.
+  def __const_again__(name, how, nesting)
+    return __reflect_const_lookup__(self, name, :qualified) if how == :qualified || how == :top
+    __const_owners__(how, nesting).each do |owner|
+      found = __reflect_const_lookup__(owner, name, false)
+      return found unless found.nil?
+    end
+    nil
+  end
+  private :__const_again__
 
   def remove_const(name)
     symbol = __const_name__(name)
@@ -562,7 +592,7 @@ class Module
   def self.__constant_path__(text)
     text = text[2, text.length - 2] if text.start_with?("::")
     parts = text.split("::", -1)
-    parts.all? { |part| part.match?(/\A[A-Z](?:[A-Za-z0-9_]|[^\x00-\x7F])*\z/) }
+    parts.all? { |part| __constant_name__?(part) }
   end
 
   # The `NameError` a primitive that takes method names raises for one this

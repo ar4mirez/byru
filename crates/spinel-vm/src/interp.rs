@@ -10987,6 +10987,27 @@ fn uninitialized(
     // the top level, the cref's class inside one. Measured.
     let receiver = scope.class_object(from);
     let name_value = Value::symbol(name);
+    // A name `A::X` or `::X` found and refused reads differently from one it
+    // never found, and ruby/spec asserts on both (#185). The module that
+    // *holds* the private name is the one named and the receiver, not the
+    // subclass it was asked through. Measured.
+    if how != ConstScope::Lexical
+        && let Some((holder, _)) = scope.const_qualified_owner(from, name)
+        && scope.classes().const_is_private(holder, name)
+    {
+        let owner = scope
+            .classes()
+            .name(holder)
+            .unwrap_or("an anonymous module")
+            .to_string();
+        let receiver = scope.class_object(holder);
+        return name_error(
+            scope,
+            format!("private constant {owner}::{constant} referenced"),
+            name_value,
+            receiver,
+        );
+    }
     match how {
         // A bare name inside a class names the class it was asked of:
         // `uninitialized constant K::Nope`. At the top level it stands alone.
@@ -11005,26 +11026,6 @@ fn uninitialized(
                 .name(from)
                 .unwrap_or("an anonymous module")
                 .to_string();
-            // A name the walk found and refused reads differently from one it
-            // never found, and ruby/spec asserts on both (#185).
-            // The module that *holds* the private name is the one named and
-            // the receiver, not the subclass it was asked through. Measured.
-            if let Some((holder, _)) = scope.const_qualified_owner(from, name)
-                && scope.classes().const_is_private(holder, name)
-            {
-                let owner = scope
-                    .classes()
-                    .name(holder)
-                    .unwrap_or("an anonymous module")
-                    .to_string();
-                let receiver = scope.class_object(holder);
-                return name_error(
-                    scope,
-                    format!("private constant {owner}::{constant} referenced"),
-                    name_value,
-                    receiver,
-                );
-            }
             name_error(
                 scope,
                 format!("uninitialized constant {owner}::{constant}"),

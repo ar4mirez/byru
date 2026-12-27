@@ -1,0 +1,1 @@
+Ωmega = :omega

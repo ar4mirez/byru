@@ -26,6 +26,7 @@ suffix is a `LoadError`; an absolute or `./`-relative name is expanded and
 anything else is searched along `$LOAD_PATH`. The path is recorded in
 `$LOADED_FEATURES` *before* the file runs, so a file that requires itself
 answers false instead of recursing, and removed again if it raises.
+(#130 reversed this order: the path is recorded once the file has loaded.)
 `require_relative` resolves against the caller's file — from its binding —
 and refuses an `eval` with no file name, as CRuby does. `load(file, true)`
 runs the file under an anonymous module, with a `main` whose `include` lands
