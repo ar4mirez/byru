@@ -153,6 +153,9 @@ fn zeitwerks_own_suite_passes_as_on_cruby() {
         .arg(fixtures().join("zeitwerk/suite.rb"))
         .env("SPINEL_HOME", scratch.0.join("home"))
         .env("ZEITWERK_SUITE_RESULTS", &written)
+        // Upstream's test_utf8.rb defines its tests only when the filesystem
+        // encoding is UTF-8.
+        .env("LC_ALL", "C.UTF-8")
         .output()
         .expect("spinel runs");
     let report = format!(

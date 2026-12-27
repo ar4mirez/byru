@@ -35,7 +35,7 @@ Dir.mktmpdir do |dir|
     "-I#{into}/lib"
   end
   results = File.join(dir, "results.txt")
-  env = { "ZEITWERK_SUITE_RESULTS" => results, "RUBYOPT" => nil, "RUBYLIB" => nil }
+  env = { "ZEITWERK_SUITE_RESULTS" => results, "RUBYOPT" => nil, "RUBYLIB" => nil, "LC_ALL" => "C.UTF-8" }
   system(env, RbConfig.ruby, *load_path, "-Ilib", "-Itest", File.join(here, "suite.rb"), chdir: project)
   File.write(File.join(here, "suite.txt"), File.readlines(results).grep_v(/\A\t/).sort.join)
 end
