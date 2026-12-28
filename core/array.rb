@@ -13,9 +13,9 @@
 # `__aref__`, `__aset__` and the private names at the end of this file, and asks
 # a class with `===`. What CRuby does call is written as the plain send it is:
 # `sort_by` in `sort_by!`, `fetch` in `fetch_values`, `inspect` in a
-# FrozenError, an element's `==`, `<=>`, `eql?` and `hash`, and `each` in every
-# method that is Enumerable's own. `crates/spinel-vm/tests/overrides.txt` holds
-# the two apart: it has the calls CRuby 4.0.9 makes.
+# FrozenError, an element's `<=>`, `eql?` and `hash`, and `each` in every method
+# that is Enumerable's own; an element's `==` is asked with `__equal__`. The
+# calls CRuby 4.0.9 makes are in `crates/spinel-vm/tests/overrides.txt`.
 class Array
   include Enumerable
 

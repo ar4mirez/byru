@@ -714,9 +714,10 @@ pub struct Classes {
     walks: u64,
     /// Whether `Integer`'s and `Float`'s operators are still the VM's own, which
     /// is the question an operator instruction asks before it answers without
-    /// dispatching (#239), and whether `NilClass#nil?` is still the core
-    /// library's, which a call asks before it answers `nil.nil?` without a
-    /// frame (#751). See [`Classes::operator_is_native`] and
+    /// dispatching (#239), whether `String`'s and `Array`'s comparisons are
+    /// still the core library's, which it asks too (#130), and whether
+    /// `NilClass#nil?` is, which a call asks before it answers `nil.nil?`
+    /// without a frame (#751). See [`Classes::operator_is_native`] and
     /// [`Classes::fresh_nil_p`].
     operator_guards: [OperatorGuard; 5],
     /// Cleared by every [`Classes::invalidate`], so the guards are re-read only

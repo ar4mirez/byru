@@ -418,7 +418,8 @@ struct Call {
     discards_value: bool,
     /// Answer `true` or `false` by this frame's value's truthiness (#28):
     /// `respond_to?` answers what a program's `respond_to_missing?` did,
-    /// as a strict boolean. Measured.
+    /// as a strict boolean. Measured. So does [`Insn::Equal`] what an object's
+    /// own `==` did (#130).
     booleanizes_value: bool,
     /// This frame's identity, unique for the whole evaluation.
     ///

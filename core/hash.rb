@@ -28,8 +28,8 @@
 # `@__pairs__`, `__pairs__` and the private names at the end of this file, and
 # asks a class with `===`. What CRuby does call is written as the plain send it
 # is: `default` on a miss, `inspect` in a FrozenError, a key's `hash` and
-# `eql?`, a value's `==`. `crates/spinel-vm/tests/overrides.txt` holds the
-# two apart: it has the calls CRuby 4.0.9 makes.
+# `eql?`; a value's `==` is asked with `__equal__`. The calls CRuby 4.0.9
+# makes are in `crates/spinel-vm/tests/overrides.txt`.
 class Hash
   include Enumerable
 
