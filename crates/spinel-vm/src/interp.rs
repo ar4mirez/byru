@@ -5671,6 +5671,11 @@ fn unwind_to_handler(
                 unwind = Unwind::Exception(exception);
                 continue;
             }
+            let value = if done.booleanizes_value {
+                bool_value(value.is_truthy())
+            } else {
+                value
+            };
             if done.keeps_receiver {
                 // `Class#new` left the object below this frame's base so that
                 // `initialize`'s own value is dropped. A `break` out of a block
@@ -5860,7 +5865,8 @@ struct Pending {
 /// below: what `Insn::Leave` does when there is a frame below to answer, and
 /// `Insn::Return` when [`returns_in_place`] says the unwind it would start
 /// lands on this very frame. `leave` is which: a `Leave` also answers by
-/// truthiness for a frame that asks it to, a `Return` never does.
+/// truthiness for a frame that asks it to, and a `Return` in such a frame is
+/// `unwind_to_handler`'s.
 ///
 /// The frame is read where it is and then dropped there, not moved out
 /// first, which every return would otherwise pay a copy of it for.
@@ -5925,7 +5931,8 @@ fn leave_here(scope: &mut HandleScope<'_>, stack: &mut Stack, frames: &mut Vec<C
 /// Whether a `return` in `frame` ends `frame` and nothing else: a method or
 /// lambda body, its own `return` target, with no `ensure` around the
 /// instruction to run on the way out — a `rescue` never takes a `return` —
-/// and not an `eval` string, whose `return` has rules of its own. What
+/// not one that answers by truthiness, and not an `eval` string, whose
+/// `return` has rules of its own. What
 /// `Insn::Return` and `unwind_to_handler` would then do between them is pop
 /// it and leave the value, and the loop does that directly.
 fn returns_in_place(frame: &Call, pc: usize) -> bool {
@@ -5935,7 +5942,11 @@ fn returns_in_place(frame: &Call, pc: usize) -> bool {
     if frame.returns_plainly {
         return !frame.raises_receiver;
     }
-    if frame.home != frame.id || frame.raises_receiver || frame.iseq.eval_in_block {
+    if frame.home != frame.id
+        || frame.raises_receiver
+        || frame.booleanizes_value
+        || frame.iseq.eval_in_block
+    {
         return false;
     }
     // Most bodies have no catch table at all, and then nothing to look up.
@@ -28502,7 +28513,12 @@ unsafe extern "C" {
 /// return when it pushed one past `depth`, and on the stack when it did not.
 fn booleanize(stack: &mut Stack, frames: &mut [Call], depth: usize) {
     if frames.len() > depth {
-        frames[frames.len() - 1].booleanizes_value = true;
+        let frame = &mut frames[frames.len() - 1];
+        frame.booleanizes_value = true;
+        if frame.keeps_receiver || frame.discards_value {
+            let answer = frame.floor - 1;
+            stack.values[answer] = bool_value(stack.values[answer].is_truthy());
+        }
     } else if let Some(answer) = stack.pop() {
         stack.push(bool_value(answer.is_truthy()));
     }
