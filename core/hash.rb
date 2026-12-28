@@ -535,7 +535,7 @@ class Hash
   # Enumerable would build. Hash overrides exactly these three — `find_all`,
   # `filter_map`, `map` and `partition` all still answer Arrays. Measured.
   def select
-    return __sized_enum__(:select) unless block_given?
+    return __sized_enum__(:filter.equal?(__callee__) ? :filter : :select) unless block_given?
     out = __like_self__
     @__pairs__.each { |pair| out[pair[0]] = pair[1] if yield(pair[0], pair[1]) }
     out
@@ -561,8 +561,12 @@ class Hash
   # `{ |x| }` block over a hash binds `x` to the pair, and a `{ |k, v| }` one
   # gets its two locals from the block's own auto-splat rather than from here.
   # Yielding two would leave the first shape holding only the key.
+  #
+  # ponytail: a program's own alias of `each_pair` makes an `each` enumerator,
+  # where CRuby's names `each_pair`. Exact once a method keeps the name it was
+  # aliased from.
   def each_pair
-    return __sized_enum__(:each_pair) unless block_given?
+    return __sized_enum__(:each_pair.equal?(__callee__) ? :each_pair : :each) unless block_given?
     @__pairs__.each { |pair| yield pair }
     self
   end
@@ -688,12 +692,12 @@ class Hash
   # `key?(1)` would not, because `1.0.eql?(1)` is false while `1.0 == 1` is
   # true. So this scans rather than indexes.
   def assoc(key)
-    @__pairs__.each { |pair| return [pair[0], pair[1]] if pair[0] == key }
+    @__pairs__.each { |pair| return [pair[0], pair[1]] if key == pair[0] }
     nil
   end
 
   def rassoc(value)
-    @__pairs__.each { |pair| return [pair[0], pair[1]] if pair[1] == value }
+    @__pairs__.each { |pair| return [pair[0], pair[1]] if value == pair[1] }
     nil
   end
 
@@ -767,7 +771,7 @@ class Hash
   end
 
   def select!(&block)
-    return __sized_enum__(:select!) if block.nil?
+    return __sized_enum__(:filter!.equal?(__callee__) ? :filter! : :select!) if block.nil?
     __check_frozen__
     removed = __remove_where__(block, false)
     removed ? self : nil
@@ -786,7 +790,7 @@ class Hash
   # promises to survive.
   def __remove_where__(block, when_true)
     doomed = []
-    @__pairs__.each { |pair| doomed.push(pair[0]) if block.call(pair[0], pair[1]) == when_true }
+    @__pairs__.each { |pair| doomed.push(pair[0]) if block.call(pair[0], pair[1]) ? when_true : !when_true }
     doomed.each { |key| __delete__(key) }
     !doomed.empty?
   end
@@ -1062,7 +1066,7 @@ class Hash
     return false if @__pairs__.size > other.__pairs__.size
     @__pairs__.each do |pair|
       at = other.__index__(pair[0])
-      return false unless !at.nil? && other.__pairs__[at][1] == pair[1]
+      return false unless !at.nil? && pair[1] == other.__pairs__[at][1]
     end
     true
   end

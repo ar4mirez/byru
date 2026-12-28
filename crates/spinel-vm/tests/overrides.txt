@@ -244,6 +244,56 @@ def self.kw1(a:, b:, c:) = a; kw1(**r)  #=> | Integer 2
 r.to_h.default  #=> r.to_h | NilClass nil
 r.then { |x| x.default_proc }  #=> r.then r.default_proc | NilClass nil
 
+# -- What a block answers ------------------------------------------------
+# Its truth is what counts, and it is not sent `==`.
+
+r.delete_if { 1 }  #=> r.delete_if | RH {}
+r.delete_if { nil }  #=> r.delete_if | RH {b: 1, a: 2, c: 3}
+r.delete_if { s("x") }  #=> r.delete_if | RH {}
+r.reject! { 1 }  #=> r.reject! | RH {}
+r.reject! { nil }  #=> r.reject! | NilClass nil
+r.reject! { s("x") }  #=> r.reject! | RH {}
+r.select! { 1 }  #=> r.select! | NilClass nil
+r.select! { nil }  #=> r.select! | RH {}
+r.select! { s("x") }  #=> r.select! | NilClass nil
+r.keep_if { 1 }  #=> r.keep_if | RH {b: 1, a: 2, c: 3}
+r.keep_if { nil }  #=> r.keep_if | RH {}
+r.keep_if { s("x") }  #=> r.keep_if | RH {b: 1, a: 2, c: 3}
+
+# -- The name an enumerator calls ------------------------------------------
+# The one the method was called by, an alias of Hash's included; through a
+# program's own alias, the name it was made from.
+
+r.each  #=> r.each | Enumerator #<Enumerator: {b: 1, a: 2, c: 3}:each>
+r.each.next  #=> r.each | Array [:b, 1]
+r.each_pair  #=> r.each_pair | Enumerator #<Enumerator: {b: 1, a: 2, c: 3}:each_pair>
+r.each_pair.next  #=> r.each_pair | Array [:b, 1]
+r.filter  #=> r.filter | Enumerator #<Enumerator: {b: 1, a: 2, c: 3}:filter>
+r.filter.each { true }  #=> r.filter | Hash {b: 1, a: 2, c: 3}
+r.select.each { true }  #=> r.select | Hash {b: 1, a: 2, c: 3}
+r.filter!  #=> r.filter! | Enumerator #<Enumerator: {b: 1, a: 2, c: 3}:filter!>
+r.filter!.each { true }  #=> r.filter! | NilClass nil
+r.select!  #=> r.select! | Enumerator #<Enumerator: {b: 1, a: 2, c: 3}:select!>
+r.select!.each { true }  #=> r.select! | NilClass nil
+Class.new(Hash) { alias old_each each }[a: 1].old_each  #=> | Enumerator #<Enumerator: {a: 1}:each>
+Class.new(Hash) { alias old_select select }[a: 1].old_select  #=> | Enumerator #<Enumerator: {a: 1}:select>
+Class.new(Hash) { alias old_select! select! }[a: 1].old_select!  #=> | Enumerator #<Enumerator: {a: 1}:select!>
+
+# -- Which side `==` is sent to ---------------------------------------------
+# Two values, or keys, that are equal and not one object: `r.` is one, `a.`
+# the other.
+
+{k: rh({b: 1})} <= {k: h(b: 1)}  #=> r.== | TrueClass true
+{k: rh({b: 1})} < {k: h(b: 1), z: 1}  #=> r.== | TrueClass true
+{k: rh({b: 1})} >= {k: h(b: 1)}  #=> a.== | TrueClass true
+{k: rh({b: 1}), z: 1} > {k: h(b: 1)}  #=> a.== | TrueClass true
+{k: rh({b: 1})} == {k: h(b: 1)}  #=> r.== | TrueClass true
+{k: rh({b: 1})}.eql?({k: h(b: 1)})  #=> r.eql? | TrueClass true
+{rh({b: 1}) => 1}.assoc(h(b: 1))  #=> r.hash a.== | Array [{b: 1}, 1]
+{k: rh({b: 1})}.rassoc(h(b: 1))  #=> a.== | Array [:k, {b: 1}]
+{k: rh({b: 1})}.value?(h(b: 1))  #=> r.== | TrueClass true
+{k: rh({b: 1})}.key(h(b: 1))  #=> r.== | Symbol :k
+
 # -- What stands in for a Hash -------------------------------------------
 # A `to_hash` is found as `rb_check_funcall` finds it, private or through
 # `method_missing`, and has to answer a Hash; `==` alone does not convert.
