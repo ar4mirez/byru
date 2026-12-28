@@ -673,7 +673,9 @@ module Enumerable
   end
 
   def minmax(&block)
-    [min(&block), max(&block)]
+    items = []
+    each { |*a| items.push(__pack__(a)) }
+    [items.min(&block), items.max(&block)]
   end
 
   def minmax_by(&block)

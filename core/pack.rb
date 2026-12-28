@@ -36,7 +36,7 @@ module Pack
   def self.parse(format)
     format = String.__coerce__(format)
     directives = []
-    chars = format.chars
+    chars = format.__chars__
     i = 0
     while i < chars.size
       c = chars[i]
@@ -233,7 +233,7 @@ class Array
   def pack(format, buffer: nil)
     directives = Pack.parse(format) { "pack" }
     unless buffer.nil?
-      raise TypeError, "buffer must be String, not #{buffer.class}" unless buffer.is_a?(String)
+      raise TypeError, "buffer must be String, not #{Kernel.__class_of__(buffer)}" unless String === buffer
       Kernel.__check_frozen__(buffer)
     end
     out = buffer.nil? ? String.new(encoding: Encoding::BINARY) : buffer
@@ -246,8 +246,8 @@ class Array
       end
     item = 0
     take = lambda do
-      raise ArgumentError, "too few arguments" if item >= size
-      value = self[item]
+      raise ArgumentError, "too few arguments" if item >= __size__
+      value = __aref__(item)
       item += 1
       value
     end
@@ -256,31 +256,31 @@ class Array
       when "C", "c", "S", "s", "L", "l", "Q", "q", "J", "j", "I", "i", "N", "n", "V", "v"
         bytes = Pack.width(letter, native)
         order = endian || Pack::INTEGERS[letter][2]
-        times = count == :star ? size - item : (count || 1)
+        times = count == :star ? __size__ - item : (count || 1)
         times.times do
-          out << Pack.bytes_to_string(Pack.int_bytes(Pack.integer_arg(take.call), bytes, order))
+          out.__append_as_string__(Pack.bytes_to_string(Pack.int_bytes(Pack.integer_arg(take.call), bytes, order)))
         end
       when "U"
-        times = count == :star ? size - item : (count || 1)
+        times = count == :star ? __size__ - item : (count || 1)
         times.times do
           code = Pack.integer_arg(take.call)
           raise RangeError, "pack(U): value out of range" if code < 0
-          out << Pack.bytes_to_string(Pack.uv_to_utf8(code))
+          out.__append_as_string__(Pack.bytes_to_string(Pack.uv_to_utf8(code)))
         end
       when "w"
-        times = count == :star ? size - item : (count || 1)
-        times.times { out << Pack.bytes_to_string(Pack.ber(Pack.integer_arg(take.call))) }
+        times = count == :star ? __size__ - item : (count || 1)
+        times.times { out.__append_as_string__(Pack.bytes_to_string(Pack.ber(Pack.integer_arg(take.call)))) }
       when "D", "d", "F", "f", "E", "e", "G", "g"
         bytes, order = Pack::FLOATS[letter]
-        times = count == :star ? size - item : (count || 1)
+        times = count == :star ? __size__ - item : (count || 1)
         times.times do
           bits = Pack.float_arg(take.call).__bits__(bytes * 8)
-          out << Pack.bytes_to_string(Pack.int_bytes(bits, bytes, order))
+          out.__append_as_string__(Pack.bytes_to_string(Pack.int_bytes(bits, bytes, order)))
         end
       when "a", "A", "Z"
         value = take.call
         # nil packs as an empty string here, and only here. Measured.
-        text = value.nil? ? "".b : String.__coerce__(value).b
+        text = value.nil? ? "".b : String.__coerce__(value).__copy__.b
         width =
           if count == :star then letter == "Z" ? text.bytesize + 1 : text.bytesize
           else count || 1
@@ -288,11 +288,11 @@ class Array
         field = text.byteslice(0, width)
         pad = letter == "A" ? " " : "\0"
         field << pad.b * (width - field.bytesize) if field.bytesize < width
-        out << field
+        out.__append_as_string__(field)
       when "B", "b"
         # nil packs as an empty string, as for `a`. Measured.
         bits = take.call
-        bits = bits.nil? ? "" : String.__coerce__(bits)
+        bits = bits.nil? ? "" : String.__coerce__(bits).__copy__
         width = count == :star ? bits.length : (count || 1)
         # A count past the string pads with NUL bytes — CRuby's formula,
         # which for bits counts half a byte per missing bit.
@@ -308,10 +308,10 @@ class Array
           bytes.push(byte)
         end
         bytes.concat([0] * extra)
-        out << Pack.bytes_to_string(bytes)
+        out.__append_as_string__(Pack.bytes_to_string(bytes))
       when "H", "h"
         hex = take.call
-        hex = hex.nil? ? "" : String.__coerce__(hex)
+        hex = hex.nil? ? "" : String.__coerce__(hex).__copy__
         width = count == :star ? hex.length : (count || 1)
         extra = width > hex.length ? (width + 1) / 2 - (hex.length + 1) / 2 : 0
         width = hex.length if width > hex.length
@@ -329,34 +329,34 @@ class Array
           bytes.push(byte)
         end
         bytes.concat([0] * extra)
-        out << Pack.bytes_to_string(bytes)
+        out.__append_as_string__(Pack.bytes_to_string(bytes))
       when "m"
-        text = String.__coerce__(take.call)
+        text = String.__coerce__(take.call).__copy__
         # A count of 2 or less, `*` included, is 45 bytes a line.
         line = count == :star || count.nil? || count <= 2 ? nil : count
-        out << (count == 0 ? Pack.base64(text.bytes, 0) : Pack.base64(text.bytes, line)).b
+        out.__append_as_string__((count == 0 ? Pack.base64(text.bytes, 0) : Pack.base64(text.bytes, line)).b)
       when "M"
         value = take.call
         # `rb_obj_as_string`: a `to_s` that answers something else is
         # replaced by `Kernel#to_s`'s `#<Class:0x...>`.
-        text = value.is_a?(String) ? value : value.to_s
-        text = Kernel.instance_method(:to_s).bind_call(value) unless text.is_a?(String)
-        out << Pack.qprint(text.bytes, count == :star ? nil : count).b
+        text = String === value ? value : Array.__as_string__(value.to_s, value)
+        text = text.__copy__
+        out.__append_as_string__(Pack.qprint(text.bytes, count == :star ? nil : count).b)
       when "u"
-        text = String.__coerce__(take.call)
-        out << Pack.uuencode(text.bytes, count == :star ? nil : count).b
+        text = String.__coerce__(take.call).__copy__
+        out.__append_as_string__(Pack.uuencode(text.bytes, count == :star ? nil : count).b)
       when "x"
-        out << "\0".b * (count == :star ? 0 : (count || 1))
+        out.__append_as_string__("\0".b * (count == :star ? 0 : (count || 1)))
       when "X"
         back = count == :star ? 0 : (count || 1)
-        raise ArgumentError, "X outside of string" if back > out.bytesize
-        out.__splice__(out.bytesize - back, back, "")
+        raise ArgumentError, "X outside of string" if back > out.__bytesize__
+        out.__splice__(out.__bytesize__ - back, back, "")
       when "@"
         position = count == :star ? 0 : (count || 1)
-        if position > out.bytesize
-          out << "\0".b * (position - out.bytesize)
+        if position > out.__bytesize__
+          out.__append_as_string__("\0".b * (position - out.__bytesize__))
         else
-          out.__splice__(position, out.bytesize - position, "")
+          out.__splice__(position, out.__bytesize__ - position, "")
         end
       when "p", "P"
         __needs_pointers__
