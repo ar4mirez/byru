@@ -30,8 +30,8 @@ puts counts["never set"]
 puts 255.to_s(16)
 puts (2 ** 10)
 puts 10.times { |i| } .inspect rescue puts "times answers self"
-puts "spinel".length
-puts "spinel"[1, 3]
+puts "garnet".length
+puts "garnet"[1, 3]
 puts :symbol.inspect
 puts 1.5.to_s
 puts nil.inspect

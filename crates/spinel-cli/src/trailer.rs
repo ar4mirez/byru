@@ -577,10 +577,10 @@ mod tests {
         let out = dir.join("app");
         let mut file = crate::macho::tests::fake_spinel();
         let at = file
-            .windows(8)
-            .position(|w| w == b"__SPINEL")
+            .windows(crate::macho::SEGMENT.len())
+            .position(|w| w == crate::macho::SEGMENT.as_bytes())
             .expect("segname");
-        file[at + 7] = b'X';
+        file[at] = b'X';
         std::fs::write(&binary, &file).expect("write");
         std::fs::write(&out, b"stale").expect("write");
         let result = write(&binary, &mut Payload::from_slice(b"hello"), &out);
