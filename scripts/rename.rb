@@ -134,9 +134,9 @@ def sort_lock
   by_name = ->(list) { list.sort_by.with_index { |item, i| [item[/"([^" ]+)/, 1], i] } }
   head, *packages = File.read("Cargo.lock").split(/^\[\[package\]\]\n/)
   packages.map! do |package|
-    package.chomp.gsub(/(?<=dependencies = \[\n).*?(?=^\])/m) { |list| by_name.(list.lines).join }
+    package.rstrip.gsub(/(?<=dependencies = \[\n).*?(?=^\])/m) { |list| by_name.(list.lines).join }
   end
-  File.write("Cargo.lock", ([head] + by_name.(packages).map { |package| "[[package]]\n#{package}\n" }).join)
+  File.write("Cargo.lock", head + by_name.(packages).map { |package| "[[package]]\n#{package}\n" }.join("\n"))
 end
 
 # Every place the old name is left, in any case, in a file or its path.
@@ -230,7 +230,9 @@ def self_test
       check.("`#{phase}` twice gives one tree", trees.uniq.size == 1)
       if phase == "crates"
         check.("`crates` leaves the rest", File.read("crates/walnut-ast/src/lib.rs") == files["crates/acorn-ast/src/lib.rs"])
-        check.("Cargo.lock is in order", File.read("Cargo.lock").scan(/"([a-z-]+)"/).flatten == %w[oak pine walnut-ast walnut-ast])
+        check.("Cargo.lock is in order", File.read("Cargo.lock") ==
+          "version = 4\n\n[[package]]\nname = \"oak\"\nversion = \"1.0.0\"\ndependencies = [\n \"pine\",\n \"walnut-ast\",\n]\n\n" \
+          "[[package]]\nname = \"walnut-ast\"\nversion = \"0.1.0\"\n")
       end
       commit.()
     end
