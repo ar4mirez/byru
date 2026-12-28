@@ -294,6 +294,29 @@ Class.new(Hash) { alias old_select! select! }[a: 1].old_select!  #=> | Enumerato
 {k: rh({b: 1})}.value?(h(b: 1))  #=> r.== | TrueClass true
 {k: rh({b: 1})}.key(h(b: 1))  #=> r.== | Symbol :k
 
+# -- One object compared with itself ----------------------------------------
+# It is equal without being sent `==`, even `Float::NAN`, which denies it.
+
+{k: r} <= {k: r}  #=> | TrueClass true
+{k: r} < {k: r, z: 1}  #=> | TrueClass true
+{k: r} >= {k: r}  #=> | TrueClass true
+{k: r, z: 1} > {k: r}  #=> | TrueClass true
+{k: r} == {k: r}  #=> | TrueClass true
+{k: r}.eql?({k: r})  #=> | TrueClass true
+{r => 1}.assoc(r)  #=> r.hash | Array [{b: 1, a: 2, c: 3}, 1]
+{k: r}.rassoc(r)  #=> | Array [:k, {b: 1, a: 2, c: 3}]
+{k: r}.value?(r)  #=> | TrueClass true
+{k: r}.key(r)  #=> | Symbol :k
+{k: Float::NAN} <= {k: Float::NAN}  #=> | TrueClass true
+{k: Float::NAN} == {k: Float::NAN}  #=> | TrueClass true
+{k: Float::NAN}.eql?({k: Float::NAN})  #=> | TrueClass true
+{Float::NAN => 1}.assoc(Float::NAN)  #=> | Array [NaN, 1]
+{k: Float::NAN}.rassoc(Float::NAN)  #=> | Array [:k, NaN]
+{k: Float::NAN}.value?(Float::NAN)  #=> | TrueClass true
+{k: Float::NAN}.key(Float::NAN)  #=> | Symbol :k
+{k: BasicObject.new}.then { |one| one == one.dup }  #=> | TrueClass true
+{k: BasicObject.new}.then { |one| one.value?(one[:k]) }  #=> | TrueClass true
+
 # -- What a key, a value or an argument is sent -----------------------------
 # Nothing it need not have: it may be a BasicObject.
 

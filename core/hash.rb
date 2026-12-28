@@ -496,7 +496,7 @@ class Hash
   alias member? key?
 
   def value?(value)
-    @__pairs__.each { |pair| return true if pair[1] == value }
+    @__pairs__.each { |pair| return true if __equal__(pair[1], value) }
     false
   end
 
@@ -694,12 +694,12 @@ class Hash
   # `key?(1)` would not, because `1.0.eql?(1)` is false while `1.0 == 1` is
   # true. So this scans rather than indexes.
   def assoc(key)
-    @__pairs__.each { |pair| return [pair[0], pair[1]] if key == pair[0] }
+    @__pairs__.each { |pair| return [pair[0], pair[1]] if __equal__(key, pair[0]) }
     nil
   end
 
   def rassoc(value)
-    @__pairs__.each { |pair| return [pair[0], pair[1]] if value == pair[1] }
+    @__pairs__.each { |pair| return [pair[0], pair[1]] if __equal__(value, pair[1]) }
     nil
   end
 
@@ -944,8 +944,9 @@ class Hash
       @__pairs__.each do |pair|
         at = other.__index__(pair[0])
         return false if at.nil?
+        mine = pair[1]
         value = other.__pairs__[at][1]
-        return false unless strict ? pair[1].eql?(value) : pair[1] == value
+        return false unless strict ? mine.__identical__(value) || mine.eql?(value) : __equal__(mine, value)
       end
     ensure
       comparing.pop
@@ -1067,14 +1068,14 @@ class Hash
     return false if @__pairs__.size > other.__pairs__.size
     @__pairs__.each do |pair|
       at = other.__index__(pair[0])
-      return false unless !at.nil? && pair[1] == other.__pairs__[at][1]
+      return false unless !at.nil? && __equal__(pair[1], other.__pairs__[at][1])
     end
     true
   end
 
   # The first key whose value is `==` to `value`; never the default.
   def key(value)
-    @__pairs__.each { |pair| return pair[0] if pair[1] == value }
+    @__pairs__.each { |pair| return pair[0] if __equal__(pair[1], value) }
     nil
   end
 
@@ -1137,6 +1138,12 @@ class Hash
   # themselves, and the class of anything else.
   def self.__shown_class__(value)
     nil.equal?(value) || true.equal?(value) || false.equal?(value) ? value.inspect : Kernel.__class_of__(value)
+  end
+
+  # `rb_equal`: one object is equal to itself, `Float::NAN` too, and is not sent
+  # `==`; of two, `left` is.
+  def __equal__(left, right)
+    left.__identical__(right) || left == right
   end
 
   # `to_enum` with the size, for the methods here that take a block and were
