@@ -20,7 +20,9 @@ half — #28's hooks and `define_method` wait on it.
 The interpreter has never recursed on the Rust stack for a Ruby call: a call is
 a `Call` pushed onto `frames`, its operands on `stack`, and the loop carries on.
 Deep recursion was already safe — `def f(n) = n.zero? ? 0 : 1 + f(n - 1);
-f(200_000)` runs to the end where CRuby raises `SystemStackError`.
+f(200_000)` ran to the end where CRuby raises `SystemStackError`. (Since #130 a
+stack has a limit, 100,000 frames, and this raises too: without one, recursion
+without end took memory until the process was killed.)
 
 So a fiber is a second `(stack, frames)`, and switching is swapping which pair
 the loop is running. Every native is handed both vectors by `&mut`, so

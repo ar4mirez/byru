@@ -261,7 +261,7 @@ class Set
     # A set that contains itself would ask itself for its hash for ever;
     # where it recurs it counts for nothing, as CRuby's recursion guard has it.
     open = Set.__hashing__
-    return 0 if open.any? { |outer| outer.equal?(self) }
+    return 0 if open.__holds__?(self)
     open.push(self)
     begin
       total = size
@@ -399,7 +399,7 @@ class Set
   # contains itself prints `Set[...]` where it recurs.
   def inspect
     open = Set.__inspecting__
-    if open.any? { |outer| outer.equal?(self) }
+    if open.__holds__?(self)
       return instance_of?(Set) ? "Set[...]" : "#<#{self.class}: {...}>"
     end
     open.push(self)

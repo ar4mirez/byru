@@ -686,8 +686,8 @@ class Array
     return true if __identical__(other)
     return false unless Array === other && __size__ == other.__size__
     comparing = Array.__comparing__
-    return true if comparing.any? { |a, b| a.__identical__(self) && b.__identical__(other) }
-    comparing.push([self, other])
+    return true if comparing.__holds__?(self, other)
+    comparing.push(self, other)
     begin
       i = 0
       while i < __size__
@@ -697,7 +697,7 @@ class Array
         i = i + 1
       end
     ensure
-      comparing.pop
+      comparing.pop(2)
     end
     true
   end
@@ -781,8 +781,8 @@ class Array
     end
     return false unless __size__ == other.__size__
     comparing = Array.__comparing__
-    return true if comparing.any? { |a, b| a.__identical__(self) && b.__identical__(other) }
-    comparing.push([self, other])
+    return true if comparing.__holds__?(self, other)
+    comparing.push(self, other)
     begin
       i = 0
       while i < __size__
@@ -794,12 +794,13 @@ class Array
         i = i + 1
       end
     ensure
-      comparing.pop
+      comparing.pop(2)
     end
     true
   end
 
-  # The pairs `==` is part-way through, innermost last. Per heap, on `Array`.
+  # What `==` is part-way through, innermost last, as one object and then the
+  # other of each pair. Per heap, on `Array`.
   def self.__comparing__
     @__comparing__ ||= []
   end
@@ -938,7 +939,7 @@ class Array
   # onto the result before appending, so an ASCII-only UTF-8 first part
   # makes the whole join UTF-8.
   def __join_into__(out, separator, seen, first)
-    raise ArgumentError, "recursive array join" if seen.any? { |outer| outer.__identical__(self) }
+    raise ArgumentError, "recursive array join" if seen.__holds__?(self)
     seen.push(self)
     asked = seen.size > 1
     i = 0

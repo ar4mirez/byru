@@ -410,6 +410,9 @@ struct Call {
     /// `initialize` written in Ruby: Ruby's `raise` is `Klass.exception(msg)`,
     /// which is `new`, so that `initialize` has to run before anything is
     /// raised — and a native cannot sequence the frame and then the raise.
+    ///
+    /// Set as well on a frame with a [`Rare::loan`], which has to leave by
+    /// the same general path.
     raises_receiver: bool,
     /// Drop this frame's value when it leaves (#28): a definition hook —
     /// `method_added`, `inherited`, `included` — runs as a frame pushed by the
@@ -527,6 +530,12 @@ struct Rare {
     /// the first `ensure` it runs on its way out: the line its `:return`
     /// reports.
     trace_unwound_at: Option<usize>,
+    /// What a stack that overflowed was lent, on its bottom frame, so that it
+    /// goes where the stack does.
+    overflow: Option<Overflow>,
+    /// On a call the program did not make, which was lent room near a limit:
+    /// see [`lend_to_call`].
+    loan: Option<Loan>,
 }
 
 impl Call {
@@ -737,6 +746,9 @@ struct FiberEntry {
     /// Entered by `transfer` rather than `resume`: ending returns to the root,
     /// as CRuby's transferred fiber does, and it cannot then be resumed.
     transferred: bool,
+    /// How many frames wait below this one for it to yield or end: its
+    /// resumer's, and those that wait below that.
+    waiting: usize,
 }
 
 /// Every fiber a heap has made, and which one is running.
@@ -757,6 +769,11 @@ pub(crate) struct FiberTable {
 }
 
 impl FiberTable {
+    /// How many frames wait for the running fiber.
+    fn waiting(&self) -> usize {
+        self.current.map_or(0, |id| self.entries[id].waiting)
+    }
+
     /// Every value a parked fiber's vectors hold, for the collector.
     pub(crate) fn each_root(&self, mut f: impl FnMut(Value)) {
         let mut context = |context: &Context| {
@@ -2014,6 +2031,13 @@ fn reflect_native(
     Ok(None)
 }
 
+/// How many frames may wait on fibers that resumed one another before the
+/// next `resume` raises. Each fiber starts a stack of its own, so
+/// [`MAX_FRAMES`] does not stop fibers that resume fibers without end; CRuby
+/// runs out of memory for their stacks, and this raises what it raises then.
+/// At three frames a level, it is over 130,000 fibers deep.
+const MAX_WAITING: usize = 4 * MAX_FRAMES;
+
 /// Which fiber a `Fiber` object is: its table index, or `None` for the root.
 /// The index lives in the object's hidden `@__fiber__`; the root's is -1.
 fn fiber_index(scope: &mut HandleScope<'_>, object: Value) -> Result<Option<usize>, Error> {
@@ -2073,7 +2097,9 @@ fn fiber_enter(
             }
         }
         fibers.entries[id].transferred = true;
+        fibers.entries[id].waiting = 0;
     } else {
+        fibers.entries[id].waiting = fibers.waiting() + saved.frames.len();
         if let Some(from) = previous {
             fibers.entries[from].state = FiberState::Resuming;
         }
@@ -2158,7 +2184,10 @@ fn thread_native(
             Some(saved) => {
                 let lines = backtrace_of(scope, &saved);
                 threads::give_frames(scope, index(0).unwrap_or(usize::MAX), saved);
-                let (strings, triples) = backtrace_values(scope, &lines);
+                let strings = backtrace_strings(scope, &lines);
+                let strings = scope.root(strings);
+                let triples = backtrace_triples(scope, &lines);
+                let strings = scope.get(strings);
                 new_array(scope, &[strings, triples])
             }
         },
@@ -2225,7 +2254,7 @@ fn thread_native(
         ThreadOp::Check => {
             // Its frame on top, nil below it: the interrupt runs before
             // this call answers.
-            if threads::check(scope, stack, frames) {
+            if threads::check(scope, stack, frames, ids) {
                 return Ok(None);
             }
             Value::NIL
@@ -2269,6 +2298,7 @@ fn fiber_native(
                 state: FiberState::Created,
                 resumer: None,
                 transferred: false,
+                waiting: 0,
             });
             let id = fibers.entries.len() - 1;
             let id = Value::fixnum(id as i64).expect("a fiber index is a fixnum");
@@ -2389,6 +2419,11 @@ fn fiber_native(
                     return Ok(None);
                 }
                 _ => {}
+            }
+            if !transfer && scope.fibers().waiting() + frames.len() > MAX_WAITING {
+                return Err(fiber_error(
+                    "can't allocate fiber stack: Cannot allocate memory",
+                ));
             }
             let started = fiber_enter(scope, stack, frames, call, id, args.clone(), transfer, ids)?;
             if !started {
@@ -2810,7 +2845,7 @@ fn run<'h>(
                     }
                     Ok(Traced::Resume(unwind)) => Some(unwind),
                     Err(Error::Raise { class, message }) => {
-                        Some(Unwind::Exception(exception_new(scope, class, &message)))
+                        Some(raised(scope, &frames, class, &message))
                     }
                     Err(other) => {
                         seen_frames = usize::MAX;
@@ -2904,10 +2939,11 @@ fn run<'h>(
                 if scope.has_pending_finalizers() {
                     let list = take_finalizers(scope, false);
                     let kernel = scope.class_object(Builtin::Kernel.id());
-                    if let Some(unwind) = call_discarded(
+                    if let Some(unwind) = call_from_loop(
                         scope,
                         &mut stack,
                         &mut frames,
+                        &mut boundaries,
                         proc_class,
                         &mut ids,
                         kernel,
@@ -3013,10 +3049,11 @@ fn run<'h>(
                                 let object = Builtin::Object.id();
                                 let name = crate::shared::symbols::intern("Signal");
                                 if let Some(signal) = scope.const_get_here(object, name) {
-                                    if let Some(unwind) = call_discarded(
+                                    if let Some(unwind) = call_from_loop(
                                         scope,
                                         &mut stack,
                                         &mut frames,
+                                        &mut boundaries,
                                         proc_class,
                                         &mut ids,
                                         signal,
@@ -4020,6 +4057,10 @@ fn run<'h>(
                         let value = stack.pop().expect("seterrinfo on an empty stack");
                         scope.set_errinfo(value);
                     }
+                    Insn::Rescued => {
+                        let at = frames[top].pc - 1;
+                        settle_overflow(&mut frames, at);
+                    }
                     Insn::DefinedMatch(which) => {
                         let held = defined_match(scope, &which);
                         let value =
@@ -4894,7 +4935,8 @@ fn run<'h>(
 
                     Insn::Leave => {
                         let value = stack.pop().unwrap_or(Value::NIL);
-                        let done = frames.pop().expect("a frame to leave");
+                        let mut done = frames.pop().expect("a frame to leave");
+                        let loan = take_back(&mut frames, &mut done);
                         scope.set_errinfo(done.errinfo_on_entry);
                         stack.truncate(done.floor);
                         if frames.is_empty() {
@@ -4913,7 +4955,7 @@ fn run<'h>(
                         }
                         // `Class#new` left the object below the base; `initialize`'s own
                         // value is dropped.
-                        if done.raises_receiver {
+                        if done.raises_receiver && !loan {
                             let exception = stack
                                 .pop()
                                 .expect("`raise` left the exception below the base");
@@ -4948,7 +4990,7 @@ fn run<'h>(
                         // case and the search below finds it immediately. A block homes
                         // to the method it was written in, and if that method has
                         // already returned there is nothing to return *from*.
-                        if !frames.iter().rev().any(|call| call.id == frame) {
+                        if find_frame(&frames, frame).is_none() {
                             return Err(local_jump_error(scope, "return", value));
                         }
                         // An `eval` string run in a block can return from
@@ -4956,10 +4998,8 @@ fn run<'h>(
                         // nothing else: a script's or a class body's
                         // `return` is not the string's to take.
                         if frames[top].iseq.eval_in_block
-                            && frames.iter().rev().any(|call| {
-                                call.id == frame
-                                    && call.defined_as.is_none()
-                                    && call.iseq.scope_barrier
+                            && find_frame(&frames, frame).is_some_and(|at| {
+                                frames[at].defined_as.is_none() && frames[at].iseq.scope_barrier
                             })
                         {
                             return Err(local_jump_error(scope, "return", value));
@@ -4970,7 +5010,7 @@ fn run<'h>(
                     Insn::Break => {
                         let value = stack.pop().unwrap_or(Value::NIL);
                         let frame = frames[top].breaks;
-                        if frame == 0 || !frames.iter().rev().any(|call| call.id == frame) {
+                        if frame == 0 || find_frame(&frames, frame).is_none() {
                             return Err(local_jump_error(scope, "break", value));
                         }
                         return Ok(Step::Unwind(Unwind::Break { frame, value }));
@@ -5094,6 +5134,8 @@ fn run<'h>(
                 // that has been emitting `Error::Raise` since #11 starts being
                 // catchable without being touched.
                 Err(Error::Raise { class, message }) => {
+                    // CRuby fires no `:raise` for a stack that overflows.
+                    starts = class != STACK_ERROR;
                     Unwind::Exception(exception_new(scope, class, &message))
                 }
                 // `NoDispatch`, `Budget`, and `Unknowable` are not Ruby semantics:
@@ -5128,9 +5170,7 @@ fn run<'h>(
                     }
                     Ok(Traced::Resume(unwind)) => unwind,
                     Ok(Traced::Run) => unwind,
-                    Err(Error::Raise { class, message }) => {
-                        Unwind::Exception(exception_new(scope, class, &message))
-                    }
+                    Err(Error::Raise { class, message }) => raised(scope, &frames, class, &message),
                     Err(other) => {
                         seen_frames = usize::MAX;
                         refuse(scope, &mut stack, &mut frames, &mut boundaries, other)?
@@ -5549,6 +5589,7 @@ fn unwind_to_handler(
                 stack.push(value);
             }
             frames[top].pc = target;
+            settle_overflow(frames, target);
             return Ok(None);
         }
 
@@ -5599,6 +5640,11 @@ fn unwind_to_handler(
                         scope.set_errinfo(exception);
                     }
                     frames[top].rare_mut().parked.push(Parked::Unwind(unwind));
+                    if matches!(unwind, Unwind::Exception(_)) {
+                        lend_to_ensure(frames, entry.target as usize);
+                    } else {
+                        settle_overflow(frames, entry.target as usize);
+                    }
                 }
             }
             frames[top].pc = entry.target as usize;
@@ -5634,7 +5680,8 @@ fn unwind_to_handler(
             rare.trace_unwound_at.get_or_insert(at);
             return Ok(None);
         }
-        let done = frames.pop().expect("a frame to unwind out of");
+        let mut done = frames.pop().expect("a frame to unwind out of");
+        let loan = take_back(frames, &mut done);
         before = done.trace & FRAME_BEFORE != 0;
         // Nothing here wanted it, so this frame is done and gives `$!` back as
         // it found it. Whichever frame does catch it sets the cell above.
@@ -5662,7 +5709,7 @@ fn unwind_to_handler(
                     }
                 }
             }
-            if done.raises_receiver && matches!(unwind, Unwind::Return { .. }) {
+            if done.raises_receiver && !loan && matches!(unwind, Unwind::Return { .. }) {
                 // An explicit `return` out of an `initialize` that `raise` ran
                 // is still `initialize` finishing: the object is raised.
                 let exception = stack
@@ -5690,6 +5737,8 @@ fn unwind_to_handler(
             } else if !done.discards_value {
                 stack.push(value);
             }
+            let at = frames.last().map_or(0, |frame| frame.pc.saturating_sub(1));
+            settle_overflow(frames, at);
             return Ok(None);
         }
         if frames.is_empty() {
@@ -5932,8 +5981,9 @@ fn leave_here(scope: &mut HandleScope<'_>, stack: &mut Stack, frames: &mut Vec<C
 /// Whether a `return` in `frame` ends `frame` and nothing else: a method or
 /// lambda body, its own `return` target, with no `ensure` around the
 /// instruction to run on the way out — a `rescue` never takes a `return` —
-/// not one that answers by truthiness, and not an `eval` string, whose
-/// `return` has rules of its own. What
+/// and not in an `ensure` body, where the unwinder drops what the body was
+/// run for, not one that answers by truthiness, and not an `eval` string,
+/// whose `return` has rules of its own. What
 /// `Insn::Return` and `unwind_to_handler` would then do between them is pop
 /// it and leave the value, and the loop does that directly.
 fn returns_in_place(frame: &Call, pc: usize) -> bool {
@@ -5959,6 +6009,7 @@ fn returns_in_place(frame: &Call, pc: usize) -> bool {
     !catch_table
         .iter()
         .any(|entry| entry.kind == CatchKind::Ensure && entry.covers(at))
+        && frame.parked().is_empty()
 }
 
 /// `Insn::Send` without a `Pending`, for the call most sends are: no block,
@@ -6067,6 +6118,7 @@ fn send_direct_splatted(
     index: u32,
     ids: &mut u64,
 ) -> Option<Value> {
+    let room = room_for_frame(frames)?;
     let frame = frames.last().expect("a frame to send from");
     let site = &frame.iseq.call_sites[index as usize];
     // A plan is made for a splat only at a site that writes no keywords
@@ -6121,7 +6173,7 @@ fn send_direct_splatted(
         }
         splat_in_place(scope, &mut stack.values, at + 1, pushed, &site.splats);
     }
-    push_direct(scope, stack, frames, plan, at, argc, receiver, ids);
+    push_direct(room, scope, stack, frames, plan, at, argc, receiver, ids);
     Some(receiver)
 }
 
@@ -6239,16 +6291,19 @@ fn send_bound<const SPLATS: bool>(
     let Plan::Direct(plan) = scope.call_caches().plan(slot) else {
         return None;
     };
+    if SPLATS && usize::from(plan.argc) != argc {
+        return None;
+    }
+    // Not before the plan is made, which a loop of calls that push no frame
+    // needs whether or not there is room for one.
+    let room = room_for_frame(frames)?;
     // Nothing declines past here, so the splatted Arrays can give way to
     // their elements, which is the layout every check above was made for.
     // A site that splats nothing passes the count its plan was made for.
     if SPLATS {
-        if usize::from(plan.argc) != argc {
-            return None;
-        }
         splat_in_place(scope, &mut stack.values, at + 1, pushed, &site.splats);
     }
-    push_direct(scope, stack, frames, plan, at, argc, receiver, ids);
+    push_direct(room, scope, stack, frames, plan, at, argc, receiver, ids);
     Some(receiver)
 }
 
@@ -6270,6 +6325,7 @@ fn send_direct(
     plan: &Direct,
     ids: &mut u64,
 ) -> Option<Value> {
+    let room = room_for_frame(frames)?;
     let frame = frames.last().expect("a frame to send from");
     let argc = usize::from(plan.argc);
     let at = stack.len().checked_sub(argc + plan.keywords.len() + 1)?;
@@ -6287,7 +6343,7 @@ fn send_direct(
     {
         return None;
     }
-    push_direct(scope, stack, frames, plan, at, argc, receiver, ids);
+    push_direct(room, scope, stack, frames, plan, at, argc, receiver, ids);
     Some(receiver)
 }
 
@@ -6297,6 +6353,7 @@ fn send_direct(
 #[inline(always)]
 #[expect(clippy::too_many_arguments, reason = "what a call has in hand")]
 fn push_direct(
+    room: Room,
     scope: &HandleScope<'_>,
     stack: &mut Stack,
     frames: &mut Vec<Call>,
@@ -6329,6 +6386,7 @@ fn push_direct(
     let (iseq, cache_base) = (plan.iseq, plan.cache_base);
     let errinfo_on_entry = scope.errinfo();
     push_call(
+        room,
         frames,
         Call {
             iseq,
@@ -6961,6 +7019,7 @@ fn yield_simple(
     index: u32,
     ids: &mut u64,
 ) -> Option<Value> {
+    let room = room_for_frame(frames)?;
     let top = frames.len() - 1;
     let frame = &frames[top];
     let site = &frame.iseq.call_sites[index as usize];
@@ -6991,7 +7050,8 @@ fn yield_simple(
             let (cache_base, iseq) = scope.enter_body(body)?;
             let params = &iseq.params;
             let required = params.required.len();
-            let fits = params.optional.is_empty()
+            let fits = iseq.locals.len() + iseq.max_stack <= MAX_DIRECT_SLOTS
+                && params.optional.is_empty()
                 && params.rest.is_none()
                 && params.post.is_empty()
                 && params.keywords.is_empty()
@@ -7037,14 +7097,13 @@ fn yield_simple(
     let cref = cref_from(scope.slot_of(block, PROC_CREF));
     // What `push_proc_frame_as` reads off the frame the block was written
     // in, searched from the top for the reason given there.
-    let (scope_default, owner, defined_as) =
-        match frames.iter().rev().find(|frame| frame.id == home) {
-            Some(frame) => (frame.scope_default, frame.owner, frame.defined_as),
-            None => {
-                let (owner, defined_as) = proc_method(scope, block);
-                (ScopeDefault::Public, owner, defined_as)
-            }
-        };
+    let (scope_default, owner, defined_as) = match frame_of(frames, home) {
+        Some(frame) => (frame.scope_default, frame.owner, frame.defined_as),
+        None => {
+            let (owner, defined_as) = proc_method(scope, block);
+            (ScopeDefault::Public, owner, defined_as)
+        }
+    };
     *ids += 1;
     let id = *ids;
     // The extras go, the missing are `nil`, and the rest are the first
@@ -7054,6 +7113,7 @@ fn yield_simple(
     stack.values.resize(base, Value::NIL);
     let errinfo_on_entry = scope.errinfo();
     push_call(
+        room,
         frames,
         Call {
             iseq,
@@ -7085,6 +7145,349 @@ fn yield_simple(
     Some(receiver)
 }
 
+/// How many frames a stack holds before the next call raises
+/// `SystemStackError`: each thread and each fiber has a stack of its own.
+///
+/// The interpreter does not recurse on the native stack, so nothing but this
+/// stops a recursion without end. CRuby stops when 1 MiB of VM stack is used,
+/// 13,101 calls down at the most, but a core method that is C there is Ruby
+/// here and takes frames of its own. The costliest, `format` calling a `to_s`
+/// that calls `format`, takes nine a level, and needs 47,106 to go as deep
+/// as CRuby 4.0.9 does. This is about twice that. Fewer under Miri, which
+/// takes minutes to push as many.
+const MAX_FRAMES: usize = if cfg!(miri) { 2_000 } else { 100_000 };
+
+/// How many values the operand stack holds before the next call raises: what
+/// stops frames with many locals or arguments long before [`MAX_FRAMES`].
+///
+/// Only a call on the general path, and one that finds the vector of frames
+/// full, counts them. A recursion on the fast paths is counted every
+/// [`FRAME_STEP`] frames while that vector grows, and not at all in the room
+/// an earlier and deeper recursion left in it, so the most a stack can come to
+/// hold is [`MAX_FRAMES`] frames of [`MAX_DIRECT_SLOTS`]: 12.8 million, or 100
+/// MB. An exact count would cost every call.
+const MAX_VALUES: usize = 1 << 20;
+
+/// How far past [`MAX_FRAMES`] the core library may call. The program's own
+/// calls stop at the limit, so a core method the program entered below it
+/// runs to its end, and leaves no lock taken and no flag set by raising
+/// part-way through. The room it took stays in the vector when it returns, so
+/// the program's later calls may come this much past the limit too.
+const CORE_FRAMES: usize = 500;
+
+/// How far past [`MAX_VALUES`] it may. A core method called where the fast
+/// paths have gone further uncounted may be stopped part-way, and then has
+/// its `ensure`.
+const CORE_VALUES: usize = 1 << 16;
+
+/// The frames and values past the limits that an `ensure` has to run in while
+/// an exception goes through it, until a `rescue` clause matches it or a jump
+/// out of the `ensure` drops it. The values are what as many frames of the
+/// fast paths hold, and count from what the stack held at the overflow, which
+/// may be past [`MAX_VALUES`] already.
+const SPARE_FRAMES: usize = 1_000;
+const SPARE_VALUES: usize = SPARE_FRAMES * MAX_DIRECT_SLOTS;
+
+/// The capacity of a stack that has overflowed, or meets an `ensure` within
+/// [`SPARE_FRAMES`] of the limit.
+const OVERFLOWED: usize = MAX_FRAMES + CORE_FRAMES + SPARE_FRAMES;
+
+/// How many frames a stack grows by, at the most: how often a recursion on
+/// the fast paths, which test nothing but the capacity, has its values
+/// counted as the vector grows.
+const FRAME_STEP: usize = 4_096;
+
+/// The most locals and operands a frame the fast paths push may have, which
+/// bounds what they add uncounted.
+const MAX_DIRECT_SLOTS: usize = 128;
+
+/// What a stack that overflowed is lent: see [`SPARE_FRAMES`].
+struct Overflow {
+    /// How many values it may hold, in place of [`MAX_VALUES`].
+    most: usize,
+    /// What it is lent to: the outermost `ensure` body an exception waits in
+    /// for it to end, or a call of [`lend_to_call`]'s.
+    to: Option<Borrower>,
+}
+
+/// What [`lend_to_call`] put aside, for when the call ends: what the stack was
+/// lent already.
+struct Loan(Option<Overflow>);
+
+/// Code that is running: the frame, and which of its instructions.
+struct Borrower {
+    frame: usize,
+    id: u64,
+    insns: std::ops::Range<usize>,
+}
+
+impl Borrower {
+    /// The `ensure` body that starts at `start`, in the top frame.
+    fn ensure(frames: &[Call], start: usize) -> Borrower {
+        let frame = frames.len() - 1;
+        let insns = &frames[frame].iseq.insns[start..];
+        let mut inner = 0;
+        let length = insns.iter().position(|insn| match insn {
+            Insn::EnterEnsure => {
+                inner += 1;
+                false
+            }
+            Insn::LeaveEnsure if inner > 0 => {
+                inner -= 1;
+                false
+            }
+            insn => matches!(insn, Insn::LeaveEnsure),
+        });
+        Borrower {
+            frame,
+            id: frames[frame].id,
+            // From the one before, where a frame is that something was pushed
+            // on before it ran its first.
+            insns: start.saturating_sub(1)..start + length.map_or(insns.len(), |last| last + 1),
+        }
+    }
+
+    /// Whether it is still running, the top frame being at `at`.
+    fn runs(&self, frames: &[Call], at: usize) -> bool {
+        frames.get(self.frame).is_some_and(|frame| {
+            let at = match self.frame + 1 == frames.len() {
+                true => at,
+                false => frame.pc.saturating_sub(1),
+            };
+            frame.id == self.id && self.insns.contains(&at)
+        })
+    }
+}
+
+/// That `frames` has room for one more: what [`push_call`] is handed, so
+/// that a fast path asks before it moves anything on the operand stack.
+struct Room(());
+
+/// Room for a frame the fast paths push, or `None` when the vector is full:
+/// the call then takes the general path, where [`check_depth`] grows it, or
+/// raises at the limit.
+///
+/// The vector's capacity is the limit, so this is the test a push makes
+/// anyway and nothing else is counted. It is not made to grow here because
+/// that is a call, and what a fast path keeps across one slowed every yield.
+#[inline(always)]
+fn room_for_frame(frames: &Vec<Call>) -> Option<Room> {
+    (frames.len() < frames.capacity()).then_some(Room(()))
+}
+
+/// Room for a frame the general path pushes, or the error at the limit.
+/// `values` is how long the operand stack may get in that frame.
+fn check_depth(frames: &mut Vec<Call>, values: usize) -> Result<(), Error> {
+    if frames.len() < frames.capacity() && values <= MAX_VALUES {
+        return Ok(());
+    }
+    make_room(frames, values)
+}
+
+#[cold]
+#[inline(never)]
+fn make_room(frames: &mut Vec<Call>, values: usize) -> Result<(), Error> {
+    let len = frames.len();
+    let in_core = frames.last().is_some_and(frame_in_core);
+    let most = match overflow_of(frames) {
+        Some(overflow) => overflow.most,
+        None if in_core => MAX_VALUES + CORE_VALUES,
+        None => MAX_VALUES,
+    };
+    if values <= most {
+        if len < frames.capacity() {
+            return Ok(());
+        }
+        if len < MAX_FRAMES {
+            frames.reserve_exact(len.clamp(4, FRAME_STEP).min(MAX_FRAMES - len));
+            return Ok(());
+        }
+        if in_core && len < MAX_FRAMES + CORE_FRAMES {
+            // One at a time, so that the program's next call is asked again.
+            frames.reserve_exact(1);
+            return Ok(());
+        }
+    }
+    lend(frames);
+    Err(Error::raise(STACK_ERROR, "stack level too deep"))
+}
+
+/// The class [`make_room`] raises, and nothing else in the VM.
+const STACK_ERROR: &str = "SystemStackError";
+
+/// What `frames` is lent, if it has overflowed.
+fn overflow_of(frames: &[Call]) -> Option<&Overflow> {
+    frames.first()?.rare.as_deref()?.overflow.as_ref()
+}
+
+/// Lend a stack at its limit what [`SPARE_FRAMES`] says. One that overflows
+/// again before it has given that back is lent no more, but may hold what the
+/// fast paths have put on it since.
+fn lend(frames: &mut Vec<Call>) {
+    let len = frames.len();
+    if len > MAX_FRAMES - SPARE_FRAMES {
+        frames.reserve_exact(OVERFLOWED.saturating_sub(len));
+    }
+    let Some(held) = frames.last().map(|frame| frame.base) else {
+        return;
+    };
+    let overflow = &mut frames[0].rare_mut().overflow;
+    match overflow {
+        Some(overflow) => overflow.most = overflow.most.max(held),
+        None => {
+            *overflow = Some(Overflow {
+                most: held.max(MAX_VALUES) + SPARE_VALUES,
+                to: None,
+            });
+        }
+    }
+}
+
+/// Whether a stack that holds `held` values has less left than what
+/// [`SPARE_FRAMES`] says is lent.
+fn near_limit(frames: &[Call], held: usize) -> bool {
+    frames.len() > MAX_FRAMES - SPARE_FRAMES || held > MAX_VALUES - SPARE_VALUES
+}
+
+/// An exception enters the `ensure` body at `start` in the top frame. Near a
+/// limit the body has the room an overflow is lent, whether the exception is
+/// the overflow, one raised in its place, or the overflow raised again by a
+/// `rescue` that took it; further down the limit leaves as much.
+fn lend_to_ensure(frames: &mut Vec<Call>, start: usize) {
+    let held = frames.last().map_or(0, |frame| frame.base);
+    if !near_limit(frames, held) {
+        return settle_overflow(frames, start);
+    }
+    lend(frames);
+    let runs = overflow_of(frames)
+        .and_then(|overflow| overflow.to.as_ref())
+        .is_some_and(|body| body.runs(frames, start));
+    if !runs {
+        let body = Borrower::ensure(frames, start);
+        if let Some(overflow) = &mut frames[0].rare_mut().overflow {
+            overflow.to = Some(body);
+        }
+    }
+}
+
+/// Take back what an overflow was lent, now that an exception was rescued or
+/// a jump landed, unless an `ensure` body around that still has one waiting.
+/// The top frame is at `at`.
+fn settle_overflow(frames: &mut Vec<Call>, at: usize) {
+    if let Some(overflow) = overflow_of(frames)
+        && !overflow
+            .to
+            .as_ref()
+            .is_some_and(|body| body.runs(frames, at))
+    {
+        forget_overflow(frames);
+    }
+}
+
+#[cold]
+#[inline(never)]
+fn forget_overflow(frames: &mut Vec<Call>) {
+    frames[0].rare_mut().overflow = None;
+    if frames.capacity() > MAX_FRAMES {
+        frames.shrink_to((frames.len() + FRAME_STEP).min(MAX_FRAMES));
+    }
+}
+
+/// Room near a limit for a call the program did not make, a finalizer, a
+/// signal's handler or a thread's interrupt, on a stack that holds `held`
+/// values: as much as an overflow is lent, from where the stack is. `None`
+/// where the limit leaves as much. [`owe`] says which frame it is for.
+fn lend_to_call(frames: &mut Vec<Call>, held: usize) -> Option<Loan> {
+    if !near_limit(frames, held) {
+        return None;
+    }
+    if frames.len() > MAX_FRAMES - SPARE_FRAMES {
+        frames.reserve_exact(SPARE_FRAMES);
+    }
+    let overflow = Overflow {
+        most: held.max(MAX_VALUES) + SPARE_VALUES,
+        to: None,
+    };
+    let before = frames.first_mut()?.rare_mut().overflow.replace(overflow);
+    Some(Loan(before))
+}
+
+/// The top frame is the call `loan` was for, and gives it back as it leaves.
+fn owe(frames: &mut [Call], loan: Loan) {
+    let at = frames.len() - 1;
+    let call = &mut frames[at];
+    call.raises_receiver = true;
+    call.rare_mut().loan = Some(loan);
+    let to = Borrower {
+        frame: at,
+        id: call.id,
+        insns: 0..usize::MAX,
+    };
+    if let Some(overflow) = &mut frames[0].rare_mut().overflow {
+        overflow.to = Some(to);
+    }
+}
+
+/// `done` has left `frames`: whether it was lent room, which is taken back.
+fn take_back(frames: &mut Vec<Call>, done: &mut Call) -> bool {
+    let loan = done.rare.as_deref_mut().and_then(|rare| rare.loan.take());
+    loan.map(|loan| end_loan(frames, loan)).is_some()
+}
+
+#[cold]
+#[inline(never)]
+fn end_loan(frames: &mut Vec<Call>, Loan(before): Loan) {
+    if before.is_none() {
+        return forget_overflow(frames);
+    }
+    frames[0].rare_mut().overflow = before;
+    frames.shrink_to(OVERFLOWED);
+}
+
+/// Push a thread's interrupt, which no call made and no limit refuses. It was
+/// made before the frames it lands on, and is numbered again here, because
+/// [`frame_of`] needs the ids to rise with the stack.
+#[cold]
+#[inline(never)]
+fn push_interrupt(frames: &mut Vec<Call>, mut frame: Call, id: u64) {
+    let made = frame.id;
+    for link in [&mut frame.id, &mut frame.home, &mut frame.breaks] {
+        if *link == made {
+            *link = id;
+        }
+    }
+    let loan = lend_to_call(frames, frame.base);
+    frames.reserve_exact(1);
+    frames.push(frame);
+    if let Some(loan) = loan {
+        owe(frames, loan);
+    }
+}
+
+/// The frame `id`, if it is still on the stack.
+///
+/// Ids are handed out as frames are pushed, so they rise from the bottom of a
+/// stack to its top. What a block looks for is nearly always a few frames
+/// down (#741), the method around the blocks it is in, so those are looked at
+/// first; the home of a `Proc` that calls itself is as far down as the
+/// recursion is deep, and is found by halving.
+#[inline(always)]
+fn frame_of(frames: &[Call], id: u64) -> Option<&Call> {
+    let near = frames.len().saturating_sub(8);
+    match frames[near..].iter().rev().find(|frame| frame.id == id) {
+        None => find_frame(frames, id).map(|at| &frames[at]),
+        found => found,
+    }
+}
+
+/// Where [`frame_of`]'s frame is, for the interpreter's loop: out of line so that what a
+/// `return` and a `break` ask costs the other instructions no register.
+#[cold]
+#[inline(never)]
+fn find_frame(frames: &[Call], id: u64) -> Option<usize> {
+    frames.binary_search_by_key(&id, |frame| frame.id).ok()
+}
+
 /// Push `frame`, written where it goes.
 ///
 /// Inlined into the fast paths so that the frame they spell out is built in
@@ -7093,12 +7496,14 @@ fn yield_simple(
 /// paid for. See [`Rare`] for what keeps the frame small enough to be
 /// worth writing in place.
 #[inline(always)]
-fn push_call(frames: &mut Vec<Call>, frame: Call) {
-    frames.reserve(1);
+fn push_call(_room: Room, frames: &mut Vec<Call>, frame: Call) {
     let len = frames.len();
-    // SAFETY: `reserve` left room for one more frame, so `len` is within the
-    // capacity; the slot is written before the length covers it, and nothing
-    // between reads the vector.
+    debug_assert!(len < frames.capacity());
+    debug_assert!(frames.last().is_none_or(|below| below.id < frame.id));
+    // SAFETY: a `Room` is only made for a vector whose length is below its
+    // capacity, and nothing pushes between, so `len` is within the capacity;
+    // the slot is written before the length covers it, and nothing between
+    // reads the vector.
     unsafe {
         frames.as_mut_ptr().add(len).write(frame);
         frames.set_len(len + 1);
@@ -7219,6 +7624,9 @@ fn direct_plan(
     let Ok(locals) = u32::try_from(iseq.locals.len()) else {
         return Plan::General;
     };
+    if iseq.locals.len() + iseq.max_stack > MAX_DIRECT_SLOTS {
+        return Plan::General;
+    }
     // Who the plan lets call, as `visible_send` answers it: `protected` is
     // `dispatch`'s, which looks the caller's class up.
     let callable = match planned.method.visibility {
@@ -7795,7 +8203,7 @@ fn dispatch<'h>(
                         // backtrace — "in 'Integer#/'" at the caller's line —
                         // though it pushed none here. It becomes the exception
                         // now, while which method it was is still known.
-                        Err(Error::Raise { class, message }) => {
+                        Err(Error::Raise { class, message }) if class != STACK_ERROR => {
                             let exception = exception_new(scope, class, &message);
                             let method_name =
                                 crate::shared::symbols::name(name).unwrap_or_default();
@@ -8037,7 +8445,7 @@ fn push_proc_frame_as(
     // a frame or two down: from the bottom, every `yield` cost the depth of
     // the whole stack, and a recursion that yields at each level was cubic
     // (#741). The `return` and `break` checks search the same way.
-    let home_frame = frames.iter().rev().find(|frame| frame.id == home);
+    let home_frame = frame_of(frames, home);
     let scope_default = match role {
         ProcRole::Block => home_frame.map_or(ScopeDefault::Public, |frame| frame.scope_default),
         // A method body and a class body start public.
@@ -8209,6 +8617,7 @@ fn bind_and_push(
     binding: Binding,
     links: Links,
 ) -> Result<(), Error> {
+    check_depth(frames, base + iseq.max_stack)?;
     let symbols = iseq.symbol_ids();
     // Beside `link`, and for the same reason: one hash probe on frame entry
     // instead of one per `Send`.
@@ -8730,9 +9139,8 @@ pub(crate) fn proc_method(
 /// are: there was nowhere else to put them. Now that there is, `Exception`'s
 /// accessors are three lines of `core/exception.rb` rather than two natives.
 ///
-/// `@__backtrace__` is always `nil`. A real backtrace needs source positions the
-/// compiler does not record, and `[]` would be a plausible-but-wrong answer
-/// rather than an absent one — see the non-goals in PRD 0012.
+/// `@__backtrace__` is `nil` until `backtrace` is asked for, or the program
+/// gives one: see [`attach_backtrace`].
 const EXC_MESSAGE: &str = "@__message__";
 const EXC_BACKTRACE: &str = "@__backtrace__";
 /// See [`attach_backtrace`].
@@ -8805,11 +9213,33 @@ fn dispatch_shown<'h>(
 }
 
 /// One line of a backtrace: the file, the line, and what was running there.
+#[derive(Clone)]
 struct BacktraceLine {
     path: Arc<str>,
     line: i32,
     label: String,
 }
+
+/// A backtrace, each different line of it kept once.
+///
+/// A recursion's frames are one line many times over, and one that
+/// overflowed has [`MAX_FRAMES`] of them.
+#[derive(Default)]
+struct Backtrace {
+    distinct: Vec<BacktraceLine>,
+    /// The lines, innermost first, each where it is in `distinct`.
+    lines: Vec<usize>,
+}
+
+/// What makes a frame's line and label what they are, and so what frames with
+/// the same ones share: its body, the instruction it is at, the method's
+/// owner, and what a native it runs for is called.
+type FrameKey = (
+    *const Iseq,
+    usize,
+    Option<ClassId>,
+    Option<(&'static str, SymbolId, bool)>,
+);
 
 /// The backtrace of the frames on the stack, innermost first (#29).
 ///
@@ -8822,54 +9252,89 @@ struct BacktraceLine {
 /// its own label but at its caller's position, and only where the program
 /// called it. `[2].map { raise }` is "in 'block in <main>'", "in 'Array#map'",
 /// "in '<main>'" — not the `each` and the block `core/array.rb` runs `map` on.
-fn backtrace_of(scope: &mut HandleScope<'_>, frames: &[Call]) -> Vec<BacktraceLine> {
-    let raw: Vec<(bool, Shown, BacktraceLine)> = (0..frames.len())
-        .rev()
-        .map(|at| {
-            let frame = &frames[at];
-            let path = frame.iseq.path.clone().unwrap_or_else(|| Arc::from(""));
-            let line = frame.iseq.line_at(frame_insn(frames, at)).unwrap_or(0);
-            let internal = path.starts_with("<internal:");
-            let label = match frame.shown() {
-                Shown::As(owner, method) => native_label(owner, method),
-                _ => frame_label(scope, frame),
-            };
-            (internal, frame.shown(), BacktraceLine { path, line, label })
-        })
-        .collect();
-    let mut out = Vec::with_capacity(raw.len());
-    for (index, (internal, shown, entry)) in raw.iter().enumerate() {
-        if !internal {
-            out.push(BacktraceLine {
-                path: Arc::clone(&entry.path),
-                line: entry.line,
-                label: entry.label.clone(),
-            });
-            if let (Shown::Under(owner, method), Some((false, _, caller))) =
-                (shown, raw.get(index + 1))
-            {
-                out.push(BacktraceLine {
-                    path: Arc::clone(&caller.path),
-                    line: caller.line,
-                    label: native_label(owner, *method),
+fn backtrace_of(scope: &mut HandleScope<'_>, frames: &[Call]) -> Backtrace {
+    use std::collections::HashMap;
+    struct Raw {
+        internal: bool,
+        shown: Shown,
+        line: BacktraceLine,
+    }
+    let mut known: HashMap<FrameKey, usize> = HashMap::new();
+    let mut distinct: Vec<Raw> = Vec::new();
+    let mut raw = Vec::with_capacity(frames.len());
+    for at in (0..frames.len()).rev() {
+        let frame = &frames[at];
+        let insn = frame_insn(frames, at);
+        let shown = frame.shown();
+        let native = match shown {
+            Shown::Own => None,
+            Shown::Hidden => Some(("", SymbolId(0), false)),
+            Shown::As(owner, method) => Some((owner, method, false)),
+            Shown::Under(owner, method) => Some((owner, method, true)),
+        };
+        let key = (&raw const *frame.iseq, insn, frame.owner, native);
+        let index = match known.get(&key) {
+            Some(&index) => index,
+            None => {
+                let path = frame.iseq.path.clone().unwrap_or_else(|| Arc::from(""));
+                let line = frame.iseq.line_at(insn).unwrap_or(0);
+                let label = match shown {
+                    Shown::As(owner, method) => native_label(owner, method),
+                    _ => frame_label(scope, frame),
+                };
+                distinct.push(Raw {
+                    internal: path.starts_with("<internal:"),
+                    shown,
+                    line: BacktraceLine { path, line, label },
                 });
+                known.insert(key, distinct.len() - 1);
+                distinct.len() - 1
+            }
+        };
+        raw.push(index);
+    }
+    // Which frame gives a line its label, which its position, and whether the
+    // label is the native's a frame ran under rather than the frame's own.
+    let mut placed: HashMap<(usize, usize, bool), usize> = HashMap::new();
+    let mut out = Backtrace::default();
+    out.lines.reserve_exact(raw.len());
+    let mut push = |label: usize, place: usize, under: bool| {
+        let index = *placed.entry((label, place, under)).or_insert_with(|| {
+            let at = &distinct[place].line;
+            out.distinct.push(BacktraceLine {
+                path: Arc::clone(&at.path),
+                line: at.line,
+                label: match distinct[label].shown {
+                    Shown::Under(owner, method) if under => native_label(owner, method),
+                    _ => distinct[label].line.label.clone(),
+                },
+            });
+            out.distinct.len() - 1
+        });
+        out.lines.push(index);
+    };
+    for (at, &index) in raw.iter().enumerate() {
+        let entry = &distinct[index];
+        let caller = raw
+            .get(at + 1)
+            .copied()
+            .filter(|&caller| !distinct[caller].internal);
+        if !entry.internal {
+            push(index, index, false);
+            if let (Shown::Under(..), Some(caller)) = (entry.shown, caller) {
+                push(index, caller, true);
             }
             continue;
         }
-        if matches!(shown, Shown::Hidden) {
+        if matches!(entry.shown, Shown::Hidden) {
             continue;
         }
         // Only the core method the program itself called, at the program's
         // position: the next frame out is where that call was written.
-        match raw.get(index + 1) {
-            Some((false, _, caller)) if !entry.label.starts_with("block ") => {
-                out.push(BacktraceLine {
-                    path: Arc::clone(&caller.path),
-                    line: caller.line,
-                    label: entry.label.clone(),
-                });
-            }
-            _ => {}
+        if let Some(caller) = caller
+            && !entry.line.label.starts_with("block ")
+        {
+            push(index, caller, false);
         }
     }
     out
@@ -8931,10 +9396,11 @@ fn backtrace_string(line: &BacktraceLine) -> String {
 ///
 /// An exception raised a second time keeps the backtrace of the first raise —
 /// `raise e` in a `rescue` is how a handler passes one on, and the position
-/// that matters is where it started. Two ivars: `@__backtrace__` is the Array of
-/// Strings `Exception#backtrace` answers, and `@__backtrace_locations__` is the
-/// same lines as `[path, line, label]` for `backtrace_locations`, which
-/// `core/exception.rb` turns into `Thread::Backtrace::Location`s on demand.
+/// that matters is where it started. `@__backtrace_locations__` holds its lines
+/// as `[path, line, label]`, which `core/exception.rb` turns into
+/// `Thread::Backtrace::Location`s when `backtrace_locations` asks. The Strings
+/// `backtrace` answers are made from it when it is first asked
+/// ([`Native::BacktraceStrings`]) and kept in `@__backtrace__`.
 fn attach_backtrace(scope: &mut HandleScope<'_>, frames: &[Call], exception: Value) {
     attach_backtrace_from(scope, frames, exception, None);
 }
@@ -8967,11 +9433,10 @@ fn attach_backtrace_from(
         let _ = ivar_set(scope, object, symbol(EXC_CAUSE), cause);
     }
     let object = scope.get(exception);
-    let Ok(existing) = ivar_get(scope, object, symbol(EXC_BACKTRACE)) else {
-        return;
-    };
-    if existing != Value::NIL {
-        return;
+    for ivar in [EXC_BACKTRACE, EXC_LOCATIONS] {
+        if ivar_get(scope, object, symbol(ivar)) != Ok(Value::NIL) {
+            return;
+        }
     }
     let mut lines = backtrace_of(scope, frames);
     // Only a primitive the program called itself, like a core method written
@@ -8983,48 +9448,105 @@ fn attach_backtrace_from(
             .path
             .as_deref()
             .is_some_and(|p| p.starts_with("<internal:"))
-        && let Some(first) = lines.first()
+        && let Some(&first) = lines.lines.first()
     {
+        let first = &lines.distinct[first];
         let line = BacktraceLine {
             path: Arc::clone(&first.path),
             line: first.line,
             label,
         };
-        lines.insert(0, line);
+        lines.distinct.push(line);
+        lines.lines.insert(0, lines.distinct.len() - 1);
     }
-    let (strings, locations) = backtrace_values(scope, &lines);
-    let strings = scope.root(strings);
-    let locations = scope.root(locations);
+    let locations = backtrace_triples(scope, &lines);
     let object = scope.get(exception);
-    let strings = scope.get(strings);
-    let locations = scope.get(locations);
     // A frozen exception keeps no backtrace, as in CRuby; it is still raised.
-    let _ = ivar_set(scope, object, symbol(EXC_BACKTRACE), strings);
     let _ = ivar_set(scope, object, symbol(EXC_LOCATIONS), locations);
 }
 
-/// The two Arrays a backtrace is kept as: Strings, and `[path, line, label]`.
-fn backtrace_values(scope: &mut HandleScope<'_>, lines: &[BacktraceLine]) -> (Value, Value) {
-    let mut strings = Vec::with_capacity(lines.len());
-    let mut triples = Vec::with_capacity(lines.len());
-    for line in lines {
-        let text = string_new(scope, &backtrace_string(line));
-        strings.push(scope.root(text));
-        let path = string_new(scope, &line.path);
-        let path = scope.root(path);
-        let label = string_new(scope, &line.label);
-        let label = scope.root(label);
-        let number = Value::fixnum(i64::from(line.line)).expect("a line number is a fixnum");
-        let parts = [scope.get(path), number, scope.get(label)];
-        let triple = new_array(scope, &parts);
-        triples.push(scope.root(triple));
-    }
+/// A backtrace as the Array of `[path, line, label]` it is kept as. Lines that
+/// are the same are one object: only the core library sees these, and it
+/// changes none.
+fn backtrace_triples(scope: &mut HandleScope<'_>, backtrace: &Backtrace) -> Value {
+    let distinct: Vec<Handle<'_>> = backtrace
+        .distinct
+        .iter()
+        .map(|line| {
+            let path = string_new(scope, &line.path);
+            let path = scope.root(path);
+            let label = string_new(scope, &line.label);
+            let label = scope.root(label);
+            let number = Value::fixnum(i64::from(line.line)).expect("a line number is a fixnum");
+            let parts = [scope.get(path), number, scope.get(label)];
+            let triple = new_array(scope, &parts);
+            scope.root(triple)
+        })
+        .collect();
+    let lines: Vec<Value> = backtrace
+        .lines
+        .iter()
+        .map(|&line| scope.get(distinct[line]))
+        .collect();
+    new_array(scope, &lines)
+}
+
+/// A backtrace as the Array of Strings a program is given, each its own.
+fn backtrace_strings(scope: &mut HandleScope<'_>, backtrace: &Backtrace) -> Value {
+    let texts: Vec<String> = backtrace.distinct.iter().map(backtrace_string).collect();
+    let strings: Vec<Handle<'_>> = backtrace
+        .lines
+        .iter()
+        .map(|&line| {
+            let text = string_new(scope, &texts[line]);
+            scope.root(text)
+        })
+        .collect();
     let strings: Vec<Value> = strings.iter().map(|&h| scope.get(h)).collect();
-    let strings = new_array(scope, &strings);
+    new_array(scope, &strings)
+}
+
+/// `Exception#backtrace` the first time it is asked: the Strings of the lines
+/// [`attach_backtrace`] kept, kept in their turn unless the exception is
+/// frozen. Nil for an exception without them.
+fn exception_backtrace(scope: &mut HandleScope<'_>, exception: Value) -> Result<Value, Error> {
+    let lines = ivar_get(scope, exception, symbol(EXC_LOCATIONS))?;
+    let exception = scope.root(exception);
+    let Some(lines) = array_elements(scope, lines) else {
+        return Ok(Value::NIL);
+    };
+    let mut backtrace = Backtrace::default();
+    let mut known = std::collections::HashMap::new();
+    for line in lines {
+        let index = match known.get(&line.to_bits()) {
+            Some(&index) => index,
+            None => {
+                let parts = array_elements(scope, line).unwrap_or_default();
+                let mut text = |part: Option<&Value>| {
+                    part.and_then(|&part| string_bytes(scope, part))
+                        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+                        .unwrap_or_default()
+                };
+                backtrace.distinct.push(BacktraceLine {
+                    path: Arc::from(text(parts.first())),
+                    line: parts
+                        .get(1)
+                        .and_then(|n| n.as_fixnum())
+                        .and_then(|n| i32::try_from(n).ok())
+                        .unwrap_or(0),
+                    label: text(parts.get(2)),
+                });
+                known.insert(line.to_bits(), backtrace.distinct.len() - 1);
+                backtrace.distinct.len() - 1
+            }
+        };
+        backtrace.lines.push(index);
+    }
+    let strings = backtrace_strings(scope, &backtrace);
     let strings = scope.root(strings);
-    let triples: Vec<Value> = triples.iter().map(|&h| scope.get(h)).collect();
-    let triples = new_array(scope, &triples);
-    (scope.get(strings), triples)
+    let (object, value) = (scope.get(exception), scope.get(strings));
+    let _ = ivar_set(scope, object, symbol(EXC_BACKTRACE), value);
+    Ok(scope.get(strings))
 }
 
 /// An instance of `class`, an already-resolved exception class object.
@@ -9066,6 +9588,18 @@ fn exception_new(scope: &mut HandleScope<'_>, class: &str, message: &str) -> Val
         .take_name_error(message)
         .map(|(first, second)| (scope.root(first), scope.root(second)));
     let exception = exception_of(scope, object, message);
+    if class == STACK_ERROR {
+        // Its message is frozen, and it has no `cause`, even raised while
+        // another exception is handled.
+        let handle = scope.root(exception);
+        if let Ok(text) = ivar_get(scope, exception, symbol(EXC_MESSAGE)) {
+            let text = scope.root(text);
+            scope.freeze(text);
+        }
+        let exception = scope.get(handle);
+        ivar_set(scope, exception, symbol(EXC_CAUSE), Value::NIL)
+            .expect("a fresh exception is unfrozen and holds instance variables");
+    }
     if let Some((first, second)) = note {
         let handle = scope.root(exception);
         // The note's two values are whatever this class keeps: a `FrozenError`
@@ -9657,6 +10191,7 @@ fn open_class<'h>(
         }
     };
 
+    check_depth(frames, stack.len())?;
     let cref = scope.classes_mut().push_cref(outer, id);
     let receiver = scope.class_object(id);
     let body = Arc::clone(&iseq.children[def.body as usize]);
@@ -10414,6 +10949,54 @@ fn call_discarded<'h>(
         stack.truncate(height);
     }
     Ok(None)
+}
+
+/// [`call_discarded`] for a call the loop itself makes between two
+/// instructions, which the limit on the stack does not refuse. What it raises
+/// is the program's to rescue, as an instruction's error is.
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn call_from_loop<'h>(
+    scope: &mut HandleScope<'h>,
+    stack: &mut Stack,
+    frames: &mut Vec<Call>,
+    boundaries: &mut Vec<Boundary>,
+    proc_class: Handle<'h>,
+    ids: &mut u64,
+    receiver: Value,
+    symbol: SymbolId,
+    args: Vec<Value>,
+) -> Result<Option<Unwind>, Error> {
+    let depth = frames.len();
+    let loan = lend_to_call(frames, stack.len());
+    let called = call_discarded(
+        scope, stack, frames, proc_class, ids, receiver, symbol, args,
+    );
+    if let Some(loan) = loan {
+        if frames.len() > depth {
+            owe(frames, loan);
+        } else {
+            end_loan(frames, loan);
+        }
+    }
+    match called {
+        Err(Error::Raise { class, message }) => Ok(Some(raised(scope, frames, class, &message))),
+        Err(other) => refuse(scope, stack, frames, boundaries, other).map(Some),
+        called => called,
+    }
+}
+
+/// A raise from outside an instruction, as the exception it is.
+fn raised(
+    scope: &mut HandleScope<'_>,
+    frames: &[Call],
+    class: &'static str,
+    message: &str,
+) -> Unwind {
+    let exception = exception_new(scope, class, message);
+    attach_backtrace(scope, frames, exception);
+    Unwind::Exception(exception)
 }
 
 /// Call a method from inside an instruction and leave what it answers on the
@@ -14104,6 +14687,16 @@ fn native_call<'h>(
             Ok(None)
         }
 
+        Native::ArrayHolds => {
+            let held = array_slice_of(scope, call.receiver).unwrap_or_default();
+            let found = match call.args.as_slice() {
+                [] => false,
+                [one] => held.contains(one),
+                several => held.chunks_exact(several.len()).any(|each| each == several),
+            };
+            stack.push(bool_value(found));
+            Ok(None)
+        }
         Native::ArrayPop => {
             let handle = expect_array(scope, call.receiver, "pop")?;
             frozen_check(scope, call.receiver)?;
@@ -15099,8 +15692,13 @@ fn native_call<'h>(
         Native::BacktraceHere => {
             let below = &frames[..frames.len().saturating_sub(1)];
             let lines = backtrace_of(scope, below);
-            let (_, triples) = backtrace_values(scope, &lines);
+            let triples = backtrace_triples(scope, &lines);
             stack.push(triples);
+            Ok(None)
+        }
+        Native::BacktraceStrings => {
+            let strings = exception_backtrace(scope, call.receiver)?;
+            stack.push(strings);
             Ok(None)
         }
 
@@ -18355,6 +18953,7 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
             Native::ArrayPush,
         ),
         (Builtin::Array, &["pop"], Native::ArrayPop),
+        (Builtin::Array, &["__holds__?"], Native::ArrayHolds),
         (Builtin::Array, &["shift", "__shift__"], Native::ArrayShift),
         // Frozen is checked even when there is nothing to add, as CRuby's
         // `rb_ary_modify_check` does for `unshift()`.
@@ -18631,6 +19230,11 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
             Builtin::Kernel,
             &["__backtrace_here__"],
             Native::BacktraceHere,
+        ),
+        (
+            Builtin::Exception,
+            &["__backtrace_strings__"],
+            Native::BacktraceStrings,
         ),
         (Builtin::Kernel, &["__stderr_tty__"], Native::StderrTty),
         (Builtin::Kernel, &["__chilled__"], Native::Chilled),
@@ -26304,10 +26908,10 @@ fn eval_method(
     chain: &[Vec<Box<str>>],
 ) -> Option<crate::compile::MethodParams> {
     let home = u64::try_from(home?).ok()?;
-    let frame = frames
-        .iter()
-        .rev()
-        .find(|f| f.id == home && f.home == home)?;
+    let frame = frame_of(frames, home)?;
+    if frame.home != home {
+        return None;
+    }
     let iseq = &frame.iseq;
     (iseq.scope_barrier && frame.defined_as.is_some() && chain.last() == Some(&iseq.locals))
         .then(|| crate::compile::MethodParams::of(iseq))
@@ -33793,5 +34397,197 @@ mod jit_tests {
         assert_eq!(stack.fresh(), &[object, object]);
         let stats = scope.jit_stats().unwrap();
         assert_eq!((stats.entered, stats.idle, stats.ran), (2, 1, 3));
+    }
+}
+
+/// The limit on a stack's depth (#130), which Miri checks along with the
+/// frame [`push_call`] writes into the room it was told there is.
+#[cfg(test)]
+mod depth_tests {
+    use super::*;
+
+    fn frame(iseq: Entered, id: u64) -> Call {
+        Call {
+            iseq,
+            cache_base: 0,
+            env: Value::NIL,
+            locals_on_stack: true,
+            receiver: Value::NIL,
+            cref: CrefId::ROOT,
+            block: Value::NIL,
+            pc: 0,
+            floor: 0,
+            base: 0,
+            keeps_receiver: false,
+            raises_receiver: false,
+            discards_value: false,
+            booleanizes_value: false,
+            scope_default: ScopeDefault::Public,
+            id,
+            home: id,
+            breaks: 0,
+            errinfo_on_entry: Value::NIL,
+            owner: None,
+            defined_as: None,
+            trace: 0,
+            returns_plainly: false,
+            rare: None,
+        }
+    }
+
+    fn body(path: &str) -> Arc<Iseq> {
+        Arc::new(Iseq {
+            path: Some(path.into()),
+            ..Iseq::default()
+        })
+    }
+
+    /// Push frames of `iseq` up to the limit, on the fast paths while they have
+    /// room and by the general path when they do not.
+    fn fill(frames: &mut Vec<Call>, iseq: Entered) {
+        while frames.len() < MAX_FRAMES {
+            let id = frames.last().map_or(1, |below| below.id + 1);
+            if let Some(room) = room_for_frame(frames) {
+                push_call(room, frames, frame(iseq, id));
+            } else {
+                assert_eq!(check_depth(frames, 0), Ok(()));
+            }
+        }
+        assert!(room_for_frame(frames).is_none());
+    }
+
+    #[test]
+    fn a_stack_stops_at_its_limit_with_room_left_to_clean_up() {
+        let mut heap = Heap::new();
+        let mut scope = heap.scope();
+        let (_, program) = scope.call_caches_mut().enter(&body("a.rb"));
+        let (_, core) = scope.call_caches_mut().enter(&body("<internal:array>"));
+        let mut frames = Vec::new();
+        fill(&mut frames, program);
+        assert_eq!((frames.len(), frames.capacity()), (MAX_FRAMES, MAX_FRAMES));
+
+        // A core method called at the limit goes on; the program it calls
+        // back does not.
+        let id = MAX_FRAMES as u64;
+        frames[MAX_FRAMES - 1] = frame(core, id);
+        assert_eq!(check_depth(&mut frames, 0), Ok(()));
+        frames.push(frame(core, id + 1));
+        assert_eq!(check_depth(&mut frames, 0), Ok(()));
+        frames.push(frame(program, id + 2));
+        let overflow = Err(Error::raise(STACK_ERROR, "stack level too deep"));
+        assert_eq!(check_depth(&mut frames, 0), overflow);
+
+        // What is left for an `ensure` is there, and ends.
+        assert_eq!(frames.capacity(), OVERFLOWED);
+        while check_depth(&mut frames, 0) == Ok(()) {
+            let id = frames.last().unwrap().id + 1;
+            frames.push(frame(program, id));
+        }
+        assert_eq!(frames.len(), OVERFLOWED);
+        assert_eq!(check_depth(&mut frames, 0), overflow);
+
+        // Handled past the limit, the next call overflows again.
+        settle_overflow(&mut frames, 0);
+        assert!(room_for_frame(&frames).is_none());
+        assert_eq!(check_depth(&mut frames, 0), overflow);
+        // Handled further down, the next overflow is at the same place.
+        frames.truncate(10);
+        settle_overflow(&mut frames, 0);
+        assert!(frames.capacity() <= MAX_FRAMES);
+        fill(&mut frames, program);
+        assert_eq!(frames.len(), MAX_FRAMES);
+    }
+
+    #[test]
+    fn a_stack_stops_at_as_many_values_as_it_may_hold() {
+        let mut heap = Heap::new();
+        let mut scope = heap.scope();
+        let (_, program) = scope.call_caches_mut().enter(&body("a.rb"));
+        let mut frames = vec![frame(program, 1)];
+        assert_eq!(check_depth(&mut frames, MAX_VALUES), Ok(()));
+        assert!(check_depth(&mut frames, MAX_VALUES + 1).is_err());
+        // An `ensure` has some to spare, and no more.
+        assert_eq!(check_depth(&mut frames, MAX_VALUES + SPARE_VALUES), Ok(()));
+        assert!(check_depth(&mut frames, MAX_VALUES + SPARE_VALUES + 1).is_err());
+        settle_overflow(&mut frames, 0);
+        assert!(check_depth(&mut frames, MAX_VALUES + 1).is_err());
+        settle_overflow(&mut frames, 0);
+
+        // The fast paths may have gone past the limit uncounted: what is
+        // spare counts from there.
+        let held = 4 * MAX_VALUES;
+        frames[0].base = held;
+        assert!(check_depth(&mut frames, held + 1).is_err());
+        assert_eq!(check_depth(&mut frames, held + SPARE_VALUES), Ok(()));
+        assert!(check_depth(&mut frames, held + SPARE_VALUES + 1).is_err());
+    }
+
+    #[test]
+    fn a_call_the_program_did_not_make_has_room_and_gives_it_back() {
+        let mut heap = Heap::new();
+        let mut scope = heap.scope();
+        let (_, program) = scope.call_caches_mut().enter(&body("a.rb"));
+        let mut frames = Vec::new();
+        fill(&mut frames, program);
+        let held = 4 * MAX_VALUES;
+        let interrupt = |frames: &mut Vec<Call>| {
+            let id = frames.last().unwrap().id + 1;
+            let mut call = frame(program, id);
+            call.base = held;
+            push_interrupt(frames, call, id);
+            assert!(room_for_frame(frames).is_some());
+            assert_eq!(check_depth(frames, held + SPARE_VALUES), Ok(()));
+            // A `break` or a `rescue` in it does not end it.
+            settle_overflow(frames, 0);
+            assert_eq!(check_depth(frames, held + SPARE_VALUES), Ok(()));
+        };
+        let leave = |frames: &mut Vec<Call>| {
+            let mut done = frames.pop().unwrap();
+            assert!(take_back(frames, &mut done));
+        };
+        interrupt(&mut frames);
+        leave(&mut frames);
+        assert_eq!((frames.len(), frames.capacity()), (MAX_FRAMES, MAX_FRAMES));
+
+        // On a stack that has overflowed, what that was lent is there after.
+        assert!(check_depth(&mut frames, 0).is_err());
+        let most = overflow_of(&frames).unwrap().most;
+        interrupt(&mut frames);
+        leave(&mut frames);
+        assert_eq!(overflow_of(&frames).unwrap().most, most);
+        assert_eq!(frames.capacity(), OVERFLOWED);
+    }
+
+    /// Where [`frame_of`] finds a frame, which is where [`find_frame`] does.
+    fn found(frames: &[Call], id: u64) -> Option<usize> {
+        let at = frame_of(frames, id).map(|frame| {
+            let at = frames.iter().position(|each| std::ptr::eq(each, frame));
+            at.expect("a frame of this stack")
+        });
+        assert_eq!(find_frame(frames, id), at);
+        at
+    }
+
+    #[test]
+    fn a_frame_is_found_by_its_id_however_far_down_it_is() {
+        let mut heap = Heap::new();
+        let mut scope = heap.scope();
+        let (_, program) = scope.call_caches_mut().enter(&body("a.rb"));
+        let mut frames: Vec<Call> = (1..=40).map(|n| frame(program, n * 2)).collect();
+        for at in 0..frames.len() {
+            assert_eq!(found(&frames, frames[at].id), Some(at));
+            assert_eq!(found(&frames, frames[at].id + 1), None);
+        }
+        assert_eq!(found(&frames, 0), None);
+        assert_eq!(found(&[], 1), None);
+
+        // An interrupt, made before the frames under it, is numbered after.
+        let mut interrupt = frame(program, 5);
+        interrupt.breaks = 5;
+        push_interrupt(&mut frames, interrupt, 81);
+        let top = frames.last().unwrap();
+        assert_eq!((top.id, top.home, top.breaks), (81, 81, 81));
+        assert_eq!(found(&frames, 81), Some(40));
+        assert_eq!(found(&frames, 2), Some(0));
     }
 }

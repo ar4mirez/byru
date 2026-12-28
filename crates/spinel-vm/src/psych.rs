@@ -43,11 +43,11 @@ use unsafe_libyaml_norway as sys;
 /// events to a handler is unbounded here too; CRuby's Psych then raises
 /// `SystemStackError` building the objects, a few thousand levels down. It
 /// is well past what CRuby loads, so nothing CRuby loads is refused.
-// ponytail: the ceiling is 10,000 collections when building objects. The
-// interpreter's frames are on the heap rather than a C stack, so building a
-// deeper document would recurse until memory runs out where CRuby raises
-// `SystemStackError`. Upgrade: a recursion limit in the interpreter that
-// raises `SystemStackError` as CRuby does, after which this bound can go.
+// ponytail: the ceiling is 10,000 collections when building objects, a
+// `Psych::SyntaxError` where CRuby raises `SystemStackError`. It is from
+// before the interpreter had a recursion limit. Upgrade: drop this bound and
+// leave a deeper document to `interp::MAX_FRAMES`, once what else walks such
+// a tree is known to stop there and not in Rust.
 pub const MAX_DEPTH: usize = 10_000;
 
 /// Where an event starts or ends: libyaml's mark, without the index, which

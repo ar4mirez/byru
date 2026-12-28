@@ -9,9 +9,9 @@ module Comparable
   def ==(other)
     return true if __identical__(other)
     comparing = (Thread.current.__recursive__[:comparable] ||= [])
-    throw :__spinel_comparable_recursion__ if comparing.any? { |a, b| a.__identical__(self) && b.__identical__(other) }
+    throw :__spinel_comparable_recursion__ if comparing.__holds__?(self, other)
     outermost = comparing.empty?
-    comparing.push([self, other])
+    comparing.push(self, other)
     begin
       return __equal_cmp__(other) unless outermost
       finished = false
@@ -22,7 +22,7 @@ module Comparable
       end
       finished && equal
     ensure
-      comparing.pop
+      comparing.pop(2)
       Thread.current.__recursive_done__(:comparable) if outermost
     end
   end

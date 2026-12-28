@@ -21,6 +21,7 @@ module Marshal
   KERNEL_IVARS = ::Kernel.instance_method(:instance_variables)
   KERNEL_IVAR_GET = ::Kernel.instance_method(:__ivar_get__)
   KERNEL_IVAR_SET = ::Kernel.instance_method(:__ivar_set__)
+  EXCEPTION_BACKTRACE = ::Exception.instance_method(:backtrace)
   KERNEL_FREEZE = ::Kernel.instance_method(:freeze)
   KERNEL_EXTEND = ::Kernel.instance_method(:extend)
   MODULE_NAME = ::Module.instance_method(:name)
@@ -519,7 +520,7 @@ module Marshal
       symbol(:mesg)
       object(KERNEL_IVAR_GET.bind(value).call(:@__message__), limit)
       symbol(:bt)
-      object(KERNEL_IVAR_GET.bind(value).call(:@__backtrace__), limit)
+      object(EXCEPTION_BACKTRACE.bind(value).call, limit)
       unless cause.nil?
         symbol(:cause)
         object(cause, limit)

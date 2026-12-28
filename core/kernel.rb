@@ -102,7 +102,7 @@ module Kernel
     end
     return (head + ">").__force_encoding__(0) if names.empty?
     inspecting = Kernel.__inspecting__
-    return head + " ...>" if inspecting.any? { |seen| seen.equal?(self) }
+    return head + " ...>" if inspecting.__holds__?(self)
     inspecting.push(self)
     begin
       parts = names.map { |name| name.to_s + "=" + instance_variable_get(name).inspect }
@@ -182,7 +182,7 @@ module Kernel
   # and answer `placeholder` if it is: `[1, [...]]`, `{x: {...}}`.
   def self.__inspect_guard__(object, placeholder)
     inspecting = __inspecting__
-    return placeholder if inspecting.any? { |seen| seen.equal?(object) }
+    return placeholder if inspecting.__holds__?(object)
     inspecting.push(object)
     begin
       yield
@@ -199,7 +199,7 @@ module Kernel
   # `[[rec]]`, which `eql?` says it must. Measured on ruby 4.0.7.
   def __recursive_hash__(recursive)
     stack = Kernel.__hashing__
-    throw :__spinel_hash_recursion__ if stack.any? { |seen| seen.equal?(self) }
+    throw :__spinel_hash_recursion__ if stack.__holds__?(self)
     outermost = stack.empty?
     stack.push(self)
     begin

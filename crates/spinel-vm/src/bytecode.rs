@@ -484,6 +484,10 @@ pub enum Insn {
     /// restores is whatever was there before the protected body.
     SetErrinfo,
 
+    /// A `rescue` clause has matched: the exception is handled, and a stack
+    /// that overflowed raising it gives back the room it was lent.
+    Rescued,
+
     /// `defined?` on a regexp special, which is not the same question as
     /// reading one.
     ///

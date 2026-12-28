@@ -280,6 +280,13 @@ pub enum Native {
     ArrayPush,
     /// `Array#pop` — writes the length back.
     ArrayPop,
+    /// `Array#__holds__?(object)`: whether an element is that very object;
+    /// with several arguments, whether those very objects are elements in a
+    /// row, in an Array made of groups of that many. What the core library's
+    /// recursion guards ask of everything they are part-way through at every
+    /// level, so a block called for each element was most of the cost of a
+    /// deep structure, and of a recursion that runs away through one.
+    ArrayHolds,
     /// `Array#shift` — moves the head offset up (#733).
     ArrayShift,
     /// `Array#unshift` and `#prepend` — move the head offset down, making room
@@ -471,6 +478,9 @@ pub enum Native {
     /// the Ruby method that asked — is left out, so `caller(0)` written in
     /// Ruby starts where Ruby's does.
     BacktraceHere,
+    /// `Exception#__backtrace_strings__`: the Strings of the backtrace the VM
+    /// kept as lines when the exception was raised, made when first asked for.
+    BacktraceStrings,
     /// Whether standard error is a terminal: `Exception.to_tty?` (#29). A
     /// syscall, so Rust.
     StderrTty,
