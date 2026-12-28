@@ -23,7 +23,7 @@ const TABLE: &str = include_str!("overrides.txt");
 #[test]
 fn core_methods_call_the_overrides_ruby_calls() {
     let rows = TABLE.lines().filter(|line| line.contains("  #=> ")).count();
-    assert!(rows > 200, "the table lost its cases: {rows} rows left");
+    assert!(rows > 800, "the table lost its cases: {rows} rows left");
 
     // One heap for every row: the recorders are made once, and a row makes its
     // own objects. The rows that differ come back as the message of a raise,

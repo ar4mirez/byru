@@ -6,16 +6,26 @@
 # A String is bytes in an encoding (#19): `core/encoding.rb` names them, and
 # the primitives below read and splice the bytes. Characters are walked by
 # `__char_offsets__`, which refuses an encoding the VM cannot walk.
+#
+# A subclass may override any public method, and CRuby's C calls almost none of
+# them from another: `concat` does not call `<<`, nor `strip!` `strip`. So a
+# method here reaches the receiver, and a String it is given, through the
+# private names at the end of this file, asks a class with `===`, and converts
+# with `String.__coerce__`, `try_convert` or `__as_string__`. What CRuby does
+# call is written as the plain send it is: `succ` in `upto`, `inspect` in a
+# FrozenError, `to_s` on a block's answer. `crates/spinel-vm/tests/overrides.txt`
+# holds the two apart, with the calls CRuby 4.0.9 makes.
 class String
   # A subclass's instance answers a plain String copy. Measured.
   def to_s
-    instance_of?(String) ? self : String.new(self)
+    __plain__? ? self : __copy__
   end
 
   # `+str` is the receiver unless it is frozen or chilled (#263), and then an
-  # unfrozen copy.
+  # unfrozen copy, of its class but without its instance variables. Measured.
   def +@
-    frozen? || __chilled__(self) ? dup : self
+    return self unless __frozen__ || __chilled__(self)
+    __plain__? ? __copy__ : Kernel.__class_of__(self).allocate.__replace__(self)
   end
 
   # `-str`: a frozen String with the same content and encoding, and the same
@@ -28,12 +38,12 @@ class String
   # otherwise copied as `rb_str_dup` copies, its class and its bytes only, and
   # the copy is interned if that made it bare. Measured on ruby 4.0.9.
   def -@
-    if instance_variables.empty?
+    if __instance_variables__.empty?
       fstring = __fstring__
       return fstring unless fstring.nil?
     end
-    return self if frozen?
-    copy = self.class.allocate.replace(self).freeze
+    return self if __frozen__
+    copy = Kernel.__class_of__(self).allocate.__replace__(self).__freeze__
     copy.__fstring__ || copy
   end
   alias dedup -@
@@ -46,13 +56,8 @@ class String
     raise EncodingError, "invalid symbol in encoding #{encoding} :#{inspect}"
   end
 
-  def __expect_string__(other)
-    return if other.is_a?(String)
-    raise TypeError, "no implicit conversion of " + other.class.name + " into String"
-  end
-
   def eql?(other)
-    other.is_a?(String) && self == other
+    String === other && self == other
   end
 
   # Two Strings are compared by the operator itself and never arrive here
@@ -60,8 +65,8 @@ class String
   # One with `to_str` is asked, `other == self`, and its answer is made a
   # boolean. Measured.
   def ==(other)
-    return self == other if other.is_a?(String)
-    return false unless other.respond_to?(:to_str)
+    return self == other if String === other
+    return false unless Hash.__responds__(other, :to_str)
     other == self ? true : false
   end
   alias === ==
@@ -73,56 +78,11 @@ class String
   # `RSTRING_LEN(str) == 0`: no characters counted, which over a long
   # String broken in its encoding scanned all of it, for each call.
   def empty?
-    bytesize == 0
+    __bytesize__ == 0
   end
 
   def first_char
     self[0]
-  end
-
-  def start_with?(*prefixes)
-    i = 0
-    while i < prefixes.size
-      prefix = prefixes[i]
-      return true if self[0, prefix.length] == prefix
-      i = i + 1
-    end
-    false
-  end
-
-  def end_with?(*suffixes)
-    i = 0
-    while i < suffixes.size
-      suffix = suffixes[i]
-      at = length - suffix.length
-      return true if at >= 0 && self[at, suffix.length] == suffix
-      i = i + 1
-    end
-    false
-  end
-
-  def include?(other)
-    __expect_string__(other)
-    return true if other.empty?
-    i = 0
-    last = length - other.length
-    while i <= last
-      return true if self[i, other.length] == other
-      i = i + 1
-    end
-    false
-  end
-
-  def index(other)
-    __expect_string__(other)
-    return 0 if other.empty?
-    i = 0
-    last = length - other.length
-    while i <= last
-      return i if self[i, other.length] == other
-      i = i + 1
-    end
-    nil
   end
 
   # `<`, `<=`, `>` and `>=` are Comparable's, which raises when `<=>` has no
@@ -137,20 +97,18 @@ class String
   # A String as is, anything with `to_str` through it, nil otherwise; a
   # `to_str` that answers something else is a TypeError naming both classes.
   def self.try_convert(value)
-    return value if value.is_a?(String)
-    return nil unless value.respond_to?(:to_str)
-    converted = value.to_str
-    return converted if converted.nil? || converted.is_a?(String)
-    raise TypeError,
-          "can't convert #{value.class} to String (#{value.class}#to_str gives #{converted.class})"
+    return value if String === value
+    converted = Kernel.__check_funcall__(value, :to_str) { return nil }
+    return converted if nil.equal?(converted) || String === converted
+    __to_str_failed__(value, converted)
   end
 
   def initialize(*given, encoding: nil, capacity: nil)
     if given.size > 1
       raise ArgumentError, "wrong number of arguments (given #{given.size}, expected 0..1)"
     end
-    replace(given[0]) unless given.empty?
-    force_encoding(encoding) unless encoding.nil?
+    __replace__(given[0]) unless given.empty?
+    __relabel__(encoding) unless encoding.nil?
     self
   end
 
@@ -165,8 +123,7 @@ class String
 
   # A copy relabelled BINARY. Always a String, never a subclass.
   def b
-    copy = String.new(self)
-    copy.__force_encoding__(0)
+    __copy__.__force_encoding__(0)
   end
 
   def __modify__
@@ -179,20 +136,20 @@ class String
     index = __compatible__(other)
     return Encoding::LIST[index] unless index.nil?
     raise Encoding::CompatibilityError,
-          "incompatible character encodings: #{encoding.__shown__} and #{other.encoding.__shown__}"
+          "incompatible character encodings: #{__encoding__.__shown__} and #{other.__encoding__.__shown__}"
   end
 
   # --- bytes ------------------------------------------------------------
 
   def bytes(&block)
     return __bytes__ if block.nil?
-    each_byte(&block)
+    __each_byte__(&block)
   end
 
   def each_byte
-    return to_enum(:each_byte) { bytesize } unless block_given?
+    return __sized_enum__(:each_byte, -> { __bytesize__ }) unless block_given?
     i = 0
-    while i < bytesize
+    while i < __bytesize__
       yield __getbyte__(i)
       i += 1
     end
@@ -210,7 +167,7 @@ class String
     end
     total = 0
     i = 0
-    n = bytesize
+    n = __bytesize__
     while i < n
       total += __getbyte__(i)
       i += 1
@@ -226,8 +183,8 @@ class String
     __modify__
     index = Integer.__index__(index)
     byte = Integer.__index__(byte)
-    at = index < 0 ? index + bytesize : index
-    raise IndexError, "index #{index} out of string" if at < 0 || at >= bytesize
+    at = index < 0 ? index + __bytesize__ : index
+    raise IndexError, "index #{index} out of string" if at < 0 || at >= __bytesize__
     __setbyte__(at, byte)
   end
 
@@ -243,7 +200,7 @@ class String
   # `[start, len]` in bytes, clamped, or nil when the start is out of range —
   # the two-argument and Range forms `byteslice` shares with `[]`.
   def __bytes_range__(args, name)
-    size = bytesize
+    size = __bytesize__
     if args.size == 2
       start = Integer.__index__(args[0])
       len = Integer.__index__(args[1])
@@ -253,7 +210,7 @@ class String
     end
     raise ArgumentError, "wrong number of arguments (given #{args.size}, expected 1..2)" unless args.size == 1
     arg = args[0]
-    if arg.is_a?(Range)
+    if Range === arg
       start, len = __range_bounds__(arg, size)
       return nil if start.nil?
       return [start, len]
@@ -285,31 +242,31 @@ class String
   # Regexp, or an index that needs converting is sent on to this.
   def __aref__(*args)
     start, len, single = __char_range__(args)
-    return start if start.nil? || !start.is_a?(Integer)
+    return start if start.nil? || !(Integer === start)
     __index__(start, len)
   end
 
   def slice(*args)
-    self[*args]
+    __index__(*args)
   end
 
   # `[start, length]` in characters for `[]` and its family; or `[nil]` when
   # nothing matches; or `[string]` when the argument selects by content and
   # the answer is that content.
   def __char_range__(args)
-    size = length
+    size = __length__
     if args.size == 2
-      if args[0].is_a?(Regexp)
+      if Regexp === args[0]
         match = args[0].match(self)
         return [nil] if match.nil?
         # The group is read once: what converts with `to_int` is asked once.
         group = args[1]
-        unless group.is_a?(Integer) || group.is_a?(String) || group.is_a?(Symbol)
+        unless Integer === group || String === group || Symbol === group
           group = Integer.__index__(group)
         end
         # A negative group counts back from the last, and reaching the whole
         # match that way is no group at all — `rb_reg_nth_match`.
-        if group.is_a?(Integer) && group < 0
+        if Integer === group && group < 0
           group += match.size
           return [nil] if group <= 0
         end
@@ -331,8 +288,8 @@ class String
       return [nil] if bounds.nil?
       bounds
     when String
-      at = index(arg)
-      at.nil? ? [nil] : [at, arg.length]
+      at = __char_index__(arg)
+      at.nil? ? [nil] : [at, arg.__length__]
     when Regexp
       match = arg.match(self)
       match.nil? ? [nil] : [match.begin(0), match[0].length]
@@ -348,21 +305,21 @@ class String
     value = args.pop
     __modify__
     value = String.__coerce__(value)
-    if args.size == 1 && args[0].is_a?(String) && index(args[0]).nil?
+    if args.size == 1 && String === args[0] && __char_index__(args[0]).nil?
       raise IndexError, "string not matched"
     end
-    if args.size == 1 && args[0].is_a?(Regexp) && args[0].match(self).nil?
+    if args.size == 1 && Regexp === args[0] && args[0].match(self).nil?
       raise IndexError, "regexp not matched"
     end
-    if args.size == 1 && !args[0].is_a?(Range) && !args[0].is_a?(String) && !args[0].is_a?(Regexp)
+    if args.size == 1 && !(Range === args[0]) && !(String === args[0]) && !(Regexp === args[0])
       at = Integer.__index__(args[0])
-      if at >= length || at < -length
+      if at >= __length__ || at < -__length__
         raise IndexError, "index #{at} out of string"
       end
     end
-    if args.size == 1 && args[0].is_a?(Range)
+    if args.size == 1 && Range === args[0]
       first = args[0].begin.nil? ? 0 : Integer.__index__(args[0].begin)
-      if first < -length || first > length
+      if first < -__length__ || first > __length__
         raise RangeError, "#{args[0].inspect} out of range"
       end
     end
@@ -402,7 +359,7 @@ class String
     __modify__
     other = String.__coerce__(other)
     index = Integer.__index__(index)
-    size = length
+    size = __length__
     at = index < 0 ? index + size + 1 : index
     raise IndexError, "index #{index} out of string" if at < 0 || at > size
     __replace_chars__(at, 0, other)
@@ -411,14 +368,14 @@ class String
   def replace(other)
     __modify__
     other = String.__coerce__(other)
-    return self if equal?(other)
-    __splice__(0, bytesize, other)
+    return self if __identical__(other)
+    __splice__(0, __bytesize__, other)
     __force_encoding__(other.__encoding_index__)
   end
 
   def clear
     __modify__
-    __splice__(0, bytesize, "")
+    __splice__(0, __bytesize__, "")
   end
 
   # `<<` with a String that can be appended as it stands, or an Integer that
@@ -427,10 +384,10 @@ class String
   # receiver, and two encodings that have to be reconciled come here.
   def __append__(other)
     __modify__
-    return __append_codepoint__(other) if other.is_a?(Integer)
+    return __append_codepoint__(other) if Integer === other
     other = String.__coerce__(other)
     combined = __combined_encoding__(other)
-    __splice__(bytesize, 0, other)
+    __splice__(__bytesize__, 0, other)
     __force_encoding__(combined.__index__)
   end
 
@@ -444,11 +401,14 @@ class String
 
   def concat(*others)
     __modify__
-    # Each argument as it was before any was appended: `s.concat(s, s)`
-    # triples `s`, it does not quadruple it.
-    others = others.map { |other| other.is_a?(Integer) ? other : String.__coerce__(other).dup }
-    others.each { |other| self << other }
-    self
+    return self if others.empty?
+    return __append__(others[0]) if others.size == 1
+    # Joined apart first, so each argument is as it was before any was
+    # appended, `s.concat(s, s)` triples `s`, and one that does not convert
+    # leaves `s` as it was.
+    joined = String.new(encoding: __encoding__)
+    others.each { |other| joined << other }
+    __append__(joined)
   end
 
   def prepend(*others)
@@ -466,19 +426,19 @@ class String
       if code >= 0xd800 && code <= 0xdfff
         raise RangeError, "invalid codepoint 0x#{Integer.__hex__(code, 1)} in UTF-8"
       end
-      __splice__(bytesize, 0, Integer.__utf8__(code))
+      __splice__(__bytesize__, 0, Integer.__utf8__(code))
     elsif index == 0 || index == 2
       raise RangeError, "#{code} out of char range" if code < 0 || code > 255
       __force_encoding__(0) if index == 2 && code > 127
-      __splice__(bytesize, 0, Integer.__byte_string__(code))
+      __splice__(__bytesize__, 0, Integer.__byte_string__(code))
     else
-      raise NotImplementedError, "`<<` of a codepoint in #{encoding.name} needs its character table (#19)"
+      raise NotImplementedError, "`<<` of a codepoint in #{__encoding__.name} needs its character table (#19)"
     end
     self
   end
 
   def each_char
-    return to_enum(:each_char) { length } unless block_given?
+    return __sized_enum__(:each_char, -> { __length__ }) unless block_given?
     offsets = __char_offsets__
     i = 0
     while i < offsets.size - 1
@@ -489,9 +449,9 @@ class String
   end
 
   def chars(&block)
-    return each_char(&block) unless block.nil?
+    return __each_char__(&block) unless block.nil?
     out = []
-    each_char { |c| out.push(c) }
+    __each_char__ { |c| out.push(c) }
     out
   end
 
@@ -499,15 +459,15 @@ class String
   # encoding is an ArgumentError when it is reached, as in CRuby.
   # `did_you_mean`'s spell checker reads them (#319).
   def each_codepoint
-    return to_enum(:each_codepoint) { length } unless block_given?
-    each_char { |c| yield c.ord }
+    return __sized_enum__(:each_codepoint, -> { __length__ }) unless block_given?
+    __each_char__ { |c| yield c.ord }
     self
   end
 
   def codepoints(&block)
-    return each_codepoint(&block) unless block.nil?
+    return __each_codepoint__(&block) unless block.nil?
     out = []
-    each_char { |c| out.push(c.ord) }
+    __each_char__ { |c| out.push(c.ord) }
     out
   end
 
@@ -515,7 +475,7 @@ class String
 
   def __reverse__
     offsets = __char_offsets__
-    out = String.new(encoding: encoding)
+    out = String.new(encoding: __encoding__)
     i = offsets.size - 1
     while i > 0
       out.__splice__(out.bytesize, 0, __byteslice__(offsets[i - 1], offsets[i] - offsets[i - 1]))
@@ -527,14 +487,14 @@ class String
   # Self, changed or not, and refused when frozen either way.
   def reverse!
     __modify__
-    __splice__(0, bytesize, __reverse__)
+    __splice__(0, __bytesize__, __reverse__)
   end
 
   def ord
-    raise ArgumentError, "empty string" if empty?
+    raise ArgumentError, "empty string" if __empty__?
     offsets = __char_offsets__
     char = __byteslice__(0, offsets[1])
-    raise ArgumentError, "invalid byte sequence in #{encoding.name}" unless char.valid_encoding?
+    raise ArgumentError, "invalid byte sequence in #{__encoding__.name}" unless char.valid_encoding?
     case __encoding_index__
     when 1, 9, 95, 97, 101
       # UTF-8, and UTF8-MAC and the carriers' UTF8-DoCoMo, -KDDI and -SoftBank.
@@ -544,8 +504,8 @@ class String
     else
       # Any other ASCII-compatible encoding's is Onigmo's code: the bytes as
       # one big-endian number, `0xA4A2` for EUC-JP's `あ`. Measured.
-      unless encoding.ascii_compatible?
-        name = encoding.name
+      unless __encoding__.ascii_compatible?
+        name = __encoding__.name
         if name == "UTF-16LE" || name == "UTF-16BE"
           # One code unit, or a surrogate pair folded into its code point.
           b = char.__bytes__
@@ -593,8 +553,8 @@ class String
 
   def dump
     out = +"\""
-    bytes = self.bytes
-    utf8 = encoding == Encoding::UTF_8 && valid_encoding?
+    bytes = __bytes__
+    utf8 = __encoding__ == Encoding::UTF_8 && __valid_encoding__?
     i = 0
     while i < bytes.size
       byte = bytes[i]
@@ -606,7 +566,7 @@ class String
         out << byte.chr
       elsif utf8 && byte >= 0x80
         length = byte >= 0xf0 ? 4 : (byte >= 0xe0 ? 3 : 2)
-        point = byteslice(i, length).ord
+        point = __byteslice__(i, length).ord
         out << (point > 0xffff ? format('\u{%X}', point) : format('\u%04X', point))
         i += length
         next
@@ -616,8 +576,8 @@ class String
       i += 1
     end
     out << "\""
-    out << ".dup.force_encoding(\"#{encoding}\")" unless encoding.ascii_compatible?
-    out.force_encoding(encoding.ascii_compatible? ? encoding : Encoding::US_ASCII)
+    out << ".dup.force_encoding(\"#{__encoding__}\")" unless __encoding__.ascii_compatible?
+    out.force_encoding(__encoding__.ascii_compatible? ? __encoding__ : Encoding::US_ASCII)
   end
 
   # A character past ASCII is shown as itself only when the string is in the
@@ -629,7 +589,7 @@ class String
     # A dummy encoding has no characters to show: every byte is escaped, even
     # an ASCII one and a UTF-16 byte order mark, and the controls with a name
     # by their name. Measured.
-    if encoding.dummy?
+    if __encoding__.dummy?
       out = +"\""
       __bytes__.each do |b|
         out <<
@@ -650,7 +610,7 @@ class String
     # UTF-8, UTF8-MAC and the carriers' UTF8-DoCoMo, -KDDI and -SoftBank, and
     # CESU-8: Unicode's characters, shown as `\u`.
     unicode = [1, 9, 15, 95, 97, 101].include?(__encoding_index__)
-    raw = encoding == shown
+    raw = __encoding__ == shown
     out = +"\""
     offsets = __char_offsets__
     i = 0
@@ -690,12 +650,12 @@ class String
     index = str.__encoding_index__
     wide = index >= 3 && index <= 6
     unicode = wide || [1, 9, 15, 95, 97, 101].include?(index)
-    ascii = str.encoding.ascii_compatible?
+    ascii = str.__encoding__.ascii_compatible?
     out = +""
     # ponytail: an invalid sequence is escaped as `each_char` groups it,
     # where CRuby steps one minimum-length unit at a time and looks again.
     # The bytes shown are the same unless a character starts inside one.
-    str.each_char do |char|
+    str.__each_char__ do |char|
       unless char.valid_encoding?
         char.__bytes__.each { |b| out << "\\x" << Integer.__hex__(b, 2) }
         next
@@ -758,7 +718,7 @@ class String
   # character as its bytes. Measured.
   def __wide_inspect__
     out = +"\""
-    each_char do |char|
+    __each_char__ do |char|
       unless char.valid_encoding?
         char.__bytes__.each { |b| out << "\\x" << Integer.__hex__(b, 2) }
         next
@@ -800,7 +760,7 @@ class String
       named = String.__escapes__[char.b.__force_encoding__(1)] if byte < 0x80
       return named unless named.nil?
       if byte == 0x23 && i + 1 < offsets.size - 1
-        following = getbyte(offsets[i + 1])
+        following = __getbyte__(offsets[i + 1])
         return "\\#" if following == 0x7b || following == 0x24 || following == 0x40
       end
       return Integer.__byte_string__(byte).__force_encoding__(1) if byte >= 0x20 && byte < 0x7f
@@ -823,16 +783,25 @@ class String
     char
   end
 
-  # The operand a mutator takes: a String, or anything with `to_str`.
+  # `StringValue`: a String, or what `to_str` answers, asked as
+  # `rb_check_funcall` asks, so a private one counts.
   def self.__coerce__(value)
-    return value if value.is_a?(String)
-    unless value.respond_to?(:to_str)
-      shown = case value when nil, true, false then value.inspect else value.class end
-      raise TypeError, "no implicit conversion of #{shown} into String"
+    return value if String === value
+    string = Kernel.__check_funcall__(value, :to_str) do
+      raise TypeError, "no implicit conversion of #{Hash.__shown_class__(value)} into String"
     end
-    string = value.to_str
-    return string if string.is_a?(String)
-    raise TypeError, "can't convert #{value.class} to String (#{value.class}#to_str gives #{string.class})"
+    return string if String === string
+    __to_str_failed__(value, string)
+  end
+
+  def self.__to_str_failed__(value, converted)
+    klass = Kernel.__class_of__(value)
+    raise TypeError, "can't convert #{klass} to String (#{klass}#to_str gives #{Kernel.__class_of__(converted)})"
+  end
+
+  # `rb_obj_as_string`: a String as it is, and anything else through `to_s`.
+  def self.__as_string__(value)
+    String === value ? value : Array.__as_string__(value.to_s, value)
   end
 
   # CRuby's `econv_opts`, whose order says which of several bad ones raises:
@@ -868,7 +837,7 @@ class String
   # ASCII letters upcased, every other byte as it is: how encoding names
   # compare. `upcase` itself is Unicode-aware and is not this.
   def __ascii_upcase__
-    out = dup
+    out = __copy__
     i = 0
     while i < out.bytesize
       byte = out.__getbyte__(i)
@@ -903,7 +872,7 @@ class String
 
   def __char_to_byte__(char)
     offsets = __char_offsets__
-    char >= offsets.size ? bytesize : offsets[char]
+    char >= offsets.size ? __bytesize__ : offsets[char]
   end
 
   # --- searching -------------------------------------------------------------
@@ -915,19 +884,19 @@ class String
   # however big it is. A start past a C long is a RangeError, as CRuby's
   # `NUM2LONG` makes it (#640).
   def index(pattern, start = 0)
-    start = Integer.__index__(start) unless start.is_a?(Integer)
+    start = Integer.__index__(start) unless Integer === start
     # Within a fixnum it is a long; checked here rather than through
     # `Integer.__c_long__`, which `bench/string_index.rb` measures.
     unless start <= 4611686018427387903 && start >= -4611686018427387904
       start = Integer.__c_long__(start)
     end
-    start += length if start < 0
-    byte = start < 0 || start > bytesize ? nil : __char_byte__(start)
+    start += __length__ if start < 0
+    byte = start < 0 || start > __bytesize__ ? nil : __char_byte__(start)
     if byte.nil?
-      $~ = nil if pattern.is_a?(Regexp)
+      $~ = nil if Regexp === pattern
       return nil
     end
-    if pattern.is_a?(Regexp)
+    if Regexp === pattern
       match = pattern.match(self, start)
       return match.nil? ? nil : match.begin(0)
     end
@@ -939,7 +908,7 @@ class String
 
   def rindex(pattern, *rest)
     raise ArgumentError, "wrong number of arguments (given #{rest.size + 1}, expected 1..2)" if rest.size > 1
-    size = length
+    size = __length__
     if rest.empty?
       start = size
     else
@@ -948,7 +917,7 @@ class String
       return nil if start < 0
       start = size if start > size
     end
-    if pattern.is_a?(Regexp)
+    if Regexp === pattern
       # Backward from `start`, with `\G` anchored there: CRuby's
       # `rb_reg_search` in reverse.
       match = pattern.__rmatch__(self, start)
@@ -961,16 +930,16 @@ class String
   end
 
   def byteindex(pattern, start = 0)
-    start = Integer.__index__(start) unless start.is_a?(Integer)
+    start = Integer.__index__(start) unless Integer === start
     # Within a fixnum it is a long; checked here rather than through
     # `Integer.__c_long__`, which `bench/string_index.rb` measures.
     unless start <= 4611686018427387903 && start >= -4611686018427387904
       start = Integer.__c_long__(start)
     end
-    start += bytesize if start < 0
-    return nil if start < 0 || start > bytesize
+    start += __bytesize__ if start < 0
+    return nil if start < 0 || start > __bytesize__
     __check_char_boundary__(start)
-    if pattern.is_a?(Regexp)
+    if Regexp === pattern
       match = pattern.match(self, __byte_to_char__(start))
       return match.nil? ? nil : match.byteoffset(0)[0]
     end
@@ -982,15 +951,15 @@ class String
   def byterindex(pattern, *rest)
     raise ArgumentError, "wrong number of arguments (given #{rest.size + 1}, expected 1..2)" if rest.size > 1
     if rest.empty?
-      start = bytesize
+      start = __bytesize__
     else
       start = Integer.__c_long__(rest[0])
-      start += bytesize if start < 0
+      start += __bytesize__ if start < 0
       return nil if start < 0
-      start = bytesize if start > bytesize
+      start = __bytesize__ if start > __bytesize__
     end
     __check_char_boundary__(start)
-    if pattern.is_a?(Regexp)
+    if Regexp === pattern
       # Backward, as `#rindex`, answering the byte offset.
       match = pattern.__rmatch__(self, __byte_to_char__(start))
       return match.nil? ? nil : match.byteoffset(0)[0]
@@ -1009,11 +978,11 @@ class String
   # find, so its last byte is compared, as CRuby does. `IO#puts` and
   # `StringIO#puts` ask it.
   def __end_with_newline__
-    enc = encoding
-    return end_with?("\n") if enc.ascii_compatible?
-    return b.end_with?("\n".b) if enc.dummy?
+    enc = __encoding__
+    return __end_with__?("\n") if enc.ascii_compatible?
+    return __copy__.b.end_with?("\n".b) if enc.dummy?
     newline = "\n".encode(enc).b
-    bytesize % newline.bytesize == 0 && b.end_with?(newline)
+    __bytesize__ % newline.bytesize == 0 && __copy__.b.end_with?(newline)
   end
 
   # Whether a character starts at `byte`, as `__char_offsets__.include?(byte)`
@@ -1029,25 +998,25 @@ class String
   # never one, even where a truncated character leaves it standing alone:
   # CRuby's `rb_enc_left_char_head` steps back over it (#641).
   def __check_char_boundary__(byte)
-    return if byte == bytesize
-    trail = byte > 0 && encoding == Encoding::UTF_8 && (getbyte(byte) & 0xc0) == 0x80
+    return if byte == __bytesize__
+    trail = byte > 0 && __encoding_index__ == 1 && (__getbyte__(byte) & 0xc0) == 0x80
     return if !trail && __char_byte__(__char_count__(0, byte)) == byte
     raise IndexError, "offset #{byte} does not land on character boundary"
   end
 
   def include?(other)
-    !index(String.__coerce__(other)).nil?
+    !__char_index__(String.__coerce__(other)).nil?
   end
 
   def start_with?(*prefixes)
     prefixes.any? do |prefix|
-      if prefix.is_a?(Regexp)
+      if Regexp === prefix
         match = prefix.match(self)
         !match.nil? && match.begin(0) == 0
       else
         prefix = String.__coerce__(prefix)
-        bytesize >= prefix.bytesize && __byteslice__(0, prefix.bytesize) == prefix &&
-          (prefix.empty? || __char_start__?(prefix.bytesize))
+        __bytesize__ >= prefix.__bytesize__ && __byteslice__(0, prefix.__bytesize__) == prefix &&
+          (prefix.__empty__? || __char_start__?(prefix.__bytesize__))
       end
     end
   end
@@ -1059,9 +1028,9 @@ class String
       # encoding this one cannot combine with raises, though it could never
       # match. Measured.
       __combined_encoding__(suffix)
-      at = bytesize - suffix.bytesize
-      at >= 0 && __byteslice__(at, suffix.bytesize) == suffix &&
-        (suffix.empty? || __char_start__?(at))
+      at = __bytesize__ - suffix.__bytesize__
+      at >= 0 && __byteslice__(at, suffix.__bytesize__) == suffix &&
+        (suffix.__empty__? || __char_start__?(at))
     end
   end
 
@@ -1069,52 +1038,58 @@ class String
   # answer nil when there was none. Measured.
   def delete_prefix(prefix)
     prefix = String.__coerce__(prefix)
-    start_with?(prefix) ? __byteslice__(prefix.bytesize, bytesize - prefix.bytesize) : __byteslice__(0, bytesize)
+    __start_with__?(prefix) ? __byteslice__(prefix.__bytesize__, __bytesize__ - prefix.__bytesize__) : __byteslice__(0, __bytesize__)
   end
 
   def delete_suffix(suffix)
     suffix = String.__coerce__(suffix)
-    end_with?(suffix) ? __byteslice__(0, bytesize - suffix.bytesize) : __byteslice__(0, bytesize)
+    __end_with__?(suffix) ? __byteslice__(0, __bytesize__ - suffix.__bytesize__) : __byteslice__(0, __bytesize__)
   end
 
   def delete_prefix!(prefix)
     __modify__
     prefix = String.__coerce__(prefix)
-    return nil if prefix.empty? || !start_with?(prefix)
-    replace(delete_prefix(prefix))
+    return nil if prefix.__empty__? || !__start_with__?(prefix)
+    __replace__(__delete_prefix__(prefix))
   end
 
   def delete_suffix!(suffix)
     __modify__
     suffix = String.__coerce__(suffix)
-    return nil if suffix.empty? || !end_with?(suffix)
-    replace(delete_suffix(suffix))
+    return nil if suffix.__empty__? || !__end_with__?(suffix)
+    __replace__(__delete_suffix__(suffix))
   end
 
   def partition(pattern)
-    if pattern.is_a?(Regexp)
+    if Regexp === pattern
       match = pattern.match(self)
-      return [__byteslice__(0, bytesize), "", ""] if match.nil?
+      return [__byteslice__(0, __bytesize__), "", ""] if match.nil?
       return [match.pre_match, match[0], match.post_match]
     end
-    pattern = String.__coerce__(pattern)
-    at = index(pattern)
-    return [__byteslice__(0, bytesize), String.new("", encoding: encoding), String.new("", encoding: encoding)] if at.nil?
-    # The middle is the pattern itself, in its own encoding. Measured.
-    [self[0, at], pattern.dup, self[at + pattern.length..]]
+    pattern = __pattern_text__(pattern)
+    at = __char_index__(pattern)
+    return [__byteslice__(0, __bytesize__), String.new("", encoding: __encoding__), String.new("", encoding: __encoding__)] if at.nil?
+    __around__(at, pattern)
+  end
+
+  # `partition`'s answer for a match at `at`. The middle is the pattern itself,
+  # not a copy. Measured.
+  def __around__(at, pattern)
+    after = at + pattern.__length__
+    [__index__(0, at), pattern, __index__(after, __length__ - after)]
   end
 
   def rpartition(pattern)
-    if pattern.is_a?(Regexp)
-      at = rindex(pattern)
-      return ["", "", __byteslice__(0, bytesize)] if at.nil?
+    if Regexp === pattern
+      at = __char_rindex__(pattern)
+      return ["", "", __byteslice__(0, __bytesize__)] if at.nil?
       match = pattern.match(self, at)
-      return [self[0, at], match[0], self[at + match[0].length..]]
+      return __around__(at, match[0])
     end
-    pattern = String.__coerce__(pattern)
-    at = rindex(pattern)
-    return [String.new("", encoding: encoding), String.new("", encoding: encoding), __byteslice__(0, bytesize)] if at.nil?
-    [self[0, at], pattern.dup, self[at + pattern.length..]]
+    pattern = __pattern_text__(pattern)
+    at = __char_rindex__(pattern)
+    return [String.new("", encoding: __encoding__), String.new("", encoding: __encoding__), __byteslice__(0, __bytesize__)] if at.nil?
+    __around__(at, pattern)
   end
 
   # --- trimming and padding --------------------------------------------------
@@ -1129,11 +1104,11 @@ class String
   def lstrip(*selectors)
     return __strip_sets__(selectors, true, false) unless selectors.empty?
     start = 0
-    start += 1 while start < bytesize && __strippable__(__getbyte__(start))
-    if start < bytesize && !__byteslice__(start, __char_len_at__(start)).valid_encoding?
-      raise ArgumentError, "invalid byte sequence in #{encoding.name}"
+    start += 1 while start < __bytesize__ && __strippable__(__getbyte__(start))
+    if start < __bytesize__ && !__byteslice__(start, __char_len_at__(start)).valid_encoding?
+      raise ArgumentError, "invalid byte sequence in #{__encoding__.name}"
     end
-    __byteslice__(start, bytesize - start)
+    __byteslice__(start, __bytesize__ - start)
   end
 
   def __char_len_at__(byte)
@@ -1144,23 +1119,23 @@ class String
 
   def rstrip(*selectors)
     return __strip_sets__(selectors, false, true) unless selectors.empty?
-    stop = bytesize
+    stop = __bytesize__
     stop -= 1 while stop > 0 && __strippable__(__getbyte__(stop - 1))
     if stop > 0
       offsets = __char_offsets__
       last_start = offsets.select { |offset| offset < stop }.last
       unless __byteslice__(last_start, stop - last_start).valid_encoding?
-        raise Encoding::CompatibilityError, "invalid byte sequence in #{encoding.name}"
+        raise Encoding::CompatibilityError, "invalid byte sequence in #{__encoding__.name}"
       end
     end
-    stop = bytesize
+    stop = __bytesize__
     stop -= 1 while stop > 0 && __strippable__(__getbyte__(stop - 1))
     __byteslice__(0, stop)
   end
 
   def strip(*selectors)
     return __strip_sets__(selectors, true, true) unless selectors.empty?
-    rstrip.lstrip
+    __rstrip__.lstrip
   end
 
   # Given selectors, the strip methods take off the characters in every one
@@ -1168,35 +1143,35 @@ class String
   # whitespace and NUL.
   def __strip_sets__(selectors, left, right)
     sets = selectors.map { |spec| __set_for__(spec) }
-    chars = self.chars
+    chars = __chars__
     first = 0
     last = chars.size
     if left
       while first < last
-        raise ArgumentError, "invalid byte sequence in #{encoding.name}" unless chars[first].valid_encoding?
+        raise ArgumentError, "invalid byte sequence in #{__encoding__.name}" unless chars[first].valid_encoding?
         break unless String.__in_sets__(chars[first], sets)
         first += 1
       end
     end
     if right
-      raise Encoding::CompatibilityError, "invalid byte sequence in #{encoding.name}" unless valid_encoding?
+      raise Encoding::CompatibilityError, "invalid byte sequence in #{__encoding__.name}" unless __valid_encoding__?
       last -= 1 while last > first && String.__in_sets__(chars[last - 1], sets)
     end
-    out = String.new(encoding: encoding)
+    out = String.new(encoding: __encoding__)
     chars[first...last].each { |c| out << c }
     out
   end
 
   def lstrip!(*selectors)
-    __bang__(lstrip(*selectors))
+    __bang__(__lstrip__(*selectors))
   end
 
   def rstrip!(*selectors)
-    __bang__(rstrip(*selectors))
+    __bang__(__rstrip__(*selectors))
   end
 
   def strip!(*selectors)
-    __bang__(strip(*selectors))
+    __bang__(__strip__(*selectors))
   end
 
   # A bang method's ending: replace self and answer it, or nil when nothing
@@ -1204,82 +1179,82 @@ class String
   def __bang__(result)
     __modify__
     return nil if result == self && result.__encoding_index__ == __encoding_index__
-    replace(result)
+    __replace__(result)
   end
 
   # The default separator is `$/`, which is "\n" until a program changes it.
   def chomp(*args)
     raise ArgumentError, "wrong number of arguments (given #{args.size}, expected 0..1)" if args.size > 1
     separator = args.empty? ? $/ : args[0]
-    return dup if separator.nil?
-    return __wide_chomp__(separator) unless encoding.ascii_compatible?
+    return __copy__ if separator.nil?
+    return __wide_chomp__(separator) unless __encoding__.ascii_compatible?
     separator = String.__coerce__(separator)
-    return dup if empty?
+    return __copy__ if __empty__?
     if separator == "\n"
-      if __getbyte__(bytesize - 1) == 0x0a
-        cut = bytesize >= 2 && __getbyte__(bytesize - 2) == 0x0d ? 2 : 1
-        return __byteslice__(0, bytesize - cut)
+      if __getbyte__(__bytesize__ - 1) == 0x0a
+        cut = __bytesize__ >= 2 && __getbyte__(__bytesize__ - 2) == 0x0d ? 2 : 1
+        return __byteslice__(0, __bytesize__ - cut)
       end
-      return __byteslice__(0, bytesize - 1) if __getbyte__(bytesize - 1) == 0x0d
-      return dup
+      return __byteslice__(0, __bytesize__ - 1) if __getbyte__(__bytesize__ - 1) == 0x0d
+      return __copy__
     end
-    if separator.empty?
-      stop = bytesize
+    if separator.__empty__?
+      stop = __bytesize__
       while stop > 0 && __getbyte__(stop - 1) == 0x0a
         stop -= 1
         stop -= 1 if stop > 0 && __getbyte__(stop - 1) == 0x0d
       end
       return __byteslice__(0, stop)
     end
-    end_with?(separator) ? __byteslice__(0, bytesize - separator.bytesize) : dup
+    __end_with__?(separator) ? __byteslice__(0, __bytesize__ - separator.__bytesize__) : __copy__
   end
 
   def chomp!(*args)
-    __bang__(chomp(*args))
+    __bang__(__chomp__(*args))
   end
 
   # `chomp` in an encoding whose newline is not the byte 0x0A — UTF-16 and
   # UTF-32 — by characters rather than bytes.
   def __wide_chomp__(separator)
     separator = String.__coerce__(separator)
-    lf = "\n".encode(encoding)
-    cr = "\r".encode(encoding)
+    lf = "\n".encode(__encoding__)
+    cr = "\r".encode(__encoding__)
     unless separator == "\n" || separator == lf
       __combined_encoding__(separator)
-      return end_with?(separator) ? self[0, length - separator.length] : dup
+      return __end_with__?(separator) ? __index__(0, __length__ - separator.__length__) : __copy__
     end
-    return self[0, length - 2] if length >= 2 && self[-2] == cr && self[-1] == lf
-    return self[0, length - 1] if !empty? && (self[-1] == lf || self[-1] == cr)
-    dup
+    return __index__(0, __length__ - 2) if __length__ >= 2 && __index__(-2) == cr && __index__(-1) == lf
+    return __index__(0, __length__ - 1) if !__empty__? && (__index__(-1) == lf || __index__(-1) == cr)
+    __copy__
   end
 
   def chop
-    return dup if empty?
-    unless encoding.ascii_compatible?
-      return self[0, length - 2] if length >= 2 && self[-2] == "\r".encode(encoding) && self[-1] == "\n".encode(encoding)
-      return self[0, length - 1]
+    return __copy__ if __empty__?
+    unless __encoding__.ascii_compatible?
+      return __index__(0, __length__ - 2) if __length__ >= 2 && __index__(-2) == "\r".encode(__encoding__) && __index__(-1) == "\n".encode(__encoding__)
+      return __index__(0, __length__ - 1)
     end
-    if bytesize >= 2 && __getbyte__(bytesize - 1) == 0x0a && __getbyte__(bytesize - 2) == 0x0d
-      return __byteslice__(0, bytesize - 2)
+    if __bytesize__ >= 2 && __getbyte__(__bytesize__ - 1) == 0x0a && __getbyte__(__bytesize__ - 2) == 0x0d
+      return __byteslice__(0, __bytesize__ - 2)
     end
     offsets = __char_offsets__
     __byteslice__(0, offsets[offsets.size - 2])
   end
 
   def chop!
-    __bang__(chop)
+    __bang__(__chop__)
   end
 
   def __pad__(width, padding, side)
     width = Integer.__index__(width)
     padding = String.__coerce__(padding)
-    raise ArgumentError, "zero width padding" if padding.empty?
-    size = length
-    return dup if width <= size
+    raise ArgumentError, "zero width padding" if padding.__empty__?
+    size = __length__
+    return __copy__ if width <= size
     total = width - size
     left = side == :left ? total : (side == :right ? 0 : total / 2)
     right = total - left
-    pad_chars = padding.chars
+    pad_chars = padding.__chars__
     out = String.new(encoding: __combined_encoding__(padding))
     left.times { |i| out << pad_chars[i % pad_chars.size] }
     out << self
@@ -1347,19 +1322,19 @@ class String
   end
 
   def upcase!(*options)
-    __bang__(upcase(*options))
+    __bang__(__upcase__(*options))
   end
 
   def downcase!(*options)
-    __bang__(downcase(*options))
+    __bang__(__downcase__(*options))
   end
 
   def swapcase!(*options)
-    __bang__(swapcase(*options))
+    __bang__(__swapcase__(*options))
   end
 
   def capitalize!(*options)
-    __bang__(capitalize(*options))
+    __bang__(__capitalize__(*options))
   end
 
   # ASCII-only, by bytes: `nil` for something that does not convert, and for
@@ -1367,23 +1342,21 @@ class String
   def casecmp(other)
     other = __casecmp_operand__(other)
     return nil if other.nil?
-    return nil if Encoding.compatible?(self, other).nil?
-    downcase(:ascii) <=> other.downcase(:ascii)
+    return nil if __compatible__(other).nil?
+    __downcase__(:ascii) <=> other.__downcase__(:ascii)
   end
 
   # A String, a Symbol's name, or `to_str`'s answer; nil for anything else,
   # which `casecmp` answers as nil rather than raising. Measured.
   def __casecmp_operand__(other)
-    return other if other.is_a?(String)
-    return other.to_s if other.is_a?(Symbol)
-    other.respond_to?(:to_str) ? other.to_str : nil
+    Symbol === other ? other.to_s : String.try_convert(other)
   end
 
   def casecmp?(other)
     other = __casecmp_operand__(other)
     return nil if other.nil?
-    return nil if Encoding.compatible?(self, other).nil?
-    downcase(:fold) == other.downcase(:fold)
+    return nil if __compatible__(other).nil?
+    __downcase__(:fold) == other.__downcase__(:fold)
   end
 end
 
@@ -1406,25 +1379,25 @@ class String
       __warning__("$; is set to non-nil value", false, :deprecated)
       pattern = $;
     end
-    unless pattern.nil? || pattern.is_a?(Regexp)
-      pattern = String.__coerce__(pattern)
-      unless pattern.valid_encoding?
-        raise ArgumentError, "invalid byte sequence in #{pattern.encoding.name}"
+    unless pattern.nil? || Regexp === pattern
+      pattern = __pattern_text__(pattern)
+      unless pattern.__valid_encoding__?
+        raise ArgumentError, "invalid byte sequence in #{pattern.__encoding__.name}"
       end
     end
-    if !valid_encoding? && __encoding_index__ != 0
-      raise ArgumentError, "invalid byte sequence in #{encoding.name}"
+    if !__valid_encoding__? && __encoding_index__ != 0
+      raise ArgumentError, "invalid byte sequence in #{__encoding__.name}"
     end
     pieces =
-      if empty?
+      if __empty__?
         []
       elsif lim == 1
-        [__byteslice__(0, bytesize)]
-      elsif pattern.nil? || (pattern.is_a?(String) && pattern == " ")
+        [__byteslice__(0, __bytesize__)]
+      elsif pattern.nil? || (String === pattern && pattern == " ")
         __split_awk__(lim)
-      elsif pattern.is_a?(Regexp)
+      elsif Regexp === pattern
         __split_regexp__(pattern, lim)
-      elsif pattern.empty?
+      elsif pattern.__empty__?
         __split_chars__(lim)
       else
         __split_string__(pattern, lim)
@@ -1442,8 +1415,8 @@ class String
   # The field after the last separator: always under a positive limit, and
   # otherwise only when it is not empty or the limit is negative.
   def __split_rest__(pieces, beg, lim)
-    if lim > 0 || bytesize > beg || lim < 0
-      pieces.push(__byteslice__(beg, bytesize - beg))
+    if lim > 0 || __bytesize__ > beg || lim < 0
+      pieces.push(__byteslice__(beg, __bytesize__ - beg))
     end
     pieces
   end
@@ -1455,7 +1428,7 @@ class String
     skip = true
     ptr = 0
     finish = nil
-    size = bytesize
+    size = __bytesize__
     while ptr < size
       if __split_space__(__getbyte__(ptr))
         if skip
@@ -1499,7 +1472,7 @@ class String
     count = 1
     while (found = __byte_index__(separator, beg))
       pieces.push(__byteslice__(beg, found - beg))
-      beg = found + separator.bytesize
+      beg = found + separator.__bytesize__
       count += 1
       break if lim > 0 && lim <= count
     end
@@ -1522,14 +1495,14 @@ class String
   # `$~` is left as it was, as Ruby's `split` leaves it.
   def __split_matches__(all, lim)
     pieces = []
-    size = length
+    size = __length__
     beg = 0
     count = 1
     all.each do |match|
       first = match.begin(0)
       last = match.end(0)
       next if first == beg && last == first
-      pieces.push(self[beg, first - beg])
+      pieces.push(__index__(beg, first - beg))
       beg = last
       index = 1
       groups = match.size
@@ -1541,7 +1514,7 @@ class String
       break if lim > 0 && lim <= count
     end
     if lim > 0 || size > beg || lim < 0
-      pieces.push(beg >= size ? String.new(encoding: encoding) : self[beg, size - beg])
+      pieces.push(beg >= size ? String.new(encoding: __encoding__) : __index__(beg, size - beg))
     end
     pieces
   end
@@ -1550,7 +1523,7 @@ class String
     all = pattern.__match_all__(self)
     return __split_matches__(all, lim) unless all.nil?
     pieces = []
-    size = length
+    size = __length__
     beg = 0
     start = 0
     last_null = false
@@ -1559,7 +1532,7 @@ class String
       first = match.begin(0)
       if start == first && match.begin(0) == match.end(0)
         if last_null
-          pieces.push(self[beg, 1])
+          pieces.push(__index__(beg, 1))
           beg = start
         else
           start += 1
@@ -1567,7 +1540,7 @@ class String
           next
         end
       else
-        pieces.push(self[beg, first - beg])
+        pieces.push(__index__(beg, first - beg))
         beg = start = match.end(0)
       end
       last_null = false
@@ -1576,7 +1549,7 @@ class String
       break if lim > 0 && lim <= count
     end
     if lim > 0 || size > beg || lim < 0
-      pieces.push(beg >= size ? String.new(encoding: encoding) : self[beg..])
+      pieces.push(beg >= size ? String.new(encoding: __encoding__) : __index__(beg, size - beg))
     end
     pieces
   end
@@ -1587,7 +1560,7 @@ class String
     end
     if block.nil?
       # Remembered as it was written, which is what the enumerator shows.
-      return chomp ? to_enum(:each_line, *given, chomp: chomp) : to_enum(:each_line, *given)
+      return __sized_enum__(:each_line, nil, given, chomp ? { chomp: chomp } : nil)
     end
     separator = given.empty? ? $/ : given[0]
     __lines__(separator, chomp).each(&block)
@@ -1595,29 +1568,29 @@ class String
   end
 
   def lines(separator = $/, chomp: false, &block)
-    return each_line(separator, chomp: chomp, &block) unless block.nil?
+    return __each_line__(separator, chomp: chomp, &block) unless block.nil?
     __lines__(separator, chomp)
   end
 
   # Lines keep their separator unless `chomp:`; an empty separator is
   # paragraph mode, splitting on runs of blank lines.
   def __lines__(separator, chomp)
-    return [chomp ? self.chomp : dup] if separator.nil?
+    return [self] if separator.nil?
     # The default separator, in an encoding that is not ASCII's, is first
     # converted to it, as CRuby's `rb_str_enumerate_lines` does: UTF-16LE's
     # "\n\0", a dummy UTF-16's that has a BOM and so never matches, and no
     # converter at all for UTF-7.
-    if separator.equal?($/) && separator == "\n" && !encoding.ascii_compatible? && !empty?
-      separator = separator.encode(encoding)
+    if separator.__identical__($/) && separator == "\n" && !__encoding__.ascii_compatible? && !__empty__?
+      separator = separator.encode(__encoding__)
     end
     separator = String.__coerce__(separator)
-    paragraph = separator.empty?
+    paragraph = separator.__empty__?
     separator = "\n\n" if paragraph
     lines = []
     at = 0
-    while at < bytesize
+    while at < __bytesize__
       found = __byte_index__(separator, at)
-      width = separator.bytesize
+      width = separator.__bytesize__
       # A paragraph also ends at a newline followed by a CRLF blank line.
       # Measured: `"a\r\n\r\nb".lines("")` is `["a\r\n\r\n", "b"]`.
       if paragraph
@@ -1625,7 +1598,7 @@ class String
         found, width = crlf, 3 if crlf && (found.nil? || crlf < found)
       end
       if found.nil?
-        lines.push(__byteslice__(at, bytesize - at))
+        lines.push(__byteslice__(at, __bytesize__ - at))
         break
       end
       stop = found + width
@@ -1633,10 +1606,10 @@ class String
       line = line.__byteslice__(0, line.bytesize - 1) if chomp && !paragraph && separator == "\n" && line.end_with?("\r")
       lines.push(line)
       # Paragraph mode swallows the rest of a blank run without keeping it.
-      while paragraph && stop < bytesize
+      while paragraph && stop < __bytesize__
         if __getbyte__(stop) == 0x0a
           stop += 1
-        elsif __getbyte__(stop) == 0x0d && stop + 1 < bytesize && __getbyte__(stop + 1) == 0x0a
+        elsif __getbyte__(stop) == 0x0d && stop + 1 < __bytesize__ && __getbyte__(stop + 1) == 0x0a
           stop += 2
         else
           break
@@ -1650,7 +1623,7 @@ class String
   # --- regexp substitution ---------------------------------------------------
 
   def scan(pattern, &block)
-    pattern = Regexp.new(Regexp.escape(String.__coerce__(pattern))) unless pattern.is_a?(Regexp)
+    pattern = __quoted_pattern__(pattern)
     # Every match in one reading of the String, when the engine can give
     # them; the loop below is for a subject it cannot.
     all = pattern.__match_all__(self)
@@ -1671,7 +1644,7 @@ class String
     found = []
     at = 0
     last_match = nil
-    while at <= length
+    while at <= __length__
       match = pattern.match(self, at)
       break if match.nil?
       last_match = match
@@ -1694,7 +1667,7 @@ class String
 
   def gsub(pattern, *replacement, &block)
     if replacement.empty? && block.nil?
-      return to_enum(:gsub, pattern)
+      return __sized_enum__(:gsub, nil, [pattern])
     end
     __substitute__(pattern, replacement, block, true)
   end
@@ -1702,15 +1675,15 @@ class String
   def sub!(pattern, *replacement, &block)
     __modify__
     result = __substitute__(pattern, replacement, block, false, true)
-    $~.nil? ? nil : replace(result)
+    $~.nil? ? nil : __replace__(result)
   end
 
   def gsub!(pattern, *replacement, &block)
     __modify__
-    return to_enum(:gsub!, pattern) if replacement.empty? && block.nil?
+    return __sized_enum__(:gsub!, nil, [pattern]) if replacement.empty? && block.nil?
     matched = false
     result = __substitute__(pattern, replacement, block, true, true) { matched = true }
-    matched ? replace(result) : nil
+    matched ? __replace__(result) : nil
   end
 
   # One engine for all four: each match is replaced by a String (with `\1`,
@@ -1727,17 +1700,23 @@ class String
     if replacement.empty? && block.nil?
       raise ArgumentError, "wrong number of arguments (given 1, expected 2)"
     end
-    unless pattern.is_a?(Regexp)
-      pattern = Regexp.new(Regexp.escape(String.__coerce__(pattern)))
-    end
-    hash = replacement.size == 1 && replacement[0].is_a?(Hash) ? replacement[0] : nil
-    template = replacement.size == 1 && hash.nil? ? String.__coerce__(replacement[0]) : nil
+    # What converts with `to_hash` is looked up in, as `rb_check_hash_type`
+    # asks it, and anything else is text.
+    # ponytail: a plain String is asked `respond_to?` alone, since the whole
+    # check costs what a short `gsub` does. A `method_missing` defined on String
+    # itself that answers `to_hash` is not tried; a check cached per class would.
+    text = replacement[0]
+    plain = String.equal?(__reflect_class_of__(text)) && !text.respond_to?(:to_hash, true)
+    hash = replacement.empty? || plain ? nil : Hash.try_convert(text)
+    template = replacement.empty? || hash ? nil : String.__coerce__(text)
+    pattern = __quoted_pattern__(pattern)
     # A replacement with no backslash in it is itself, which is most of them:
     # asked once, not once a match.
-    literal = !template.nil? && !template.include?("\\")
-    source = dup
+    literal = !template.nil? && template.__byte_index__("\\", 0).nil?
+    template = template.__copy__ unless template.nil? || literal
+    source = __copy__
     size = source.length
-    out = String.new(encoding: encoding)
+    out = String.new(encoding: __encoding__)
     at = 0
     copied = 0
     last_match = nil
@@ -1752,12 +1731,12 @@ class String
         out << source[copied, first - copied] if first > copied
         piece =
           if hash
-            hash[match[0]].to_s
+            String.__as_string__(hash.__aref__(match[0]))
           elsif template
             literal ? template : __expand_template__(template, match)
           else
             $~ = match
-            answer = block.call(match[0]).to_s
+            answer = String.__as_string__(block.call(match[0]))
             raise RuntimeError, "string modified" if bang && self != source
             answer
           end
@@ -1776,12 +1755,12 @@ class String
       out << source[copied, match.begin(0) - copied]
       piece =
         if hash
-          hash[match[0]].to_s
+          String.__as_string__(hash.__aref__(match[0]))
         elsif template
           literal ? template : __expand_template__(template, match)
         else
           $~ = match
-          answer = block.call(match[0]).to_s
+          answer = String.__as_string__(block.call(match[0]))
           raise RuntimeError, "string modified" if bang && self != source
           answer
         end
@@ -1853,8 +1832,8 @@ class String
   # characters, as CRuby reads `tr`'s replacement only as far as it needs.
   def self.__char_set__(spec, negatable = true, limit = nil)
     spec = String.__coerce__(spec)
-    raise ArgumentError, "invalid byte sequence in #{spec.encoding}" unless spec.valid_encoding?
-    chars = spec.chars
+    raise ArgumentError, "invalid byte sequence in #{spec.__encoding__}" unless spec.__valid_encoding__?
+    chars = spec.__chars__
     negated = negatable && chars.size > 1 && chars[0] == "^"
     out = []
     i = negated ? 1 : 0
@@ -1910,7 +1889,7 @@ class String
   # Each of these walks the receiver by character, which CRuby refuses to do
   # over a broken byte sequence.
   def __check_set_receiver__
-    raise ArgumentError, "invalid byte sequence in #{encoding}" unless valid_encoding?
+    raise ArgumentError, "invalid byte sequence in #{__encoding__}" unless __valid_encoding__?
   end
 
   # `count`, `delete`, `squeeze`, `tr` and `tr_s` first ask `__byte_tr__`,
@@ -1922,24 +1901,24 @@ class String
     return fast if fast
     sets = __sets__(specs)
     n = 0
-    each_char { |c| n += 1 if String.__in_sets__(c, sets) }
+    __each_char__ { |c| n += 1 if String.__in_sets__(c, sets) }
     n
   end
 
   def delete(*specs)
     # CRuby's `rb_str_delete_bang` answers an empty receiver before it looks
     # at the arguments, even at how many there are.
-    return String.new(encoding: encoding) if empty?
+    return String.new(encoding: __encoding__) if __empty__?
     fast = specs.empty? ? nil : __byte_tr__(1, specs)
     return fast if fast
     sets = __sets__(specs)
-    out = String.new(encoding: encoding)
-    each_char { |c| out << c unless String.__in_sets__(c, sets) }
+    out = String.new(encoding: __encoding__)
+    __each_char__ { |c| out << c unless String.__in_sets__(c, sets) }
     out
   end
 
   def delete!(*specs)
-    __bang__(delete(*specs))
+    __bang__(__delete__(*specs))
   end
 
   def squeeze(*specs)
@@ -1947,9 +1926,9 @@ class String
     return fast if fast
     sets = specs.empty? ? nil : __sets__(specs)
     __check_set_receiver__ if sets.nil?
-    out = String.new(encoding: encoding)
+    out = String.new(encoding: __encoding__)
     previous = nil
-    each_char do |c|
+    __each_char__ do |c|
       next if c == previous && (sets.nil? || String.__in_sets__(c, sets))
       out << c
       previous = c
@@ -1958,7 +1937,7 @@ class String
   end
 
   def squeeze!(*specs)
-    __bang__(squeeze(*specs))
+    __bang__(__squeeze__(*specs))
   end
 
   def tr(from, to)
@@ -1970,11 +1949,11 @@ class String
   end
 
   def tr!(from, to)
-    __bang__(tr(from, to))
+    __bang__(__translate__(from, to, false))
   end
 
   def tr_s!(from, to)
-    __bang__(tr_s(from, to))
+    __bang__(__translate__(from, to, true))
   end
 
   # The `to` list is padded with its last character; a negated `from` maps
@@ -1988,7 +1967,7 @@ class String
     # it reads either set.
     from = String.__coerce__(from)
     to = String.__coerce__(to)
-    return String.new(encoding: encoding) if empty?
+    return String.new(encoding: __encoding__) if __empty__?
     from_chars, negated, from_bad = __unchecked_set_for__(from)
     # CRuby reads the replacement a character for each of the source's, or
     # all of it after a negated source, so a range past that is never read,
@@ -1998,10 +1977,10 @@ class String
     raise ArgumentError, to_bad if to_bad
     raise ArgumentError, from_bad if from_bad
     __check_set_receiver__
-    return dup if from_chars.empty?
-    out = String.new(encoding: encoding)
+    return __copy__ if from_chars.empty?
+    out = String.new(encoding: __encoding__)
     last_out = nil
-    each_char do |c|
+    __each_char__ do |c|
       hit = from_chars.include?(c) != negated
       unless hit
         out << c
@@ -2027,7 +2006,7 @@ class String
   # because `Range#each` and `upto` step through thousands of them.
 
   def succ!
-    __bang__(succ) || self
+    __bang__(__succ__) || self
   end
 
   def next!
@@ -2036,21 +2015,22 @@ class String
 
   # Two single ASCII characters step by codepoint; two all-digit strings step
   # numerically; anything else steps by `succ` until it passes `max`'s length.
-  def upto(max, exclusive = false, &block)
+  def upto(max, exclusive = (alone = true; false), &block)
+    # Remembered as it was written, `max` not converted yet.
+    return __sized_enum__(:upto, nil, alone ? [max] : [max, exclusive]) if block.nil?
     max = String.__coerce__(max)
-    return to_enum(:upto, max, exclusive) if block.nil?
     # `rb_str_upto_each` checks the two encodings first. Measured.
     __combined_encoding__(max)
-    if length == 1 && max.length == 1 && ascii_only? && max.ascii_only?
-      first = ord
-      last = max.ord
+    if __length__ == 1 && max.__length__ == 1 && __ascii_only__? && max.__ascii_only__?
+      first = __ord__
+      last = max.__ord__
       last -= 1 if exclusive
-      (first..last).each { |code| block.call(Integer.__byte_string__(code).force_encoding(encoding)) }
+      (first..last).each { |code| block.call(Integer.__byte_string__(code).__force_encoding__(__encoding_index__)) }
       return self
     end
     if __all_digits__ && max.__all_digits__
-      width = length
-      (to_i..(exclusive ? max.to_i - 1 : max.to_i)).each do |n|
+      width = __length__
+      (__to_i__..(exclusive ? max.__to_i__ - 1 : max.__to_i__)).each do |n|
         text = n.to_s
         text = "0" * (width - text.length) + text if text.length < width
         block.call(text)
@@ -2060,23 +2040,23 @@ class String
     # CRuby's `rb_str_upto_each`: a start past the end yields nothing, and
     # otherwise the start is always yielded — `"az".upto("b")` yields "az" —
     # with the walk stopping once a value grows longer than the end.
-    order = self <=> max
+    order = __compare__(max)
     return self if order > 0 || (exclusive && order == 0)
     after_end = max.succ
-    current = dup
+    current = __copy__
     until current == after_end
       following = exclusive || current != max ? current.succ : nil
       block.call(current)
       break if following.nil?
       current = following
       break if exclusive && current == max
-      break if current.length > max.length || current.empty?
+      break if current.length > max.__length__ || current.empty?
     end
     self
   end
 
   def __all_digits__
-    !empty? && each_char.all? { |c| c >= "0" && c <= "9" }
+    !__empty__? && __bytes__.all? { |byte| byte >= 0x30 && byte <= 0x39 }
   end
 
   # --- integers ----------------------------------------------------------------
@@ -2101,13 +2081,13 @@ class String
   # character that is not one. Base 0 is chosen by the prefix.
   def __parse_integer__(base, any_prefix)
     i = 0
-    i += 1 while i < bytesize && __strippable__(__getbyte__(i)) && __getbyte__(i) != 0
+    i += 1 while i < __bytesize__ && __strippable__(__getbyte__(i)) && __getbyte__(i) != 0
     negative = false
-    if i < bytesize && (__getbyte__(i) == 0x2d || __getbyte__(i) == 0x2b)
+    if i < __bytesize__ && (__getbyte__(i) == 0x2d || __getbyte__(i) == 0x2b)
       negative = __getbyte__(i) == 0x2d
       i += 1
     end
-    if i + 1 < bytesize && __getbyte__(i) == 0x30
+    if i + 1 < __bytesize__ && __getbyte__(i) == 0x30
       prefixed =
         case __getbyte__(i + 1) | 0x20
         when 0x78 then 16
@@ -2126,7 +2106,7 @@ class String
     value = 0
     digits = 0
     previous_underscore = false
-    while i < bytesize
+    while i < __bytesize__
       byte = __getbyte__(i)
       if byte == 0x5f
         break if previous_underscore || digits == 0
@@ -2149,14 +2129,14 @@ class String
   end
 
   def chr
-    empty? ? String.new(encoding: encoding) : self[0]
+    __index__(0, 1)
   end
 
   # `Kernel#Integer`'s parse: the whole String, or nil. Whitespace around it,
   # a sign, a prefix where the base allows one, and digits with single
   # underscores between them — nothing else, not even a NUL. Measured.
   def __strict_integer__(base)
-    n = bytesize
+    n = __bytesize__
     i = 0
     i += 1 while i < n && __strippable__(__getbyte__(i)) && __getbyte__(i) != 0
     negative = false
@@ -2247,8 +2227,8 @@ class String
     end
 
     def run
-      out = String.new(encoding: @format.encoding)
-      chars = @format.chars
+      out = String.new(encoding: @format.__encoding__)
+      chars = @format.__chars__
       i = 0
       while i < chars.size
         c = chars[i]
@@ -2262,7 +2242,7 @@ class String
       # CRuby's check: positional arguments left over, unless the one
       # argument is the Hash a `%{name}` would have read. A warning under
       # `-w`, and an ArgumentError under `$DEBUG`, which Ruby 4.1 dropped.
-      if !@numbered && !@named && @next < @args.size && !(@args.size == 1 && @args[0].is_a?(Hash))
+      if !@numbered && !@named && @next < @args.__size__ && !(@args.__size__ == 1 && Hash === @args.__aref__(0))
         raise ArgumentError, "too many arguments for format string" if $DEBUG
         __warning__("too many arguments for format string", true)
       end
@@ -2274,23 +2254,22 @@ class String
         raise ArgumentError, "unnumbered(#{@next}) mixed with numbered" if @unnumbered
         @numbered = true
         raise ArgumentError, "invalid index - #{position}$" if position < 1
-        raise ArgumentError, "too few arguments" if position > @args.size
-        return @args[position - 1]
+        raise ArgumentError, "too few arguments" if position > @args.__size__
+        return @args.__aref__(position - 1)
       end
       raise ArgumentError, "unnumbered(#{@next + 1}) mixed with numbered" if @numbered
       @unnumbered = true
-      raise ArgumentError, "too few arguments" if @next >= @args.size
-      value = @args[@next]
+      raise ArgumentError, "too few arguments" if @next >= @args.__size__
+      value = @args.__aref__(@next)
       @next += 1
       value
     end
 
     def hash_argument
       @named = true
-      unless @args.size == 1 && @args[0].is_a?(Hash)
-        raise ArgumentError, "one hash required"
-      end
-      @args[0]
+      hash = @args.__size__ == 1 ? Hash.try_convert(@args.__aref__(0)) : nil
+      raise ArgumentError, "one hash required" if hash.nil?
+      hash
     end
 
     # `brace` is `%{name}`'s spelling, which its KeyError names the key in:
@@ -2298,15 +2277,14 @@ class String
     def named(name, brace = false)
       hash = hash_argument
       key = name.to_sym
-      unless hash.key?(key)
-        # A default or a default proc answers, through `[]`, and nil from
-        # either is no answer. Measured.
-        value = hash.default.nil? && hash.default_proc.nil? ? nil : hash[key]
+      hash.__fetch__(key) do
+        # A default or a default proc answers, and nil from either is no
+        # answer. Measured.
+        value = hash.default(key)
         return value unless value.nil?
         shown = brace ? "{#{name}}" : "<#{name}>"
         raise KeyError.new("key#{shown} not found", receiver: hash, key: key)
       end
-      hash[key]
     end
 
     # One directive starting after its `%`; answers where parsing resumes.
@@ -2389,8 +2367,8 @@ class String
         when "{"
           close = (i...chars.size).find { |j| chars[j] == "}" }
           raise ArgumentError, "malformed name - unmatched parenthesis" if close.nil?
-          text = named(chars[i + 1...close].join, true).to_s
-          text = text[0, precision] if precision
+          text = String.__as_string__(named(chars[i + 1...close].join, true))
+          text = text.__index__(0, precision) if precision
           out << pad(text, width, flags, false)
           return close + 1
         when "%"
@@ -2431,12 +2409,12 @@ class String
       when "c"
         pad(char(value), width, flags, false)
       when "p"
-        text = value.inspect
-        text = text[0, precision] if precision
+        text = String.__as_string__(value.inspect)
+        text = text.__index__(0, precision) if precision
         pad(text, width, flags, false)
       else
-        text = value.to_s
-        text = text[0, precision] if precision
+        text = String.__as_string__(value)
+        text = text.__index__(0, precision) if precision
         pad(text, width, flags, false)
       end
     end
@@ -2455,11 +2433,11 @@ class String
           klass = Kernel.__class_of__(value)
           raise TypeError, "can't convert #{klass} into String (#{klass}#to_str gives #{Kernel.__class_of__(string)})"
         end
-        return string[0].to_s
+        return string.__index__(0, 1)
       end
       code = char_code(value)
       raise ArgumentError, "invalid character" if code < 0
-      encoding = @format.encoding
+      encoding = @format.__encoding__
       if encoding == Encoding::UTF_8
         # Any code point UTF-8 can spell, surrogates too. Measured.
         raise ArgumentError, "invalid character" if code > 0x10FFFF
@@ -2505,7 +2483,8 @@ class String
     end
 
     def pad(text, width, flags, numeric)
-      return text if width.nil? || text.length >= width
+      return text if width.nil? || text.__length__ >= width
+      text = text.__copy__
       fill = width - text.length
       if flags.include?("-")
         text + " " * fill
@@ -2663,7 +2642,7 @@ module Kernel
   # Decimal, with single underscores between digits, or hexadecimal with an
   # optional fraction and a power of two.
   def self.__strict_float__(text)
-    raise ArgumentError, "string for Float contains null byte" if text.include?("\0")
+    raise ArgumentError, "string for Float contains null byte" unless text.__byte_index__("\0", 0).nil?
     hex = /\A\s*([+-]?)0[xX](\h+(?:_\h+)*)(?:\.(\h+(?:_\h+)*))?(?:[pP]([+-]?\d+(?:_\d+)*))?\s*\z/.__match__(text)
     unless hex.nil?
       # CRuby's `ruby_strtod` adds the digits up in a Float, one at a time,
@@ -2704,10 +2683,10 @@ module Kernel
               end
       return hex[1] == "-" ? -value : value
     end
-    if text.match?(/\A\s*[+-]?(?:\d+(?:_\d+)*(?:\.(?:\d+(?:_\d+)*)?)?|\.\d+(?:_\d+)*)(?:[eE][+-]?\d+(?:_\d+)*)?\s*\z/)
+    if text.__match_p__(/\A\s*[+-]?(?:\d+(?:_\d+)*(?:\.(?:\d+(?:_\d+)*)?)?|\.\d+(?:_\d+)*)(?:[eE][+-]?\d+(?:_\d+)*)?\s*\z/)
       return String.__to_f__(text)
     end
-    raise ArgumentError, "invalid value for Float(): " + text.inspect
+    raise ArgumentError, "invalid value for Float(): " + text.__inspect__
   end
 
   def self.__format_float__(value)
@@ -2738,19 +2717,26 @@ class String
   end
 
   def __pattern__(pattern)
-    return pattern if pattern.is_a?(Regexp)
-    source = pattern.is_a?(String) ? pattern : (pattern.respond_to?(:to_str) ? pattern.to_str : nil)
-    unless source.is_a?(String)
-      raise TypeError, "wrong argument type " + pattern.class.to_s + " (expected Regexp)"
-    end
-    Regexp.new(source)
+    Regexp === pattern ? pattern : Regexp.new(__pattern_text__(pattern).__copy__)
+  end
+
+  # The pattern `sub`, `gsub` and `scan` look for: a String as it is written.
+  def __quoted_pattern__(pattern)
+    Regexp === pattern ? pattern : Regexp.new(Regexp.escape(__pattern_text__(pattern).__copy__))
+  end
+
+  def __pattern_text__(pattern)
+    text = String.try_convert(pattern)
+    raise TypeError, "wrong argument type #{Hash.__shown_class__(pattern)} (expected Regexp)" if text.nil?
+    text
   end
 
   # `=~` matches a Regexp itself, refuses a String, and asks anything else:
   # `str =~ obj` is `obj =~ str`. Measured.
   alias __match_op__ =~
   def =~(other)
-    return __match_op__(other) if other.is_a?(Regexp) || other.is_a?(String)
+    return __match_op__(other) if Regexp === other
+    raise TypeError, "type mismatch: String given" if String === other
     other =~ self
   end
 end
@@ -2760,11 +2746,8 @@ class String
   # here. It is converted with `to_str` if it has one, and otherwise asked —
   # `other <=> self` — with its answer turned round. Measured.
   def __cmp_other__(other)
-    if other.respond_to?(:to_str)
-      converted = other.to_str
-      return converted.is_a?(String) ? self <=> converted : nil
-    end
-    return nil unless other.respond_to?(:<=>)
+    converted = String.try_convert(other)
+    return __compare__(converted) unless converted.nil?
     order = other <=> self
     return nil if order.nil?
     order > 0 ? -1 : (order < 0 ? 1 : 0)
@@ -2833,4 +2816,62 @@ class String
     end
     Math.ldexp(quotient.to_f, extra - shift)
   end
+end
+
+class String
+  # Whether the class is String itself and not a subclass.
+  def __plain__?
+    String.equal?(__reflect_class_of__(self)) || String.equal?(Kernel.__class_of__(self))
+  end
+
+  # A plain String with the same bytes and encoding: `str_duplicate(rb_cString)`.
+  def __copy__
+    __byteslice__(0, __bytesize__)
+  end
+
+  # `to_enum` for a method given no block. CRuby's `RETURN_SIZED_ENUMERATOR`
+  # calls neither it nor `size`.
+  def __sized_enum__(method, size, arguments = [], keywords = nil)
+    Enumerator.allocate.__init_for__(self, method, arguments, size, keywords)
+  end
+
+  # The public methods the ones above call on a String, under names a subclass
+  # does not override.
+  alias __ascii_only__? ascii_only?
+  alias __bytesize__ bytesize
+  alias __capitalize__ capitalize
+  alias __char_index__ index
+  alias __char_rindex__ rindex
+  alias __chars__ chars
+  alias __chomp__ chomp
+  alias __chop__ chop
+  alias __compare__ <=>
+  alias __delete__ delete
+  alias __delete_prefix__ delete_prefix
+  alias __delete_suffix__ delete_suffix
+  alias __downcase__ downcase
+  alias __each_byte__ each_byte
+  alias __each_char__ each_char
+  alias __each_codepoint__ each_codepoint
+  alias __each_line__ each_line
+  alias __empty__? empty?
+  alias __encoding__ encoding
+  alias __end_with__? end_with?
+  alias __freeze__ freeze
+  alias __inspect__ inspect
+  alias __instance_variables__ instance_variables
+  alias __length__ length
+  alias __lstrip__ lstrip
+  alias __ord__ ord
+  alias __relabel__ force_encoding
+  alias __replace__ replace
+  alias __rstrip__ rstrip
+  alias __squeeze__ squeeze
+  alias __start_with__? start_with?
+  alias __strip__ strip
+  alias __succ__ succ
+  alias __swapcase__ swapcase
+  alias __to_i__ to_i
+  alias __upcase__ upcase
+  alias __valid_encoding__? valid_encoding?
 end

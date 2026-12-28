@@ -397,3 +397,568 @@ r == Object.new.tap { |o| def o.to_hash = {b: 1, a: 2, c: 3} }  #=> r.== | False
 r == Object.new.tap { |o| def o.to_hash = 1; def o.==(other) = :yes }  #=> r.== | TrueClass true
 r.eql?(Object.new.tap { |o| def o.to_hash = 1; def o.eql?(other) = :yes })  #=> r.eql? | TrueClass true
 r.to_h { |k, v| Object.new.tap { |o| def o.to_ary = [:z, 1] } }  #=> r.to_h | Hash {z: 1}
+
+== String
+r % 1  #=> r.% | String "hello world"
+rs("%s-%d") % a("x", 2)  #=> r.% | String "x-2"
+rs("%{a}") % h(a: 1)  #=> r.% a.respond_to? a.respond_to_missing? | String "1"
+r * 2  #=> r.* | String "hello worldhello world"
+r + s("lo")  #=> r.+ | String "hello worldlo"
++r  #=> r.+@ | RS "hello world"
+-r  #=> r.-@ | RS "hello world"
+r << s("lo")  #=> r.<< | RS "hello worldlo"
+r << 65  #=> r.<< | RS "hello worldA"
+r <=> s("lo")  #=> r.<=> | Integer -1
+r === s("hello world")  #=> r.=== | TrueClass true
+r.eql?(s("hello world"))  #=> r.eql? | TrueClass true
+r.equal?(r)  #=> r.equal? | TrueClass true
+r =~ /lo/  #=> r.=~ | Integer 3
+r =~ :a  #=> r.=~ | !TypeError type mismatch: String given
+r[0]  #=> r.[] | String "h"
+r[1, 2]  #=> r.[] | String "el"
+r[1..2]  #=> r.[] | String "el"
+r[s("lo")]  #=> r.[] | String "lo"
+r[/l+/]  #=> r.[] | String "ll"
+r[/(l)+/, 1]  #=> r.[] | String "l"
+r[0.5]  #=> r.[] | String "h"
+r[0] = s("J")  #=> r.[]= | AS "J"
+r[1, 2] = s("J")  #=> r.[]= | AS "J"
+r[1..2] = s("J")  #=> r.[]= | AS "J"
+r[s("lo")] = s("J")  #=> r.[]= | AS "J"
+r[/l+/] = s("J")  #=> r.[]= | AS "J"
+r["zz"] = "a"  #=> r.[]= | !IndexError string not matched
+r.ascii_only?  #=> r.ascii_only? | TrueClass true
+r.b  #=> r.b | String "hello world"
+r.byteindex(s("lo"))  #=> r.byteindex | Integer 3
+r.byteindex(/lo/)  #=> r.byteindex | Integer 3
+r.byterindex(s("lo"))  #=> r.byterindex | Integer 3
+r.bytes  #=> r.bytes | Array [104, 101, 108, 108, 111, 32, 119, 111, 114, 108, 100]
+r.bytes { }  #=> r.bytes | RS "hello world"
+r.bytesize  #=> r.bytesize | Integer 11
+r.byteslice(1, 2)  #=> r.byteslice | String "el"
+r.byteslice(1..2)  #=> r.byteslice | String "el"
+r.byteslice(1)  #=> r.byteslice | String "e"
+r.capitalize  #=> r.capitalize | String "Hello world"
+r.capitalize!  #=> r.capitalize! | RS "Hello world"
+rs("Hello").capitalize!  #=> r.capitalize! | NilClass nil
+r.casecmp(s("HELLO WORLD"))  #=> r.casecmp | Integer 0
+r.casecmp?(s("HELLO WORLD"))  #=> r.casecmp? | TrueClass true
+r.casecmp(1)  #=> r.casecmp | NilClass nil
+r.center(20)  #=> r.center | String "    hello world     "
+r.center(20, s("ab"))  #=> r.center | String "ababhello worldababa"
+r.center(2)  #=> r.center | String "hello world"
+r.chars  #=> r.chars | Array ["h", "e", "l", "l", "o", " ", "w", "o", "r", "l", "d"]
+r.chars { }  #=> r.chars | RS "hello world"
+rs("a\n").chomp  #=> r.chomp | String "a"
+rs("a\r\n").chomp  #=> r.chomp | String "a"
+r.chomp  #=> r.chomp | String "hello world"
+r.chomp(s("ld"))  #=> r.chomp | String "hello wor"
+r.chomp(s(""))  #=> r.chomp | String "hello world"
+r.chomp(nil)  #=> r.chomp | String "hello world"
+rs("a\n").chomp!  #=> r.chomp! | RS "a"
+r.chomp!  #=> r.chomp! | NilClass nil
+r.chomp!(s("ld"))  #=> r.chomp! | RS "hello wor"
+r.chop  #=> r.chop | String "hello worl"
+r.chop!  #=> r.chop! | RS "hello worl"
+rs("").chop  #=> r.chop | String ""
+r.chr  #=> r.chr | String "h"
+rs("").chr  #=> r.chr | String ""
+r.clamp(s("a"), s("b"))  #=> r.clamp a.<=> r.<=> | AS "b"
+r.clear  #=> r.clear | RS ""
+r.codepoints  #=> r.codepoints | Array [104, 101, 108, 108, 111, 32, 119, 111, 114, 108, 100]
+r.concat  #=> r.concat | RS "hello world"
+r.concat(s("a"))  #=> r.concat | RS "hello worlda"
+r.concat(s("a"), s("b"), 65)  #=> r.concat | RS "hello worldabA"
+r.count(s("lo"))  #=> r.count | Integer 5
+r.count(s("a-z"), s("^l"))  #=> r.count | Integer 7
+rs("héllo").count(s("lé"))  #=> r.count | Integer 3
+r.delete(s("lo"))  #=> r.delete | String "he wrd"
+rs("héllo").delete(s("lé"))  #=> r.delete | String "ho"
+r.delete!(s("lo"))  #=> r.delete! | RS "he wrd"
+r.delete!(s("z"))  #=> r.delete! | NilClass nil
+r.delete_prefix(s("he"))  #=> r.delete_prefix | String "llo world"
+r.delete_prefix(s("zz"))  #=> r.delete_prefix | String "hello world"
+r.delete_prefix!(s("he"))  #=> r.delete_prefix! | RS "llo world"
+r.delete_prefix!(s("zz"))  #=> r.delete_prefix! | NilClass nil
+r.delete_suffix(s("ld"))  #=> r.delete_suffix | String "hello wor"
+r.delete_suffix(s("zz"))  #=> r.delete_suffix | String "hello world"
+r.delete_suffix!(s("ld"))  #=> r.delete_suffix! | RS "hello wor"
+r.delete_suffix!(s("zz"))  #=> r.delete_suffix! | NilClass nil
+r.downcase  #=> r.downcase | String "hello world"
+r.downcase(:fold)  #=> r.downcase | String "hello world"
+r.downcase!  #=> r.downcase! | NilClass nil
+rs("Hello").downcase!  #=> r.downcase! | RS "hello"
+r.dump  #=> r.dump | String "\"hello world\""
+rs("hé\n#{1}").dump  #=> r.dump | String "\"h\\u00E9\\n1\""
+r.freeze  #=> r.freeze | RS "hello world"
+r.each_byte { }  #=> r.each_byte | RS "hello world"
+r.each_byte  #=> r.each_byte | Enumerator #<Enumerator: "hello world":each_byte>
+r.each_byte.size  #=> r.each_byte | Integer 11
+r.each_char { }  #=> r.each_char | RS "hello world"
+r.each_char  #=> r.each_char | Enumerator #<Enumerator: "hello world":each_char>
+r.each_char.size  #=> r.each_char | Integer 11
+r.each_codepoint { }  #=> r.each_codepoint | RS "hello world"
+r.each_codepoint.size  #=> r.each_codepoint | Integer 11
+rs("a\nb\n").each_line { }  #=> r.each_line | RS "a\nb\n"
+rs("a\nb\n").each_line(s("b")) { }  #=> r.each_line | RS "a\nb\n"
+rs("a\nb\n").each_line(chomp: true) { }  #=> r.each_line | RS "a\nb\n"
+r.each_line  #=> r.each_line | Enumerator #<Enumerator: "hello world":each_line>
+r.empty?  #=> r.empty? | FalseClass false
+r.end_with?(s("ld"))  #=> r.end_with? | TrueClass true
+r.end_with?(s("a"), s("ld"))  #=> r.end_with? | TrueClass true
+r.force_encoding("BINARY")  #=> r.force_encoding | RS "hello world"
+r.getbyte(0)  #=> r.getbyte | Integer 104
+r.gsub(s("l"), s("L"))  #=> r.gsub a.respond_to? a.respond_to_missing? | String "heLLo worLd"
+r.gsub(/l/, s("L"))  #=> r.gsub a.respond_to? a.respond_to_missing? | String "heLLo worLd"
+r.gsub(/(l)/, s("<\\1>"))  #=> r.gsub a.respond_to? a.respond_to_missing? | String "he<l><l>o wor<l>d"
+r.gsub(/l/) { |m| s("L") }  #=> r.gsub | String "heLLo worLd"
+r.gsub(/l/, h("l" => "L"))  #=> r.gsub | String "heLLo worLd"
+r.gsub(/z/, s("L"))  #=> r.gsub a.respond_to? a.respond_to_missing? | String "hello world"
+r.gsub(/l/)  #=> r.gsub | Enumerator #<Enumerator: "hello world":gsub(/l/)>
+r.gsub!(s("l"), s("L"))  #=> r.gsub! a.respond_to? a.respond_to_missing? | RS "heLLo worLd"
+r.gsub!(/l/) { "L" }  #=> r.gsub! | RS "heLLo worLd"
+r.gsub!(/z/, "L")  #=> r.gsub! | NilClass nil
+rs("ff").hex  #=> r.hex | Integer 255
+r.include?(s("lo"))  #=> r.include? | TrueClass true
+r.include?(s("zz"))  #=> r.include? | FalseClass false
+r.index(s("lo"))  #=> r.index | Integer 3
+r.index(s("lo"), 2)  #=> r.index | Integer 3
+r.index(/lo/)  #=> r.index | Integer 3
+r.index(s("lo"), -3)  #=> r.index | NilClass nil
+r.insert(2, s("XX"))  #=> r.insert | RS "heXXllo world"
+r.insert(-1, s("XX"))  #=> r.insert | RS "hello worldXX"
+r.inspect  #=> r.inspect | String "\"hello world\""
+rs("hé\n").inspect  #=> r.inspect | String "\"hé\\n\""
+r.intern  #=> r.intern | Symbol :"hello world"
+r.length  #=> r.length | Integer 11
+r.lines  #=> r.lines | Array ["hello world"]
+r.lines(s("o"))  #=> r.lines | Array ["hello", " wo", "rld"]
+rs("a\nb\n").lines(chomp: true)  #=> r.lines | Array ["a", "b"]
+rs("a\n\nb\n").lines(s(""))  #=> r.lines | Array ["a\n\n", "b\n"]
+r.lines(nil)  #=> r.lines | Array ["hello world"]
+r.ljust(20)  #=> r.ljust | String "hello world         "
+r.ljust(20, s("ab"))  #=> r.ljust | String "hello worldababababa"
+rs("  a ").lstrip  #=> r.lstrip | String "a "
+rs("  a ").lstrip!  #=> r.lstrip! | RS "a "
+r.lstrip!  #=> r.lstrip! | NilClass nil
+r.match?(/lo/)  #=> r.match? | TrueClass true
+r.match?(s("lo"))  #=> r.match? | TrueClass true
+r.next  #=> r.next | String "hello worle"
+r.next!  #=> r.next! | RS "hello worle"
+rs("17").oct  #=> r.oct | Integer 15
+r.ord  #=> r.ord | Integer 104
+r.partition(s("lo"))  #=> r.partition | Array ["hel", "lo", " world"]
+r.partition(/lo/)  #=> r.partition | Array ["hel", "lo", " world"]
+r.partition(s("zz"))  #=> r.partition | Array ["hello world", "", ""]
+r.partition(/zz/)  #=> r.partition | Array ["hello world", "", ""]
+r.prepend  #=> r.prepend | RS "hello world"
+r.prepend(s("a"))  #=> r.prepend | RS "ahello world"
+r.prepend(s("a"), s("b"))  #=> r.prepend | RS "abhello world"
+r.replace(s("a"))  #=> r.replace | RS "a"
+r.replace(r)  #=> r.replace | RS "hello world"
+r.reverse  #=> r.reverse | String "dlrow olleh"
+r.reverse!  #=> r.reverse! | RS "dlrow olleh"
+r.rindex(s("lo"))  #=> r.rindex | Integer 3
+r.rindex(/lo/)  #=> r.rindex | Integer 3
+r.rindex(s("lo"), -2)  #=> r.rindex | Integer 3
+r.rjust(20)  #=> r.rjust | String "         hello world"
+r.rjust(20, s("ab"))  #=> r.rjust | String "ababababahello world"
+r.rpartition(s("lo"))  #=> r.rpartition | Array ["hel", "lo", " world"]
+r.rpartition(/lo/)  #=> r.rpartition | Array ["hel", "lo", " world"]
+r.rpartition(s("zz"))  #=> r.rpartition | Array ["", "", "hello world"]
+r.rpartition(/zz/)  #=> r.rpartition | Array ["", "", "hello world"]
+rs(" a  ").rstrip  #=> r.rstrip | String " a"
+rs(" a  ").rstrip!  #=> r.rstrip! | RS " a"
+r.rstrip!  #=> r.rstrip! | NilClass nil
+r.scan(s("lo"))  #=> r.scan | Array ["lo"]
+r.scan(/l/)  #=> r.scan | Array ["l", "l", "l"]
+r.scan(/(l)/) { }  #=> r.scan | RS "hello world"
+r.scan(/z/)  #=> r.scan | Array []
+r.setbyte(0, 65)  #=> r.setbyte | Integer 65
+r.slice(1, 2)  #=> r.slice | String "el"
+r.slice(s("lo"))  #=> r.slice | String "lo"
+r.slice!(0)  #=> r.slice! | String "h"
+r.slice!(1, 2)  #=> r.slice! | String "el"
+r.slice!(1..2)  #=> r.slice! | String "el"
+r.slice!(s("lo"))  #=> r.slice! | String "lo"
+r.slice!(/l+/)  #=> r.slice! | String "ll"
+r.slice!(s("zz"))  #=> r.slice! | NilClass nil
+r.split  #=> r.split | Array ["hello", "world"]
+r.split(s(" "))  #=> r.split | Array ["hello", "world"]
+r.split(s("l"))  #=> r.split | Array ["he", "", "o wor", "d"]
+r.split(s(""))  #=> r.split | Array ["h", "e", "l", "l", "o", " ", "w", "o", "r", "l", "d"]
+r.split(/l/)  #=> r.split | Array ["he", "", "o wor", "d"]
+r.split(/(l)/)  #=> r.split | Array ["he", "l", "", "l", "o wor", "l", "d"]
+r.split(s("l"), 2)  #=> r.split | Array ["he", "lo world"]
+r.split(s("l"), 1)  #=> r.split | Array ["hello world"]
+r.split(s("l")) { }  #=> r.split | RS "hello world"
+r.split(/l/) { }  #=> r.split | RS "hello world"
+r.squeeze  #=> r.squeeze | String "helo world"
+r.squeeze(s("l"))  #=> r.squeeze | String "helo world"
+rs("héélo").squeeze(s("é"))  #=> r.squeeze | String "hélo"
+r.squeeze!  #=> r.squeeze! | RS "helo world"
+r.squeeze!(s("z"))  #=> r.squeeze! | NilClass nil
+r.start_with?(s("he"))  #=> r.start_with? | TrueClass true
+r.start_with?(/he/)  #=> r.start_with? | TrueClass true
+r.start_with?(s("a"), s("he"))  #=> r.start_with? | TrueClass true
+rs("  a ").strip  #=> r.strip | String "a"
+rs("  a ").strip!  #=> r.strip! | RS "a"
+r.strip!  #=> r.strip! | NilClass nil
+r.sub(s("l"), s("L"))  #=> r.sub a.respond_to? a.respond_to_missing? | String "heLlo world"
+r.sub(/l/, s("L"))  #=> r.sub a.respond_to? a.respond_to_missing? | String "heLlo world"
+r.sub(/l/) { "L" }  #=> r.sub | String "heLlo world"
+r.sub(/l/, h("l" => "L"))  #=> r.sub | String "heLlo world"
+r.sub(/z/, "L")  #=> r.sub | String "hello world"
+r.sub!(s("l"), s("L"))  #=> r.sub! a.respond_to? a.respond_to_missing? | RS "heLlo world"
+r.sub!(/l/) { "L" }  #=> r.sub! | RS "heLlo world"
+r.sub!(/z/, "L")  #=> r.sub! | NilClass nil
+r.succ  #=> r.succ | String "hello worle"
+r.succ!  #=> r.succ! | RS "hello worle"
+r.sum  #=> r.sum | Integer 1116
+r.swapcase  #=> r.swapcase | String "HELLO WORLD"
+r.swapcase!  #=> r.swapcase! | RS "HELLO WORLD"
+rs("1").to_c  #=> r.to_c | Complex (1+0i)
+rs("1.5").to_f  #=> r.to_f | Float 1.5
+rs("12").to_i  #=> r.to_i | Integer 12
+rs("12").to_i(16)  #=> r.to_i | Integer 18
+rs("1/2").to_r  #=> r.to_r | Rational (1/2)
+r.to_s  #=> r.to_s | String "hello world"
+r.to_str  #=> r.to_str | String "hello world"
+r.to_sym  #=> r.to_sym | Symbol :"hello world"
+r.tr(s("l"), s("L"))  #=> r.tr | String "heLLo worLd"
+rs("héllo").tr(s("é"), s("e"))  #=> r.tr | String "hello"
+r.tr!(s("l"), s("L"))  #=> r.tr! | RS "heLLo worLd"
+r.tr!(s("z"), s("L"))  #=> r.tr! | NilClass nil
+r.tr_s(s("l"), s("L"))  #=> r.tr_s | String "heLo worLd"
+r.tr_s!(s("l"), s("L"))  #=> r.tr_s! | RS "heLo worLd"
+r.upcase  #=> r.upcase | String "HELLO WORLD"
+r.upcase!  #=> r.upcase! | RS "HELLO WORLD"
+rs("HELLO").upcase!  #=> r.upcase! | NilClass nil
+rs("a").upto(s("c")) { }  #=> r.upto | RS "a"
+rs("az").upto(s("bb")) { }  #=> r.upto a.succ | RS "az"
+rs("08").upto(s("11")) { }  #=> r.upto | RS "08"
+rs("a").upto(s("c"))  #=> r.upto | Enumerator #<Enumerator: "a":upto("c")>
+rs("a").upto(s("c")).size  #=> r.upto | NilClass nil
+r.valid_encoding?  #=> r.valid_encoding? | TrueClass true
+r.clamp(s("a")..s("z"))  #=> a.<=> r.clamp r.<=> | RS "hello world"
+r < s("z")  #=> r.< r.<=> | TrueClass true
+r.frozen?  #=> r.frozen? | FalseClass false
+r.instance_of?(String)  #=> r.instance_of? | FalseClass false
+"abc" + r  #=> | String "abchello world"
+"abc" << r  #=> | String "abchello world"
+"abc".concat(r)  #=> | String "abchello world"
+"abc".concat(r, r)  #=> | String "abchello worldhello world"
+"abc".dup.replace(r)  #=> | String "hello world"
+"abc".include?(r)  #=> | FalseClass false
+"abc" == r  #=> | FalseClass false
+"abc" <=> r  #=> | Integer -1
+"%s" % r  #=> r.respond_to? r.respond_to_missing? | String "hello world"
+[r].inspect  #=> r.inspect | String "[\"hello world\"]"
+{r => 1}  #=> | Hash {"hello world" => 1}
+{r => 1}[r]  #=> | Integer 1
+String.new(r)  #=> | String "hello world"
+String(r)  #=> | RS "hello world"
+Array(r)  #=> r.respond_to? r.respond_to_missing? | Array ["hello world"]
+Integer(rs("12"))  #=> | Integer 12
+Float(rs("1.5"))  #=> | Float 1.5
+:abc == r  #=> | FalseClass false
+String.try_convert(r)  #=> | RS "hello world"
+/lo/ =~ r  #=> | Integer 3
+/lo/ === r  #=> | TrueClass true
+/lo/.match?(r)  #=> | TrueClass true
+RS.new("abc")  #=> r.initialize | RS "abc"
+RS.new(s("abc"))  #=> r.initialize | RS "abc"
+RS.new  #=> r.initialize | RS ""
+RS.new("abc", encoding: "BINARY")  #=> r.initialize | RS "abc"
+RS.allocate  #=> | RS ""
+r.then { _1 }  #=> r.then | RS "hello world"
+r.marshal_dump rescue Marshal.dump(quiet { "a" })  #=> r.method_missing | String "\x04\bI\"\x06a\x06:\x06ET"
+r.dedup  #=> r.dedup | RS "hello world"
+rs("abc").freeze.dedup  #=> r.freeze r.dedup | RS "abc"
+rs("%{a}-%<b>d") % h(a: s("x"), b: 1)  #=> r.% a.respond_to? a.respond_to_missing? | String "x-1"
+rs("%s") % h(a: 1)  #=> r.% a.respond_to? a.respond_to_missing? a.to_s | String "{a: 1}"
+rs("%p") % [s("x")]  #=> r.% a.inspect | String "\"x\""
+rs("%-5s|") % s("x")  #=> r.% a.respond_to? a.respond_to_missing? | String "x    |"
+rs("%c") % s("xy")  #=> r.% a.respond_to? a.respond_to_missing? | String "x"
+rs("%d") % s("12")  #=> r.% a.respond_to? a.respond_to_missing? | String "12"
+rs("%f") % s("1.5")  #=> r.% a.respond_to? a.respond_to_missing? | String "1.500000"
+rs("%s") % a(s("x"))  #=> r.% | String "x"
+r.gsub(/[eo]/, h("e" => s("3"), "o" => 0))  #=> r.gsub | String "h3ll0 w0rld"
+r.gsub(s("l"), h("l" => "L"))  #=> r.gsub | String "heLLo worLd"
+r.gsub!(/l/, h("l" => "L"))  #=> r.gsub! | RS "heLLo worLd"
+r.sub!(/l/, h("l" => "L"))  #=> r.sub! | RS "heLlo world"
+r.gsub(/l/) { nil }  #=> r.gsub | String "heo word"
+r.gsub(/z/) { }  #=> r.gsub | String "hello world"
+{s("k") => 1}  #=> | Hash {"k" => 1}
+{s("k") => 1}["k"]  #=> | Integer 1
+{"k" => 1}[s("k")]  #=> a.eql? | Integer 1
+{s("k") => 1}.key?(s("k"))  #=> a.eql? | TrueClass true
+{s("k") => s("v")}.inspect  #=> a.inspect | String "{\"k\" => \"v\"}"
+{s("k") => s("v")}.to_s  #=> a.inspect | String "{\"k\" => \"v\"}"
+[s("k")].inspect  #=> a.inspect | String "[\"k\"]"
+[s("k")].to_s  #=> a.inspect | String "[\"k\"]"
+[s("b"), s("a")].sort  #=> a.<=> | Array ["a", "b"]
+[s("b"), s("a")].max  #=> a.<=> | AS "b"
+[s("b"), s("b")].uniq  #=> a.eql? | Array ["b"]
+r.hash == "hello world".hash  #=> r.hash | TrueClass true
+r > s("a")  #=> r.> r.<=> | TrueClass true
+r >= s("a")  #=> r.>= r.<=> | TrueClass true
+r <= s("a")  #=> r.<= r.<=> | FalseClass false
+r.concat(r)  #=> r.concat | RS "hello worldhello world"
+r << r  #=> r.<< | RS "hello worldhello world"
+r.prepend(r)  #=> r.prepend | RS "hello worldhello world"
+r.insert(0, r)  #=> r.insert | RS "hello worldhello world"
+r + r  #=> r.+ | String "hello worldhello world"
+r.tr(s("a-y"), s("b-z"))  #=> r.tr | String "ifmmp xpsme"
+r.lines { }  #=> r.lines | RS "hello world"
+r.each_line(s("")) { }  #=> r.each_line | RS "hello world"
+r.byteindex(s("lo"), 4)  #=> r.byteindex | NilClass nil
+r.byterindex(/lo/)  #=> r.byterindex | Integer 3
+r.byterindex(s("lo"), 9)  #=> r.byterindex | Integer 3
+r.rindex(/lo/, 5)  #=> r.rindex | Integer 3
+r.start_with?(s(""))  #=> r.start_with? | TrueClass true
+r.end_with?  #=> r.end_with? | FalseClass false
+r.center(20, "")  #=> r.center | !ArgumentError zero width padding
+r.split(nil)  #=> r.split | Array ["hello", "world"]
+r.split(s("l"), -1)  #=> r.split | Array ["he", "", "o wor", "d"]
+r.split(/l/, 2)  #=> r.split | Array ["he", "lo world"]
+r.strip(s("h"))  #=> r.strip | String "ello world"
+r.lstrip(s("h"))  #=> r.lstrip | String "ello world"
+r.rstrip(s("d"))  #=> r.rstrip | String "hello worl"
+r.force_encoding(Encoding::UTF_16LE)  #=> r.force_encoding | RS "\u6568\u6C6C\u206F\u6F77\u6C72\x64"
+r.freeze << "a"  #=> r.freeze r.<< r.inspect | !FrozenError can't modify frozen RS: "hello world"
+r.freeze.upcase!  #=> r.freeze r.upcase! r.inspect | !FrozenError can't modify frozen RS: "hello world"
+r.freeze.clear  #=> r.freeze r.clear r.inspect | !FrozenError can't modify frozen RS: "hello world"
+r.freeze.concat("a")  #=> r.freeze r.concat r.inspect | !FrozenError can't modify frozen RS: "hello world"
+r[99] = "a"  #=> r.[]= | !IndexError index 99 out of string
+r[0] = 1  #=> r.[]= | !TypeError no implicit conversion of Integer into String
+r + nil  #=> r.+ | !TypeError no implicit conversion of nil into String
+r << nil  #=> r.<< | !TypeError no implicit conversion of nil into String
+r.include?(nil)  #=> r.include? | !TypeError no implicit conversion of nil into String
+r.index(nil)  #=> r.index | !TypeError no implicit conversion of nil into String
+r.slice(99)  #=> r.slice | NilClass nil
+r.slice!(99)  #=> r.slice! | NilClass nil
+rs("a\xff").inspect  #=> r.inspect | String "\"a\\xFF\""
+rs("a\xff").split(s("a"))  #=> r.split | !ArgumentError invalid byte sequence in UTF-8
+rs("a".encode("UTF-16LE")).inspect  #=> r.inspect | String "\"a\""
+rs("a\n".encode("UTF-16LE")).chomp  #=> r.chomp | String "a"
+rs("0x1f").oct  #=> r.oct | Integer 31
+rs("1_000").to_i  #=> r.to_i | Integer 1000
+rs("az").succ  #=> r.succ | String "ba"
+rs("Az").swapcase  #=> r.swapcase | String "aZ"
+r.upto(s("hello worlf"), true) { }  #=> r.upto a.succ | RS "hello world"
+rs("a").upto(s("e"), true) { }  #=> r.upto | RS "a"
+rs("9").upto(s("11")) { }  #=> r.upto | RS "9"
+r.scan(s("lo")) { }  #=> r.scan | RS "hello world"
+r.scan(/l/) { }  #=> r.scan | RS "hello world"
+rs("abc").to_c  #=> r.to_c | Complex (0+0i)
+"héllo".tr(s("é"), s("e"))  #=> | String "hello"
+"abc".start_with?(s("a"))  #=> | TrueClass true
+"abc".end_with?(s("c"))  #=> | TrueClass true
+"abc".index(s("c"))  #=> | Integer 2
+"abc".tr(s("a"), s("b"))  #=> | String "bbc"
+"abc".center(9, s("xy"))  #=> | String "xyxabcxyx"
+"abc".sub("b", s("x"))  #=> a.respond_to? a.respond_to_missing? | String "axc"
+"abc".insert(1, s("x"))  #=> | String "axbc"
+"abc".casecmp?(s("ABC"))  #=> | TrueClass true
+"a-b".split(s("-"))  #=> | Array ["a", "b"]
+"abc".delete(s("b"))  #=> | String "ac"
+"abc"[s("b")]  #=> | String "b"
+"abc".partition(s("b"))  #=> | Array ["a", "b", "c"]
+"abc" + s("d")  #=> | String "abcd"
+format(s("%s"), 1)  #=> | String "1"
+format("%s", s("x"))  #=> | String "x"
+String.new(r).equal?(r)  #=> | FalseClass false
+r.chars.first  #=> r.chars | String "h"
+rs("a").ord  #=> r.ord | Integer 97
+rs("").ord  #=> r.ord | !ArgumentError empty string
+r.sum(8)  #=> r.sum | Integer 92
+r.getbyte(99)  #=> r.getbyte | NilClass nil
+r.setbyte(99, 1)  #=> r.setbyte | !IndexError index 99 out of string
+r.byteslice(0.5)  #=> r.byteslice | String "h"
+r.to_i(99)  #=> r.to_i | !ArgumentError invalid radix 99
+r =~ s("lo")  #=> r.=~ | !TypeError type mismatch: String given
+r.match(/(?<x>lo)/) { |m| m[:x] }  #=> r.match | String "lo"
+rs("abc").freeze.+@  #=> r.freeze r.+@ | RS "abc"
+rs("abc").freeze.-@  #=> r.freeze r.-@ | RS "abc"
+rs("%{z}") % h(a: 1)  #=> r.% a.respond_to? a.respond_to_missing? a.default | !KeyError key{z} not found
+rs("%<a>5s|") % h(a: s("x"))  #=> r.% a.respond_to? a.respond_to_missing? | String "    x|"
+rs("%{a}") % Object.new.tap { |o| def o.to_hash = {a: 3} }  #=> r.% | String "3"
+"%5s|" % r  #=> r.respond_to? r.respond_to_missing? | String "hello world|"
+"%-15s|" % r  #=> r.respond_to? r.respond_to_missing? | String "hello world    |"
+"%.2s" % r  #=> r.respond_to? r.respond_to_missing? | String "he"
+"%20p|" % [r]  #=> r.inspect | String "       \"hello world\"|"
+"%.2p" % [r]  #=> r.inspect | String "\"h"
+"%c" % r  #=> r.respond_to? r.respond_to_missing? | String "h"
+"%s" % a(r)  #=> | String "hello world"
+"%1$s %1$s" % a(r)  #=> | String "hello world hello world"
+"%{a}" % {a: r}  #=> | String "hello world"
+"%*d" % a(5, 1)  #=> | String "    1"
+Float(rs("1.5x"))  #=> | !ArgumentError invalid value for Float(): "1.5x"
+Float(rs("0x1p3"))  #=> | Float 8.0
+Integer(rs("5x"))  #=> r.inspect | !ArgumentError invalid value for Integer(): "5x"
+r.gsub(/l/, h("z" => "L"))  #=> r.gsub a.default | String "heo word"
+r.sub(/l/, Object.new.tap { |o| def o.to_hash = {"l" => 5} })  #=> r.sub | String "he5lo world"
+r.sub("l", Object.new.tap { |o| def o.to_hash = 1 })  #=> r.sub | !TypeError can't convert Object to Hash (Object#to_hash gives Integer)
+r.sub("l", 1)  #=> r.sub | !TypeError no implicit conversion of Integer into String
+r.sub(1, "")  #=> r.sub | !TypeError wrong argument type Integer (expected Regexp)
+r.gsub(nil, "")  #=> r.gsub | !TypeError wrong argument type nil (expected Regexp)
+r.scan(1)  #=> r.scan | !TypeError wrong argument type Integer (expected Regexp)
+r.match(nil)  #=> r.match | !TypeError wrong argument type nil (expected Regexp)
+r.gsub(/l/) { Object.new.tap { |o| def o.to_s = "<l>" } }  #=> r.gsub | String "he<l><l>o wor<l>d"
+r.gsub(/l/, s("<\\0>"))  #=> r.gsub a.respond_to? a.respond_to_missing? | String "he<l><l>o wor<l>d"
+r.gsub(s("l"), s("\\\\"))  #=> r.gsub a.respond_to? a.respond_to_missing? | String "he\\\\o wor\\d"
+r.gsub(/(?<x>l)/, s("[\\k<x>]"))  #=> r.gsub a.respond_to? a.respond_to_missing? | String "he[l][l]o wor[l]d"
+r.gsub(/x*/, s("-"))  #=> r.gsub a.respond_to? a.respond_to_missing? | String "-h-e-l-l-o- -w-o-r-l-d-"
+r.gsub(s("l")).to_a  #=> r.gsub | Array ["l", "l", "l"]
+r.gsub!(/l/)  #=> r.gsub! | Enumerator #<Enumerator: "hello world":gsub!(/l/)>
+r.gsub!(s("l")) { s("L") }  #=> r.gsub! | RS "heLLo worLd"
+r.gsub!(/l/) { r.clear; "x" }  #=> r.gsub! r.clear | !RuntimeError string modified
+r.freeze.sub!(/z/, "")  #=> r.freeze r.sub! r.inspect | !FrozenError can't modify frozen RS: "hello world"
+r.freeze.gsub!(/l/, "")  #=> r.freeze r.gsub! r.inspect | !FrozenError can't modify frozen RS: "hello world"
+r.freeze.squeeze!  #=> r.freeze r.squeeze! r.inspect | !FrozenError can't modify frozen RS: "hello world"
+r.freeze[0] = "a"  #=> r.freeze r.[]= r.inspect | !FrozenError can't modify frozen RS: "hello world"
+r.freeze.replace("a")  #=> r.freeze r.replace r.inspect | !FrozenError can't modify frozen RS: "hello world"
+r.freeze.force_encoding("BINARY")  #=> r.freeze r.force_encoding r.inspect | !FrozenError can't modify frozen RS: "hello world"
+r.freeze.setbyte(0, 1)  #=> r.freeze r.setbyte r.inspect | !FrozenError can't modify frozen RS: "hello world"
+r.freeze.insert(0, "a")  #=> r.freeze r.insert r.inspect | !FrozenError can't modify frozen RS: "hello world"
+r.freeze.prepend  #=> r.freeze r.prepend r.inspect | !FrozenError can't modify frozen RS: "hello world"
+r.freeze.concat  #=> r.freeze r.concat r.inspect | !FrozenError can't modify frozen RS: "hello world"
+r.freeze.slice!(0)  #=> r.freeze r.slice! r.inspect | !FrozenError can't modify frozen RS: "hello world"
+r.freeze.reverse!  #=> r.freeze r.reverse! r.inspect | !FrozenError can't modify frozen RS: "hello world"
+r.freeze.succ!  #=> r.freeze r.succ! r.inspect | !FrozenError can't modify frozen RS: "hello world"
+r.freeze.delete_prefix!("z")  #=> r.freeze r.delete_prefix! r.inspect | !FrozenError can't modify frozen RS: "hello world"
+r.codepoints { }  #=> r.codepoints | RS "hello world"
+r.each_codepoint  #=> r.each_codepoint | Enumerator #<Enumerator: "hello world":each_codepoint>
+r.each_line(s("o"), chomp: true)  #=> r.each_line | Enumerator #<Enumerator: "hello world":each_line("o", chomp: true)>
+r.each_line(chomp: true).to_a  #=> r.each_line | Array ["hello world"]
+r.lines(nil, chomp: true)  #=> r.lines | Array ["hello world"]
+r.lines(nil)[0].equal?(r)  #=> r.lines r.equal? | TrueClass true
+r.each_line(nil) { }  #=> r.each_line | RS "hello world"
+r.lines(1)  #=> r.lines | !TypeError no implicit conversion of Integer into String
+rs("a\r\nb").lines(chomp: true)  #=> r.lines | Array ["a", "b"]
+rs("a\nb".encode("UTF-16LE")).lines.size  #=> r.lines | Integer 2
+rs("a\r\n".encode("UTF-16LE")).chop  #=> r.chop | String "a"
+rs("ab".encode("UTF-16LE")).chop  #=> r.chop | String "a"
+rs("ab".encode("UTF-16LE")).chomp(s("b".encode("UTF-16LE")))  #=> r.chomp | String "a"
+rs("ab".encode("UTF-16LE")).ord  #=> r.ord | Integer 97
+rs("ab".encode("UTF-16LE")).dump  #=> r.dump | String "\"a\\x00b\\x00\".dup.force_encoding(\"UTF-16LE\")"
+rs("hé").dump  #=> r.dump | String "\"h\\u00E9\""
+rs("#{35.chr}{a").inspect  #=> r.inspect | String "\"\\\#{a\""
+rs("hé").chop  #=> r.chop | String "h"
+rs("hé").reverse  #=> r.reverse | String "éh"
+rs("hé").slice!(1)  #=> r.slice! | String "é"
+rs("héllo").index(s("l"), 2)  #=> r.index | Integer 2
+rs("héllo").rindex(s("l"))  #=> r.rindex | Integer 3
+rs("héllo").byteindex(s("l"), 2)  #=> r.byteindex | !IndexError offset 2 does not land on character boundary
+rs("héllo").center(9, s("é"))  #=> r.center | String "ééhélloéé"
+rs("héllo").squeeze  #=> r.squeeze | String "hélo"
+rs("héllo").tr_s(s("l"), s("é"))  #=> r.tr_s | String "hééo"
+rs("héllo").delete(s("^l"))  #=> r.delete | String "ll"
+rs("héllo").tr(s(""), s("a"))  #=> r.tr | String "héllo"
+rs("").tr(s("é"), s("a"))  #=> r.tr | String ""
+rs("").delete(s("é"))  #=> r.delete | String ""
+rs("a").upto(s("c"), true)  #=> r.upto | Enumerator #<Enumerator: "a":upto("c", true)>
+rs("a").upto(5)  #=> r.upto | Enumerator #<Enumerator: "a":upto(5)>
+rs("a").upto(1) { }  #=> r.upto | !TypeError no implicit conversion of Integer into String
+rs("az").upto(s("bb")).to_a  #=> r.upto a.succ | Array ["az", "ba", "bb"]
+rs("b").upto(s("a")) { }  #=> r.upto | RS "b"
+rs("a").upto(s("é")) { }  #=> r.upto a.succ | RS "a"
+rs("az").upto(s("bb"), true) { }  #=> r.upto a.succ | RS "az"
+rs("1").upto(s("3")).to_a  #=> r.upto | Array ["1", "2", "3"]
+rs("a\xff").tr(s("é"), s("a"))  #=> r.tr | !ArgumentError invalid byte sequence in UTF-8
+rs("a\xff").count(s("é"))  #=> r.count | !ArgumentError invalid byte sequence in UTF-8
+r.count(s("d-a"))  #=> r.count | !ArgumentError invalid range "d-a" in string transliteration
+r.count  #=> r.count | !ArgumentError wrong number of arguments (given 0, expected 1+)
+r.delete  #=> r.delete | !ArgumentError wrong number of arguments (given 0, expected 1+)
+r.count(1)  #=> r.count | !TypeError no implicit conversion of Integer into String
+r.tr(s("lo"), 1)  #=> r.tr | !TypeError no implicit conversion of Integer into String
+rs("a\xff").rstrip  #=> r.rstrip | !Encoding::CompatibilityError invalid byte sequence in UTF-8
+rs("\xffa").lstrip  #=> r.lstrip | !ArgumentError invalid byte sequence in UTF-8
+rs("a\xff").strip(s("é"))  #=> r.strip | !Encoding::CompatibilityError invalid byte sequence in UTF-8
+rs("é") + s("\xff".b)  #=> r.+ | !Encoding::CompatibilityError incompatible character encodings: UTF-8 and BINARY (ASCII-8BIT)
+rs("é") << s("\xff".b)  #=> r.<< | !Encoding::CompatibilityError incompatible character encodings: UTF-8 and BINARY (ASCII-8BIT)
+rs("é").concat(s("\xff".b))  #=> r.concat | !Encoding::CompatibilityError incompatible character encodings: UTF-8 and BINARY (ASCII-8BIT)
+rs("é").concat(s("a"), s("\xff".b))  #=> r.concat | !Encoding::CompatibilityError incompatible character encodings: UTF-8 and BINARY (ASCII-8BIT)
+r.concat(r, r)  #=> r.concat | RS "hello worldhello worldhello world"
+r.concat(1.5)  #=> r.concat | !TypeError no implicit conversion of Float into String
+r.concat("a", nil)  #=> r.concat | !TypeError no implicit conversion of nil into String
+rs("b".b).concat(200, 201)  #=> r.concat | RS "b\xC8\xC9"
+rs("é").index(s("\xff".b))  #=> r.index | !Encoding::CompatibilityError incompatible character encodings: UTF-8 and BINARY (ASCII-8BIT)
+rs("é").include?(s("\xff".b))  #=> r.include? | !Encoding::CompatibilityError incompatible character encodings: UTF-8 and BINARY (ASCII-8BIT)
+rs("é").end_with?(s("\xff".b))  #=> r.end_with? | !Encoding::CompatibilityError incompatible character encodings: UTF-8 and BINARY (ASCII-8BIT)
+rs("é").center(9, s("\xff".b))  #=> r.center | !Encoding::CompatibilityError incompatible character encodings: UTF-8 and BINARY (ASCII-8BIT)
+r.casecmp(Object.new.tap { |o| def o.to_str = "HELLO WORLD" })  #=> r.casecmp | Integer 0
+r.casecmp?(Object.new.tap { |o| def o.to_str = 1 })  #=> r.casecmp? | !TypeError can't convert Object to String (Object#to_str gives Integer)
+rs("é").casecmp(s("\xff".b))  #=> r.casecmp | NilClass nil
+r.include?(Object.new.tap { |o| o.singleton_class.send(:private, def o.to_str = "lo") })  #=> r.include? | TrueClass true
+r.include?(Object.new.tap { |o| def o.method_missing(name, *) = name == :to_str ? "lo" : super })  #=> r.include? | TrueClass true
+r.include?(BasicObject.new)  #=> r.include? | !TypeError no implicit conversion of BasicObject into String
+r.include?(Object.new.tap { |o| def o.to_str = 1 })  #=> r.include? | !TypeError can't convert Object to String (Object#to_str gives Integer)
+r.start_with?(1)  #=> r.start_with? | !TypeError no implicit conversion of Integer into String
+r.replace(nil)  #=> r.replace | !TypeError no implicit conversion of nil into String
+r.insert(0, 1)  #=> r.insert | !TypeError no implicit conversion of Integer into String
+r[0] = nil  #=> r.[]= | !TypeError no implicit conversion of nil into String
+r[s("zz")] = "a"  #=> r.[]= | !IndexError string not matched
+r[/zz/] = "a"  #=> r.[]= | !IndexError regexp not matched
+r[/(l+)/, 1] = s("L")  #=> r.[]= | AS "L"
+r[9..99] = "a"  #=> r.[]= | String "a"
+r[20..99] = "a"  #=> r.[]= | !RangeError 20..99 out of range
+r[/(l)+/, -1]  #=> r.[] | String "l"
+r[/(l)+/, 1.5]  #=> r.[] | String "l"
+r[2.5, 1]  #=> r.[] | String "l"
+r[1, 2, 3]  #=> r.[] | !ArgumentError wrong number of arguments (given 3, expected 1..2)
+r[r]  #=> r.[] | String "hello world"
+r.slice(/l+/)  #=> r.slice | String "ll"
+r.slice!(/(l)+/, 1)  #=> r.slice! | String "l"
+r <=> Object.new.tap { |o| def o.to_str = "zz" }  #=> r.<=> | Integer -1
+r <=> Object.new.tap { |o| def o.<=>(other) = 5 }  #=> r.<=> | Integer -1
+r <=> Object.new  #=> r.<=> | NilClass nil
+r =~ nil  #=> r.=~ | NilClass nil
+r =~ Object.new.tap { |o| def o.=~(other) = :mine }  #=> r.=~ | Symbol :mine
+String.try_convert(Object.new.tap { |o| def o.to_str = nil })  #=> | NilClass nil
+String.try_convert(Object.new.tap { |o| def o.to_str = 5 })  #=> | !TypeError can't convert Object to String (Object#to_str gives Integer)
+String.try_convert(Object.new.tap { |o| o.singleton_class.send(:private, def o.to_str = "a") })  #=> | String "a"
+String.new(1)  #=> | !TypeError no implicit conversion of Integer into String
+String.new(r, encoding: "BINARY")  #=> | String "hello world"
+r.send(:initialize, s("abc"))  #=> r.initialize | RS "abc"
+r.send(:initialize)  #=> r.initialize | RS "hello world"
+r.split(1)  #=> r.split | !TypeError wrong argument type Integer (expected Regexp)
+r.split(s("l"), 3)  #=> r.split | Array ["he", "", "o world"]
+r.split(/(l)|(o)/)  #=> r.split | Array ["he", "l", "", "l", "", "o", " w", "o", "r", "l", "d"]
+r.split(/x*/, 4)  #=> r.split | Array ["h", "e", "l", "lo world"]
+rs("").split(s("l"))  #=> r.split | Array []
+r.split(s("l"), 1.5)  #=> r.split | Array ["hello world"]
+r.partition(s("lo"))[1].class  #=> r.partition a.class | Class AS
+r.partition(1)  #=> r.partition | !TypeError wrong argument type Integer (expected Regexp)
+r.rpartition(/l(o)/)  #=> r.rpartition | Array ["hel", "lo", " world"]
+r.capitalize(:ascii)  #=> r.capitalize | String "Hello world"
+r.upcase!(:ascii)  #=> r.upcase! | RS "HELLO WORLD"
+r.swapcase.class  #=> r.swapcase | Class String
+r.chop!.class  #=> r.chop! r.class | Class RS
+r.squeeze!(s("l"))  #=> r.squeeze! | RS "helo world"
+rs("aé").squeeze!(s("é"))  #=> r.squeeze! | NilClass nil
+rs("az").next  #=> r.next | String "ba"
+rs("").succ!  #=> r.succ! | RS ""
+rs("0b11").to_i(0)  #=> r.to_i | Integer 3
+rs("-0x1f").hex  #=> r.hex | Integer -31
+rs("_1").to_i  #=> r.to_i | Integer 0
+rs("a").to_i(16)  #=> r.to_i | Integer 10
+rs("1e3").to_f  #=> r.to_f | Float 1000.0
+rs("a").sum(0)  #=> r.sum | Integer 97
+r.each_char.next  #=> r.each_char | String "h"
+r.each_byte.next  #=> r.each_byte | Integer 104
+r.bytes.first  #=> r.bytes | Integer 104
+rs("a").eql?(1)  #=> r.eql? | FalseClass false
+r.eql?(s("lo"))  #=> r.eql? | FalseClass false
+r.byteslice(-3, 2)  #=> r.byteslice | String "rl"
+r.byteslice(-3..)  #=> r.byteslice | String "rld"
+r.byteindex(s("o"), -4)  #=> r.byteindex | Integer 7
+rs("é").byteindex(s("a"), 1)  #=> r.byteindex | !IndexError offset 1 does not land on character boundary
+r.byterindex(s("o"), 5)  #=> r.byterindex | Integer 4
+r.rindex(s("l"), 99)  #=> r.rindex | Integer 9
+r.rindex(s("l"), -99)  #=> r.rindex | NilClass nil
+r.rpartition(1)  #=> r.rpartition | !TypeError wrong argument type Integer (expected Regexp)
+r.rpartition(nil)  #=> r.rpartition | !TypeError wrong argument type nil (expected Regexp)
+r.split(nil)  #=> r.split | Array ["hello", "world"]
+r.partition(nil)  #=> r.partition | !TypeError wrong argument type nil (expected Regexp)
