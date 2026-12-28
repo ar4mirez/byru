@@ -18,14 +18,14 @@
 class String
   # A subclass's instance answers a plain String copy. Measured.
   def to_s
-    __plain__? ? self : __copy__
+    __plain__ ? self : __copy__
   end
 
   # `+str` is the receiver unless it is frozen or chilled (#263), and then an
   # unfrozen copy, of its class but without its instance variables. Measured.
   def +@
     return self unless __frozen__ || __chilled__(self)
-    __plain__? ? __copy__ : Kernel.__class_of__(self).allocate.__replace__(self)
+    __plain__ ? __copy__ : Kernel.__class_of__(self).allocate.__replace__(self)
   end
 
   # `-str`: a frozen String with the same content and encoding, and the same
@@ -495,7 +495,7 @@ class String
   end
 
   def ord
-    raise ArgumentError, "empty string" if __empty__?
+    raise ArgumentError, "empty string" if __empty__
     offsets = __char_offsets__
     char = __byteslice__(0, offsets[1])
     raise ArgumentError, "invalid byte sequence in #{__encoding__.name}" unless char.valid_encoding?
@@ -558,7 +558,7 @@ class String
   def dump
     out = +"\""
     bytes = __bytes__
-    utf8 = __encoding__ == Encoding::UTF_8 && __valid_encoding__?
+    utf8 = __encoding__ == Encoding::UTF_8 && __valid_encoding__
     i = 0
     while i < bytes.size
       byte = bytes[i]
@@ -983,7 +983,7 @@ class String
   # `StringIO#puts` ask it.
   def __end_with_newline__
     enc = __encoding__
-    return __end_with__?("\n") if enc.ascii_compatible?
+    return __end_with__("\n") if enc.ascii_compatible?
     return __copy__.b.end_with?("\n".b) if enc.dummy?
     newline = "\n".encode(enc).b
     __bytesize__ % newline.bytesize == 0 && __copy__.b.end_with?(newline)
@@ -993,7 +993,7 @@ class String
   # answers it, but walking only as far as `byte` rather than building the
   # table of every character's position: `File.join` asks it of a path at
   # every part, so a long path made each call cost its length (#49).
-  def __char_start__?(byte)
+  def __char_start__(byte)
     __char_byte__(__char_count__(0, byte)) == byte
   end
 
@@ -1020,7 +1020,7 @@ class String
       else
         prefix = String.__coerce__(prefix)
         __bytesize__ >= prefix.__bytesize__ && __byteslice__(0, prefix.__bytesize__) == prefix &&
-          (prefix.__empty__? || __char_start__?(prefix.__bytesize__))
+          (prefix.__empty__ || __char_start__(prefix.__bytesize__))
       end
     end
   end
@@ -1034,7 +1034,7 @@ class String
       __combined_encoding__(suffix)
       at = __bytesize__ - suffix.__bytesize__
       at >= 0 && __byteslice__(at, suffix.__bytesize__) == suffix &&
-        (suffix.__empty__? || __char_start__?(at))
+        (suffix.__empty__ || __char_start__(at))
     end
   end
 
@@ -1042,25 +1042,25 @@ class String
   # answer nil when there was none. Measured.
   def delete_prefix(prefix)
     prefix = String.__coerce__(prefix)
-    __start_with__?(prefix) ? __byteslice__(prefix.__bytesize__, __bytesize__ - prefix.__bytesize__) : __byteslice__(0, __bytesize__)
+    __start_with__(prefix) ? __byteslice__(prefix.__bytesize__, __bytesize__ - prefix.__bytesize__) : __byteslice__(0, __bytesize__)
   end
 
   def delete_suffix(suffix)
     suffix = String.__coerce__(suffix)
-    __end_with__?(suffix) ? __byteslice__(0, __bytesize__ - suffix.__bytesize__) : __byteslice__(0, __bytesize__)
+    __end_with__(suffix) ? __byteslice__(0, __bytesize__ - suffix.__bytesize__) : __byteslice__(0, __bytesize__)
   end
 
   def delete_prefix!(prefix)
     __modify__
     prefix = String.__coerce__(prefix)
-    return nil if prefix.__empty__? || !__start_with__?(prefix)
+    return nil if prefix.__empty__ || !__start_with__(prefix)
     __replace__(__delete_prefix__(prefix))
   end
 
   def delete_suffix!(suffix)
     __modify__
     suffix = String.__coerce__(suffix)
-    return nil if suffix.__empty__? || !__end_with__?(suffix)
+    return nil if suffix.__empty__ || !__end_with__(suffix)
     __replace__(__delete_suffix__(suffix))
   end
 
@@ -1158,7 +1158,7 @@ class String
       end
     end
     if right
-      raise Encoding::CompatibilityError, "invalid byte sequence in #{__encoding__.name}" unless __valid_encoding__?
+      raise Encoding::CompatibilityError, "invalid byte sequence in #{__encoding__.name}" unless __valid_encoding__
       last -= 1 while last > first && String.__in_sets__(chars[last - 1], sets)
     end
     out = String.new(encoding: __encoding__)
@@ -1193,7 +1193,7 @@ class String
     return __copy__ if separator.nil?
     return __wide_chomp__(separator) unless __encoding__.ascii_compatible?
     separator = String.__coerce__(separator)
-    return __copy__ if __empty__?
+    return __copy__ if __empty__
     if separator == "\n"
       if __getbyte__(__bytesize__ - 1) == 0x0a
         cut = __bytesize__ >= 2 && __getbyte__(__bytesize__ - 2) == 0x0d ? 2 : 1
@@ -1202,7 +1202,7 @@ class String
       return __byteslice__(0, __bytesize__ - 1) if __getbyte__(__bytesize__ - 1) == 0x0d
       return __copy__
     end
-    if separator.__empty__?
+    if separator.__empty__
       stop = __bytesize__
       while stop > 0 && __getbyte__(stop - 1) == 0x0a
         stop -= 1
@@ -1210,7 +1210,7 @@ class String
       end
       return __byteslice__(0, stop)
     end
-    __end_with__?(separator) ? __byteslice__(0, __bytesize__ - separator.__bytesize__) : __copy__
+    __end_with__(separator) ? __byteslice__(0, __bytesize__ - separator.__bytesize__) : __copy__
   end
 
   def chomp!(*args)
@@ -1225,15 +1225,15 @@ class String
     cr = "\r".encode(__encoding__)
     unless separator == "\n" || separator == lf
       __combined_encoding__(separator)
-      return __end_with__?(separator) ? __index__(0, __length__ - separator.__length__) : __copy__
+      return __end_with__(separator) ? __index__(0, __length__ - separator.__length__) : __copy__
     end
     return __index__(0, __length__ - 2) if __length__ >= 2 && __index__(-2) == cr && __index__(-1) == lf
-    return __index__(0, __length__ - 1) if !__empty__? && (__index__(-1) == lf || __index__(-1) == cr)
+    return __index__(0, __length__ - 1) if !__empty__ && (__index__(-1) == lf || __index__(-1) == cr)
     __copy__
   end
 
   def chop
-    return __copy__ if __empty__?
+    return __copy__ if __empty__
     unless __encoding__.ascii_compatible?
       return __index__(0, __length__ - 2) if __length__ >= 2 && __index__(-2) == "\r".encode(__encoding__) && __index__(-1) == "\n".encode(__encoding__)
       return __index__(0, __length__ - 1)
@@ -1252,7 +1252,7 @@ class String
   def __pad__(width, padding, side)
     width = Integer.__index__(width)
     padding = String.__coerce__(padding)
-    raise ArgumentError, "zero width padding" if padding.__empty__?
+    raise ArgumentError, "zero width padding" if padding.__empty__
     size = __length__
     return __copy__ if width <= size
     total = width - size
@@ -1385,15 +1385,15 @@ class String
     end
     unless pattern.nil? || Regexp === pattern
       pattern = __pattern_text__(pattern)
-      unless pattern.__valid_encoding__?
+      unless pattern.__valid_encoding__
         raise ArgumentError, "invalid byte sequence in #{pattern.__encoding__.name}"
       end
     end
-    if !__valid_encoding__? && __encoding_index__ != 0
+    if !__valid_encoding__ && __encoding_index__ != 0
       raise ArgumentError, "invalid byte sequence in #{__encoding__.name}"
     end
     pieces =
-      if __empty__?
+      if __empty__
         []
       elsif lim == 1
         [__byteslice__(0, __bytesize__)]
@@ -1401,7 +1401,7 @@ class String
         __split_awk__(lim)
       elsif Regexp === pattern
         __split_regexp__(pattern, lim)
-      elsif pattern.__empty__?
+      elsif pattern.__empty__
         __split_chars__(lim)
       else
         __split_string__(pattern, lim)
@@ -1584,11 +1584,11 @@ class String
     # converted to it, as CRuby's `rb_str_enumerate_lines` does: UTF-16LE's
     # "\n\0", a dummy UTF-16's that has a BOM and so never matches, and no
     # converter at all for UTF-7.
-    if separator.__identical__($/) && separator == "\n" && !__encoding__.ascii_compatible? && !__empty__?
+    if separator.__identical__($/) && separator == "\n" && !__encoding__.ascii_compatible? && !__empty__
       separator = separator.encode(__encoding__)
     end
     separator = String.__coerce__(separator)
-    paragraph = separator.__empty__?
+    paragraph = separator.__empty__
     separator = "\n\n" if paragraph
     lines = []
     at = 0
@@ -1836,7 +1836,7 @@ class String
   # characters, as CRuby reads `tr`'s replacement only as far as it needs.
   def self.__char_set__(spec, negatable = true, limit = nil)
     spec = String.__coerce__(spec)
-    raise ArgumentError, "invalid byte sequence in #{spec.__encoding__}" unless spec.__valid_encoding__?
+    raise ArgumentError, "invalid byte sequence in #{spec.__encoding__}" unless spec.__valid_encoding__
     chars = spec.__chars__
     negated = negatable && chars.size > 1 && chars[0] == "^"
     out = []
@@ -1893,7 +1893,7 @@ class String
   # Each of these walks the receiver by character, which CRuby refuses to do
   # over a broken byte sequence.
   def __check_set_receiver__
-    raise ArgumentError, "invalid byte sequence in #{__encoding__}" unless __valid_encoding__?
+    raise ArgumentError, "invalid byte sequence in #{__encoding__}" unless __valid_encoding__
   end
 
   # `count`, `delete`, `squeeze`, `tr` and `tr_s` first ask `__byte_tr__`,
@@ -1912,7 +1912,7 @@ class String
   def delete(*specs)
     # CRuby's `rb_str_delete_bang` answers an empty receiver before it looks
     # at the arguments, even at how many there are.
-    return String.new(encoding: __encoding__) if __empty__?
+    return String.new(encoding: __encoding__) if __empty__
     fast = specs.empty? ? nil : __byte_tr__(1, specs)
     return fast if fast
     sets = __sets__(specs)
@@ -1971,7 +1971,7 @@ class String
     # it reads either set.
     from = String.__coerce__(from)
     to = String.__coerce__(to)
-    return String.new(encoding: __encoding__) if __empty__?
+    return String.new(encoding: __encoding__) if __empty__
     from_chars, negated, from_bad = __unchecked_set_for__(from)
     # CRuby reads the replacement a character for each of the source's, or
     # all of it after a negated source, so a range past that is never read,
@@ -2025,7 +2025,7 @@ class String
     max = String.__coerce__(max)
     # `rb_str_upto_each` checks the two encodings first. Measured.
     __combined_encoding__(max)
-    if __length__ == 1 && max.__length__ == 1 && __ascii_only__? && max.__ascii_only__?
+    if __length__ == 1 && max.__length__ == 1 && __ascii_only__ && max.__ascii_only__
       first = __ord__
       last = max.__ord__
       last -= 1 if exclusive
@@ -2060,7 +2060,7 @@ class String
   end
 
   def __all_digits__
-    !__empty__? && __bytes__.all? { |byte| byte >= 0x30 && byte <= 0x39 }
+    !__empty__ && __bytes__.all? { |byte| byte >= 0x30 && byte <= 0x39 }
   end
 
   # --- integers ----------------------------------------------------------------
@@ -2825,7 +2825,7 @@ end
 
 class String
   # Whether the class is String itself and not a subclass.
-  def __plain__?
+  def __plain__
     String.equal?(__reflect_class_of__(self)) || String.equal?(Kernel.__class_of__(self))
   end
 
@@ -2842,7 +2842,7 @@ class String
 
   # The public methods the ones above call on a String, under names a subclass
   # does not override.
-  alias __ascii_only__? ascii_only?
+  alias __ascii_only__ ascii_only?
   alias __bytesize__ bytesize
   alias __capitalize__ capitalize
   alias __char_index__ index
@@ -2859,9 +2859,9 @@ class String
   alias __each_char__ each_char
   alias __each_codepoint__ each_codepoint
   alias __each_line__ each_line
-  alias __empty__? empty?
+  alias __empty__ empty?
   alias __encoding__ encoding
-  alias __end_with__? end_with?
+  alias __end_with__ end_with?
   alias __freeze__ freeze
   alias __inspect__ inspect
   alias __instance_variables__ instance_variables
@@ -2872,11 +2872,11 @@ class String
   alias __replace__ replace
   alias __rstrip__ rstrip
   alias __squeeze__ squeeze
-  alias __start_with__? start_with?
+  alias __start_with__ start_with?
   alias __strip__ strip
   alias __succ__ succ
   alias __swapcase__ swapcase
   alias __to_i__ to_i
   alias __upcase__ upcase
-  alias __valid_encoding__? valid_encoding?
+  alias __valid_encoding__ valid_encoding?
 end

@@ -964,3 +964,4 @@ r.rpartition(1)  #=> r.rpartition | !TypeError wrong argument type Integer (expe
 r.rpartition(nil)  #=> r.rpartition | !TypeError wrong argument type nil (expected Regexp)
 r.split(nil)  #=> r.split | Array ["hello", "world"]
 r.partition(nil)  #=> r.partition | !TypeError wrong argument type nil (expected Regexp)
+String.instance_methods(false).grep(/\A__/)  #=> | Array []
