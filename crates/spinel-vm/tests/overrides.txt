@@ -294,6 +294,51 @@ Class.new(Hash) { alias old_select! select! }[a: 1].old_select!  #=> | Enumerato
 {k: rh({b: 1})}.value?(h(b: 1))  #=> r.== | TrueClass true
 {k: rh({b: 1})}.key(h(b: 1))  #=> r.== | Symbol :k
 
+# -- What a key, a value or an argument is sent -----------------------------
+# Nothing it need not have: it may be a BasicObject.
+
+{h(b: 1) => 1}.inspect  #=> a.hash a.inspect | String "{{b: 1} => 1}"
+{a: h(b: 1)}.inspect  #=> a.inspect | String "{a: {b: 1}}"
+{r => 1}[r]  #=> r.hash | Integer 1
+{r => 1}[h(b: 1, a: 2, c: 3)]  #=> r.hash a.hash a.eql? | Integer 1
+{r => 1}.key?(r)  #=> r.hash | TrueClass true
+{r => 1}.fetch(r)  #=> r.hash | Integer 1
+{r => 1}.delete(r)  #=> r.hash | Integer 1
+{r => 1}.freeze[r]  #=> r.hash | Integer 1
+(1..20).to_h { [_1, _1] }.merge(r => 1)[r]  #=> r.hash | Integer 1
+{}.compare_by_identity.merge(r => 1)[r]  #=> r.hash | Integer 1
+{Class.new(BasicObject) { def hash = 7; def inspect = "K" }.new => 1}.inspect  #=> | String "{K => 1}"
+Class.new(BasicObject) { def hash = 7 }.new.instance_eval { {self => 1}[self] }  #=> | Integer 1
+Class.new(BasicObject) { def __id__ = 5 }.then { |c| {}.compare_by_identity.tap { |x| 2.times { x[c.new] = 1 } }.size }  #=> | Integer 2
+(+"k").tap { |k| def k.frozen? = true }.then { |k| {k => 1}.keys[0].equal?(k) }  #=> | FalseClass false
+r == Class.new(BasicObject).new  #=> r.== | FalseClass false
+r.eql?(Class.new(BasicObject).new)  #=> r.eql? | FalseClass false
+r == Class.new(BasicObject) { def to_hash = 1; def ==(other) = :yes }.new  #=> r.== | TrueClass true
+r.eql?(Class.new(BasicObject) { def to_hash = 1; def eql?(other) = :yes }.new)  #=> r.eql? | TrueClass true
+r == Class.new(BasicObject) { def respond_to?(name, *rest) = name == :to_hash && rest.empty?; def ==(other) = :yes }.new  #=> r.== | TrueClass true
+r == Class.new(BasicObject) { def respond_to_missing?(name, all) = name == :to_hash && !all; def ==(other) = :yes }.new  #=> r.== | TrueClass true
+r == Object.new.tap { |o| def o.respond_to?(name, *rest) = name == :to_hash && rest.empty?; def o.==(other) = :yes }  #=> r.== | TrueClass true
+r == Object.new.tap { |o| def o.respond_to_missing?(name, all) = name == :to_hash && !all; def o.==(other) = :yes }  #=> r.== | TrueClass true
+r == Object.new.tap { |o| o.singleton_class.send(:private, def o.to_hash = 1); def o.==(other) = :yes }  #=> r.== | FalseClass false
+{a: rh}.dig(:a, :b)  #=> r.respond_to? r.dig | Integer 1
+{a: Class.new(BasicObject) { def self.to_s = "K" }.new}.dig(:a, :b)  #=> | !TypeError K does not have #dig method
+{a: Class.new(BasicObject) { def dig(*path) = path }.new}.dig(:a, :b, :c)  #=> | Array [:b, :c]
+{a: Object.new.tap { |o| o.singleton_class.send(:private, def o.dig(*path) = path) }}.dig(:a, :b)  #=> | Array [:b]
+{a: Object.new.tap { |o| def o.method_missing(name, *path) = name == :dig ? path : super }}.dig(:a, :b)  #=> | Array [:b]
+{a: 5}.dig(:a, :b)  #=> | !TypeError Integer does not have #dig method
+{}.default_proc = h(a: 1)  #=> a.respond_to? a.to_proc | !TypeError default_proc takes two arguments (2 for 1)
+{}.default_proc = Class.new(BasicObject).new  #=> | !TypeError wrong default_proc type #<Class:0xXX> (expected Proc)
+{}.default_proc = Object.new  #=> | !TypeError wrong default_proc type Object (expected Proc)
+{}.default_proc = Object.new.tap { |o| def o.to_proc = nil }  #=> | !TypeError wrong default_proc type Object (expected Proc)
+{}.default_proc = Object.new.tap { |o| def o.to_proc = 5 }  #=> | !TypeError can't convert Object to Proc (Object#to_proc gives Integer)
+{}.tap { |x| x.default_proc = Object.new.tap { |o| o.singleton_class.send(:private, def o.to_proc = proc { 7 }) } }[1]  #=> | Integer 7
+{}.tap { |x| x.default_proc = :then }.default_proc.arity  #=> | Integer -2
+{}.default_proc = lambda { |x| }  #=> | !TypeError default_proc takes two arguments (2 for 1)
+{}.default_proc = lambda { |x, y, z, *rest| }  #=> | !TypeError default_proc takes two arguments (2 for 3)
+{}.tap { |x| x.default_proc = lambda { |x, *rest| rest.size } }[1]  #=> | Integer 1
+Class.new(Proc) { def call(*) = 1; def lambda? = true; def arity = 9 }.new { 7 }.then { |b| {}.tap { |x| x.default_proc = b }[1] }  #=> | Integer 7
+Class.new(Proc) { def call(*) = 1 }.new { 7 }.then { |b| [Hash.new(&b)[1], {a: 1}.transform_values(&b), {a: 1}.merge({a: 2}, &b)] }  #=> | Array [7, {a: 7}, {a: 7}]
+
 # -- What stands in for a Hash -------------------------------------------
 # A `to_hash` is found as `rb_check_funcall` finds it, private or through
 # `method_missing`, and has to answer a Hash; `==` alone does not convert.

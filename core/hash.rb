@@ -188,7 +188,7 @@ class Hash
 
   def default(*key)
     return @__default__ unless @__default_is_proc__
-    key.empty? ? nil : @__default__.call(self, key[0])
+    key.empty? ? nil : @__default__.__call__(self, key[0])
   end
 
   def default=(value)
@@ -202,33 +202,34 @@ class Hash
     @__default_is_proc__ ? @__default__ : nil
   end
 
-  # Two checks Ruby makes and the messages it makes them with, measured: a
-  # non-Proc that cannot be converted is "wrong default_proc type X (expected
-  # Proc)", and a *lambda* of the wrong arity is "default_proc takes two
-  # arguments (2 for N)". A plain proc is not arity-checked, because a proc
-  # ignores extra arguments anyway.
+  # Two checks Ruby makes and the messages it makes them with, measured: what
+  # has no `to_proc`, or one that answers nil, is "wrong default_proc type X
+  # (expected Proc)", and a *lambda* that cannot take two arguments is
+  # "default_proc takes two arguments (2 for N)", N being how many it needs. A
+  # plain proc is not arity-checked, because a proc ignores extra arguments
+  # anyway. A Proc is sent `to_proc` too.
   def default_proc=(block)
     __check_frozen__
-    if block.nil?
+    if nil.equal?(block)
       @__default__ = nil
       @__default_is_proc__ = false
       return nil
     end
-    unless block.is_a?(Proc)
-      unless block.respond_to?(:to_proc)
-        raise TypeError, "wrong default_proc type " + block.class.name + " (expected Proc)"
-      end
-      block = block.to_proc
-      unless block.is_a?(Proc)
-        raise TypeError, "wrong default_proc type " + block.class.name + " (expected Proc)"
+    made = Kernel.__check_funcall__(block, :to_proc) { nil }
+    unless Proc === made
+      given = Kernel.__class_of__(block)
+      raise TypeError, "wrong default_proc type #{given} (expected Proc)" if nil.equal?(made)
+      raise TypeError, "can't convert #{given} to Proc (#{given}#to_proc gives #{Kernel.__class_of__(made)})"
+    end
+    if Proc.instance_method(:lambda?).bind_call(made)
+      arity = Proc.instance_method(:arity).bind_call(made)
+      if arity != 2 && (arity >= 0 || arity < -3)
+        raise TypeError, "default_proc takes two arguments (2 for #{arity < 0 ? -arity - 1 : arity})"
       end
     end
-    if block.lambda? && block.arity != 2
-      raise TypeError, "default_proc takes two arguments (2 for " + block.arity.to_s + ")"
-    end
-    @__default__ = block
+    @__default__ = made
     @__default_is_proc__ = true
-    block
+    made
   end
 
   # Which of the two a hash carries, copied whole. `compact` and `replace` keep
@@ -287,7 +288,7 @@ class Hash
   # `[]`, `fetch`, `key?` and `[]=` write this line out themselves and send
   # `__find__` directly, for the same reason.
   def __index__(key)
-    __find__(key, @__identity__ ? key.__id__ : (__any_hash__(key) || __element_hash__(key)))
+    __find__(key, @__identity__ ? key.__object_id__ : (__any_hash__(key) || __element_hash__(key)))
   end
 
   def __find__(key, code)
@@ -309,7 +310,7 @@ class Hash
         while i < count
           if hashes[i] == code
             stored = pairs[i][0]
-            return i if identity || stored.equal?(key) || key.eql?(stored)
+            return i if identity || stored.__identical__(key) || key.eql?(stored)
           end
           i = i + 1
         end
@@ -324,7 +325,7 @@ class Hash
       return nil if at.nil?
       if hashes[at] == code
         stored = pairs[at][0]
-        return at if identity || stored.equal?(key) || key.eql?(stored)
+        return at if identity || stored.__identical__(key) || key.eql?(stored)
       end
       slot = (slot + 1) & mask
     end
@@ -333,7 +334,7 @@ class Hash
   # What a key is filed under: its hash code, or under `compare_by_identity`
   # its `__id__`, so that `hash` is never called there.
   def __code__(key)
-    @__identity__ ? key.__id__ : __key_hash__(key)
+    @__identity__ ? key.__object_id__ : __key_hash__(key)
   end
 
   # Kept when they can be: a frozen hash's codes are taken afresh each time,
@@ -419,7 +420,7 @@ class Hash
   # `Hash` subclass overriding `default(key)` is how ruby/spec's `DefaultHash`
   # answers 100 for every key, and reading `@__default__` here would never see it.
   def [](key)
-    at = __find__(key, @__identity__ ? key.__id__ : (__any_hash__(key) || __element_hash__(key)))
+    at = __find__(key, @__identity__ ? key.__object_id__ : (__any_hash__(key) || __element_hash__(key)))
     return @__pairs__[at][1] unless at.nil?
     default(key)
   end
@@ -433,7 +434,7 @@ class Hash
     end
     __warning__("block supersedes default value argument") if fallback.size > 1 && block_given?
     key = fallback[0]
-    at = __find__(key, @__identity__ ? key.__id__ : (__any_hash__(key) || __element_hash__(key)))
+    at = __find__(key, @__identity__ ? key.__object_id__ : (__any_hash__(key) || __element_hash__(key)))
     return @__pairs__[at][1] unless at.nil?
     return yield(key) if block_given?
     return fallback[1] if fallback.size > 1
@@ -453,12 +454,12 @@ class Hash
   # O(1) (#729).
   def []=(key, value)
     __check_frozen__
-    code = @__identity__ ? key.__id__ : (__any_hash__(key) || __element_hash__(key))
+    code = @__identity__ ? key.__object_id__ : (__any_hash__(key) || __element_hash__(key))
     at = __find__(key, code)
     if at.nil?
       # The class is asked through its singleton only when it has one.
       if !@__identity__ && String === key &&
-         (String.equal?(__reflect_class_of__(key)) || String.equal?(Kernel.__class_of__(key))) && !key.frozen?
+         (String.equal?(__reflect_class_of__(key)) || String.equal?(Kernel.__class_of__(key))) && !key.__frozen__
         key = key.__dup__.freeze
       end
       pairs = @__pairs__
@@ -487,7 +488,7 @@ class Hash
   alias store []=
 
   def key?(key)
-    !__find__(key, @__identity__ ? key.__id__ : (__any_hash__(key) || __element_hash__(key))).nil?
+    !__find__(key, @__identity__ ? key.__object_id__ : (__any_hash__(key) || __element_hash__(key))).nil?
   end
 
   alias has_key? key?
@@ -563,8 +564,9 @@ class Hash
   # Yielding two would leave the first shape holding only the key.
   #
   # ponytail: a program's own alias of `each_pair` makes an `each` enumerator,
-  # where CRuby's names `each_pair`. Exact once a method keeps the name it was
-  # aliased from.
+  # where CRuby's names `each_pair`. So does one of `filter` a `select`
+  # enumerator, and one of `filter!` a `select!`. Exact once a method keeps the
+  # name it was aliased from.
   def each_pair
     return __sized_enum__(:each_pair.equal?(__callee__) ? :each_pair : :each) unless block_given?
     @__pairs__.each { |pair| yield pair }
@@ -659,7 +661,7 @@ class Hash
         value = pairs[j][1]
         unless block.nil?
           at = __index__(key)
-          value = block.call(key, @__pairs__[at][1], value) unless at.nil?
+          value = block.__call__(key, @__pairs__[at][1], value) unless at.nil?
         end
         __store__(key, value)
         j = j + 1
@@ -709,13 +711,12 @@ class Hash
       raise ArgumentError, "wrong number of arguments (given 0, expected 1+)"
     end
     value = __aref__(path[0])
-    return value if path.size == 1 || value.nil?
-    unless value.respond_to?(:dig)
-      raise TypeError, value.class.name + " does not have #dig method"
-    end
+    return value if path.size == 1 || nil.equal?(value)
     # The rest of the path goes to the inner object in one call, which does
     # the rest itself: measured, an object's own `dig` is not recursed into.
-    value.dig(*path.__take__(1, path.size - 1))
+    Kernel.__check_funcall__(value, :dig, *path.__take__(1, path.size - 1)) do
+      raise TypeError, "#{__reflect_class_of__(value)} does not have #dig method"
+    end
   end
 
   def values_at(*wanted)
@@ -790,7 +791,7 @@ class Hash
   # promises to survive.
   def __remove_where__(block, when_true)
     doomed = []
-    @__pairs__.each { |pair| doomed.push(pair[0]) if block.call(pair[0], pair[1]) ? when_true : !when_true }
+    @__pairs__.each { |pair| doomed.push(pair[0]) if block.__call__(pair[0], pair[1]) ? when_true : !when_true }
     doomed.each { |key| __delete__(key) }
     !doomed.empty?
   end
@@ -836,14 +837,14 @@ class Hash
   def transform_values(&block)
     return __sized_enum__(:transform_values) if block.nil?
     out = __like_self__
-    @__pairs__.each { |pair| out[pair[0]] = block.call(pair[1]) }
+    @__pairs__.each { |pair| out[pair[0]] = block.__call__(pair[1]) }
     out
   end
 
   def transform_values!(&block)
     return __sized_enum__(:transform_values!) if block.nil?
     __check_frozen__
-    @__pairs__.each { |pair| pair[1] = block.call(pair[1]) }
+    @__pairs__.each { |pair| pair[1] = block.__call__(pair[1]) }
     self
   end
 
@@ -869,7 +870,7 @@ class Hash
   def self.__mapped__(key, table, block)
     at = table.nil? ? nil : table.__index__(key)
     return table.__pairs__[at][1] unless at.nil?
-    block.nil? ? key : block.call(key)
+    block.nil? ? key : block.__call__(key)
   end
 
   # `h.to_proc` is a lambda, which is observable: `.lambda?` is true.
@@ -913,14 +914,14 @@ class Hash
   def ==(other)
     return true if __identical__(other)
     return __same_pairs__(other, false) if Hash === other
-    return false unless other.respond_to?(:to_hash)
+    return false unless Hash.__responds__(other, :to_hash)
     other == self ? true : false
   end
 
   def eql?(other)
     return true if __identical__(other)
     return __same_pairs__(other, true) if Hash === other
-    return false unless other.respond_to?(:to_hash)
+    return false unless Hash.__responds__(other, :to_hash)
     other.eql?(self) ? true : false
   end
 
@@ -966,7 +967,7 @@ class Hash
       while i < pairs.size
         out << ", " if i > 0
         key = pairs[i][0]
-        if key.is_a?(Symbol)
+        if Symbol === key
           out << Hash.__symbol_key__(key) << " "
         else
           part = key.inspect
@@ -1123,6 +1124,15 @@ class Hash
     raise TypeError, "can't convert #{klass} to Hash (#{klass}#to_hash gives #{Kernel.__class_of__(converted)})"
   end
 
+  # `rb_respond_to`: whether `object`, which may be a `BasicObject`, has a public
+  # `name`. A `respond_to?` or `respond_to_missing?` of its own is asked. Measured.
+  def self.__responds__(object, name)
+    if Kernel.__overrides__?(__reflect_class_of__(object), :respond_to?, Kernel)
+      return object.__send__(:respond_to?, name)
+    end
+    Kernel.instance_method(:respond_to?).bind_call(object, name)
+  end
+
   # How a TypeError names what it was given: `nil`, `true` and `false`
   # themselves, and the class of anything else.
   def self.__shown_class__(value)
@@ -1144,5 +1154,4 @@ class Hash
   alias __keys__ keys
   alias __values__ values
   alias __to_a__ to_a
-  alias __frozen__ frozen?
 end
