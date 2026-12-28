@@ -1,5 +1,5 @@
-//! `spinel test --watch` (#97, docs/test-runner.md, "Watch"): `--watch`'s
-//! supervisor (`watch.rs`) running `spinel test` as its child, each change
+//! `rosicler test --watch` (#97, docs/test-runner.md, "Watch"): `--watch`'s
+//! supervisor (`watch.rs`) running `rosicler test` as its child, each change
 //! mapped to the tests it affects.
 //!
 //! - A changed `test/**/*_test.rb` or `spec/**/*_spec.rb`, as discovery finds
@@ -9,7 +9,7 @@
 //! - Anything else, including a file of those two kinds with no test to run,
 //!   runs what failed last; when nothing did, nothing runs, and a line says
 //!   so.
-//! - Enter, a line on standard input, runs every test, as `spinel test`
+//! - Enter, a line on standard input, runs every test, as `rosicler test`
 //!   with no paths finds them, whatever paths were given.
 //!
 //! What failed comes from the runner itself: each run is given a file of its
@@ -19,7 +19,7 @@
 //! replaces what is known about the files it ran and leaves the rest. A run
 //! stopped by a change before it ended has its tests run with the next one;
 //! what it may still write as it is stopped is never read.
-//! `.spinel/`, where every run writes its timings and the bytecode cache, is
+//! `.rosicler/`, where every run writes its timings and the bytecode cache, is
 //! not the project's change.
 
 use std::collections::BTreeMap;
@@ -32,20 +32,20 @@ use std::process::{ExitCode, ExitStatus};
 use crate::test_runner::Reporter;
 use crate::watch::{self, Next, Target};
 
-/// Watch the current directory and run `spinel test` with `jobs` and
+/// Watch the current directory and run `rosicler test` with `jobs` and
 /// `reporter` as each change asks, first with `paths`.
 pub(crate) fn run(jobs: Option<u16>, reporter: Reporter, paths: &[String]) -> ExitCode {
     let root = match std::env::current_dir().and_then(|dir| dir.canonicalize()) {
         Ok(dir) => dir,
         Err(err) => {
-            eprintln!("spinel: cannot read the current directory: {err}");
+            eprintln!("rosicler: cannot read the current directory: {err}");
             return ExitCode::FAILURE;
         }
     };
     let record = match Record::create() {
         Ok(record) => record,
         Err(err) => {
-            eprintln!("spinel: cannot make a file to keep what failed in: {err}");
+            eprintln!("rosicler: cannot make a file to keep what failed in: {err}");
             return ExitCode::FAILURE;
         }
     };
@@ -80,7 +80,7 @@ type Files = BTreeMap<String, Part>;
 /// What a run runs.
 #[derive(Clone, PartialEq, Eq, Debug)]
 enum Selection {
-    /// The paths `spinel test --watch` was given, or every test when none
+    /// The paths `rosicler test --watch` was given, or every test when none
     /// were: the first run.
     Given,
     /// Every test, whatever paths were given: Enter.
@@ -114,7 +114,7 @@ fn location(arg: &str) -> (String, Part) {
     (arg.to_owned(), Part::Whole)
 }
 
-/// `file` and its part as `spinel test` takes them.
+/// `file` and its part as `rosicler test` takes them.
 fn argument(file: &str, part: Part) -> String {
     match part {
         Part::Whole => file.to_owned(),
@@ -318,15 +318,15 @@ impl Target for Tests {
         if files.is_empty() {
             return Next {
                 line: format!(
-                    "spinel: {what}; nothing failed last time, so no test runs (Enter runs every test)"
+                    "rosicler: {what}; nothing failed last time, so no test runs (Enter runs every test)"
                 ),
                 args: None,
             };
         }
         let selection = self.with_unfinished(root, files, running);
         let line = match &selection {
-            Selection::Files(files) => format!("spinel: {what}; running {}", listed(files)),
-            Selection::Given | Selection::All => format!("spinel: {what}; running every test"),
+            Selection::Files(files) => format!("rosicler: {what}; running {}", listed(files)),
+            Selection::Given | Selection::All => format!("rosicler: {what}; running every test"),
         };
         Next {
             line,
@@ -336,7 +336,7 @@ impl Target for Tests {
 
     fn enter(&mut self, _running: bool) -> Next {
         Next {
-            line: "spinel: running every test".to_owned(),
+            line: "rosicler: running every test".to_owned(),
             args: Some(self.launch(Selection::All)),
         }
     }
@@ -346,7 +346,7 @@ impl Target for Tests {
     }
 
     fn ignores(&self, relative: &Path) -> bool {
-        relative.starts_with(".spinel")
+        relative.starts_with(".rosicler")
     }
 
     fn ended(&mut self, status: ExitStatus) -> String {
@@ -358,7 +358,7 @@ impl Target for Tests {
             self.update(&selection, failed);
         }
         format!(
-            "spinel: the tests {}; waiting for a change, or Enter to run every test",
+            "rosicler: the tests {}; waiting for a change, or Enter to run every test",
             watch::ended(status)
         )
     }
@@ -380,7 +380,7 @@ impl Record {
         // The first free name is claimed by creating it, readable by this
         // user alone, so no one else's file can stand in for it.
         for n in 0..100 {
-            let dir = temp.join(format!("spinel-test-watch-{}-{n}", std::process::id()));
+            let dir = temp.join(format!("rosicler-test-watch-{}-{n}", std::process::id()));
             match fs::DirBuilder::new().mode(0o700).create(&dir) {
                 Ok(()) => {
                     return Ok(Record { dir, runs: 0 });

@@ -1,5 +1,5 @@
 //! The built-in `json` (#55): ruby/json 2.18.0's Ruby half, vendored in
-//! `stdlib/json/`, over Spinel's parser (`crates/rosicler-vm/src/json.rs`) and
+//! `stdlib/json/`, over Rosicler's parser (`crates/rosicler-vm/src/json.rs`) and
 //! generator (`lib/json/ext/`). ruby/spec has no `library/json`, so this is
 //! the check: `fixtures/json/json.rb` parses valid, malformed and truncated
 //! documents under every parser option, generates under every generator
@@ -9,7 +9,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 fn fixtures() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/json")
@@ -17,14 +17,14 @@ fn fixtures() -> PathBuf {
 
 #[test]
 fn json_parses_and_generates_as_ruby_does() {
-    let output = Command::new(SPINEL)
+    let output = Command::new(ROSICLER)
         .arg("run")
         .arg(fixtures().join("json.rb"))
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     assert!(
         output.status.success(),
-        "spinel failed: {}",
+        "rosicler failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     let expected = std::fs::read(fixtures().join("json.out")).expect("json.out is readable");
@@ -38,7 +38,7 @@ fn json_parses_and_generates_as_ruby_does() {
             .position(|(e, a)| e != a)
             .unwrap_or_else(|| expected.lines().count().min(actual.lines().count()));
         panic!(
-            "output differs from ruby 4.0.9's at line {}:\n  ruby:   {:?}\n  spinel: {:?}",
+            "output differs from ruby 4.0.9's at line {}:\n  ruby:   {:?}\n  rosicler: {:?}",
             first + 1,
             expected.lines().nth(first),
             actual.lines().nth(first)
@@ -70,13 +70,13 @@ fn a_million_levels_deep_parses_without_recursing() {
           p e.message
         end
     "#;
-    let output = Command::new(SPINEL)
+    let output = Command::new(ROSICLER)
         .args(["-e", script])
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     assert!(
         output.status.success(),
-        "spinel failed: {}",
+        "rosicler failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     assert_eq!(
@@ -85,13 +85,13 @@ fn a_million_levels_deep_parses_without_recursing() {
     );
 }
 
-/// The built-in is the json Spinel claims: the running binary reports
+/// The built-in is the json Rosicler claims: the running binary reports
 /// json 2.18.0, the release Ruby 4.0 bundles.
 #[test]
 fn the_built_in_json_is_the_pinned_release() {
-    let output = Command::new(SPINEL)
+    let output = Command::new(ROSICLER)
         .args(["-e", "require 'json'; print JSON::VERSION"])
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     assert_eq!(String::from_utf8_lossy(&output.stdout), "2.18.0");
 }

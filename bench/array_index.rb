@@ -2,7 +2,7 @@
 # 200,000 times. Those primitives hand any other index to Ruby (#21); this is
 # what shows the Integer path did not pay for it.
 #
-#   target/release/spinel run bench/array_index.rb
+#   target/release/rosicler run bench/array_index.rb
 #   ruby --yjit bench/array_index.rb
 #
 # Numbers go in the pull request, not here (`docs/roadmap.md`, rule 7).

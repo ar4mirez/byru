@@ -1,6 +1,6 @@
 [package]
 name = "rosicler-cli"
-description = "The spinel binary: CLI, package manager, test runner, build packer."
+description = "The rosicler binary: CLI, package manager, test runner, build packer."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,7 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [[bin]]
-name = "spinel"
+name = "rosicler"
 path = "src/main.rs"
 
 [dependencies]
@@ -42,7 +42,7 @@ tokio = { version = "1", features = ["rt", "sync"] }
 zstd = "0.13"
 
 [dev-dependencies]
-# `spinel test --reporter junit` (#95): its XML read back as a CI system
+# `rosicler test --reporter junit` (#95): its XML read back as a CI system
 # reads it, to check it against the schema they expect.
 roxmltree = "0.21"
 

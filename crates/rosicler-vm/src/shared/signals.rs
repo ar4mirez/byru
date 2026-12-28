@@ -16,7 +16,7 @@
 
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, Ordering};
 
-/// One more than the highest signal number on any platform Spinel builds
+/// One more than the highest signal number on any platform Rosicler builds
 /// for: Linux's 64 real-time signals included.
 const SLOTS: usize = 65;
 
@@ -164,7 +164,7 @@ pub fn install(signo: i32, disposition: Disposition) -> std::io::Result<()> {
     Ok(())
 }
 
-/// The signal Spinel keeps for itself, as CRuby keeps SIGVTALRM
+/// The signal Rosicler keeps for itself, as CRuby keeps SIGVTALRM
 /// (`reserved_signal_p`), so `trap(:VTALRM)` raises: the unblocking
 /// function's. Sent by `pthread_kill` to the OS thread of a thread blocked
 /// in the kernel outside the lock, it does nothing, and is installed without
@@ -237,7 +237,7 @@ pub fn restartless<R>(call: impl FnOnce() -> R) -> Option<R> {
     answer
 }
 
-/// What `signo` was set to when the process started, before Spinel set it:
+/// What `signo` was set to when the process started, before Rosicler set it:
 /// a signal a parent left ignored (`nohup`'s SIGHUP) stays ignored.
 pub fn inherited_ignored(signo: i32) -> bool {
     // SAFETY: a null action asks only for the current one, written to `old`.

@@ -272,7 +272,7 @@ impl From<Visibility> for ScopeDefault {
 ///
 /// `owner` is where `super` resumes from once [#11] gives it a caller.
 ///
-/// [#11]: https://github.com/ar4mirez/spinel/issues/11
+/// [#11]: https://github.com/ar4mirez/rosicler/issues/11
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Method {
     pub owner: ClassId,
@@ -283,7 +283,7 @@ pub struct Method {
     pub cref: CrefId,
     /// The definition. Opaque here — bytecode arrives with [#10].
     ///
-    /// [#10]: https://github.com/ar4mirez/spinel/issues/10
+    /// [#10]: https://github.com/ar4mirez/rosicler/issues/10
     pub body: Value,
     /// Who may call it, and how (#161).
     ///
@@ -294,7 +294,7 @@ pub struct Method {
     /// paid for by [`Classes::set_visibility`] bumping the serial, exactly as
     /// redefining a method does.
     ///
-    /// [#18]: https://github.com/ar4mirez/spinel/issues/18
+    /// [#18]: https://github.com/ar4mirez/rosicler/issues/18
     pub visibility: Visibility,
     /// Where the body was defined, when this entry stands in for it: `public
     /// :m` on an inherited method, or an `alias`. `None` for a `def` here.
@@ -374,7 +374,7 @@ impl Mixin {
 /// Why a mixin was refused. Both become Ruby exceptions once [#12] can raise one,
 /// and both carry the message Ruby uses, because ruby/spec checks message text.
 ///
-/// [#12]: https://github.com/ar4mirez/spinel/issues/12
+/// [#12]: https://github.com/ar4mirez/rosicler/issues/12
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MixinError {
     /// The argument was a `Class`. Ruby: `TypeError`, "wrong argument type Class
@@ -462,7 +462,7 @@ fn exception_hierarchy() -> impl Iterator<Item = (&'static str, &'static str)> {
 
 /// Whether the exception class `name` defines its own `initialize` in CRuby.
 ///
-/// Spinel implements `Exception#initialize` and nothing else, so `new` on one
+/// Rosicler implements `Exception#initialize` and nothing else, so `new` on one
 /// of these would answer as though it had validated arguments it never looked
 /// at — `UncaughtThrowError.new("x")` raises in Ruby and would not here. The
 /// marker is measured by `scripts/exceptions-oracle.rb`, not judged.
@@ -545,7 +545,7 @@ impl Builtin {
     /// Not `Object.const_get`: the constant table is [#13]. This is the inverse
     /// of [`Builtin::name`] and nothing more.
     ///
-    /// [#13]: https://github.com/ar4mirez/spinel/issues/13
+    /// [#13]: https://github.com/ar4mirez/rosicler/issues/13
     pub fn from_name(name: &str) -> Option<Builtin> {
         Builtin::ALL.into_iter().find(|b| b.name() == name)
     }
@@ -613,7 +613,7 @@ struct Entry {
     /// a definition here or in any ancestor, or a mixin that moved the chain.
     /// A call site that memoises a target guards it with this; see [#169].
     ///
-    /// [#169]: https://github.com/ar4mirez/spinel/issues/169
+    /// [#169]: https://github.com/ar4mirez/rosicler/issues/169
     serial: u64,
     /// This class's answered lookups, `docs/engine.md`'s global method cache
     /// split per class. Misses are cached as `None` too, so a name nothing

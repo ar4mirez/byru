@@ -10,8 +10,8 @@
 # - `plain 1.0.0`, pure Ruby.
 # - `cog 1.0.0` and `ratchet 1.0.0`, each with a C extension
 #   (`ext/<gem>/extconf.rb`) and no substitute.
-# - `sprocket 1.0.0`, with a C extension, and `sprocket-spinel 1.0.0.1`,
-#   Spinel's substitute for it, pure Ruby.
+# - `sprocket 1.0.0`, with a C extension, and `sprocket-rosicler 1.0.0.1`,
+#   Rosicler's substitute for it, pure Ruby.
 #
 # Opt-in, never run by CI: it needs Ruby. The files it writes are committed.
 
@@ -24,7 +24,7 @@ here = __dir__
 ENV["SOURCE_DATE_EPOCH"] = "315619200" # 1980-01-02, as RubyGems' default
 
 def spec(name, version, ext: false, body:)
-  file = name.delete_suffix("-spinel")
+  file = name.delete_suffix("-rosicler")
   files = { "lib/#{file}.rb" => body }
   if ext
     files["ext/#{file}/extconf.rb"] = "require \"mkmf\"\ncreate_makefile(\"#{file}/#{file}\")\n"
@@ -33,8 +33,8 @@ def spec(name, version, ext: false, body:)
   spec = Gem::Specification.new do |s|
     s.name = name
     s.version = version
-    s.summary = "#{name} #{version}, a fixture for spinel install's unbuilt extensions"
-    s.authors = ["Spinel"]
+    s.summary = "#{name} #{version}, a fixture for rosicler install's unbuilt extensions"
+    s.authors = ["Rosicler"]
     s.license = "MIT"
     s.files = files.keys.sort
     s.require_paths = ["lib"]
@@ -48,8 +48,8 @@ specs = [
   spec("cog", "1.0.0", ext: true, body: "require \"cog/cog\"\n"),
   spec("ratchet", "1.0.0", ext: true, body: "require \"ratchet/ratchet\"\n"),
   spec("sprocket", "1.0.0", ext: true, body: "require \"sprocket/sprocket\"\n"),
-  spec("sprocket-spinel", "1.0.0.1",
-       body: "module Sprocket\n  IMPL = \"sprocket-spinel 1.0.0.1\"\nend\n"),
+  spec("sprocket-rosicler", "1.0.0.1",
+       body: "module Sprocket\n  IMPL = \"sprocket-rosicler 1.0.0.1\"\nend\n"),
 ]
 
 FileUtils.rm_rf(File.join(here, "gems"))

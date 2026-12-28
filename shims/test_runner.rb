@@ -1,8 +1,8 @@
-# Spinel's test runner (docs/test-runner.md, "Execution" and "Output"): what
-# `spinel test` runs on the VM, after `shims/setup.rb` and the gem prelude,
-# as `spinel run` runs a program. `ARGV` is the worker count the CLI chose
+# Rosicler's test runner (docs/test-runner.md, "Execution" and "Output"): what
+# `rosicler test` runs on the VM, after `shims/setup.rb` and the gem prelude,
+# as `rosicler run` runs a program. `ARGV` is the worker count the CLI chose
 # (`-j`, else the physical cores), the reporter (`--reporter`: `progress`,
-# `json` or `junit`), the file to record what failed in for `spinel test
+# `json` or `junit`), the file to record what failed in for `rosicler test
 # --watch`, or an empty string, then the paths it was given: files, each
 # with an optional `:LINE` after it, and directories; it is cleared before
 # any test code can read it.
@@ -61,7 +61,7 @@
 #    both have ended: each failure and error with the `file:line` of its
 #    test and its backtrace, trimmed, with each run of gem frames folded to
 #    one line; the problems, on stderr; a summary line counting each kind;
-#    and a `spinel test` command that runs each failure again, pasted as it
+#    and a `rosicler test` command that runs each failure again, pasted as it
 #    is, from the location its event names to run it again (`rerun`). The
 #    exit status is 1 when anything failed, raised or went wrong, and 0
 #    otherwise, whatever the reporter.
@@ -76,12 +76,12 @@
 #    the reporter still prints its report.
 # 8. Timings (#96): each phase process times each file it ran, from being
 #    handed out to its `done`, plus the `ms` of each result whose `rerun`
-#    names it, and the runner keeps them in `.spinel/test_timings.json` once
+#    names it, and the runner keeps them in `.rosicler/test_timings.json` once
 #    both phases have ended. The next run hands out first the files with no
 #    time kept, then the rest longest first, each to the worker given the
 #    least so far: a worker runs its tests only once it has loaded its last
 #    file, so what it is given, not when, is what balances the workers.
-# 9. `spinel test --watch` (#97) names a file to record what failed in:
+# 9. `rosicler test --watch` (#97) names a file to record what failed in:
 #    once both phases have ended, the runner writes there the location that
 #    runs each failure, error and problem again (each one's `rerun`, as
 #    `Re-run each failure:` lists them), and the watcher reruns those when a
@@ -96,7 +96,7 @@ require "json"
 require "shellwords"
 require "stringio"
 
-module Spinel
+module Rosicler
   module TestRunner
     # A worker: `load` is what the files handed to it are expected to take,
     # in milliseconds, and `started` when it was given the file it is
@@ -110,7 +110,7 @@ module Spinel
     Run = Struct.new(:workers, :queue, :costs, :framework, :report, :spent, :unkept)
 
     # Where each test file's time is kept from one run to the next.
-    TIMINGS = ".spinel/test_timings.json"
+    TIMINGS = ".rosicler/test_timings.json"
 
     # The events a test or an example ends with, each as the progress line
     # prints it; a skip is `S` for Minitest and `*` for RSpec, as each of
@@ -246,7 +246,7 @@ module Spinel
         File.write(temp, "#{JSON.pretty_generate({ "version" => 1, "files" => timings.sort.to_h })}\n")
         File.rename(temp, TIMINGS)
       rescue StandardError => e
-        warn "spinel test: test times not kept in #{TIMINGS}: #{e.message}"
+        warn "rosicler test: test times not kept in #{TIMINGS}: #{e.message}"
         begin
           File.delete(temp)
         rescue StandardError
@@ -255,7 +255,7 @@ module Spinel
       end
     end
 
-    # What failed, for `spinel test --watch` (step 9): `{"version": 1,
+    # What failed, for `rosicler test --watch` (step 9): `{"version": 1,
     # "failed": [location, ...]}`, each the `path` or `path:LINE` that runs a
     # failure, error or problem again, once each. The watcher reads it only
     # after this process has ended, so it is written in place.
@@ -264,7 +264,7 @@ module Spinel
       failed.concat(report["problems"].filter_map { |problem| problem["rerun"] })
       File.write(path, "#{JSON.generate({ "version" => 1, "failed" => failed.uniq })}\n")
     rescue StandardError => e
-      warn "spinel test: what failed is not kept for --watch: #{e.message}"
+      warn "rosicler test: what failed is not kept for --watch: #{e.message}"
     end
 
     def self.run(jobs, reporter, failures_file, args)
@@ -280,7 +280,7 @@ module Spinel
       printed = false
       if found.is_a?(String)
         if reporter == "progress"
-          warn "spinel test: #{found}"
+          warn "rosicler test: #{found}"
           return 1
         end
         report["problems"] << { "message" => found }
@@ -669,7 +669,7 @@ module Spinel
 
     # The command that runs `location`, `path` or `path:LINE`, again.
     def self.rerun(location, comment = nil)
-      command = "spinel test #{Shellwords.escape(location)}"
+      command = "rosicler test #{Shellwords.escape(location)}"
       comment ? "#{command} # #{comment.gsub(/\s+/, " ")}" : command
     end
 
@@ -681,7 +681,7 @@ module Spinel
 
     # Each problem, on stderr.
     def self.warn_problems(problems)
-      problems.each { |problem| warn "spinel test: #{problem["message"]}" }
+      problems.each { |problem| warn "rosicler test: #{problem["message"]}" }
       $stderr.flush
     end
 
@@ -778,7 +778,7 @@ module Spinel
     # `testsuite` per file, the Minitest ones first, each by where its tests
     # are, and a `testcase` per test or example, with a `failure`, `error`
     # or `skipped` when it did not pass. Each problem is a `testcase` with
-    # an `error` too, in a last suite, `spinel test`, so CI shows it; the
+    # an `error` too, in a last suite, `rosicler test`, so CI shows it; the
     # problems are told on stderr as well. The exit status.
     def self.junit_report(report)
       warn_problems(report["problems"])
@@ -807,7 +807,7 @@ module Spinel
 
       out = +"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
       out << "<testsuites#{xml_attributes(
-        "name" => "spinel test", "tests" => total, "failures" => failures, "errors" => errors, "time" => seconds(ms)
+        "name" => "rosicler test", "tests" => total, "failures" => failures, "errors" => errors, "time" => seconds(ms)
       )}>\n"
       suites.each do |suite|
         out << "  <testsuite#{xml_attributes(
@@ -820,12 +820,12 @@ module Spinel
       end
       unless problems.empty?
         out << "  <testsuite#{xml_attributes(
-          "name" => "spinel test", "tests" => problems.size, "failures" => 0, "errors" => problems.size,
+          "name" => "rosicler test", "tests" => problems.size, "failures" => 0, "errors" => problems.size,
           "skipped" => 0, "time" => seconds(0), "timestamp" => timestamp
         )}>\n"
         problems.each do |problem|
           attributes = {
-            "name" => problem["rerun"] || problem["message"], "classname" => "spinel test",
+            "name" => problem["rerun"] || problem["message"], "classname" => "rosicler test",
             "file" => problem["rerun"], "time" => seconds(0),
           }
           xml_testcase(out, attributes, ["error", problem["message"], ""])
@@ -889,7 +889,7 @@ reporter = ARGV.shift
 failures_file = ARGV.shift
 args = ARGV.dup
 ARGV.clear
-code = Spinel::TestRunner.run(jobs, reporter, failures_file, args)
+code = Rosicler::TestRunner.run(jobs, reporter, failures_file, args)
 $stdout.flush
 $stderr.flush
 exit!(code)

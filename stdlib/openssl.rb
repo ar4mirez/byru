@@ -10,7 +10,7 @@
   (See the file 'COPYING'.)
 =end
 
-require RUBY_ENGINE == 'spinel' ? 'openssl/spinel' : 'openssl.so'
+require RUBY_ENGINE == 'rosicler' ? 'openssl/rosicler' : 'openssl.so'
 
 require_relative 'openssl/bn' if OpenSSL.const_defined?(:BN, false)
 require_relative 'openssl/cipher' if OpenSSL.const_defined?(:Cipher, false)

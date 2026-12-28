@@ -2,7 +2,7 @@
 # updates, the per-call paths a program signs and checks through (a short
 # String's SHA-256 and HMAC-SHA256, binary and hex), and random bytes.
 #
-#   target/release/spinel run bench/openssl.rb
+#   target/release/rosicler run bench/openssl.rb
 #   ruby --yjit bench/openssl.rb
 #
 # Numbers go in the pull request, not here (`docs/roadmap.md`, rule 7).

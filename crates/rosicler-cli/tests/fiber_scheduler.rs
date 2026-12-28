@@ -1,5 +1,5 @@
 //! The Fiber scheduler's IO hooks, each handed an `IO::Buffer`, on the
-//! `spinel` binary (#797).
+//! `rosicler` binary (#797).
 //!
 //! ruby/spec has examples for `Fiber.set_scheduler`, `Fiber.schedule` and
 //! `kernel_sleep`, and none for what a scheduler is there for: `io_read`,
@@ -17,7 +17,7 @@
 use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 fn fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -26,13 +26,13 @@ fn fixture(name: &str) -> PathBuf {
 }
 
 fn run(name: &str, args: &[&std::ffi::OsStr]) -> Output {
-    Command::new(SPINEL)
+    Command::new(ROSICLER)
         .arg("run")
         .arg(fixture(name))
         .args(args)
         .stdin(Stdio::null())
         .output()
-        .expect("spinel runs")
+        .expect("rosicler runs")
 }
 
 fn stdout_of(output: &Output) -> String {
@@ -96,7 +96,7 @@ fn the_io_hooks_get_buffers_over_what_is_read_and_written() {
 /// holds what it writes, and its buffer is sent with `write(2)` itself.
 #[test]
 fn pread_and_pwrite_are_the_schedulers_at_the_offset_asked_for() {
-    let dir = std::env::temp_dir().join(format!("spinel-fiber-pread-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("rosicler-fiber-pread-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("a scratch directory");
     let output = run("pread.rb", &[dir.as_os_str()]);
     let _ = std::fs::remove_dir_all(&dir);

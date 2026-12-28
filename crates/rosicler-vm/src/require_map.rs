@@ -1,6 +1,6 @@
-//! The require map (#66): `.spinel/require_map.bin`, what every directory
+//! The require map (#66): `.rosicler/require_map.bin`, what every directory
 //! under every installed gem's `require_paths` and the standard library held
-//! when `spinel install` last ran, so `require` can tell that a load path
+//! when `rosicler install` last ran, so `require` can tell that a load path
 //! entry does not have a file without asking the file system.
 //!
 //! # What the map answers, and why it is never wrong
@@ -49,11 +49,11 @@ use std::time::{Duration, SystemTime};
 
 use sha2::{Digest, Sha256};
 
-/// The map's name in `.spinel/`, beside `gem_home/`.
+/// The map's name in `.rosicler/`, beside `gem_home/`.
 pub const FILE_NAME: &str = "require_map.bin";
 
 /// The first bytes of every map.
-const MAGIC: &[u8; 8] = b"SPINELRM";
+const MAGIC: &[u8; 8] = b"ROSICLRM";
 
 /// The layout below. A map of another format is not read.
 const FORMAT: u32 = 1;
@@ -666,7 +666,7 @@ mod tests {
 
     fn scratch(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!(
-            "spinel-require-map-{name}-{}-{}",
+            "rosicler-require-map-{name}-{}-{}",
             std::process::id(),
             now().1
         ));

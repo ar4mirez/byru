@@ -1,5 +1,5 @@
-//! `spinel x` (#68, docs/cli.md, "`spinel x`"): a gem's executable run from
-//! a GEM_HOME of its own under the Spinel home's `x/`, with the project in
+//! `rosicler x` (#68, docs/cli.md, "`rosicler x`"): a gem's executable run from
+//! a GEM_HOME of its own under the Rosicler home's `x/`, with the project in
 //! the current directory left as it was. The gems are the real ones
 //! `tests/fixtures/x/build.sh` builds with `gem build`, served with a compact
 //! index on 127.0.0.1; nothing touches the network beyond it.
@@ -15,7 +15,7 @@ use std::sync::{Arc, Mutex};
 use md5::Md5;
 use sha2::{Digest as _, Sha256};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
@@ -139,9 +139,9 @@ fn serve(stream: TcpStream, shared: &Mutex<State>) {
     };
 }
 
-/// A project and a Spinel home of its own, under the test's scratch
-/// directory. The project has a Gemfile, a lockfile and a `.spinel/` of its
-/// own, none of which `spinel x` may read or touch.
+/// A project and a Rosicler home of its own, under the test's scratch
+/// directory. The project has a Gemfile, a lockfile and a `.rosicler/` of its
+/// own, none of which `rosicler x` may read or touch.
 struct Sandbox {
     root: PathBuf,
     server: Server,
@@ -152,7 +152,7 @@ impl Sandbox {
         let root = Path::new(env!("CARGO_TARGET_TMPDIR")).join("x").join(name);
         let _ = fs::remove_dir_all(&root);
         let project = root.join("project");
-        fs::create_dir_all(project.join(".spinel/gem_home/bin")).unwrap();
+        fs::create_dir_all(project.join(".rosicler/gem_home/bin")).unwrap();
         fs::write(
             project.join("Gemfile"),
             "source \"https://rubygems.org\"\ngem \"greet\", \"= 1.0.0\"\n",
@@ -160,8 +160,8 @@ impl Sandbox {
         .unwrap();
         fs::write(project.join("Gemfile.lock"), "not a lockfile\n").unwrap();
         fs::write(
-            project.join(".spinel/gem_home/bin/greet"),
-            "#!/usr/bin/env spinel\nputs \"the project's greet\"\n",
+            project.join(".rosicler/gem_home/bin/greet"),
+            "#!/usr/bin/env rosicler\nputs \"the project's greet\"\n",
         )
         .unwrap();
         Sandbox {
@@ -178,20 +178,20 @@ impl Sandbox {
         self.root.join("home")
     }
 
-    /// `spinel x --source <server> <args>`, from the project.
+    /// `rosicler x --source <server> <args>`, from the project.
     fn x(&self, args: &[&str]) -> Output {
-        Command::new(SPINEL)
+        Command::new(ROSICLER)
             .arg("x")
             .args(["--source", &self.server.url])
             .args(args)
             .current_dir(self.project())
-            .env("SPINEL_HOME", self.home())
+            .env("ROSICLER_HOME", self.home())
             .env_remove("GEM_HOME")
             .env_remove("GEM_PATH")
             .env_remove("RUBYOPT")
             .env_remove("BUNDLE_GEMFILE")
             .output()
-            .expect("run spinel x")
+            .expect("run rosicler x")
     }
 
     /// Every path under the project with its contents, to compare before
@@ -214,7 +214,7 @@ impl Sandbox {
         tree
     }
 
-    /// The GEM_HOMEs under the Spinel home's `x/`.
+    /// The GEM_HOMEs under the Rosicler home's `x/`.
     fn x_dirs(&self) -> Vec<String> {
         let mut dirs: Vec<String> = fs::read_dir(self.home().join("x"))
             .map(|entries| {
@@ -327,7 +327,7 @@ fn the_exit_status_and_arguments_pass_through() {
     let out = sandbox.x(&["greet@1", "--exit", "7"]);
     assert_eq!(out.status.code(), Some(7), "{}", text(&out.stderr));
     assert_eq!(field(&out, "argv"), r#"["--exit", "7"]"#);
-    // Arguments that look like `spinel x`'s own options are the command's.
+    // Arguments that look like `rosicler x`'s own options are the command's.
     let out = sandbox.x(&["greet@1", "--source", "nowhere", "--help", "-g"]);
     assert!(out.status.success(), "{}", text(&out.stderr));
     assert_eq!(
@@ -345,7 +345,7 @@ fn an_unknown_gem_or_version_is_an_error() {
     assert_eq!(
         text(&out.stderr),
         format!(
-            "spinel: x: could not find a valid gem 'nosuchgem' (>= 0) in {}\n",
+            "rosicler: x: could not find a valid gem 'nosuchgem' (>= 0) in {}\n",
             sandbox.server.url
         )
     );
@@ -354,7 +354,7 @@ fn an_unknown_gem_or_version_is_an_error() {
     assert_eq!(
         text(&out.stderr),
         format!(
-            "spinel: x: could not find a valid gem 'greet' (= 3.0) in {}\n",
+            "rosicler: x: could not find a valid gem 'greet' (= 3.0) in {}\n",
             sandbox.server.url
         )
     );
@@ -378,7 +378,7 @@ fn the_executable_is_chosen_as_gem_exec_chooses_it() {
     assert_eq!(out.stdout, b"");
     assert!(
         text(&out.stderr).contains(
-            "spinel: x: ambiguous which executable from gem `pair` should be run: \
+            "rosicler: x: ambiguous which executable from gem `pair` should be run: \
              the options are pair-a, pair-b"
         ),
         "{}",
@@ -393,7 +393,7 @@ fn the_executable_is_chosen_as_gem_exec_chooses_it() {
     assert_eq!(out.status.code(), Some(1));
     assert_eq!(
         text(&out.stderr),
-        "spinel: x: failed to load executable `pair-c`, are you sure the gem `pair` contains it?\n"
+        "rosicler: x: failed to load executable `pair-c`, are you sure the gem `pair` contains it?\n"
     );
 }
 
@@ -427,9 +427,9 @@ fn the_chosen_gem_runs_when_a_dependency_has_an_executable_of_the_same_name() {
     assert_eq!(text(&out.stdout), "clash from clash-dep\n");
 }
 
-/// What `respawn` reports, run by the `spinel` at `ruby`: Spinel, with
+/// What `respawn` reports, run by the `rosicler` at `ruby`: Rosicler, with
 /// `Gem.ruby` and `RbConfig.ruby` both an absolute path to that binary, and
-/// the child each of them starts Spinel again, agreeing. The path is the
+/// the child each of them starts Rosicler again, agreeing. The path is the
 /// running binary as the OS reports it: on Linux `/proc/self/exe`, so `ruby`
 /// itself; elsewhere (macOS) the path it was started by, which may still
 /// go through a symlink or a `./`, so only the file it names is compared.
@@ -446,31 +446,34 @@ fn assert_respawns(out: &Output, ruby: &Path) {
         assert_eq!(reported, ruby.display().to_string());
     }
     let ruby = reported;
-    assert_eq!(field(out, "engine"), "spinel");
+    assert_eq!(field(out, "engine"), "rosicler");
     assert_eq!(field(out, "rbconfig_ruby"), ruby);
-    assert_eq!(field(out, "child_gem_ruby"), format!("spinel {ruby}"));
-    assert_eq!(field(out, "child_rbconfig_ruby"), format!("spinel {ruby}"));
+    assert_eq!(field(out, "child_gem_ruby"), format!("rosicler {ruby}"));
+    assert_eq!(
+        field(out, "child_rbconfig_ruby"),
+        format!("rosicler {ruby}")
+    );
 }
 
-/// The bin stub RubyGems would write (#70, docs/cli.md): `spinel x` runs a
-/// gem's executable through it, and so does `#!/usr/bin/env spinel`. Either
+/// The bin stub RubyGems would write (#70, docs/cli.md): `rosicler x` runs a
+/// gem's executable through it, and so does `#!/usr/bin/env rosicler`. Either
 /// way `Gem.ruby` is the absolute path of the running binary, whatever path
 /// or name it was started by, so a gem that starts the current Ruby again
-/// starts Spinel.
+/// starts Rosicler.
 #[test]
-fn gem_ruby_is_the_running_spinel_and_a_respawn_runs_spinel() {
+fn gem_ruby_is_the_running_rosicler_and_a_respawn_runs_rosicler() {
     let sandbox = Sandbox::new("respawn");
-    let spinel = fs::canonicalize(SPINEL).unwrap();
+    let rosicler = fs::canonicalize(ROSICLER).unwrap();
 
     let out = sandbox.x(&["respawn"]);
-    assert_respawns(&out, &spinel);
+    assert_respawns(&out, &rosicler);
     let dirs = sandbox.x_dirs();
     assert_eq!(dirs.len(), 1, "{dirs:?}");
     let gem_home = sandbox.home().join("x").join(&dirs[0]);
     let stub = gem_home.join("bin/respawn");
     let text_of_stub = fs::read_to_string(&stub).unwrap();
     assert!(
-        text_of_stub.starts_with("#!/usr/bin/env spinel\n"),
+        text_of_stub.starts_with("#!/usr/bin/env rosicler\n"),
         "{text_of_stub}"
     );
     assert!(
@@ -478,14 +481,14 @@ fn gem_ruby_is_the_running_spinel_and_a_respawn_runs_spinel() {
         "{text_of_stub}"
     );
 
-    // `spinel` found on PATH through a symlink, and a copy of the binary
+    // `rosicler` found on PATH through a symlink, and a copy of the binary
     // under another name started by a relative path.
     let links = sandbox.root.join("links");
     fs::create_dir_all(&links).unwrap();
-    std::os::unix::fs::symlink(SPINEL, links.join("spinel")).unwrap();
-    let renamed = links.join("spinel-renamed");
-    if fs::hard_link(SPINEL, &renamed).is_err() {
-        fs::copy(SPINEL, &renamed).unwrap();
+    std::os::unix::fs::symlink(ROSICLER, links.join("rosicler")).unwrap();
+    let renamed = links.join("rosicler-renamed");
+    if fs::hard_link(ROSICLER, &renamed).is_err() {
+        fs::copy(ROSICLER, &renamed).unwrap();
     }
     let links = fs::canonicalize(&links).unwrap();
     let path = std::env::join_paths(std::iter::once(links.clone()).chain(std::env::split_paths(
@@ -496,7 +499,7 @@ fn gem_ruby_is_the_running_spinel_and_a_respawn_runs_spinel() {
         Command::new(program)
             .args(args)
             .current_dir(&links)
-            .env("SPINEL_HOME", sandbox.home())
+            .env("ROSICLER_HOME", sandbox.home())
             .env("GEM_HOME", &gem_home)
             .env("GEM_PATH", &gem_home)
             .env("PATH", &path)
@@ -507,11 +510,11 @@ fn gem_ruby_is_the_running_spinel_and_a_respawn_runs_spinel() {
     };
     // The stub run as a program: its shebang finds the symlink, and
     // `Gem.ruby` is the binary the symlink leads to.
-    assert_respawns(&run(&stub, &[]), &spinel);
-    // The renamed copy, run as `./spinel-renamed -- <stub>`: its own path,
+    assert_respawns(&run(&stub, &[]), &rosicler);
+    // The renamed copy, run as `./rosicler-renamed -- <stub>`: its own path,
     // made absolute.
     assert_respawns(
-        &run(Path::new("./spinel-renamed"), &[Path::new("--"), &stub]),
-        &links.join("spinel-renamed"),
+        &run(Path::new("./rosicler-renamed"), &[Path::new("--"), &stub]),
+        &links.join("rosicler-renamed"),
     );
 }

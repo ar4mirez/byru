@@ -1,6 +1,6 @@
 [package]
 name = "rosicler-ast"
-description = "Spinel's own Ruby AST: the only tree anything outside rosicler-parse sees."
+description = "Rosicler's own Ruby AST: the only tree anything outside rosicler-parse sees."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

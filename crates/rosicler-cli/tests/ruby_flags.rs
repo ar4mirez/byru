@@ -1,4 +1,4 @@
-//! `ruby`'s command line on the `spinel` binary (#62): what scripts and
+//! `ruby`'s command line on the `rosicler` binary (#62): what scripts and
 //! gems that shell out to `RUBY_EXE` pass, run the way `ruby` runs it.
 //!
 //! Each expectation was measured on ruby 4.0.6 with the same arguments.
@@ -7,28 +7,28 @@ use std::io::Write as _;
 use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 fn fixtures() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/ruby_flags")
 }
 
 fn run(args: &[&str], input: &str) -> Output {
-    let mut child = Command::new(SPINEL)
+    let mut child = Command::new(ROSICLER)
         .args(args)
         .current_dir(fixtures())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     child
         .stdin
         .take()
         .expect("stdin is piped")
         .write_all(input.as_bytes())
         .expect("stdin takes the input");
-    child.wait_with_output().expect("spinel finishes")
+    child.wait_with_output().expect("rosicler finishes")
 }
 
 fn out(args: &[&str]) -> String {
@@ -39,7 +39,7 @@ fn out_with(args: &[&str], input: &str) -> String {
     let output = run(args, input);
     assert!(
         output.status.success(),
-        "spinel {args:?} failed: {}",
+        "rosicler {args:?} failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     String::from_utf8(output.stdout).expect("stdout is utf-8")
@@ -150,7 +150,7 @@ fn record_separator() {
 }
 
 #[test]
-fn features_spinel_does_not_have_are_accepted() {
+fn features_rosicler_does_not_have_are_accepted() {
     assert_eq!(
         out(&[
             "--disable=error_highlight,syntax_suggest",
@@ -197,11 +197,11 @@ fn gems_and_did_you_mean_load_unless_disabled() {
 
 #[test]
 fn rubyopt_can_disable_gems() {
-    let output = Command::new(SPINEL)
+    let output = Command::new(ROSICLER)
         .args(["-e", "p defined?(Gem)"])
         .env("RUBYOPT", "--disable-gems")
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     assert!(output.status.success());
     assert_eq!(String::from_utf8_lossy(&output.stdout), "nil\n");
 }
@@ -212,9 +212,9 @@ fn require_flags_see_rubygems() {
     assert_eq!(out(&["-I.", "-rgem_probe", "-e", "0"]), "\"constant\"\n");
 }
 
-/// `spinel run` and `spinel <file>` load them too, after the setup shim.
+/// `rosicler run` and `rosicler <file>` load them too, after the setup shim.
 #[test]
-fn spinel_run_loads_rubygems() {
+fn rosicler_run_loads_rubygems() {
     for args in [&["run", "gem_probe.rb"][..], &["gem_probe.rb"][..]] {
         assert_eq!(out(args), "\"constant\"\n", "{args:?}");
     }
@@ -309,28 +309,28 @@ fn an_unknown_flag_is_refused() {
 }
 
 fn run_env(args: &[&str], env: &[(&str, &str)]) -> Output {
-    Command::new(SPINEL)
+    Command::new(ROSICLER)
         .args(args)
         .env_remove("RUBYOPT")
         .env_remove("RUBYLIB")
         .envs(env.iter().copied())
         .current_dir(fixtures())
         .output()
-        .expect("spinel runs")
+        .expect("rosicler runs")
 }
 
 fn out_env(args: &[&str], env: &[(&str, &str)]) -> String {
-    let output = Command::new(SPINEL)
+    let output = Command::new(ROSICLER)
         .args(args)
         .env_remove("RUBYOPT")
         .env_remove("RUBYLIB")
         .envs(env.iter().copied())
         .current_dir(fixtures())
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     assert!(
         output.status.success(),
-        "spinel {args:?} failed: {}",
+        "rosicler {args:?} failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     String::from_utf8(output.stdout).expect("stdout is utf-8")
@@ -411,8 +411,8 @@ fn directories_and_the_path() {
     );
     // A `#!` line for something other than ruby is skipped to the ruby one.
     assert_eq!(out(&["launcher.sh"]), "the ruby part\n");
-    // Spinel's own name counts as ruby's, as a bin stub's `#!/usr/bin/env
-    // spinel` needs (#82), first or further down.
-    assert_eq!(out(&["spinel_shebang"]), "a spinel script\n");
-    assert_eq!(out(&["spinel_launcher.sh"]), "the spinel part\n");
+    // Rosicler's own name counts as ruby's, as a bin stub's `#!/usr/bin/env
+    // rosicler` needs (#82), first or further down.
+    assert_eq!(out(&["rosicler_shebang"]), "a rosicler script\n");
+    assert_eq!(out(&["rosicler_launcher.sh"]), "the rosicler part\n");
 }

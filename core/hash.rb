@@ -1024,13 +1024,13 @@ class Hash
   # and a value's are both taken as a key's is: a String subclass's own `hash`
   # is not called. Measured.
   def hash
-    __recursive_hash__(__hash_combine__(:__spinel_recursive_hash__, @__pairs__.size)) do
+    __recursive_hash__(__hash_combine__(:__rosicler_recursive_hash__, @__pairs__.size)) do
       sum = 0
       @__pairs__.each do |pair|
         digest = __hash_combine__(__key_hash__(pair[0]), __key_hash__(pair[1]))
         sum = (sum + digest) & 0x3fffffffffffffff
       end
-      __hash_combine__(:__spinel_hash__, @__pairs__.size, sum)
+      __hash_combine__(:__rosicler_hash__, @__pairs__.size, sum)
     end
   end
 

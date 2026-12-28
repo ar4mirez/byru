@@ -3,7 +3,7 @@
 # cost nothing a benchmark can see. The last rows turn tracing on, so the
 # price of having it on is measured beside the price of having it off.
 #
-#   target/release/spinel run bench/allocations.rb
+#   target/release/rosicler run bench/allocations.rb
 #   ruby --yjit bench/allocations.rb
 #
 # One file for both sides, so neither can quietly measure something else.

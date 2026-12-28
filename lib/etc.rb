@@ -214,7 +214,7 @@ module Etc
 
   # --- the system ------------------------------------------------------------
 
-  # CRuby answers the directory it was configured with; Spinel has no install
+  # CRuby answers the directory it was configured with; Rosicler has no install
   # prefix of its own, so it answers the system's, which is what a CRuby built
   # for `/usr` answers.
   def self.sysconfdir = "/etc".b

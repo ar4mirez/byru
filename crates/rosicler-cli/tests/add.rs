@@ -1,4 +1,4 @@
-//! `spinel add` (#85, docs/package-manager.md, "9. `spinel add`") against
+//! `rosicler add` (#85, docs/package-manager.md, "9. `rosicler add`") against
 //! rubygems.org's own files served on 127.0.0.1: `/versions` and `/info`
 //! from the resolver's snapshot (`fixtures/resolver/index/`: Sinatra and
 //! everything it reaches), the `.gem`s from the install snapshot
@@ -13,7 +13,7 @@ use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
@@ -66,7 +66,7 @@ fn serve(stream: TcpStream) {
     let _ = stream.write_all(&body);
 }
 
-/// A project, a Spinel home of its own and the server.
+/// A project, a Rosicler home of its own and the server.
 struct Sandbox {
     root: PathBuf,
     url: String,
@@ -104,11 +104,11 @@ impl Sandbox {
         fs::read(self.project().join(name)).ok()
     }
 
-    fn spinel(&self, args: &[&str]) -> Output {
-        let mut command = Command::new(SPINEL);
+    fn rosicler(&self, args: &[&str]) -> Output {
+        let mut command = Command::new(ROSICLER);
         command
             .current_dir(self.project())
-            .env("SPINEL_HOME", self.root.join("home"))
+            .env("ROSICLER_HOME", self.root.join("home"))
             .args(args);
         for var in [
             "http_proxy",
@@ -128,17 +128,17 @@ impl Sandbox {
         ] {
             command.env_remove(var);
         }
-        command.output().expect("spinel runs")
+        command.output().expect("rosicler runs")
     }
 
     fn add(&self, args: &[&str]) -> Output {
         let mut all = vec!["add"];
         all.extend_from_slice(args);
-        self.spinel(&all)
+        self.rosicler(&all)
     }
 
     fn linked(&self) -> Vec<String> {
-        let mut names: Vec<String> = fs::read_dir(self.project().join(".spinel/gem_home/gems"))
+        let mut names: Vec<String> = fs::read_dir(self.project().join(".rosicler/gem_home/gems"))
             .map(|dir| {
                 dir.flatten()
                     .map(|e| e.file_name().to_string_lossy().into_owned())
@@ -189,7 +189,7 @@ fn add_sinatra_appends_its_line_and_installs_it() {
     );
     let out = sandbox.add(&["sinatra"]);
     assert_eq!(
-        ok(&out, "spinel add sinatra"),
+        ok(&out, "rosicler add sinatra"),
         "+ base64 0.3.0\n+ logger 1.7.0\n+ mustermann 3.1.1\n+ rack 3.2.8\n\
          + rack-protection 4.2.1\n+ rack-session 2.1.2\n+ rake 13.4.2\n\
          + sinatra 4.2.1\n+ tilt 2.9.0\n"
@@ -207,10 +207,10 @@ fn add_sinatra_appends_its_line_and_installs_it() {
     );
     assert!(sandbox.linked().contains(&"sinatra-4.2.1".to_owned()));
 
-    // Installed as `spinel install` would install that Gemfile: a second
+    // Installed as `rosicler install` would install that Gemfile: a second
     // install changes nothing.
-    let out = sandbox.spinel(&["install", "--frozen"]);
-    assert_eq!(ok(&out, "spinel install --frozen"), "Nothing to change\n");
+    let out = sandbox.rosicler(&["install", "--frozen"]);
+    assert_eq!(ok(&out, "rosicler install --frozen"), "Nothing to change\n");
     assert_eq!(sandbox.read("Gemfile.lock"), lock);
 }
 
@@ -218,13 +218,13 @@ fn add_sinatra_appends_its_line_and_installs_it() {
 fn a_gem_already_locked_as_a_dependency_changes_no_gems() {
     let sandbox = Sandbox::new("transitive");
     let before = sandbox.gemfile("source \"URL\"\ngem \"sinatra\"\n");
-    ok(&sandbox.spinel(&["install"]), "spinel install");
+    ok(&sandbox.rosicler(&["install"]), "rosicler install");
     let linked = sandbox.linked();
     assert!(linked.contains(&"rack-3.2.8".to_owned()), "{linked:?}");
 
     let out = sandbox.add(&["rack"]);
     assert_eq!(
-        ok(&out, "spinel add rack"),
+        ok(&out, "rosicler add rack"),
         "Updated Gemfile and Gemfile.lock; no gems changed\n"
     );
     assert_eq!(
@@ -244,7 +244,7 @@ fn a_requirement_after_at_is_written_as_given() {
     let before = sandbox.gemfile("source \"URL\"\n");
     let out = sandbox.add(&["rake@13.4.2", "tilt@>= 2, < 3", "base64"]);
     assert_eq!(
-        ok(&out, "spinel add"),
+        ok(&out, "rosicler add"),
         "+ base64 0.3.0\n+ rake 13.4.2\n+ tilt 2.9.0\n"
     );
     // `as_list`, each one `dump`ed; a gem without one gets `~>`, below 1.0
@@ -285,12 +285,12 @@ fn a_group_goes_into_the_block_that_names_it() {
     );
     let out = sandbox.add(&["base64", "--group", "test"]);
     assert_eq!(
-        ok(&out, "spinel add --group test"),
+        ok(&out, "rosicler add --group test"),
         "+ base64 0.3.0\n+ rake 13.4.2\n"
     );
     let out = sandbox.add(&["logger", "--group", "test, development"]);
     assert_eq!(
-        ok(&out, "spinel add --group test,development"),
+        ok(&out, "rosicler add --group test,development"),
         "+ logger 1.7.0\n"
     );
     // At the end of each block, as indented as its last line or two spaces
@@ -319,11 +319,11 @@ fn a_group_no_block_names_is_an_option_as_bundle_add_writes_it() {
     let before = sandbox.gemfile("source \"URL\"\n\ngroup :test do\n  gem \"rake\"\nend\n");
     ok(
         &sandbox.add(&["base64", "--group", "dev"]),
-        "spinel add --group dev",
+        "rosicler add --group dev",
     );
     ok(
         &sandbox.add(&["logger", "-g", "dev,test"]),
-        "spinel add -g dev,test",
+        "rosicler add -g dev,test",
     );
     assert_eq!(
         sandbox.read("Gemfile"),
@@ -338,7 +338,7 @@ fn a_group_no_block_names_is_an_option_as_bundle_add_writes_it() {
 fn a_failed_add_writes_nothing() {
     let sandbox = Sandbox::new("failed");
     sandbox.gemfile("source \"URL\"\n\ngem \"rake\" # tasks\n");
-    ok(&sandbox.spinel(&["install"]), "spinel install");
+    ok(&sandbox.rosicler(&["install"]), "rosicler install");
     let gemfile = sandbox.try_read("Gemfile");
     let lock = sandbox.try_read("Gemfile.lock");
     let linked = sandbox.linked();
@@ -377,7 +377,7 @@ fn a_failed_add_writes_nothing() {
 fn a_gem_already_in_the_gemfile() {
     let sandbox = Sandbox::new("present");
     sandbox.gemfile("source \"URL\"\ngem \"rake\"\ngem \"tilt\", \"~> 2.0\"\n");
-    ok(&sandbox.spinel(&["install"]), "spinel install");
+    ok(&sandbox.rosicler(&["install"]), "rosicler install");
     let gemfile = sandbox.read("Gemfile");
     let lock = sandbox.read("Gemfile.lock");
 
@@ -386,7 +386,7 @@ fn a_gem_already_in_the_gemfile() {
     for args in [&["rake"][..], &["rake", "--group", "dev"], &["tilt@~> 2.0"]] {
         let out = sandbox.add(args);
         assert_eq!(
-            ok(&out, &format!("spinel add {args:?}")),
+            ok(&out, &format!("rosicler add {args:?}")),
             "Nothing to change\n"
         );
         assert_eq!(sandbox.read("Gemfile"), gemfile);
@@ -411,7 +411,7 @@ fn a_gem_already_in_the_gemfile() {
     assert!(
         stderr(&out).contains(
             "You specified: rake (>= 0) and rake (= 13.4.2). If you want to update the gem \
-             version, run `spinel update rake`\n"
+             version, run `rosicler update rake`\n"
         ),
         "{}",
         stderr(&out)

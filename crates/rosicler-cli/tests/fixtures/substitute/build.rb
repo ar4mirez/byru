@@ -11,12 +11,12 @@
 # dependencies and the SHA-256 of its `.gem`.
 #
 # - `gizmo 1.0.0`, which `widget` depends on.
-# - `widget 1.0.0`, the upstream gem, and `widget-spinel`, Spinel's
+# - `widget 1.0.0`, the upstream gem, and `widget-rosicler`, Rosicler's
 #   substitute for it: `1.0.0.1` and `1.0.0.2` (the highest revision, which
-#   Spinel picks), a `1.0.0.3` for `java` only (no platform Spinel runs on
+#   Rosicler picks), a `1.0.0.3` for `java` only (no platform Rosicler runs on
 #   accepts it), and `1.0.1.1`, which substitutes another upstream version.
 #   Each `widget.rb` says which gem it is.
-# - `gadget 2.0.0`, which depends on nothing, and `gadget-spinel 2.0.0.1`,
+# - `gadget 2.0.0`, which depends on nothing, and `gadget-rosicler 2.0.0.1`,
 #   which depends on `gizmo`: a substitute that needs what upstream does not.
 #
 # `app/Gemfile.lock` is what Bundler (4.0.20) writes for `app/Gemfile`
@@ -40,8 +40,8 @@ def spec(name, version, platform: "ruby", deps: {}, impl:)
     s.name = name
     s.version = version
     s.platform = platform
-    s.summary = "#{name} #{version}, a fixture for spinel install's substitution"
-    s.authors = ["Spinel"]
+    s.summary = "#{name} #{version}, a fixture for rosicler install's substitution"
+    s.authors = ["Rosicler"]
     s.license = "MIT"
     s.files = ["lib/#{impl[:file]}.rb"]
     s.require_paths = ["lib"]
@@ -54,26 +54,26 @@ specs = [
   spec("gizmo", "1.0.0", impl: { file: "gizmo", body: "module Gizmo\n  IMPL = \"gizmo\"\nend\n" }),
   spec("widget", "1.0.0", deps: { "gizmo" => "~> 1.0" },
        impl: { file: "widget", body: "require \"gizmo\"\n\nmodule Widget\n  IMPL = \"widget 1.0.0\"\nend\n" }),
-  spec("widget-spinel", "1.0.0.1", deps: { "gizmo" => "~> 1.0" },
-       impl: { file: "widget", body: "module Widget\n  IMPL = \"widget-spinel 1.0.0.1\"\nend\n" }),
-  spec("widget-spinel", "1.0.0.2", deps: { "gizmo" => "~> 1.0" },
+  spec("widget-rosicler", "1.0.0.1", deps: { "gizmo" => "~> 1.0" },
+       impl: { file: "widget", body: "module Widget\n  IMPL = \"widget-rosicler 1.0.0.1\"\nend\n" }),
+  spec("widget-rosicler", "1.0.0.2", deps: { "gizmo" => "~> 1.0" },
        impl: { file: "widget", body: <<~RUBY }),
-         unless RUBY_ENGINE == "spinel"
-           raise LoadError, "widget-spinel is Spinel's widget; on \#{RUBY_ENGINE}, install widget"
+         unless RUBY_ENGINE == "rosicler"
+           raise LoadError, "widget-rosicler is Rosicler's widget; on \#{RUBY_ENGINE}, install widget"
          end
          require "gizmo"
 
          module Widget
-           IMPL = "widget-spinel 1.0.0.2"
+           IMPL = "widget-rosicler 1.0.0.2"
          end
        RUBY
-  spec("widget-spinel", "1.0.0.3", platform: "java",
-       impl: { file: "widget", body: "module Widget\n  IMPL = \"widget-spinel 1.0.0.3 java\"\nend\n" }),
-  spec("widget-spinel", "1.0.1.1",
-       impl: { file: "widget", body: "module Widget\n  IMPL = \"widget-spinel 1.0.1.1\"\nend\n" }),
+  spec("widget-rosicler", "1.0.0.3", platform: "java",
+       impl: { file: "widget", body: "module Widget\n  IMPL = \"widget-rosicler 1.0.0.3 java\"\nend\n" }),
+  spec("widget-rosicler", "1.0.1.1",
+       impl: { file: "widget", body: "module Widget\n  IMPL = \"widget-rosicler 1.0.1.1\"\nend\n" }),
   spec("gadget", "2.0.0", impl: { file: "gadget", body: "module Gadget\n  IMPL = \"gadget 2.0.0\"\nend\n" }),
-  spec("gadget-spinel", "2.0.0.1", deps: { "gizmo" => ">= 0" },
-       impl: { file: "gadget", body: "module Gadget\n  IMPL = \"gadget-spinel 2.0.0.1\"\nend\n" }),
+  spec("gadget-rosicler", "2.0.0.1", deps: { "gizmo" => ">= 0" },
+       impl: { file: "gadget", body: "module Gadget\n  IMPL = \"gadget-rosicler 2.0.0.1\"\nend\n" }),
 ]
 
 FileUtils.rm_rf(File.join(here, "gems"))

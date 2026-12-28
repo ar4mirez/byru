@@ -18,14 +18,14 @@ fn build(version: &str, platform: &str) -> Build {
 }
 
 #[test]
-fn a_substitute_is_named_gem_dash_spinel() {
-    assert_eq!(substitute_name("pg"), "pg-spinel");
-    assert_eq!(substitute_name("sqlite3"), "sqlite3-spinel");
-    assert_eq!(substitute_name("nio4r"), "nio4r-spinel");
-    assert_eq!(substitute_name("puma"), "puma-spinel");
-    // The rule is mechanical: a gem that already ends in -spinel is not
-    // special, and whether anything is substituted is Spinel's list's call.
-    assert_eq!(substitute_name("bundler-spinel"), "bundler-spinel-spinel");
+fn a_substitute_is_named_gem_dash_rosicler() {
+    assert_eq!(substitute_name("pg"), "pg-rosicler");
+    assert_eq!(substitute_name("sqlite3"), "sqlite3-rosicler");
+    assert_eq!(substitute_name("nio4r"), "nio4r-rosicler");
+    assert_eq!(substitute_name("puma"), "puma-rosicler");
+    // The rule is mechanical: a gem that already ends in -rosicler is not
+    // special, and whether anything is substituted is Rosicler's list's call.
+    assert_eq!(substitute_name("bundler-spinel"), "bundler-spinel-rosicler");
 }
 
 #[test]
@@ -104,10 +104,10 @@ fn revision_of_inverts_substitute_version() {
     }
 }
 
-/// The platforms a `<gem>-spinel` is published under (docs/package-manager.md,
-/// section 6), and for each `RUBY_PLATFORM` Spinel is built with
+/// The platforms a `<gem>-rosicler` is published under (docs/package-manager.md,
+/// section 6), and for each `RUBY_PLATFORM` Rosicler is built with
 /// (`rosicler-vm/build.rs`), which of them RubyGems accepts there. Each runtime
-/// accepts exactly one: Linux names its libc, because a `.spinel` extension
+/// accepts exactly one: Linux names its libc, because a `.rosicler` extension
 /// links one. Recorded from RubyGems 4.0.20 (`match_platforms?` with `ruby`
 /// and the runtime).
 const PUBLISHED: &[&str] = &[
@@ -131,7 +131,7 @@ const RUNTIMES: &[(&str, &str)] = &[
 ];
 
 #[test]
-fn each_spinel_runtime_accepts_one_published_platform() {
+fn each_rosicler_runtime_accepts_one_published_platform() {
     for &(runtime, expected) in RUNTIMES {
         let local = GemPlatform::Platform(Platform::parse(runtime));
         let accepted: Vec<&str> = PUBLISHED
@@ -238,9 +238,9 @@ fn only_listed_gems_are_substituted() {
     assert!(list.contains("widget"));
     assert!(list.contains("gadget"));
     assert!(!list.contains("pg"));
-    assert_eq!(list.upstream_of("widget-spinel"), Some("widget"));
+    assert_eq!(list.upstream_of("widget-rosicler"), Some("widget"));
     assert_eq!(list.upstream_of("widget"), None);
-    // A name that ends in -spinel is nobody's substitute unless what it
+    // A name that ends in -rosicler is nobody's substitute unless what it
     // stands in for is listed.
     assert_eq!(list.upstream_of("bundler-spinel"), None);
     assert_eq!(List::new(None), List::new(Some("")));

@@ -2,13 +2,13 @@
 //! docs/cli.md).
 //!
 //! The process that was asked to watch never runs Ruby itself. It is a
-//! supervisor: it starts `spinel` again, without `--watch`, as a child in a
+//! supervisor: it starts `rosicler` again, without `--watch`, as a child in a
 //! process group of its own, watches the project directory with `notify`, and
 //! on a change that `.gitignore` does not exclude it ends that group and
 //! starts a fresh child. Nothing is reloaded in place; Zeitwerk and its kind
 //! already do that inside an app. What the child is, and what a change runs
-//! next, is a [`Target`]'s: `spinel run --watch` runs the same program again
-//! ([`Program`]), and `spinel test --watch` the tests a change maps to
+//! next, is a [`Target`]'s: `rosicler run --watch` runs the same program again
+//! ([`Program`]), and `rosicler test --watch` the tests a change maps to
 //! (`test_watch.rs`).
 
 use std::collections::HashMap;
@@ -47,7 +47,7 @@ enum Message {
 }
 
 /// What a change, or Enter, runs next: the line the supervisor prints, and
-/// the child's command line after `spinel`, or `None` to start nothing and
+/// the child's command line after `rosicler`, or `None` to start nothing and
 /// leave a running child be.
 pub(crate) struct Next {
     pub(crate) line: String,
@@ -56,7 +56,7 @@ pub(crate) struct Next {
 
 /// What the supervisor runs, and what each change runs next.
 pub(crate) trait Target {
-    /// The first child's command line, after `spinel`.
+    /// The first child's command line, after `rosicler`.
     fn first(&mut self) -> Vec<OsString>;
 
     /// What the paths in `changed`, each under `root` and kept by
@@ -88,7 +88,7 @@ pub(crate) trait Target {
     fn ended(&mut self, status: ExitStatus) -> String;
 }
 
-/// `spinel run --watch`: the same program, started again on any change.
+/// `rosicler run --watch`: the same program, started again on any change.
 pub(crate) struct Program {
     pub(crate) args: Vec<OsString>,
 }
@@ -100,14 +100,14 @@ impl Target for Program {
 
     fn changed(&mut self, root: &Path, changed: &[PathBuf], _running: bool) -> Next {
         Next {
-            line: format!("spinel: restarting: {}", describe(root, changed)),
+            line: format!("rosicler: restarting: {}", describe(root, changed)),
             args: Some(self.args.clone()),
         }
     }
 
     fn ended(&mut self, status: ExitStatus) -> String {
         format!(
-            "spinel: the program {}; waiting for a change",
+            "rosicler: the program {}; waiting for a change",
             ended(status)
         )
     }
@@ -120,14 +120,14 @@ pub(crate) fn run<T: Target>(root: &Path, mut target: T) -> ExitCode {
     let root = match root.canonicalize() {
         Ok(root) => root,
         Err(err) => {
-            eprintln!("spinel: cannot watch `{}`: {err}", root.display());
+            eprintln!("rosicler: cannot watch `{}`: {err}", root.display());
             return ExitCode::FAILURE;
         }
     };
     let program = match std::env::current_exe() {
         Ok(program) => program,
         Err(err) => {
-            eprintln!("spinel: cannot find the spinel binary to restart: {err}");
+            eprintln!("rosicler: cannot find the rosicler binary to restart: {err}");
             return ExitCode::FAILURE;
         }
     };
@@ -136,7 +136,7 @@ pub(crate) fn run<T: Target>(root: &Path, mut target: T) -> ExitCode {
     let mut signals = match signal_hook::iterator::Signals::new([SIGINT, SIGTERM, SIGHUP]) {
         Ok(signals) => signals,
         Err(err) => {
-            eprintln!("spinel: cannot handle signals for --watch: {err}");
+            eprintln!("rosicler: cannot handle signals for --watch: {err}");
             return ExitCode::FAILURE;
         }
     };
@@ -174,7 +174,7 @@ pub(crate) fn run<T: Target>(root: &Path, mut target: T) -> ExitCode {
     }) {
         Ok(watcher) => watcher,
         Err(err) => {
-            eprintln!("spinel: cannot watch `{}`: {err}", root.display());
+            eprintln!("rosicler: cannot watch `{}`: {err}", root.display());
             return ExitCode::FAILURE;
         }
     };
@@ -183,10 +183,10 @@ pub(crate) fn run<T: Target>(root: &Path, mut target: T) -> ExitCode {
     // enough to hit the inotify watch limit needs a watch per directory that
     // `.gitignore` keeps, added as directories appear.
     if let Err(err) = watcher.watch(&root, RecursiveMode::Recursive) {
-        eprintln!("spinel: cannot watch `{}`: {err}", root.display());
+        eprintln!("rosicler: cannot watch `{}`: {err}", root.display());
         return ExitCode::FAILURE;
     }
-    eprintln!("spinel: watching {} for changes", root.display());
+    eprintln!("rosicler: watching {} for changes", root.display());
 
     let mut ignored = Ignored::new(root.clone());
     let stdin = !target.reads_enter();
@@ -212,7 +212,7 @@ pub(crate) fn run<T: Target>(root: &Path, mut target: T) -> ExitCode {
                     deadline = Some(Instant::now() + DEBOUNCE);
                 }
             }
-            Ok(Message::Changed(Err(err))) => eprintln!("spinel: warning: watching: {err}"),
+            Ok(Message::Changed(Err(err))) => eprintln!("rosicler: warning: watching: {err}"),
             Ok(Message::Enter) => {
                 reap(&mut child, &mut target);
                 // What Enter runs takes in whatever changed before it.
@@ -226,7 +226,7 @@ pub(crate) fn run<T: Target>(root: &Path, mut target: T) -> ExitCode {
             }
             Err(mpsc::RecvTimeoutError::Timeout) => {}
             Err(mpsc::RecvTimeoutError::Disconnected) => {
-                eprintln!("spinel: the file watcher stopped");
+                eprintln!("rosicler: the file watcher stopped");
                 child.stop();
                 return ExitCode::FAILURE;
             }
@@ -325,7 +325,7 @@ struct Running {
 }
 
 impl Running {
-    /// Start `spinel <args>` in `dir`, with the supervisor's standard input
+    /// Start `rosicler <args>` in `dir`, with the supervisor's standard input
     /// when `stdin`, else none.
     fn start(program: &Path, args: &[OsString], dir: &Path, stdin: bool) -> Running {
         // ponytail: the child's group is not the terminal's foreground group,
@@ -341,7 +341,7 @@ impl Running {
         match spawned {
             Ok(child) => Running { child: Some(child) },
             Err(err) => {
-                eprintln!("spinel: cannot start `{}`: {err}", program.display());
+                eprintln!("rosicler: cannot start `{}`: {err}", program.display());
                 Running { child: None }
             }
         }
@@ -362,7 +362,7 @@ impl Running {
             }
             Ok(None) => None,
             Err(err) => {
-                eprintln!("spinel: warning: cannot wait for the program: {err}");
+                eprintln!("rosicler: warning: cannot wait for the program: {err}");
                 self.child = None;
                 None
             }
@@ -425,7 +425,7 @@ pub(crate) fn ended(status: ExitStatus) -> String {
 /// path is ignored when it, or a directory on the way to it, is matched by the
 /// nearest rule — `.gitignore` files from deepest to the project's own, then
 /// `.git/info/exclude`, then the user's global excludes file. `.git/` itself
-/// is always ignored, as git never tracks it. `spinel build` (#100) collects
+/// is always ignored, as git never tracks it. `rosicler build` (#100) collects
 /// the project's files by it too.
 pub(crate) struct Ignored {
     root: PathBuf,
@@ -520,7 +520,8 @@ mod tests {
     use std::fs;
 
     fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("spinel-watch-{name}-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("rosicler-watch-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).expect("scratch dir");
         dir.canonicalize().expect("canonical")

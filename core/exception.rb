@@ -141,11 +141,11 @@ class NameError
   end
 
   def __no_receiver__
-    :__spinel_no_receiver__
+    :__rosicler_no_receiver__
   end
 
   def receiver
-    if @receiver == :__spinel_no_receiver__
+    if @receiver == :__rosicler_no_receiver__
       raise ArgumentError, "no receiver is available"
     end
     @receiver
@@ -194,7 +194,7 @@ class NameError
   # Whether a singleton class holds nothing of its own.
   #
   # ponytail: CRuby asks only whether the object has a singleton class, and
-  # Spinel's `instance_eval` makes one where CRuby's does not, so an empty one
+  # Rosicler's `instance_eval` makes one where CRuby's does not, so an empty one
   # counts as none — wrong only after a bare `obj.singleton_class`. The
   # upgrade is an `instance_eval` that allocates the singleton on its first
   # `def`, as CRuby's does.
@@ -269,11 +269,11 @@ class FrozenError
   end
 
   def __no_receiver__
-    :__spinel_no_receiver__
+    :__rosicler_no_receiver__
   end
 
   def receiver
-    if @receiver == :__spinel_no_receiver__
+    if @receiver == :__rosicler_no_receiver__
       raise ArgumentError, "no receiver is available"
     end
     @receiver
@@ -290,16 +290,16 @@ class KeyError
   end
 
   def __no_receiver__
-    :__spinel_no_receiver__
+    :__rosicler_no_receiver__
   end
 
   def receiver
-    raise ArgumentError, "no receiver is available" if @receiver == :__spinel_no_receiver__
+    raise ArgumentError, "no receiver is available" if @receiver == :__rosicler_no_receiver__
     @receiver
   end
 
   def key
-    raise ArgumentError, "no key is available" if @key == :__spinel_no_receiver__
+    raise ArgumentError, "no key is available" if @key == :__rosicler_no_receiver__
     @key
   end
 end
@@ -651,7 +651,7 @@ class Exception
   end
 
   def __no_highlight__
-    :__spinel_no_highlight__
+    :__rosicler_no_highlight__
   end
 
   def self.__each_line__(text)

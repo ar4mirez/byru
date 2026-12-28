@@ -192,7 +192,7 @@ fn image() -> &'static [Arc<Iseq>] {
 }
 
 /// The libraries `require` finds inside the binary rather than on the load
-/// path: the built-in gems whose C half is Spinel's to write, in Ruby where
+/// path: the built-in gems whose C half is Rosicler's to write, in Ruby where
 /// Ruby can say it (`docs/engine.md`, "Built-in gems"). Loaded on `require`,
 /// not at boot, as CRuby loads them.
 const LIBRARIES: &[(&str, &str)] = &[
@@ -234,39 +234,42 @@ const LIBRARIES: &[(&str, &str)] = &[
     ("zlib", include_str!("../../../lib/zlib.rb")),
     ("prism/prism", include_str!("../../../lib/prism/prism.rb")),
     ("ripper", include_str!("../../../lib/ripper.rb")),
-    ("spinel/ffi", include_str!("../../../lib/spinel/ffi.rb")),
+    ("rosicler/ffi", include_str!("../../../lib/rosicler/ffi.rb")),
     (
-        "fiddle/spinel",
-        include_str!("../../../lib/fiddle/spinel.rb"),
+        "fiddle/rosicler",
+        include_str!("../../../lib/fiddle/rosicler.rb"),
     ),
     (
-        "openssl/spinel",
-        include_str!("../../../lib/openssl/spinel.rb"),
+        "openssl/rosicler",
+        include_str!("../../../lib/openssl/rosicler.rb"),
     ),
     (
-        "openssl/spinel/asn1",
-        include_str!("../../../lib/openssl/spinel/asn1.rb"),
+        "openssl/rosicler/asn1",
+        include_str!("../../../lib/openssl/rosicler/asn1.rb"),
     ),
     (
-        "openssl/spinel/bn",
-        include_str!("../../../lib/openssl/spinel/bn.rb"),
+        "openssl/rosicler/bn",
+        include_str!("../../../lib/openssl/rosicler/bn.rb"),
     ),
     (
-        "openssl/spinel/pkey",
-        include_str!("../../../lib/openssl/spinel/pkey.rb"),
+        "openssl/rosicler/pkey",
+        include_str!("../../../lib/openssl/rosicler/pkey.rb"),
     ),
     (
-        "openssl/spinel/x509",
-        include_str!("../../../lib/openssl/spinel/x509.rb"),
+        "openssl/rosicler/x509",
+        include_str!("../../../lib/openssl/rosicler/x509.rb"),
     ),
     (
-        "openssl/spinel/ssl",
-        include_str!("../../../lib/openssl/spinel/ssl.rb"),
+        "openssl/rosicler/ssl",
+        include_str!("../../../lib/openssl/rosicler/ssl.rb"),
     ),
-    ("psych/spinel", include_str!("../../../lib/psych/spinel.rb")),
     (
-        "bigdecimal/spinel",
-        include_str!("../../../lib/bigdecimal/spinel.rb"),
+        "psych/rosicler",
+        include_str!("../../../lib/psych/rosicler.rb"),
+    ),
+    (
+        "bigdecimal/rosicler",
+        include_str!("../../../lib/bigdecimal/rosicler.rb"),
     ),
 ];
 
@@ -448,7 +451,7 @@ pub fn cleanup(scope: &mut HandleScope<'_>) {
 }
 
 /// A file as `require` and `load` parse it, through the same hook: what
-/// `spinel build --compile` (#100) compiles to warm a compiled app's
+/// `rosicler build --compile` (#100) compiles to warm a compiled app's
 /// bytecode cache, so each entry is what a `require` of the file would write.
 pub fn parse_required(path: &str, source: &[u8]) -> Result<ParsedSource, ParseFailure> {
     parse_eval(path, source, 1, false, None, &[])

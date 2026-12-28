@@ -18,7 +18,7 @@ use base64::Engine as _;
 use md5::Md5;
 use sha2::{Digest as _, Sha256};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 fn fixture(name: &str) -> Vec<u8> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -228,7 +228,7 @@ fn serve(stream: TcpStream, shared: &(Mutex<State>, Condvar)) {
     let _ = stream.flush();
 }
 
-/// A Spinel home for one test, under Cargo's scratch directory for tests.
+/// A Rosicler home for one test, under Cargo's scratch directory for tests.
 struct Home(PathBuf);
 
 impl Home {
@@ -254,13 +254,13 @@ impl Drop for Home {
 }
 
 fn index(home: &Home, server: &Server, args: &[&str]) -> Output {
-    let mut command = Command::new(SPINEL);
+    let mut command = Command::new(ROSICLER);
     command
         .arg("index")
         .arg("--source")
         .arg(&server.url)
         .args(args)
-        .env("SPINEL_HOME", &home.0);
+        .env("ROSICLER_HOME", &home.0);
     for proxy in [
         "http_proxy",
         "HTTP_PROXY",
@@ -271,17 +271,17 @@ fn index(home: &Home, server: &Server, args: &[&str]) -> Output {
     ] {
         command.env_remove(proxy);
     }
-    command.output().expect("spinel runs")
+    command.output().expect("rosicler runs")
 }
 
-/// Run `spinel index`, expecting success, and return its report lines after
+/// Run `rosicler index`, expecting success, and return its report lines after
 /// the first, which names the cache directory.
 fn index_ok(home: &Home, server: &Server, args: &[&str]) -> Vec<String> {
     let out = index(home, server, args);
     let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
     assert!(
         out.status.success(),
-        "spinel index failed\nstdout: {stdout}\nstderr: {}",
+        "rosicler index failed\nstdout: {stdout}\nstderr: {}",
         String::from_utf8_lossy(&out.stderr)
     );
     let mut lines = stdout.lines().map(str::to_owned);
@@ -671,22 +671,22 @@ fn a_gem_name_that_could_leave_the_cache_is_refused() {
     assert!(stderr.contains("\"../escape\": not a gem name"), "{stderr}");
 }
 
-/// The real rubygems.org, opt-in: `SPINEL_NETWORK_TESTS=1 cargo test -p
+/// The real rubygems.org, opt-in: `ROSICLER_NETWORK_TESTS=1 cargo test -p
 /// rosicler-cli --test compact_index -- --ignored`. Two runs: a full fetch,
 /// then a revalidation or an append.
 #[test]
-#[ignore = "talks to rubygems.org; run with SPINEL_NETWORK_TESTS=1 and --ignored"]
+#[ignore = "talks to rubygems.org; run with ROSICLER_NETWORK_TESTS=1 and --ignored"]
 fn rubygems_org() {
-    if std::env::var_os("SPINEL_NETWORK_TESTS").is_none() {
+    if std::env::var_os("ROSICLER_NETWORK_TESTS").is_none() {
         return;
     }
     let home = Home::new("rubygems");
     let run = || {
-        let out = Command::new(SPINEL)
+        let out = Command::new(ROSICLER)
             .args(["index", "rack"])
-            .env("SPINEL_HOME", &home.0)
+            .env("ROSICLER_HOME", &home.0)
             .output()
-            .expect("spinel runs");
+            .expect("rosicler runs");
         assert!(
             out.status.success(),
             "{}",

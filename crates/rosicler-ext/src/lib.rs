@@ -1,13 +1,13 @@
 //! Public, versioned API for native extensions.
 //!
 //! Standalone on purpose: an extension depends on this crate and nothing else
-//! of Spinel's, and this crate depends on nothing at all. There is no CRuby C
+//! of Rosicler's, and this crate depends on nothing at all. There is no CRuby C
 //! API and no `extconf.rb`.
 //!
 //! An extension is a `cdylib` crate that depends on `rosicler-ext`, writes an
 //! init function against [`Context`], and names it with [`extension!`]. The
 //! macro exports two symbols: a [`abi::Header`] saying which [`ABI`] the
-//! extension was built against, and `spinel_ext_init`, which a `spinel`
+//! extension was built against, and `rosicler_ext_init`, which a `rosicler`
 //! calls only once it has read the header and found the ABI one it speaks.
 //! A mismatch is refused with a message naming the extension, both ABIs and
 //! what to do, before any of the extension's code runs.
@@ -78,7 +78,7 @@
 //!
 //! `cargo build --release` writes the library (`libgreeter.so` on Linux,
 //! `libgreeter.dylib` on macOS), which is the extension; installed on the
-//! load path as `greeter.spinel`, it answers, in Ruby:
+//! load path as `greeter.rosicler`, it answers, in Ruby:
 //!
 //! ```ruby
 //! require "greeter"
@@ -88,7 +88,7 @@
 //! Greeter.add(1)          # ArgumentError: wrong number of arguments (given 1, expected 2)
 //! ```
 //!
-//! `require "greeter"` loads `greeter.spinel` from the load path (#104):
+//! `require "greeter"` loads `greeter.rosicler` from the load path (#104):
 //! the host checks the header, then calls the init. What this crate and the
 //! host's check settle is the contract that loader calls.
 
@@ -102,13 +102,13 @@ use abi::{Api, Bytes, NONE, RawContext, RawValue, Status};
 
 pub use abi::Kind;
 
-/// The extension ABI this `rosicler-ext` speaks, and the one a `spinel` built
+/// The extension ABI this `rosicler-ext` speaks, and the one a `rosicler` built
 /// with it loads.
 ///
 /// Embedded in every extension through [`extension!`]'s [`abi::Header`], and
 /// recorded in every compiled app's `manifest.json` (docs/build.md) so a
-/// payload's `.spinel` extensions can be checked against the binary that runs
-/// them. A `spinel` loads an extension whose ABI is between [`OLDEST_ABI`] and
+/// payload's `.rosicler` extensions can be checked against the binary that runs
+/// them. A `rosicler` loads an extension whose ABI is between [`OLDEST_ABI`] and
 /// this, inclusive, and refuses any other.
 ///
 /// 1 is the first API. It goes up when an entry of [`abi::Api`] changes, moves
@@ -116,7 +116,7 @@ pub use abi::Kind;
 /// it (see [`abi`]).
 pub const ABI: u32 = 1;
 
-/// The oldest extension ABI a `spinel` built with this crate still loads.
+/// The oldest extension ABI a `rosicler` built with this crate still loads.
 pub const OLDEST_ABI: u32 = 1;
 
 /// The context of one call into an extension: its init, or one call of a
@@ -460,7 +460,7 @@ unsafe extern "C" fn trampoline(
 ) -> Status {
     // SAFETY: `data` is the `Method` `method_on` registered, handed back
     // unchanged; a fn pointer and a data pointer are the same size on every
-    // platform Spinel builds for.
+    // platform Rosicler builds for.
     let method = unsafe { std::mem::transmute::<*const c_void, Method>(data) };
     // SAFETY: the host calls a method with a live context of the ABI the
     // init checked.
@@ -484,7 +484,7 @@ unsafe extern "C" fn trampoline(
     }
 }
 
-/// What [`extension!`]'s `spinel_ext_init` runs: check the host's table, then
+/// What [`extension!`]'s `rosicler_ext_init` runs: check the host's table, then
 /// run `init`. Not API.
 ///
 /// # Safety
@@ -508,9 +508,9 @@ pub unsafe fn __init(cx: *mut RawContext, init: Init) -> Status {
     }
 }
 
-/// Export an extension's [`abi::Header`] and its `spinel_ext_init`, which
+/// Export an extension's [`abi::Header`] and its `rosicler_ext_init`, which
 /// runs `init` — a function `fn(&mut Context<'_>) -> Result<()>` — once a
-/// `spinel` has checked the header. Once per extension crate, at its root.
+/// `rosicler` has checked the header. Once per extension crate, at its root.
 ///
 /// The header names the crate and its version from Cargo's, so that a
 /// refusal can say which extension to rebuild.
@@ -519,15 +519,15 @@ macro_rules! extension {
     ($init:path) => {
         #[unsafe(no_mangle)]
         #[allow(non_upper_case_globals)]
-        pub static spinel_ext_header: $crate::abi::Header =
+        pub static rosicler_ext_header: $crate::abi::Header =
             $crate::abi::Header::new(env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION"));
 
         /// # Safety
         ///
-        /// Called by a `spinel` with a live context, after it has checked
-        /// `spinel_ext_header`.
+        /// Called by a `rosicler` with a live context, after it has checked
+        /// `rosicler_ext_header`.
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn spinel_ext_init(
+        pub unsafe extern "C" fn rosicler_ext_init(
             cx: *mut $crate::abi::RawContext,
         ) -> $crate::abi::Status {
             // SAFETY: the caller's contract.
@@ -560,7 +560,7 @@ mod tests {
     #[test]
     fn the_frozen_header_keeps_its_layout() {
         // Every ABI reads these offsets; moving one is not a version bump,
-        // it is a `spinel` that cannot tell an old extension from garbage.
+        // it is a `rosicler` that cannot tell an old extension from garbage.
         assert_eq!(std::mem::offset_of!(abi::Header, magic), 0);
         assert_eq!(std::mem::offset_of!(abi::Header, abi), 8);
         assert_eq!(std::mem::offset_of!(abi::Header, size), 12);

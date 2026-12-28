@@ -1,4 +1,4 @@
-# `require "prism"` (#837): the prism gem's Ruby half over Spinel's C half
+# `require "prism"` (#837): the prism gem's Ruby half over Rosicler's C half
 # (`lib/prism/prism.rb`). Its output must be what ruby 4.0.9 prints with the
 # prism 1.9.0 gem's C extension, which is `prism.out`.
 require "prism"

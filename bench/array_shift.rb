@@ -3,7 +3,7 @@
 # from the front, `shift(n)`, and `unshift`, each over 20,000 elements (#733).
 # Before #733 every shift and unshift copied the rest of the array.
 #
-#   target/release/spinel run bench/array_shift.rb
+#   target/release/rosicler run bench/array_shift.rb
 #   ruby --yjit bench/array_shift.rb
 #
 # Numbers go in the pull request, not here (`docs/roadmap.md`, rule 7).

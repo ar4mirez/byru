@@ -10,42 +10,42 @@ Ruby's pure-Ruby standard library, vendored verbatim.
 Laid over it, also verbatim, the lib/ of three gems that are not in Ruby's
 lib/: webrick, which left the standard library, and json and io-console,
 default gems whose Ruby halves ruby/ruby keeps in ext/json/lib and
-ext/io/console/lib. Their C halves are Spinel's own, in the repository's
+ext/io/console/lib. Their C halves are Rosicler's own, in the repository's
 lib/json/ext/ and lib/io/console.rb, embedded in the binary.
 
 Also laid over it, the default gem openssl's lib/, which ruby/ruby keeps in
-ext/openssl/lib. Its C half is Spinel's lib/openssl/spinel.rb, embedded in
+ext/openssl/lib. Its C half is Rosicler's lib/openssl/rosicler.rb, embedded in
 the binary, which has digests, HMAC and random bytes so far. One file is
-patched: openssl.rb requires openssl/spinel in place of openssl.so when
-RUBY_ENGINE is "spinel", and requires the Ruby half of BN, Cipher, PKCS5,
+patched: openssl.rb requires openssl/rosicler in place of openssl.so when
+RUBY_ENGINE is "rosicler", and requires the Ruby half of BN, Cipher, PKCS5,
 PKey, SSL and X509 only when the C half defined the class it reopens
 (OpenSSL::KDF for PKCS5), which on CRuby it always has.
 
 Also laid over it, the default gem psych's lib/, which ruby/ruby keeps in
-ext/psych/lib. Its C half is Spinel's lib/psych/spinel.rb, embedded in the
+ext/psych/lib. Its C half is Rosicler's lib/psych/rosicler.rb, embedded in the
 binary, over libyaml 0.2.5 in Rust; psych_jars.rb, JRuby's, is left out. One
-file is patched: psych.rb requires psych/spinel in place of psych.so when
-RUBY_ENGINE is "spinel".
+file is patched: psych.rb requires psych/rosicler in place of psych.so when
+RUBY_ENGINE is "rosicler".
 
 Also laid over it, the bundled gem fiddle's lib/, from the packaged gem at
-the release Ruby bundles. Its C half is Spinel's lib/fiddle/spinel.rb, over
-Spinel::FFI (lib/spinel/ffi.rb), embedded in the binary; fiddle/ffi_backend.rb,
+the release Ruby bundles. Its C half is Rosicler's lib/fiddle/rosicler.rb, over
+Rosicler::FFI (lib/rosicler/ffi.rb), embedded in the binary; fiddle/ffi_backend.rb,
 the FFI backend, is left out. Two files are patched: fiddle.rb takes CRuby's
-branches when RUBY_ENGINE is "spinel", requiring fiddle/spinel in place of
+branches when RUBY_ENGINE is "rosicler", requiring fiddle/rosicler in place of
 fiddle.so, and fiddle/cparser.rb reads an array member's count before it
-calls parse_ctype, since Spinel's $~ is not yet frame-local.
+calls parse_ctype, since Rosicler's $~ is not yet frame-local.
 
 Also laid over it, the bundled gem bigdecimal's lib/, from the packaged gem
-at the release Ruby bundles. Its C half is Spinel's lib/bigdecimal/spinel.rb,
+at the release Ruby bundles. Its C half is Rosicler's lib/bigdecimal/rosicler.rb,
 embedded in the binary. One file is patched: bigdecimal.rb requires
-bigdecimal/spinel in place of bigdecimal.so when RUBY_ENGINE is "spinel".
+bigdecimal/rosicler in place of bigdecimal.so when RUBY_ENGINE is "rosicler".
 
 In place of Ruby's own prism.rb and prism/, the prism gem's lib/ at the
-release of the Prism library Spinel parses with, which is the C half its
+release of the Prism library Rosicler parses with, which is the C half its
 Ruby half reads serialized trees from (the repository's lib/prism/prism.rb,
 embedded in the binary). Its prism.gemspec is in prism/, where ruby/ruby
 keeps it. One file is patched: prism.rb loads the C extension when
-RUBY_ENGINE is "spinel" as well as "ruby", rather than prism/ffi.rb, the
+RUBY_ENGINE is "rosicler" as well as "ruby", rather than prism/ffi.rb, the
 FFI backend, which is left out.
 
     upstream  https://github.com/ruby/webrick.git

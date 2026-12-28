@@ -13,7 +13,7 @@
 # files: the newest rake, which a fresh resolution of `plain` chooses, and
 # every gem `../sinatra-lock/Gemfile.lock` locks. Each is checked against the
 # SHA-256 its `/info` line or the lockfile's `CHECKSUMS` lists before it is
-# kept, which is what `spinel install` checks it against too.
+# kept, which is what `rosicler install` checks it against too.
 #
 # Taking it again moves rake to what rubygems.org has now; the test reads
 # the version from `index/info/rake`, so only the files change.

@@ -1,4 +1,4 @@
-# Spinel's gem prelude (docs/cli.md, "What every program starts with").
+# Rosicler's gem prelude (docs/cli.md, "What every program starts with").
 #
 # CRuby's `gem_prelude.rb`, which every `ruby` runs before the `-r` files and
 # the program. The CLI defines `Gem` and `DidYouMean` as empty modules first
@@ -7,7 +7,7 @@
 # `--disable=did_you_mean` the second.
 #
 # ponytail: CRuby's prelude also loads `error_highlight` and
-# `syntax_suggest/core_ext`; Spinel does not yet, so `--enable` naming them
+# `syntax_suggest/core_ext`; Rosicler does not yet, so `--enable` naming them
 # changes nothing. Each wants its own slice: error_highlight reads the code
 # at a backtrace location, which needs `RubyVM::AbstractSyntaxTree`.
 

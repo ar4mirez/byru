@@ -4,7 +4,7 @@
 //! Ruby-to-Ruby call pushes a frame and continues the same loop rather than
 //! recursing on the Rust stack, which is what fibers and Ruby's own recursion
 //! limits depend on. Since
-//! [#11](https://github.com/ar4mirez/spinel/issues/11) there are real frames in
+//! [#11](https://github.com/ar4mirez/rosicler/issues/11) there are real frames in
 //! that `Vec`, and the shape held.
 //!
 //! # Scopes
@@ -71,7 +71,7 @@ pub enum Error {
         /// What the operands were, for the report that decides the next slice.
         operands: &'static str,
     },
-    /// Ruby would raise. [#12](https://github.com/ar4mirez/spinel/issues/12)
+    /// Ruby would raise. [#12](https://github.com/ar4mirez/rosicler/issues/12)
     /// turns this into an exception object with a class and a backtrace; until
     /// then it is a reason an example could not be run.
     ///
@@ -206,7 +206,7 @@ impl Frame {
     /// Grow to hold at least `slots` locals, keeping the ones already set.
     ///
     /// [`eval_in`] calls this with the `Iseq` it is about to run, so a frame
-    /// made with `Frame::new(0)` — which is how `spinel run` and the core
+    /// made with `Frame::new(0)` — which is how `rosicler run` and the core
     /// library's loader make theirs — fits whatever it is handed.
     fn reserve(&mut self, slots: usize) {
         self.slots = self.slots.max(slots);
@@ -977,7 +977,7 @@ fn str_native(
     if op == StrOp::NeedsPointers {
         return Err(Error::Unknowable {
             what: "`pack`/`unpack` with `p` or `P`, which move raw pointers",
-            needs: "a foreign-memory API, which is `Spinel::FFI`'s (#105)",
+            needs: "a foreign-memory API, which is `Rosicler::FFI`'s (#105)",
         });
     }
     if op == StrOp::FloatBits || op == StrOp::FloatFromBits {
@@ -2755,7 +2755,7 @@ fn run<'h>(
     // entry per literal.
     let string_class = class_handle(scope, Builtin::String);
     let proc_class = class_handle(scope, Builtin::Proc);
-    // `u64::MAX` is no budget at all: what `spinel run` asks for, since a
+    // `u64::MAX` is no budget at all: what `rosicler run` asks for, since a
     // program is allowed to run for as long as it runs.
     let mut budget = scope.budget().unwrap_or(u64::MAX);
     // Whether a JIT is installed (#120): asked once, since one is installed
@@ -10572,7 +10572,7 @@ fn superclass_of(scope: &mut HandleScope<'_>, value: Value) -> Result<ClassId, E
 ///
 /// Ruby fires `inherited`, `method_added`, `const_added`, `included`,
 /// `prepended` and their `*_features` partners at the moment a definition
-/// happens. Spinel does not: firing one needs a primitive that pushes the
+/// happens. Rosicler does not: firing one needs a primitive that pushes the
 /// hook's frame and then carries on with the definition, which a native cannot
 /// do. Going ahead without it would leave a program that watches its own
 /// definitions reporting a state it never reached — silently, and with a green
@@ -10839,7 +10839,7 @@ pub fn watch_optimised(scope: &mut HandleScope<'_>) {
 
 /// `Warning[:performance]`'s "Redefining 'Integer#+' disables interpreter and
 /// JIT optimizations", for each optimised method changed since the last ask
-/// (#320). CRuby's wording; Spinel's own fast paths (#239) re-check the same
+/// (#320). CRuby's wording; Rosicler's own fast paths (#239) re-check the same
 /// redefinition, so the warning is as true here as there. Pushed last-first,
 /// so they run in the order the changes were made, and before any hook the
 /// change fired.
@@ -11780,8 +11780,8 @@ fn undef_from<'h>(
 /// heap cannot tell "undefined" from "never loaded".
 ///
 /// Ruby answers `nil` for a name that is not defined, and since `require`
-/// landed (#39) so does Spinel — a program loads what it needs. The exception
-/// is a heap marked partial: `spec/spinel/runner.rb` marks one where a fixture
+/// landed (#39) so does Rosicler — a program loads what it needs. The exception
+/// is a heap marked partial: `spec/rosicler/runner.rb` marks one where a fixture
 /// could not be compiled or raised half-run, and there a miss may be a name
 /// the skipped part would have defined. Answering
 /// `nil` would pass `defined?(SomeFixture).should be_nil` while the VM had
@@ -13039,7 +13039,7 @@ fn frozen_check(scope: &mut HandleScope<'_>, value: Value) -> Result<(), Error> 
     Ok(())
 }
 
-/// A fixnum, or a refusal when the answer does not fit one. Spinel has no
+/// A fixnum, or a refusal when the answer does not fit one. Rosicler has no
 /// bignum, and a wrapped answer would be wrong rather than missing.
 fn fixnum_or_refuse(n: i64, op: &'static str) -> Result<Value, Error> {
     Value::fixnum(n).ok_or(Error::NoDispatch {
@@ -13051,7 +13051,7 @@ fn fixnum_or_refuse(n: i64, op: &'static str) -> Result<Value, Error> {
 /// How deep `hash` will follow nested arrays before refusing.
 ///
 /// Ruby answers for a self-referential array — `a = []; a << a; a.hash` — by
-/// noticing the cycle. Spinel does not track one, so a bound is what keeps the
+/// noticing the cycle. Rosicler does not track one, so a bound is what keeps the
 /// recursion from running off the stack, and hitting it is a refusal rather
 /// than an answer for a structure it did not finish reading.
 const HASH_DEPTH: usize = 32;
@@ -13683,7 +13683,7 @@ const fn allocate_refusal(builtin: Builtin) -> &'static str {
 /// `Class#allocate`: an uninitialised instance, in the representation its class
 /// expects.
 ///
-/// A class Spinel has no shape for refuses rather than handing back a bare
+/// A class Rosicler has no shape for refuses rather than handing back a bare
 /// zero-slot object wearing that class — which is what made `Proc#lambda?` read
 /// past the end of one before #13 closed the door.
 fn allocate_instance(scope: &mut HandleScope<'_>, id: ClassId) -> Result<Value, Error> {
@@ -14308,7 +14308,7 @@ fn native_call<'h>(
                 .is_some_and(crate::class::exception_defines_initialize);
             if is_exception_class(scope, id) && !written_in_ruby && (plain_message || refused) {
                 // ...unless CRuby gives it an `initialize` of its own, which
-                // Spinel does not have. `UncaughtThrowError.new("x")` raises
+                // Rosicler does not have. `UncaughtThrowError.new("x")` raises
                 // there and would quietly succeed here, which is a wrong answer
                 // rather than a missing one. Measured by the oracle, not judged.
                 if scope
@@ -15988,7 +15988,7 @@ fn native_call<'h>(
                 _ => {
                     return Err(Error::NoDispatch {
                         op: "__digest__",
-                        operands: "an algorithm Spinel does not have",
+                        operands: "an algorithm Rosicler does not have",
                     });
                 }
             };
@@ -18829,7 +18829,7 @@ fn relambda<'h>(
 ///
 /// Called from `bootstrap`, so a heap that has classes also has the handful of
 /// methods that make a `Proc` callable. Everything else is `core/*.rb` and
-/// [#15](https://github.com/ar4mirez/spinel/issues/15).
+/// [#15](https://github.com/ar4mirez/rosicler/issues/15).
 pub fn install_primitives(scope: &mut HandleScope<'_>) {
     const TABLE: &[(Builtin, &[&str], Native)] = &[
         (
@@ -24176,7 +24176,7 @@ fn stored_class_of(scope: &mut HandleScope<'_>, value: Value) -> Option<ClassId>
 /// `Object#inspect`, for the types this slice has.
 ///
 /// Not a Ruby method — `core/*.rb` owns that in
-/// [#15](https://github.com/ar4mirez/spinel/issues/15). This is what a *report*
+/// [#15](https://github.com/ar4mirez/rosicler/issues/15). This is what a *report*
 /// prints: a spec failure that says `expected [1, 2], got [1]` is worth more
 /// than one that says two values differed.
 #[must_use]
@@ -27880,7 +27880,7 @@ fn spawn_process(
                 }
             }
             // The program gets blocking standard streams, as CRuby's child
-            // does: a pipe Spinel made is nonblocking, and a program that
+            // does: a pipe Rosicler made is nonblocking, and a program that
             // never asked for that would see EAGAIN. The flag is the open
             // file description's, so the parent's descriptors for these
             // lose it too, for good, as CRuby's do. Measured on ruby 4.0.9:
@@ -29168,7 +29168,7 @@ fn fd_arg(call: &Pending) -> Result<libc::c_int, Error> {
 }
 
 // The libm functions `std` does not wrap. Declared here rather than
-// taken from a crate: `std` already links libm on every target Spinel
+// taken from a crate: `std` already links libm on every target Rosicler
 // builds for, so this adds no dependency.
 unsafe extern "C" {
     #[link_name = "erf"]
@@ -29655,7 +29655,7 @@ fn fs_native(
                 (got, std::io::Error::last_os_error())
             };
             // A descriptor the Ruby side says can block (`IO#__read_waits__`)
-            // that is blocking — one Spinel did not make, or one a child made
+            // that is blocking — one Rosicler did not make, or one a child made
             // blocking — is read outside the lock while another thread is
             // alive, as CRuby's read is a blocking region: another thread
             // reading it first leaves this one waiting, and the others run.
@@ -29683,7 +29683,7 @@ fn fs_native(
                 });
             };
             // A descriptor the Ruby side says can block (`IO#__write_waits__`)
-            // that is blocking — one Spinel did not make, or one a child made
+            // that is blocking — one Rosicler did not make, or one a child made
             // blocking — is written outside the lock while another thread is
             // alive, as CRuby's write is a blocking region: another thread
             // runs, and may be the one to drain the pipe, while this one
@@ -29962,7 +29962,7 @@ fn fs_native(
             let fd = fd_arg(call)?;
             let data_only = call.args.get(1).is_some_and(|v| v.is_truthy());
             let sync = move || {
-                // `fdatasync` is not on every target Spinel builds for; where
+                // `fdatasync` is not on every target Rosicler builds for; where
                 // it is missing, `fsync` does what it would have and more.
                 #[cfg(target_os = "linux")]
                 // SAFETY: both take a descriptor and touch no memory.
@@ -30792,7 +30792,7 @@ fn etc_native(
 // `openssl` (#106)
 // ---------------------------------------------------------------------------
 
-/// The OpenSSL calls `lib/openssl/spinel.rb` is Ruby over (#106);
+/// The OpenSSL calls `lib/openssl/rosicler.rb` is Ruby over (#106);
 /// `openssl.rs` makes them. A failed call answers `[class, message,
 /// errors]` for the Ruby side to raise (see [`OpenSslOp`]); everything the
 /// Ruby side checks first — Strings, C ints, a context that exists — is
@@ -31083,7 +31083,7 @@ fn openssl_failure(scope: &mut HandleScope<'_>, failure: crate::openssl::Failure
 // `psych` (#108)
 // ---------------------------------------------------------------------------
 
-/// The libyaml calls `lib/psych/spinel.rb` is Ruby over (#108); `psych.rs`
+/// The libyaml calls `lib/psych/rosicler.rb` is Ruby over (#108); `psych.rs`
 /// makes them. What the Ruby side checks first (Strings, C ints, an emitter
 /// that exists) is refused here rather than guessed at; see [`PsychOp`] for
 /// the shape of each answer.
@@ -31402,7 +31402,7 @@ fn psych_emit_event(scope: &mut HandleScope<'_>, fields: &[Value]) -> Option<cra
 }
 
 // ---------------------------------------------------------------------------
-// `Spinel::FFI` (#105)
+// `Rosicler::FFI` (#105)
 // ---------------------------------------------------------------------------
 
 /// The address at argument `index`: an Integer from `-2**63` to `2**64 - 1`,
@@ -31566,9 +31566,9 @@ fn iobuf_native(
     Ok(None)
 }
 
-/// The C calls `lib/spinel/ffi.rb` is Ruby over; `ffi.rs` makes them.
+/// The C calls `lib/rosicler/ffi.rb` is Ruby over; `ffi.rs` makes them.
 /// Memory at an address the program gives is the program's to get right, as
-/// it is in C and in CRuby's `fiddle`: Spinel's own heap is never one of them.
+/// it is in C and in CRuby's `fiddle`: Rosicler's own heap is never one of them.
 fn ffi_native(
     scope: &mut HandleScope<'_>,
     stack: &mut Stack,

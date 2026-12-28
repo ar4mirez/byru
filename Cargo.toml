@@ -2,18 +2,18 @@
 resolver = "3"
 members = [
   "crates/*",
-  "gems/nio4r-spinel/ext/nio4r_spinel",
-  "gems/pg-spinel/ext/pg_spinel",
-  "gems/puma-spinel/ext/puma_spinel",
-  "gems/sqlite3-spinel/ext/sqlite3_spinel",
+  "gems/nio4r-rosicler/ext/nio4r_rosicler",
+  "gems/pg-rosicler/ext/pg_rosicler",
+  "gems/puma-rosicler/ext/puma_rosicler",
+  "gems/sqlite3-rosicler/ext/sqlite3_rosicler",
 ]
-# pg-spinel's extension links the system's libpq, so only `--workspace` and
-# `--package pg-spinel` build it.
+# pg-rosicler's extension links the system's libpq, so only `--workspace` and
+# `--package pg-rosicler` build it.
 default-members = [
   "crates/*",
-  "gems/nio4r-spinel/ext/nio4r_spinel",
-  "gems/puma-spinel/ext/puma_spinel",
-  "gems/sqlite3-spinel/ext/sqlite3_spinel",
+  "gems/nio4r-rosicler/ext/nio4r_rosicler",
+  "gems/puma-rosicler/ext/puma_rosicler",
+  "gems/sqlite3-rosicler/ext/sqlite3_rosicler",
 ]
 
 [workspace.package]
@@ -21,7 +21,7 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
 license = "MIT"
-repository = "https://github.com/ar4mirez/spinel"
+repository = "https://github.com/ar4mirez/rosicler"
 
 [workspace.dependencies]
 rosicler-ast = { path = "crates/rosicler-ast", version = "0.1.0" }
@@ -57,7 +57,7 @@ opt-level = 2
 
 # What CI's test jobs build (`--cargo-profile ci`): the dev profile, so its
 # debug assertions and overflow checks are on, over optimised code. Most of the
-# suite's time is Ruby running on the `spinel` under test, and six tests alone
+# suite's time is Ruby running on the `rosicler` under test, and six tests alone
 # were half of it when that was unoptimised.
 [profile.ci]
 inherits = "dev"

@@ -27,10 +27,10 @@
 # are not always the shortest ones `Float#to_s` prints and whose arithmetic is
 # 64-bit and wraps, which in Ruby would make every step a Bignum; and
 # `__json_escape__` is the C generator's escaping, a byte table walk that as a
-# `gsub` cost Spinel some 80µs a String.
+# `gsub` cost Rosicler some 80µs a String.
 #
 # A State keeps its configuration in `@__name__` instance variables, which
-# Spinel does not list in `instance_variables` or `inspect`, as a C struct is
+# Rosicler does not list in `instance_variables` or `inspect`, as a C struct is
 # not: upstream's `State#to_h` adds every listed instance variable to what it
 # answers.
 module JSON
@@ -675,7 +675,7 @@ module JSON
         # extended module, which counts as none.
         #
         # ponytail: CRuby asks only whether the object has a singleton class,
-        # and Spinel's block `instance_eval` makes one where CRuby's does not
+        # and Rosicler's block `instance_eval` makes one where CRuby's does not
         # (#716), so an empty one counts as none — wrong only after a bare
         # `obj.singleton_class`. The upgrade is an `instance_eval` that
         # allocates the singleton on its first `def`, as CRuby's does.

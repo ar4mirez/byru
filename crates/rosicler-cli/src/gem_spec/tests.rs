@@ -48,12 +48,12 @@ fn installed_gemspecs_are_the_ones_rubygems_writes() {
     assert!(differ.is_empty(), "differ from RubyGems: {differ:?}");
 }
 
-/// `SPINEL_GEMSPEC_CORPUS=<dir>` with `yaml/` and `gemspec/` in it, made as
+/// `ROSICLER_GEMSPEC_CORPUS=<dir>` with `yaml/` and `gemspec/` in it, made as
 /// `build.sh` makes the fixtures, checks a larger set: every gem a Ruby has
 /// cached, say.
 #[test]
 fn a_corpus_given_matches_too() {
-    let Some(dir) = std::env::var_os("SPINEL_GEMSPEC_CORPUS") else {
+    let Some(dir) = std::env::var_os("ROSICLER_GEMSPEC_CORPUS") else {
         return;
     };
     let dir = PathBuf::from(dir);
@@ -62,7 +62,7 @@ fn a_corpus_given_matches_too() {
 }
 
 #[test]
-fn rubygems_version_is_the_one_spinel_ships() {
+fn rubygems_version_is_the_one_rosicler_ships() {
     let rubygems = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../stdlib/rubygems.rb");
     let text = fs::read_to_string(&rubygems).unwrap();
     assert!(

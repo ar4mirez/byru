@@ -1,5 +1,5 @@
 //! The global gem store against a local source (#81, docs/package-manager.md,
-//! "Global store"): `spinel fetch` reads each gem's checksum from the compact
+//! "Global store"): `rosicler fetch` reads each gem's checksum from the compact
 //! index, downloads the `.gem`s in parallel, verifies and unpacks them as
 //! RubyGems does, and keeps one entry per gem and checksum for every project.
 //! The gems are the real ones `tests/fixtures/gem_store/build.sh` builds with
@@ -22,7 +22,7 @@ use flate2::write::GzEncoder;
 use md5::Md5;
 use sha2::{Digest as _, Sha256, Sha512};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/gem_store")
@@ -243,8 +243,8 @@ fn serve(stream: TcpStream, shared: &(Mutex<State>, Condvar)) {
     }
 }
 
-/// A Spinel home for one test, under Cargo's scratch directory for tests,
-/// so the store it holds is never the real `~/.spinel`.
+/// A Rosicler home for one test, under Cargo's scratch directory for tests,
+/// so the store it holds is never the real `~/.rosicler`.
 struct Home(PathBuf);
 
 impl Home {
@@ -289,13 +289,13 @@ fn names(dir: &Path) -> Vec<String> {
 }
 
 fn command(home: &Home, server: &Server, specs: &[String]) -> Command {
-    let mut command = Command::new(SPINEL);
+    let mut command = Command::new(ROSICLER);
     command
         .arg("fetch")
         .arg("--source")
         .arg(&server.url)
         .args(specs)
-        .env("SPINEL_HOME", &home.0);
+        .env("ROSICLER_HOME", &home.0);
     for proxy in [
         "http_proxy",
         "HTTP_PROXY",
@@ -311,17 +311,19 @@ fn command(home: &Home, server: &Server, specs: &[String]) -> Command {
 
 fn fetch(home: &Home, server: &Server, gems: &[&Published]) -> Output {
     let specs: Vec<String> = gems.iter().map(|g| g.spec()).collect();
-    command(home, server, &specs).output().expect("spinel runs")
+    command(home, server, &specs)
+        .output()
+        .expect("rosicler runs")
 }
 
-/// Run `spinel fetch`, expecting success, and return its lines after the
+/// Run `rosicler fetch`, expecting success, and return its lines after the
 /// first, which names the store.
 fn fetch_ok(home: &Home, server: &Server, gems: &[&Published]) -> Vec<String> {
     let out = fetch(home, server, gems);
     let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
     assert!(
         out.status.success(),
-        "spinel fetch failed\nstdout: {stdout}\nstderr: {}",
+        "rosicler fetch failed\nstdout: {stdout}\nstderr: {}",
         String::from_utf8_lossy(&out.stderr)
     );
     let mut lines = stdout.lines().map(str::to_owned);
@@ -332,14 +334,14 @@ fn fetch_ok(home: &Home, server: &Server, gems: &[&Published]) -> Vec<String> {
     lines.collect()
 }
 
-/// Run `spinel fetch`, expecting it to fail, and return its stderr.
+/// Run `rosicler fetch`, expecting it to fail, and return its stderr.
 fn fetch_err(home: &Home, server: &Server, gems: &[&Published]) -> String {
     let out = fetch(home, server, gems);
     let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
     assert_eq!(
         out.status.code(),
         Some(1),
-        "spinel fetch did not fail\nstdout: {}\nstderr: {stderr}",
+        "rosicler fetch did not fail\nstdout: {}\nstderr: {stderr}",
         String::from_utf8_lossy(&out.stdout)
     );
     stderr
@@ -640,14 +642,14 @@ fn a_gem_that_does_not_match_its_checksums_is_not_stored() {
     let stderr = fetch_err(&home, &server, &[&swapped, &inner]);
     assert!(
         stderr.contains(&format!(
-            "spinel: fetch: alpha-1.0.0: the downloaded .gem has SHA-256 {}, but the index lists {}",
+            "rosicler: fetch: alpha-1.0.0: the downloaded .gem has SHA-256 {}, but the index lists {}",
             sha256(&swapped.body),
             swapped.listed
         )),
         "{stderr}"
     );
     assert!(
-        stderr.contains("spinel: fetch: beta-2.1.0: SHA256 checksum mismatch for data.tar.gz"),
+        stderr.contains("rosicler: fetch: beta-2.1.0: SHA256 checksum mismatch for data.tar.gz"),
         "{stderr}"
     );
     assert_eq!(home.entries(), Vec::<String>::new());
@@ -662,7 +664,7 @@ fn a_gem_that_does_not_match_its_checksums_is_not_stored() {
 #[test]
 fn an_archive_entry_or_symlink_leading_outside_the_gem_is_refused() {
     let home = Home::new("traversal");
-    // From `store/tmp/<staging>/gem/`, four levels up is the Spinel home.
+    // From `store/tmp/<staging>/gem/`, four levels up is the Rosicler home.
     let outside = home.0.join("escaped.rb");
     let outside_abs = outside.to_str().unwrap().to_owned();
     let cases: Vec<(&str, Vec<u8>, String)> = vec![
@@ -716,7 +718,7 @@ fn an_archive_entry_or_symlink_leading_outside_the_gem_is_refused() {
 
     let stderr = fetch_err(&home, &server, &refs);
     for (version, _, message) in &cases {
-        let want = format!("spinel: fetch: alpha-{version}: {message}");
+        let want = format!("rosicler: fetch: alpha-{version}: {message}");
         assert!(stderr.contains(&want), "want {want}\nstderr: {stderr}");
     }
     assert!(!outside.exists(), "a file was written outside the gem");
@@ -793,7 +795,7 @@ fn a_gem_the_index_does_not_list_is_an_error() {
     let stderr = fetch_err(&home, &server, &[&other]);
     assert!(
         stderr.contains(&format!(
-            "spinel: fetch: alpha-9.9.9: {} does not list it",
+            "rosicler: fetch: alpha-9.9.9: {} does not list it",
             server.url
         )),
         "{stderr}"

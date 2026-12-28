@@ -1,4 +1,4 @@
-//! A readable rendering of [`rosicler_ast`], for `spinel parse`.
+//! A readable rendering of [`rosicler_ast`], for `rosicler parse`.
 //!
 //! # Why not `{:#?}`
 //!

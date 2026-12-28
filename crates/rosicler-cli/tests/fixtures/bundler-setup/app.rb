@@ -1,5 +1,5 @@
-# The app `crates/rosicler-cli/tests/bundler_setup.rs` boots once `spinel
-# install` has installed this directory's Gemfile.lock, under `spinel run`
+# The app `crates/rosicler-cli/tests/bundler_setup.rs` boots once `rosicler
+# install` has installed this directory's Gemfile.lock, under `rosicler run`
 # and, opt-in, under CRuby's own `bundle exec`: it boots as apps boot,
 # through `bundler/setup`, serves two requests through a session middleware,
 # and says which gems the bundle put on the load path and where Bundler read

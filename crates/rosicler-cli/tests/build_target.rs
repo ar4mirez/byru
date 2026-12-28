@@ -1,11 +1,11 @@
-//! `spinel build --target <triple>` (#102, docs/build.md "Cross-compiling"):
-//! the payload is written into the `spinel` release binary of this version
-//! for the target, fetched from `SPINEL_RELEASES_URL` (here a `file://`
+//! `rosicler build --target <triple>` (#102, docs/build.md "Cross-compiling"):
+//! the payload is written into the `rosicler` release binary of this version
+//! for the target, fetched from `ROSICLER_RELEASES_URL` (here a `file://`
 //! directory standing in for the GitHub release) and kept under
-//! `$SPINEL_HOME/targets/<version>/<triple>/spinel`, so a second build
+//! `$ROSICLER_HOME/targets/<version>/<triple>/rosicler`, so a second build
 //! fetches nothing.
 //!
-//! The host's "release" is a copy of the `spinel` under test, so its app
+//! The host's "release" is a copy of the `rosicler` under test, so its app
 //! runs; another platform's is a crafted ELF header, which proves the
 //! payload is written after the target's bytes and that the binary's
 //! platform is checked before it is used.
@@ -15,10 +15,10 @@ use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// Variables a test's `spinel` must not inherit from the shell running it.
+/// Variables a test's `rosicler` must not inherit from the shell running it.
 const SCRUBBED: [&str; 10] = [
     "GEM_HOME",
     "GEM_PATH",
@@ -29,7 +29,7 @@ const SCRUBBED: [&str; 10] = [
     "RUBYOPT",
     "RUBYLIB",
     "XDG_CACHE_HOME",
-    "SPINEL_RELEASES_URL",
+    "ROSICLER_RELEASES_URL",
 ];
 
 /// The platform this test runs on, as `--target` spells it.
@@ -62,7 +62,7 @@ fn elf_for(triple: &str) -> Vec<u8> {
     bytes[16..18].copy_from_slice(&3u16.to_le_bytes()); // ET_DYN
     bytes[18..20].copy_from_slice(&machine.to_le_bytes());
     bytes.extend(
-        format!("a stand-in spinel for {triple}\n")
+        format!("a stand-in rosicler for {triple}\n")
             .bytes()
             .cycle()
             .take(4000),
@@ -87,7 +87,7 @@ impl Sandbox {
         fs::create_dir_all(root.join("releases").join(format!("v{VERSION}")))
             .expect("the release directory is made");
         let sandbox = Sandbox(fs::canonicalize(&root).expect("the copy exists"));
-        ok(&sandbox.spinel(&["install"], &[]), "spinel install");
+        ok(&sandbox.rosicler(&["install"], &[]), "rosicler install");
         sandbox
     }
 
@@ -100,7 +100,7 @@ impl Sandbox {
         self.0
             .join("releases")
             .join(format!("v{VERSION}"))
-            .join(format!("spinel-{triple}"))
+            .join(format!("rosicler-{triple}"))
     }
 
     fn publish(&self, triple: &str, bytes: &[u8]) {
@@ -115,14 +115,14 @@ impl Sandbox {
             .join("home/targets")
             .join(VERSION)
             .join(triple)
-            .join("spinel")
+            .join("rosicler")
     }
 
     fn command(&self, program: &Path, dir: &Path) -> Command {
         let mut command = Command::new(program);
         command
             .current_dir(dir)
-            .env("SPINEL_HOME", self.0.join("home"))
+            .env("ROSICLER_HOME", self.0.join("home"))
             .env("HOME", self.0.join("user"));
         for var in SCRUBBED {
             command.env_remove(var);
@@ -130,22 +130,22 @@ impl Sandbox {
         command
     }
 
-    /// `spinel`, in the project, with the stand-in release as its
-    /// `SPINEL_RELEASES_URL` unless `env` names another.
-    fn spinel(&self, args: &[&str], env: &[(&str, &str)]) -> Output {
-        let mut command = self.command(Path::new(SPINEL), &self.project());
+    /// `rosicler`, in the project, with the stand-in release as its
+    /// `ROSICLER_RELEASES_URL` unless `env` names another.
+    fn rosicler(&self, args: &[&str], env: &[(&str, &str)]) -> Output {
+        let mut command = self.command(Path::new(ROSICLER), &self.project());
         command.env(
-            "SPINEL_RELEASES_URL",
+            "ROSICLER_RELEASES_URL",
             format!("file://{}", self.0.join("releases").display()),
         );
         for (key, value) in env {
             command.env(key, value);
         }
-        command.args(args).output().expect("spinel runs")
+        command.args(args).output().expect("rosicler runs")
     }
 
     fn build(&self, out: &str, target: &str) -> Output {
-        self.spinel(
+        self.rosicler(
             &[
                 "build",
                 "--compile",
@@ -227,15 +227,18 @@ fn failed(out: &Output, what: &str) -> String {
 fn the_target_binary_is_fetched_once_and_the_app_runs() {
     let sandbox = Sandbox::new("host");
     let host = host();
-    let spinel = fs::read(SPINEL).expect("the spinel under test reads");
-    sandbox.publish(&host, &spinel);
+    let rosicler = fs::read(ROSICLER).expect("the rosicler under test reads");
+    sandbox.publish(&host, &rosicler);
 
-    ok(&sandbox.build("out/mytool", &host), "spinel build --target");
+    ok(
+        &sandbox.build("out/mytool", &host),
+        "rosicler build --target",
+    );
     assert_eq!(
         fs::read(sandbox.cached(&host)).expect("the binary is cached"),
-        spinel
+        rosicler
     );
-    assert_eq!(sandbox.cache_dir(&host), ["spinel"]);
+    assert_eq!(sandbox.cache_dir(&host), ["rosicler"]);
     let app = sandbox.project().join("out/mytool");
     let out = ok(&sandbox.run(&app, &["one"]), "the app");
     assert!(out.contains("shout: ONE"), "{out}");
@@ -246,7 +249,7 @@ fn the_target_binary_is_fetched_once_and_the_app_runs() {
     fs::remove_file(sandbox.release(&host)).expect("the release is removed");
     ok(
         &sandbox.build("again/mytool", &host),
-        "spinel build --target from the cache",
+        "rosicler build --target from the cache",
     );
     let again = sandbox.project().join("again/mytool");
     let out = ok(&sandbox.run(&again, &["two"]), "the second app");
@@ -267,7 +270,7 @@ fn a_foreign_target_gets_the_payload_after_its_binary() {
 
     let out = ok(
         &sandbox.build("out/mytool", triple),
-        "spinel build --target",
+        "rosicler build --target",
     );
     let app = fs::read(sandbox.project().join("out/mytool")).expect("the app reads");
     assert!(
@@ -275,9 +278,9 @@ fn a_foreign_target_gets_the_payload_after_its_binary() {
         "the app is the target's binary first"
     );
 
-    // `[ binary ][ payload ][ sha256 ][ length LE ][ "SPINEL01" ]`
+    // `[ binary ][ payload ][ sha256 ][ length LE ][ "ROSICL01" ]`
     let trailer = &app[app.len() - 48..];
-    assert_eq!(&trailer[40..], b"SPINEL01");
+    assert_eq!(&trailer[40..], b"ROSICL01");
     let len = u64::from_le_bytes(trailer[32..40].try_into().expect("8 bytes"));
     assert_eq!(app.len() as u64, binary.len() as u64 + len + 48);
     assert!(out.contains(&format!("{len} byte payload")), "{out}");
@@ -301,16 +304,16 @@ fn a_binary_for_another_platform_is_refused_and_not_kept() {
     let err = failed(&sandbox.build("out/mytool", triple), "a wrong binary");
     assert!(
         err.contains(&format!(
-            "the spinel for {triple} is an executable for {other}"
+            "the rosicler for {triple} is an executable for {other}"
         )),
         "{err}"
     );
 
-    sandbox.publish(triple, b"#!/bin/sh\necho not spinel\n");
+    sandbox.publish(triple, b"#!/bin/sh\necho not rosicler\n");
     let err = failed(&sandbox.build("out/mytool", triple), "a script");
     assert!(
         err.contains(&format!(
-            "the spinel for {triple} is not a Linux or macOS executable"
+            "the rosicler for {triple} is not a Linux or macOS executable"
         )),
         "{err}"
     );
@@ -329,11 +332,11 @@ fn a_missing_release_names_the_target_and_the_version() {
     let triple = foreign();
     let err = failed(&sandbox.build("out/mytool", triple), "no release");
     assert!(
-        err.contains(&format!("no spinel {VERSION} for {triple}")),
+        err.contains(&format!("no rosicler {VERSION} for {triple}")),
         "{err}"
     );
     assert!(
-        err.contains(&format!("v{VERSION}/spinel-{triple}")),
+        err.contains(&format!("v{VERSION}/rosicler-{triple}")),
         "{err}"
     );
     assert!(!sandbox.project().join("out/mytool").exists());
@@ -353,7 +356,7 @@ fn an_unknown_target_and_a_plain_http_mirror_are_refused() {
     );
 
     let err = failed(
-        &sandbox.spinel(
+        &sandbox.rosicler(
             &[
                 "build",
                 "--compile",
@@ -363,7 +366,7 @@ fn an_unknown_target_and_a_plain_http_mirror_are_refused() {
                 "--target",
                 foreign(),
             ],
-            &[("SPINEL_RELEASES_URL", "http://127.0.0.1:9/releases")],
+            &[("ROSICLER_RELEASES_URL", "http://127.0.0.1:9/releases")],
         ),
         "an http mirror",
     );
@@ -392,11 +395,11 @@ fn a_gem_with_a_native_extension_stops_a_cross_build() {
 
     // Without `--target` the build is what it was: for this machine.
     ok(
-        &sandbox.spinel(
+        &sandbox.rosicler(
             &["build", "--compile", "bin/mytool", "-o", "out/mytool"],
             &[],
         ),
-        "spinel build",
+        "rosicler build",
     );
 }
 

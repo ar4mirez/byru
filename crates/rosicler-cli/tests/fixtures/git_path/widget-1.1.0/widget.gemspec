@@ -6,7 +6,7 @@ Gem::Specification.new do |s|
   s.name = "widget"
   s.version = Widget::VERSION
   s.summary = "A gem from a git repository"
-  s.authors = ["Spinel"]
+  s.authors = ["Rosicler"]
   s.files = `git ls-files -z`.split("\x00")
   s.add_dependency "shared", ">= 1.0"
 end

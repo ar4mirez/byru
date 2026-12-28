@@ -1,5 +1,5 @@
 """The gem server `bundler.sh` runs Bundler 4.0.20 against (#89), as
-`crates/rosicler-cli/tests/private_source.rs` serves it to Spinel:
+`crates/rosicler-cli/tests/private_source.rs` serves it to Rosicler:
 
     python3 server.py <compact|legacy> <port file> [user:password]
 

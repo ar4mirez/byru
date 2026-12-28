@@ -1,14 +1,14 @@
 //! Where a compiled app's payload sits on macOS (docs/build.md, "Format"; #99).
 //!
 //! Appending to a signed Mach-O invalidates its signature, so on macOS the
-//! payload and its trailer go inside the binary, in a `__SPINEL,__payload`
+//! payload and its trailer go inside the binary, in a `__ROSICLER,__payload`
 //! section, and the result is signed again ad hoc. The section's bytes are
 //! exactly what Linux appends — payload, then the 48-byte trailer — so one
 //! parser, `trailer::read`, reads both.
 //!
-//! The section is reserved when `spinel` is compiled, by `RESERVED` below:
-//! a few zero bytes, which hold no trailer, so a plain `spinel` is no app.
-//! The linker puts the `__SPINEL` segment where every custom segment goes:
+//! The section is reserved when `rosicler` is compiled, by `RESERVED` below:
+//! a few zero bytes, which hold no trailer, so a plain `rosicler` is no app.
+//! The linker puts the `__ROSICLER` segment where every custom segment goes:
 //! after `__DATA` and directly before `__LINKEDIT`, which is last. Writing a payload grows
 //! that segment and moves `__LINKEDIT`, and every file offset that points into
 //! it, along by the same whole number of pages. Nothing outside `__LINKEDIT`
@@ -51,16 +51,16 @@ const LINKEDIT_DATA: [u32; 10] = [
     0x37,        // LC_FUNCTION_VARIANTS
 ];
 
-/// The section a payload is written into, reserved in every macOS `spinel`.
+/// The section a payload is written into, reserved in every macOS `rosicler`.
 /// `#[used]` keeps it through `-dead_strip`, though nothing reads it from
 /// memory: the payload is read from the file, where `place` finds it.
 #[cfg(target_os = "macos")]
 #[used]
-#[unsafe(link_section = "__SPINEL,__payload")]
+#[unsafe(link_section = "__ROSICLER,__payload")]
 static RESERVED: [u8; 16] = [0; 16];
 
 /// The segment and section `RESERVED` is in.
-pub const SEGMENT: &str = "__SPINEL";
+pub const SEGMENT: &str = "__ROSICLER";
 /// The field a load command holds a segment's name in.
 const _: () = assert!(SEGMENT.len() <= 16);
 pub const SECTION: &str = "__payload";
@@ -78,7 +78,7 @@ pub enum Place {
     /// A Mach-O other than thin 64-bit little-endian: universal (fat),
     /// 32-bit, or big-endian. It holds no payload, and none can be written.
     Unsupported,
-    /// A Mach-O with no `__SPINEL,__payload` section, so no payload.
+    /// A Mach-O with no `__ROSICLER,__payload` section, so no payload.
     NoSection,
     /// The section's bytes are at `offset` in the file, `size` of them.
     Section { offset: u64, size: u64 },
@@ -332,7 +332,7 @@ impl Image {
             .map(|(_, segment)| segment)
     }
 
-    /// The reserved section: the only one in the `__SPINEL` segment.
+    /// The reserved section: the only one in the `__ROSICLER` segment.
     fn section(&self) -> Result<Section, String> {
         let segment = self
             .segment(SEGMENT)
@@ -383,7 +383,7 @@ impl Image {
         {
             return Err(refuse(format!("`{SEGMENT}` is not before `{LINKEDIT}`")));
         }
-        // Nothing but `__SPINEL` may lie between the end of the rest and
+        // Nothing but `__ROSICLER` may lie between the end of the rest and
         // `__LINKEDIT`, in the file or in memory, since both are moved.
         for (segname, other) in self.segments() {
             if other.at == segment.at || other.at == linkedit.at {
@@ -505,10 +505,10 @@ pub(crate) mod tests {
     use crate::trailer::Trailer;
     use std::io::Cursor;
 
-    /// A small Mach-O laid out as the linker lays out `spinel`: `__PAGEZERO`,
-    /// `__TEXT`, the reserved `__SPINEL` segment, then `__LINKEDIT` holding a
+    /// A small Mach-O laid out as the linker lays out `rosicler`: `__PAGEZERO`,
+    /// `__TEXT`, the reserved `__ROSICLER` segment, then `__LINKEDIT` holding a
     /// symbol table, chained fixups and a code signature, each recognisable.
-    pub(crate) fn fake_spinel() -> Vec<u8> {
+    pub(crate) fn fake_rosicler() -> Vec<u8> {
         let page = PAGE as usize;
         let linkedit_off = 2 * page;
         let mut cmds = Vec::new();
@@ -620,13 +620,13 @@ pub(crate) mod tests {
         // One directory per test thread, since tests run side by side.
         let thread = format!("{:?}", std::thread::current().id());
         let dir = std::env::temp_dir().join(format!(
-            "spinel-macho-unit-{}-{}-{}",
+            "rosicler-macho-unit-{}-{}-{}",
             std::process::id(),
             thread.trim_start_matches("ThreadId(").trim_end_matches(')'),
             payload.len()
         ));
         std::fs::create_dir_all(&dir).expect("dir");
-        let input = dir.join("spinel");
+        let input = dir.join("rosicler");
         let out = dir.join("app");
         std::fs::write(&input, binary).expect("write");
         embed(&input, &mut Payload::from_slice(payload), &out).expect("embed");
@@ -636,8 +636,8 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_plain_spinel_has_the_reserved_section() {
-        let file = fake_spinel();
+    fn a_plain_rosicler_has_the_reserved_section() {
+        let file = fake_rosicler();
         let place = place(&mut Cursor::new(&file)).expect("reads");
         assert_eq!(
             place,
@@ -682,7 +682,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_macho_without_the_segment_has_no_section() {
-        let mut file = fake_spinel();
+        let mut file = fake_rosicler();
         // Rename the segment.
         let at = file
             .windows(SEGMENT.len())
@@ -697,7 +697,7 @@ pub(crate) mod tests {
 
     #[test]
     fn the_section_holds_payload_then_trailer_and_linkedit_moves_whole() {
-        let original = fake_spinel();
+        let original = fake_rosicler();
         let payload = vec![0x5a; 40_000];
         let app = embedded(&original, &payload);
 
@@ -748,7 +748,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_small_payload_keeps_the_segment_one_page() {
-        let original = fake_spinel();
+        let original = fake_rosicler();
         let app = embedded(&original, b"hello");
         assert_eq!(app.len(), original.len());
         let image = Image::read(&mut Cursor::new(&app))
@@ -759,7 +759,7 @@ pub(crate) mod tests {
 
     #[test]
     fn an_app_can_be_packed_again() {
-        let once = embedded(&fake_spinel(), &vec![1; 50_000]);
+        let once = embedded(&fake_rosicler(), &vec![1; 50_000]);
         let twice = embedded(&once, b"smaller");
         let Place::Section { offset, size } = place(&mut Cursor::new(&twice)).expect("reads")
         else {
@@ -767,24 +767,25 @@ pub(crate) mod tests {
         };
         assert_eq!(size, 7 + 48);
         assert_eq!(&twice[offset as usize..offset as usize + 7], b"smaller");
-        assert_eq!(twice.len(), fake_spinel().len());
+        assert_eq!(twice.len(), fake_rosicler().len());
     }
 
     #[test]
     fn a_binary_without_the_segment_is_refused() {
-        let mut file = fake_spinel();
+        let mut file = fake_rosicler();
         let at = file
             .windows(SEGMENT.len())
             .position(|w| w == SEGMENT.as_bytes())
             .expect("segname");
         file[at] = b'X';
-        let dir = std::env::temp_dir().join(format!("spinel-macho-refuse-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("rosicler-macho-refuse-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("dir");
-        let input = dir.join("spinel");
+        let input = dir.join("rosicler");
         std::fs::write(&input, &file).expect("write");
         let err =
             embed(&input, &mut Payload::from_slice(b"x"), &dir.join("app")).expect_err("refused");
         let _ = std::fs::remove_dir_all(&dir);
-        assert!(err.to_string().contains("no `__SPINEL` segment"), "{err}");
+        assert!(err.to_string().contains("no `__ROSICLER` segment"), "{err}");
     }
 }

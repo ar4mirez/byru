@@ -1,6 +1,6 @@
 # Where this fixture's third-party files come from
 
-`tests/zeitwerk.rs` runs Zeitwerk's own test suite on Spinel (#130), so these
+`tests/zeitwerk.rs` runs Zeitwerk's own test suite on Rosicler (#130), so these
 are here, unchanged, from their upstream releases.
 
 ## Zeitwerk: `app/`
@@ -29,5 +29,5 @@ SHA-256 its compact index lists:
 | `warning-1.6.0.gem` | MIT |
 
 They are test data: the test unpacks them beside the suite, and nothing of
-them is built into Spinel. minitest 6 also depends on `prism` and `drb`, which
+them is built into Rosicler. minitest 6 also depends on `prism` and `drb`, which
 only its command line and its parallel server load; the suite loads neither.

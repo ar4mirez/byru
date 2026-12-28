@@ -1,6 +1,6 @@
 # The Sinatra + SQLite app `crates/rosicler-cli/tests/sqlite3.rs` serves once
-# `spinel install` has installed this directory's Gemfile.lock, with
-# sqlite3-spinel in sqlite3's place: on WEBrick, on 127.0.0.1 and the port
+# `rosicler install` has installed this directory's Gemfile.lock, with
+# sqlite3-rosicler in sqlite3's place: on WEBrick, on 127.0.0.1 and the port
 # in `PORT`, over the database at `DATABASE`.
 require "bundler/setup"
 require "sinatra/base"

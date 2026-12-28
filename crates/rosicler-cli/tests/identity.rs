@@ -1,11 +1,11 @@
-//! How Spinel identifies itself to Ruby code (#65): `RUBY_ENGINE`, `RUBY_VERSION`,
+//! How Rosicler identifies itself to Ruby code (#65): `RUBY_ENGINE`, `RUBY_VERSION`,
 //! `RUBY_PLATFORM` and the rest, with the values `docs/cli.md` sets, read through the
-//! built `spinel` binary the way a program or a gem would read them.
+//! built `rosicler` binary the way a program or a gem would read them.
 
 use std::collections::HashMap;
 use std::process::Command;
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 /// One identity constant as Ruby sees it.
 #[derive(Debug)]
@@ -26,10 +26,10 @@ fn constants() -> HashMap<String, (Constant, bool)> {
           puts [name, value.class, value.frozen?, same, value.inspect].join("\t")
         end
     "#;
-    let out = Command::new(SPINEL)
+    let out = Command::new(ROSICLER)
         .args(["-e", script])
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     let stdout = String::from_utf8(out.stdout).expect("utf-8");
     assert!(
         out.status.success(),
@@ -90,7 +90,7 @@ fn identity_constants_hold_the_values_in_cli_md() {
         assert!(same, "Ruby::{name} is the object RUBY_{name} holds");
     }
 
-    assert_eq!(string(&constants, "ENGINE"), "spinel");
+    assert_eq!(string(&constants, "ENGINE"), "rosicler");
     assert_eq!(
         string(&constants, "ENGINE_VERSION"),
         env!("CARGO_PKG_VERSION")
@@ -110,8 +110,8 @@ fn identity_constants_hold_the_values_in_cli_md() {
         "RUBY_RELEASE_DATE is YYYY-MM-DD: {date}"
     );
     assert!(
-        string(&constants, "COPYRIGHT").starts_with("spinel - Copyright (C) "),
-        "Spinel's copyright, not CRuby's"
+        string(&constants, "COPYRIGHT").starts_with("rosicler - Copyright (C) "),
+        "Rosicler's copyright, not CRuby's"
     );
     assert!(!string(&constants, "REVISION").is_empty());
 }
@@ -127,13 +127,13 @@ fn ruby_platform_is_spelled_as_rubygems_spells_the_host() {
     assert!(!cpu.is_empty() && !os.is_empty(), "{platform}");
 
     // `Gem::Platform.local` is `Gem::Platform.new(RbConfig::CONFIG["arch"])`.
-    let out = Command::new(SPINEL)
+    let out = Command::new(ROSICLER)
         .args([
             "-e",
             r#"print RbConfig::CONFIG.values_at("arch", "host_cpu", "host_os").join(" ")"#,
         ])
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     assert_eq!(
         String::from_utf8(out.stdout).expect("utf-8"),
         format!("{platform} {cpu} {os}")
@@ -145,17 +145,17 @@ fn ruby_description_is_the_version_banner() {
     let constants = constants();
     let description = string(&constants, "DESCRIPTION");
     let expected = format!(
-        "spinel {} (ruby {}) [{}]",
+        "rosicler {} (ruby {}) [{}]",
         string(&constants, "ENGINE_VERSION"),
         string(&constants, "VERSION"),
         string(&constants, "PLATFORM"),
     );
     assert_eq!(description, expected);
 
-    let out = Command::new(SPINEL)
+    let out = Command::new(ROSICLER)
         .arg("--version")
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     assert_eq!(
         String::from_utf8(out.stdout).expect("utf-8").trim_end(),
         description

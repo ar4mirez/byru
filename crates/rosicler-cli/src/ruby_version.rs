@@ -1,20 +1,20 @@
-//! The Ruby a project asks for: a `.spinel-version` file, a `.ruby-version`
+//! The Ruby a project asks for: a `.rosicler-version` file, a `.ruby-version`
 //! file and a Gemfile's `ruby` directive (#73, #902, docs/cli.md, "Language
 //! version").
 //!
-//! `.spinel-version` is Spinel's own, what `spinel init` writes: mise, rbenv,
-//! asdf and chruby do not read it, so naming a Spinel there never sends them
-//! looking for a CRuby of that name, as `spinel-<version>` in `.ruby-version`
+//! `.rosicler-version` is Rosicler's own, what `rosicler init` writes: mise, rbenv,
+//! asdf and chruby do not read it, so naming a Rosicler there never sends them
+//! looking for a CRuby of that name, as `rosicler-<version>` in `.ruby-version`
 //! does (#902). `.ruby-version` is still read, since a project
-//! may share one with CRuby or have been made by an older `spinel init`.
+//! may share one with CRuby or have been made by an older `rosicler init`.
 //!
-//! Spinel implements one Ruby language version, so a project naming a CRuby
+//! Rosicler implements one Ruby language version, so a project naming a CRuby
 //! version is read as "this app expects at least that Ruby". A request this
 //! build satisfies is silent; one it does not is a warning, never an error,
 //! unless `--strict-ruby-version` asks for the error (for CI).
 //!
 //! Each file is looked for from the current directory upward, the nearest
-//! one winning, as `shims/setup.rb` looks for `.spinel/` and as Bundler and
+//! one winning, as `shims/setup.rb` looks for `.rosicler/` and as Bundler and
 //! version managers look for theirs.
 
 use std::path::{Path, PathBuf};
@@ -30,23 +30,23 @@ pub struct Mismatch {
     pub message: String,
 }
 
-/// The file `spinel init` writes to name the Spinel a project was made with.
-pub const SPINEL_VERSION_FILE: &str = ".spinel-version";
+/// The file `rosicler init` writes to name the Rosicler a project was made with.
+pub const ROSICLER_VERSION_FILE: &str = ".rosicler-version";
 
-/// What `spinel init` writes into [`SPINEL_VERSION_FILE`]: this Spinel's
+/// What `rosicler init` writes into [`ROSICLER_VERSION_FILE`]: this Rosicler's
 /// version, bare, as `.node-version` and `.python-version` hold theirs.
-pub fn spinel_version_file_contents() -> String {
+pub fn rosicler_version_file_contents() -> String {
     format!("{ENGINE_VERSION}\n")
 }
 
 /// Every unsatisfied request found from `dir` upward: the nearest
-/// `.spinel-version`, the nearest `.ruby-version`, then the nearest Gemfile's
+/// `.rosicler-version`, the nearest `.ruby-version`, then the nearest Gemfile's
 /// `ruby` directive.
 pub fn check(dir: &Path) -> Vec<Mismatch> {
     let mut found = Vec::new();
-    if let Some(file) = nearest(dir, SPINEL_VERSION_FILE)
+    if let Some(file) = nearest(dir, ROSICLER_VERSION_FILE)
         && let Ok(text) = std::fs::read_to_string(&file)
-        && let Some(message) = check_spinel_version_file(&text)
+        && let Some(message) = check_rosicler_version_file(&text)
     {
         found.push(Mismatch { file, message });
     }
@@ -77,28 +77,28 @@ fn implemented() -> String {
     format!("{ENGINE} {ENGINE_VERSION} implements Ruby {LANGUAGE_VERSION}")
 }
 
-/// A `.spinel-version`'s first word: a bare Spinel version, as `spinel init`
-/// writes it, met by this Spinel or a later one. An empty file asks for
+/// A `.rosicler-version`'s first word: a bare Rosicler version, as `rosicler init`
+/// writes it, met by this Rosicler or a later one. An empty file asks for
 /// nothing.
-fn check_spinel_version_file(text: &str) -> Option<String> {
+fn check_rosicler_version_file(text: &str) -> Option<String> {
     let word = text.split_whitespace().next()?;
-    check_spinel_version(word, word)
+    check_rosicler_version(word, word)
 }
 
-/// Whether this Spinel meets `version`, the Spinel version `word` names.
-fn check_spinel_version(word: &str, version: &str) -> Option<String> {
+/// Whether this Rosicler meets `version`, the Rosicler version `word` names.
+fn check_rosicler_version(word: &str, version: &str) -> Option<String> {
     match parse_leniently(version) {
         Some(wanted) if at_least(ENGINE_VERSION, &wanted) => None,
         Some(_) => Some(format!(
-            "asks for Spinel {version}; this is {}",
+            "asks for Rosicler {version}; this is {}",
             implemented()
         )),
-        None => Some(format!("names `{word}`, which is not a Spinel version")),
+        None => Some(format!("names `{word}`, which is not a Rosicler version")),
     }
 }
 
 /// A `.ruby-version`'s first word, read as rbenv, chruby and asdf read it:
-/// `spinel-<version>` (what `spinel init` wrote before #902), `ruby-<version>`
+/// `rosicler-<version>` (what `rosicler init` wrote before #902), `ruby-<version>`
 /// or a bare `<version>` naming CRuby, or another engine's
 /// `<engine>-<version>`.
 fn check_ruby_version_file(text: &str) -> Option<String> {
@@ -106,8 +106,8 @@ fn check_ruby_version_file(text: &str) -> Option<String> {
     if word == ENGINE || word == "ruby" {
         return None;
     }
-    if let Some(version) = word.strip_prefix("spinel-") {
-        return check_spinel_version(word, version);
+    if let Some(version) = word.strip_prefix("rosicler-") {
+        return check_rosicler_version(word, version);
     }
     let version = word.strip_prefix("ruby-").unwrap_or(word);
     if version.starts_with(|c: char| c.is_ascii_digit()) {
@@ -125,7 +125,7 @@ fn check_ruby_version_file(text: &str) -> Option<String> {
 /// A Gemfile's `ruby` directive: `ruby "3.3"`, `ruby "~> 3.3.0"`,
 /// `ruby(">= 3.1", "< 5")`. Each requirement's version is read as a minimum,
 /// the doc's "at least that Ruby"; upper bounds (`<`, `<=`) and exclusions
-/// (`!=`) do not ask for anything Spinel could lack, so they are passed over.
+/// (`!=`) do not ask for anything Rosicler could lack, so they are passed over.
 /// Keyword options (`engine:`, `patchlevel:`, `file:`) are not requirements on
 /// the language version and end the list.
 // ponytail: a line scan, not an evaluation, so a directive built at runtime
@@ -234,32 +234,32 @@ mod tests {
     use super::*;
 
     #[test]
-    fn what_spinel_init_writes_is_satisfied() {
+    fn what_rosicler_init_writes_is_satisfied() {
         assert_eq!(
-            check_spinel_version_file(&spinel_version_file_contents()),
+            check_rosicler_version_file(&rosicler_version_file_contents()),
             None
         );
     }
 
     #[test]
-    fn what_an_older_spinel_init_wrote_is_still_satisfied() {
-        let written = format!("spinel-{ENGINE_VERSION}\n");
+    fn what_an_older_rosicler_init_wrote_is_still_satisfied() {
+        let written = format!("rosicler-{ENGINE_VERSION}\n");
         assert_eq!(check_ruby_version_file(&written), None);
     }
 
     #[test]
-    fn a_spinel_version_file_names_a_spinel_not_a_cruby() {
-        assert_eq!(check_spinel_version_file(ENGINE_VERSION), None);
-        assert_eq!(check_spinel_version_file("0.0.1\n"), None);
-        assert_eq!(check_spinel_version_file(""), None);
-        let later = check_spinel_version_file("999.0.0\n").expect("a later Spinel");
-        assert!(later.contains("Spinel 999.0.0"), "{later}");
-        // Only the bare version `spinel init` writes is a Spinel version here.
-        assert!(check_spinel_version_file(&format!("spinel-{ENGINE_VERSION}")).is_some());
-        assert!(check_spinel_version_file("spinel\n").is_some());
-        // A CRuby's name is not a Spinel version.
-        assert!(check_spinel_version_file("ruby-3.3.0").is_some());
-        assert!(check_spinel_version_file("head").is_some());
+    fn a_rosicler_version_file_names_a_rosicler_not_a_cruby() {
+        assert_eq!(check_rosicler_version_file(ENGINE_VERSION), None);
+        assert_eq!(check_rosicler_version_file("0.0.1\n"), None);
+        assert_eq!(check_rosicler_version_file(""), None);
+        let later = check_rosicler_version_file("999.0.0\n").expect("a later Rosicler");
+        assert!(later.contains("Rosicler 999.0.0"), "{later}");
+        // Only the bare version `rosicler init` writes is a Rosicler version here.
+        assert!(check_rosicler_version_file(&format!("rosicler-{ENGINE_VERSION}")).is_some());
+        assert!(check_rosicler_version_file("rosicler\n").is_some());
+        // A CRuby's name is not a Rosicler version.
+        assert!(check_rosicler_version_file("ruby-3.3.0").is_some());
+        assert!(check_rosicler_version_file("head").is_some());
     }
 
     #[test]
@@ -291,10 +291,10 @@ mod tests {
     }
 
     #[test]
-    fn a_later_spinel_or_another_engine_is_a_mismatch() {
-        assert!(check_ruby_version_file("spinel-999.0.0").is_some());
+    fn a_later_rosicler_or_another_engine_is_a_mismatch() {
+        assert!(check_ruby_version_file("rosicler-999.0.0").is_some());
         assert!(check_ruby_version_file("jruby-9.4.0.0").is_some());
-        assert_eq!(check_ruby_version_file("spinel"), None);
+        assert_eq!(check_ruby_version_file("rosicler"), None);
         assert_eq!(check_ruby_version_file(""), None);
     }
 

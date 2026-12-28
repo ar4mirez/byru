@@ -19,14 +19,14 @@
 # `@TAGGED_TOOL@`. Those repositories are made here from `cases/sources/git/`
 # with a fixed author and date, so their revisions are the same every run.
 # `crates/rosicler-cli/tests/lockfile.rs` reads every lockfile back and writes
-# it out unchanged, and compares what Spinel writes for each case with these.
+# it out unchanged, and compares what Rosicler writes for each case with these.
 #
 # Written with Bundler 4.0.20 on Ruby 4.0.9; Python 3 serves the files.
 
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-work="$(mktemp -d "${TMPDIR:-/tmp}/spinel-lockfile.XXXXXX")"
+work="$(mktemp -d "${TMPDIR:-/tmp}/rosicler-lockfile.XXXXXX")"
 servers=()
 cleanup() {
   for server in "${servers[@]}"; do kill "$server" 2>/dev/null || true; done
@@ -64,8 +64,8 @@ git_repo() {
   cp -R "$here/cases/sources/git/$name/." "$repo/"
   (
     cd "$repo"
-    export GIT_AUTHOR_NAME=Spinel GIT_AUTHOR_EMAIL=spinel@example.invalid
-    export GIT_COMMITTER_NAME=Spinel GIT_COMMITTER_EMAIL=spinel@example.invalid
+    export GIT_AUTHOR_NAME=Rosicler GIT_AUTHOR_EMAIL=rosicler@example.invalid
+    export GIT_COMMITTER_NAME=Rosicler GIT_COMMITTER_EMAIL=rosicler@example.invalid
     export GIT_AUTHOR_DATE="2026-01-01T00:00:00Z" GIT_COMMITTER_DATE="2026-01-01T00:00:00Z"
     git -c init.defaultBranch=main init -q
     git add -A
@@ -97,8 +97,8 @@ for dir in "$here"/cases/*/; do
       BUNDLE_USER_HOME="$work/bundle" \
       BUNDLE_APP_CONFIG="$work/cases/$name/.bundle" \
       ${checksums:+BUNDLE_LOCKFILE_CHECKSUMS="$checksums"} \
-      SPINEL_RESOLVER_SOURCE="$source_url" \
-      SPINEL_RESOLVER_SOURCE_2="$source_url_2" \
+      ROSICLER_RESOLVER_SOURCE="$source_url" \
+      ROSICLER_RESOLVER_SOURCE_2="$source_url_2" \
       LOCKFILE_GIT_TOOL="$git_tool" \
       LOCKFILE_TAGGED_TOOL="$tagged_tool" \
       ORACLE_PLATFORM="${platform_list[0]}" \

@@ -1,7 +1,7 @@
-# Spinel's Gemfile evaluator (docs/package-manager.md, "1. Gemfile
+# Rosicler's Gemfile evaluator (docs/package-manager.md, "1. Gemfile
 # evaluation", which documents the JSON it prints).
 #
-#   spinel run shims/gemfile_eval.rb
+#   rosicler run shims/gemfile_eval.rb
 #
 # The Gemfile is BUNDLE_GEMFILE when that is set and not empty, otherwise the
 # nearest `gems.rb` or `Gemfile` from the current directory upward, as Bundler
@@ -12,7 +12,7 @@
 # result goes to stdout as JSON; an error goes to stderr with the Gemfile line,
 # and the exit status is 1.
 #
-# `gemspec` records the directive and the gemspec files it finds; `spinel
+# `gemspec` records the directive and the gemspec files it finds; `rosicler
 # install` evaluates the gemspec (shims/gemspec_eval.rb) and adds its gem and
 # development dependencies, as Bundler::Dsl#gemspec does (#88).
 
@@ -32,7 +32,7 @@ class GemfileEval
   # Bundler::Dsl::VALID_KEYS, the names a git_source may not take.
   RESERVED = %w[group groups git path glob name branch ref tag require submodules
                 platform platforms source install_if force_ruby_platform].freeze
-  # Bundler::Injector::INJECTED_GEMS: the name `spinel add` evaluates its
+  # Bundler::Injector::INJECTED_GEMS: the name `rosicler add` evaluates its
   # new `gem` lines under.
   INJECTED_GEMS = "injected gems"
   # Gem::Requirement::PATTERN.
@@ -235,7 +235,7 @@ class GemfileEval
     @env = outer
   end
 
-  # Bundler::Dsl#plugin passes plugins on to Bundler's plugin DSL; installing plugins is not Spinel's.
+  # Bundler::Dsl#plugin passes plugins on to Bundler's plugin DSL; installing plugins is not Rosicler's.
   def plugin(*); end
 
   def ruby(*versions)
@@ -395,16 +395,16 @@ class GemfileEval
       # ponytail: compares requirement strings, where Gem::Requirement#== compares
       # versions, so `= 1` and `= 1.0` count as different here.
       if current["requirements"].sort != dep["requirements"].sort
-        # What `spinel add` evaluates as `injected gems`, as Bundler's
+        # What `rosicler add` evaluates as `injected gems`, as Bundler's
         # Injector does, says why, word for word but for the command it
-        # names: `spinel update` (#87), where Bundler names `bundle update`.
+        # names: `rosicler update` (#87), where Bundler names `bundle update`.
         prompt = ""
         if File.basename(@gemfile) == INJECTED_GEMS
           open = current["requirements"].include?(">= 0")
           prompt = if dep["requirements"].include?(">= 0") && !open
             ". Gem already added"
           else
-            ". If you want to update the gem version, run `spinel update #{dep["name"]}`" +
+            ". If you want to update the gem version, run `rosicler update #{dep["name"]}`" +
               (open ? "" : ". You may also need to change the version requirement specified in the Gemfile if it's too restrictive.")
           end
         end
@@ -440,11 +440,11 @@ end
 
 dsl = GemfileEval.new
 begin
-  # `spinel add` puts these in front of this file: the Gemfile as it would
+  # `rosicler add` puts these in front of this file: the Gemfile as it would
   # be, read in place of the one on disk, and the lines Bundler's Injector
   # evaluates after it.
-  dsl.eval_gemfile(gemfile, $spinel_gemfile_contents)
-  dsl.eval_gemfile(GemfileEval::INJECTED_GEMS, $spinel_injected_gems) if $spinel_injected_gems
+  dsl.eval_gemfile(gemfile, $rosicler_gemfile_contents)
+  dsl.eval_gemfile(GemfileEval::INJECTED_GEMS, $rosicler_injected_gems) if $rosicler_injected_gems
   result = dsl.to_h
 rescue StandardError, ScriptError => e
   where = e.backtrace.to_a.find { |line| dsl.gemfiles.any? { |file| line.start_with?("#{file}:") } }

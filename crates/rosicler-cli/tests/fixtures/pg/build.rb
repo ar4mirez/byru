@@ -2,12 +2,12 @@
 # rubygems.org (#114), lock `app/Gemfile` against it with Bundler, and
 # record what CRuby's pg answers `surface.rb`:
 #
-#   SPINEL_PG_TEST_URL=postgres://... ruby crates/rosicler-cli/tests/fixtures/pg/build.rb
+#   ROSICLER_PG_TEST_URL=postgres://... ruby crates/rosicler-cli/tests/fixtures/pg/build.rb
 #
 # - `index/` is a compact index of rubygems.org's own `/info` line for pg
 #   1.7.0, every build of it, the `created_at:` requirement dropped as
 #   `../resolver/snapshot.sh` drops it. `versions` lists it as rubygems.org
-#   lays it out, its line ending in the MD5 of `info/pg`. pg-spinel is not in
+#   lays it out, its line ending in the MD5 of `info/pg`. pg-rosicler is not in
 #   it: the test builds that gem and adds its line.
 # - `app/Gemfile.lock` is what Bundler (4.0.20) locks for `app/Gemfile`
 #   against that index, for x86_64-linux, aarch64-linux, arm64-darwin and
@@ -15,8 +15,8 @@
 #   its server's in.
 # - `surface.txt` is `surface.rb`'s output on this Ruby with pg 1.7.0
 #   installed from rubygems.org into a scratch directory and built from its
-#   source against the system's libpq (`--platform ruby`), as pg-spinel
-#   links it, run against the server `SPINEL_PG_TEST_URL` names.
+#   source against the system's libpq (`--platform ruby`), as pg-rosicler
+#   links it, run against the server `ROSICLER_PG_TEST_URL` names.
 #
 # Opt-in, never run by CI: it needs the network, Ruby, Bundler, libpq's
 # headers and a PostgreSQL server. The files it writes are committed.
@@ -28,7 +28,7 @@ require "socket"
 require "tmpdir"
 
 here = __dir__
-url = ENV.fetch("SPINEL_PG_TEST_URL") { abort "build.rb: set SPINEL_PG_TEST_URL to a PostgreSQL server's URL" }
+url = ENV.fetch("ROSICLER_PG_TEST_URL") { abort "build.rb: set ROSICLER_PG_TEST_URL to a PostgreSQL server's URL" }
 locked = {"pg" => "1.7.0"}
 
 FileUtils.rm_rf(File.join(here, "index"))

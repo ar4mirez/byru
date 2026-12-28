@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 #
-# Spinel (#326): CRuby's `pathname_builtin.rb` at v4.0.6, the tag `stdlib/`
+# Rosicler (#326): CRuby's `pathname_builtin.rb` at v4.0.6, the tag `stdlib/`
 # is vendored at, unchanged below this note. CRuby loads it at boot and
 # `stdlib/pathname.rb` adds the rest. `pathname.c`'s two C methods, `<=>` and
 # `sub`, are not needed: this file defines them in Ruby when they are missing.

@@ -1,8 +1,8 @@
 # An IO closed while registered with a selector on the `:poll` and `:select`
 # backends, never deregistered, then selected (#864). `closed.txt` is what
 # CRuby 4.0.9 printed with upstream nio4r 2.7.5, its C extension compiled,
-# on x86-64 Linux; `crates/rosicler-cli/tests/nio4r.rs` runs this on Spinel
-# with nio4r-spinel installed in nio4r's place and compares, byte for byte.
+# on x86-64 Linux; `crates/rosicler-cli/tests/nio4r.rs` runs this on Rosicler
+# with nio4r-rosicler installed in nio4r's place and compares, byte for byte.
 #
 # libev kills a descriptor that is not open (`fd_kill`): each of its
 # watchers is stopped and handed one last event of reading and writing

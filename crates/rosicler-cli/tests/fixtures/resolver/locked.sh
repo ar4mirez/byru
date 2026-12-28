@@ -21,14 +21,14 @@
 # or `RUBY VERSION` alone, so a step that changes nothing records the same
 # lockfile again. Everything resolves against a snapshot served on
 # 127.0.0.1. `crates/rosicler-cli/tests/locked.rs` replays the steps
-# with `spinel resolve --locked` and compares each lockfile.
+# with `rosicler resolve --locked` and compares each lockfile.
 #
 # Written with Bundler 4.0.20 on Ruby 4.0.9; Python 3 serves the files.
 
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-work="$(mktemp -d "${TMPDIR:-/tmp}/spinel-locked.XXXXXX")"
+work="$(mktemp -d "${TMPDIR:-/tmp}/rosicler-locked.XXXXXX")"
 servers=()
 cleanup() {
   for server in "${servers[@]}"; do kill "$server" 2>/dev/null || true; done
@@ -80,7 +80,7 @@ for dir in "$here"/locked/*/; do
         BUNDLE_GEMFILE="$work/$name/Gemfile" \
         BUNDLE_USER_HOME="$work/bundle" \
         BUNDLE_APP_CONFIG="$work/$name/.bundle" \
-        SPINEL_RESOLVER_SOURCE="$source_url" \
+        ROSICLER_RESOLVER_SOURCE="$source_url" \
         ORACLE_PLATFORM="${platform_list[0]}" \
         ORACLE_RUBY="$(sed -n 's/^ruby=//p' "$dir/case.env")" \
         ORACLE_RUBYGEMS="$(sed -n 's/^rubygems=//p' "$dir/case.env")" \

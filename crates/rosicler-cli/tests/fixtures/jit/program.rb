@@ -1,4 +1,4 @@
-# Run by `tests/jit.rs` with and without `SPINEL_JIT=force`: the two runs must
+# Run by `tests/jit.rs` with and without `ROSICLER_JIT=force`: the two runs must
 # print the same. Each method takes a different way out of compiled code.
 def fib(n) = n < 2 ? n : fib(n - 1) + fib(n - 2)
 

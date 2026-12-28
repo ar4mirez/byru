@@ -1,7 +1,7 @@
 //! A project's GEM_HOME, linked from the global store (#82,
 //! docs/package-manager.md, "Global store").
 //!
-//! `.spinel/gem_home/` is laid out as `gem install --install-dir` lays one
+//! `.rosicler/gem_home/` is laid out as `gem install --install-dir` lays one
 //! out, so `Gem::Specification`, `Bundler.setup` and every gem-aware library
 //! read it unchanged:
 //!
@@ -11,10 +11,10 @@
 //!                                a git or path gem's directory (#88)
 //! specifications/<full name>.gemspec
 //!                                a real file: Gem::Installer#write_spec's text
-//! bin/<executable>               Gem::Installer#app_script_text, run by spinel
+//! bin/<executable>               Gem::Installer#app_script_text, run by rosicler
 //! bundler/gems/<base>-<rev>      a symlink to a git source's checkout, where
 //!                                Bundler looks for it (link_checkouts)
-//! ruby/<ver>/, spinel/<ver>/      where Bundler reads it (scope_view)
+//! ruby/<ver>/, rosicler/<ver>/      where Bundler reads it (scope_view)
 //! ```
 //!
 //! Linking is idempotent: what is already right is left alone (a warm
@@ -30,11 +30,11 @@
 //! Two differences from `gem install`, both because the store already holds
 //! what they would: `cache/` is left empty, since the `.gem` is not kept once
 //! unpacked, and a gem's own files are shared through the symlink rather than
-//! copied. And extensions are not built (`spinel install` links the built-in
-//! gems in place of theirs, #83, and a listed gem's Spinel-native substitute
-//! in place of it, #112, each as a [`LocalLink`]). `spinel install` fails on
-//! a stored gem that has some ([`unbuilt_extensions`], #898); elsewhere (`spinel
-//! fetch --gem-home`, `spinel x`, a git or path gem) such a gem is linked with a
+//! copied. And extensions are not built (`rosicler install` links the built-in
+//! gems in place of theirs, #83, and a listed gem's Rosicler-native substitute
+//! in place of it, #112, each as a [`LocalLink`]). `rosicler install` fails on
+//! a stored gem that has some ([`unbuilt_extensions`], #898); elsewhere (`rosicler
+//! fetch --gem-home`, `rosicler x`, a git or path gem) such a gem is linked with a
 //! warning, and RubyGems will say its extensions are not built.
 
 use std::collections::{HashMap, HashSet};
@@ -65,7 +65,7 @@ const SUBDIRECTORIES: [&str; 8] = [
 ];
 
 /// Names a file or symlink is made under before it is renamed into place.
-const TMP_PREFIX: &str = ".spinel-tmp-";
+const TMP_PREFIX: &str = ".rosicler-tmp-";
 
 #[derive(Debug)]
 pub enum Error {
@@ -98,7 +98,7 @@ impl fmt::Display for Error {
             }
             Error::Occupied(path) => write!(
                 f,
-                "{}: already there, and not a link Spinel made",
+                "{}: already there, and not a link Rosicler made",
                 path.display()
             ),
             Error::Local { gem, message } => write!(f, "{gem}: {message}"),
@@ -133,13 +133,13 @@ pub struct Report {
     pub linked: Vec<(String, Outcome)>,
     /// Gems a previous link made that were not asked for this time.
     pub removed: Vec<String>,
-    /// What RubyGems would warn about, and what Spinel does not do yet.
+    /// What RubyGems would warn about, and what Rosicler does not do yet.
     pub warnings: Vec<String>,
     /// Each gem's `full_require_paths`, in the store, in order: what the
     /// require map lists (#66).
     pub require_dirs: Vec<PathBuf>,
     /// Each gem asked for, by name, with the executables it has a stub for,
-    /// in order: what `spinel x` chooses the one to run from.
+    /// in order: what `rosicler x` chooses the one to run from.
     pub executables: Vec<(String, Vec<String>)>,
 }
 
@@ -168,8 +168,8 @@ pub struct LocalLink {
 }
 
 /// The full name of each stored gem whose gemspec lists extensions: those
-/// Spinel does not build, so RubyGems would never activate the gem.
-/// `spinel install` fails on any (#898) before it links anything.
+/// Rosicler does not build, so RubyGems would never activate the gem.
+/// `rosicler install` fails on any (#898) before it links anything.
 pub fn unbuilt_extensions(gems: &[(GemId, PathBuf)]) -> Result<Vec<String>, Error> {
     let mut unbuilt = Vec::new();
     for (id, entry) in gems {
@@ -247,7 +247,7 @@ pub fn link_all(
         ));
         if !spec.extensions().map_err(spec_error)?.is_empty() {
             report.warnings.push(format!(
-                "{full_name} has extensions, which Spinel does not build: RubyGems will not activate it"
+                "{full_name} has extensions, which Rosicler does not build: RubyGems will not activate it"
             ));
         }
         plans.push(Plan {
@@ -283,7 +283,7 @@ pub fn link_all(
         ));
         if !gem.extensions.is_empty() {
             report.warnings.push(format!(
-                "{} has extensions, which Spinel does not build: RubyGems will not activate it",
+                "{} has extensions, which Rosicler does not build: RubyGems will not activate it",
                 gem.full_name
             ));
         }
@@ -400,16 +400,16 @@ pub fn link_checkouts(home: &Path, checkouts: &[(String, PathBuf)]) -> Result<()
 }
 
 /// Make `home` readable at `home/<scope>` too, as Bundler reads a
-/// `BUNDLE_PATH` (docs/cli.md, "Bundler running on Spinel"): Bundler's
+/// `BUNDLE_PATH` (docs/cli.md, "Bundler running on Rosicler"): Bundler's
 /// `Settings::Path#path` is the path joined with `Bundler.ruby_scope`,
 /// `<RUBY_ENGINE>/<RbConfig ruby_version>`, so `ruby/4.0.0` for CRuby and
-/// `spinel/4.0.0` for Bundler running on Spinel. Each of the GEM_HOME's
+/// `rosicler/4.0.0` for Bundler running on Rosicler. Each of the GEM_HOME's
 /// subdirectories gets a relative symlink there, `<scope>/gems` to
 /// `../../gems` and so on, so every reader sees the one GEM_HOME and a
 /// gem one of them installs the others see; a symlink to the scope's own
 /// parent would make a cycle. A symlink already right is left alone, one
 /// leading elsewhere is replaced, and anything else is kept, with a
-/// warning: it is not Spinel's to remove. The exception is `bin/` for
+/// warning: it is not Rosicler's to remove. The exception is `bin/` for
 /// another engine, whose `bundle exec` puts it first on `PATH`: there it
 /// is a directory of the stubs that engine's RubyGems writes (`engine_bin`),
 /// so a gem's executable runs on the engine that execs it.
@@ -437,7 +437,7 @@ pub fn scope_view(home: &Path, scope: &str) -> Result<Vec<String>, Error> {
             }
             Ok(_) => {
                 warnings.push(format!(
-                    "{}: already there, and not Spinel's; Bundler reading {scope} will not see the gems Spinel installs",
+                    "{}: already there, and not Rosicler's; Bundler reading {scope} will not see the gems Rosicler installs",
                     link.display()
                 ));
                 continue;
@@ -564,7 +564,7 @@ fn make_executable(path: &Path) -> Result<(), Error> {
 
 /// The bin stub `Gem::Installer#app_script_text` writes for `exe` of the gem
 /// `name`, with `--env-shebang`'s first line naming `ruby_name`,
-/// `RbConfig::CONFIG["ruby_install_name"]`: `spinel` on Spinel (docs/cli.md),
+/// `RbConfig::CONFIG["ruby_install_name"]`: `rosicler` on Rosicler (docs/cli.md),
 /// `ruby` on CRuby.
 pub fn app_script_text(ruby_name: &str, name: &str, exe: &str) -> String {
     let escaped: String = exe
@@ -682,7 +682,7 @@ fn place_file(
     Ok(true)
 }
 
-/// Remove what a `spinel` that is no longer running left half made in `dir`.
+/// Remove what a `rosicler` that is no longer running left half made in `dir`.
 fn sweep(dir: &Path) {
     let Ok(entries) = fs::read_dir(dir) else {
         return;

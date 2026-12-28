@@ -93,7 +93,7 @@ fn flatten_agrees_with_cruby_on_recursive_arrays_and_levels() {
         .iter()
         .filter_map(|(source, want)| {
             let got = eval(source);
-            (got != *want).then(|| format!("{source}\n  ruby:   {want}\n  spinel: {got}"))
+            (got != *want).then(|| format!("{source}\n  ruby:   {want}\n  rosicler: {got}"))
         })
         .collect();
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));

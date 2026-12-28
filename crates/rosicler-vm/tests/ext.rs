@@ -1,11 +1,11 @@
 //! The native-extension ABI (#103), end to end: `tests/fixtures/ext/greeter`
 //! — the worked example of `rosicler-ext`'s documentation — run against a
 //! booted heap, both compiled into this test and built as a real `cdylib`
-//! and opened, and an extension built against an ABI no `spinel` loads,
+//! and opened, and an extension built against an ABI no `rosicler` loads,
 //! refused before any of its code runs.
 //!
 //! These call the loader's half — `Extension::open`, the check,
-//! `Extension::init` — directly; `require` loading a `.spinel` (#104) is
+//! `Extension::init` — directly; `require` loading a `.rosicler` (#104) is
 //! checked end to end by `rosicler-cli`'s `tests/native_gem.rs`.
 
 #![cfg(not(miri))]
@@ -51,8 +51,8 @@ fn with_extension(extension: &Extension, test: impl FnOnce(&mut HandleScope<'_>)
 fn in_process() -> Extension {
     Extension::new(
         "greeter (in process)",
-        &greeter::spinel_ext_header,
-        greeter::spinel_ext_init,
+        &greeter::rosicler_ext_header,
+        greeter::rosicler_ext_init,
     )
     .expect("the header names this ABI")
 }
@@ -230,7 +230,7 @@ unsafe extern "C" fn naming_entry(cx: *mut RawContext) -> Status {
 #[test]
 fn a_constants_name_starts_with_a_capital_of_any_alphabet() {
     let header = Header::new("naming", "1.0.0");
-    let naming = Extension::new("naming.spinel", &header, naming_entry).expect("ABI 1");
+    let naming = Extension::new("naming.rosicler", &header, naming_entry).expect("ABI 1");
     with_extension(&naming, |scope| {
         assert_eq!(
             eval(scope, "[Ωuter::Ünder, Ωuter::ǅ].map(&:name)"),
@@ -262,7 +262,7 @@ fn an_init_that_raises_or_finds_the_table_short_is_an_error() {
     let mut scope = heap.scope();
     scope.bootstrap();
     rosicler_core::boot(&mut scope);
-    let raising = Extension::new("configured.spinel", &header, raising_entry).expect("ABI 1");
+    let raising = Extension::new("configured.rosicler", &header, raising_entry).expect("ABI 1");
     match raising.init(&mut scope) {
         Err(Error::Uncaught { class, message }) => {
             assert_eq!(
@@ -272,15 +272,15 @@ fn an_init_that_raises_or_finds_the_table_short_is_an_error() {
         }
         other => panic!("expected the init's ArgumentError, got {other:?}"),
     }
-    let short = Extension::new("configured.spinel", &header, too_short_entry).expect("ABI 1");
+    let short = Extension::new("configured.rosicler", &header, too_short_entry).expect("ABI 1");
     match short.init(&mut scope) {
         Err(Error::Raise { class, message }) => {
             assert_eq!(class, "LoadError");
             assert_eq!(
                 message,
                 format!(
-                    "the extension configured 1.0.0 (configured.spinel) needs entries of \
-                     rosicler-ext ABI {} that this spinel {} does not provide; upgrade spinel",
+                    "the extension configured 1.0.0 (configured.rosicler) needs entries of \
+                     rosicler-ext ABI {} that this rosicler {} does not provide; upgrade rosicler",
                     rosicler_ext::ABI,
                     rosicler_vm::ENGINE_VERSION
                 )
@@ -292,9 +292,9 @@ fn an_init_that_raises_or_finds_the_table_short_is_an_error() {
 
 #[test]
 fn a_mismatched_abi_is_refused_with_what_to_do() {
-    let path = Path::new("/gems/greeter-0.1.0/lib/greeter.spinel");
+    let path = Path::new("/gems/greeter-0.1.0/lib/greeter.rosicler");
     let running = rosicler_ext::ABI;
-    let spinel = rosicler_vm::ENGINE_VERSION;
+    let rosicler = rosicler_vm::ENGINE_VERSION;
 
     let old = Header {
         abi: 0,
@@ -305,8 +305,8 @@ fn a_mismatched_abi_is_refused_with_what_to_do() {
         error.to_string(),
         format!(
             "the extension greeter 0.1.0 ({}) was built against rosicler-ext ABI 0, older than \
-             the ABI {running} this spinel {spinel} loads; rebuild it against this \
-             spinel by reinstalling the gem that ships it",
+             the ABI {running} this rosicler {rosicler} loads; rebuild it against this \
+             rosicler by reinstalling the gem that ships it",
             path.display()
         )
     );
@@ -319,7 +319,7 @@ fn a_mismatched_abi_is_refused_with_what_to_do() {
         error.to_string(),
         format!(
             "the extension greeter 0.1.0 ({}) was built against rosicler-ext ABI {}, newer than \
-             the ABI {running} this spinel {spinel} loads; upgrade spinel, or install a version \
+             the ABI {running} this rosicler {rosicler} loads; upgrade rosicler, or install a version \
              of the gem built for ABI {running}",
             path.display(),
             running + 1
@@ -335,7 +335,7 @@ fn a_mismatched_abi_is_refused_with_what_to_do() {
     ));
     // `Extension::new` checks too, so a refused header never pairs with its
     // init.
-    assert!(Extension::new(path, &old, greeter::spinel_ext_init).is_err());
+    assert!(Extension::new(path, &old, greeter::rosicler_ext_init).is_err());
     // The error raises as a LoadError, carrying the same message.
     match Error::from(check(path, &old).unwrap_err()) {
         Error::Raise { class, message } => {
@@ -423,7 +423,7 @@ fn a_built_extension_loads_and_a_stale_one_is_refused_unrun() {
         "{error}"
     );
 
-    let missing = Path::new(env!("CARGO_TARGET_TMPDIR")).join("no-such-extension.spinel");
+    let missing = Path::new(env!("CARGO_TARGET_TMPDIR")).join("no-such-extension.rosicler");
     assert!(matches!(
         Extension::open(&missing),
         Err(LoadError::Open { .. })
@@ -435,11 +435,11 @@ fn a_built_extension_loads_and_a_stale_one_is_refused_unrun() {
 fn a_library_that_is_not_an_extension_is_refused() {
     let error = Extension::open(Path::new("libc.so.6")).expect_err("libc has no header");
     assert!(
-        matches!(&error, LoadError::NotAnExtension { reason, .. } if reason == "it exports no spinel_ext_header"),
+        matches!(&error, LoadError::NotAnExtension { reason, .. } if reason == "it exports no rosicler_ext_header"),
         "{error:?}"
     );
     assert!(
-        error.to_string().contains("is not a Spinel extension"),
+        error.to_string().contains("is not a Rosicler extension"),
         "{error}"
     );
 }

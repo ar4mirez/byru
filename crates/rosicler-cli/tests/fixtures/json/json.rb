@@ -1,4 +1,4 @@
-# The built-in json (#55): the vendored Ruby half over Spinel's parser and
+# The built-in json (#55): the vendored Ruby half over Rosicler's parser and
 # generator, run over valid and malformed documents, every parser and
 # generator option, and adversarial input. `json.out` beside this file is what
 # ruby 4.0.9 (json 2.18.0) prints for it:

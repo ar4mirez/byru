@@ -1,10 +1,10 @@
-//! `spinel remove` (#86, docs/package-manager.md, "10. `spinel remove`")
+//! `rosicler remove` (#86, docs/package-manager.md, "10. `rosicler remove`")
 //! against rubygems.org's own files served on 127.0.0.1, as `tests/add.rs`
 //! serves them: `/versions` and `/info` from the resolver's snapshot, the
 //! `.gem`s from the install snapshot. Each Gemfile is written by the test,
 //! so every byte of it outside the lines removed can be checked; the
 //! Gemfiles expected are what `bundle remove` 4.0.20 leaves of the same
-//! files, but for its last newline, which Spinel keeps as it was.
+//! files, but for its last newline, which Rosicler keeps as it was.
 
 use std::fs;
 use std::io::{BufRead, BufReader, Write};
@@ -14,7 +14,7 @@ use std::process::{Command, Output};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
@@ -68,7 +68,7 @@ fn serve(stream: TcpStream, down: &AtomicBool) {
     let _ = stream.write_all(&body);
 }
 
-/// A project, a Spinel home of its own and the server.
+/// A project, a Rosicler home of its own and the server.
 struct Sandbox {
     root: PathBuf,
     url: String,
@@ -109,11 +109,11 @@ impl Sandbox {
         fs::read(self.project().join(name)).ok()
     }
 
-    fn spinel(&self, args: &[&str]) -> Output {
-        let mut command = Command::new(SPINEL);
+    fn rosicler(&self, args: &[&str]) -> Output {
+        let mut command = Command::new(ROSICLER);
         command
             .current_dir(self.project())
-            .env("SPINEL_HOME", self.root.join("home"))
+            .env("ROSICLER_HOME", self.root.join("home"))
             .args(args);
         for var in [
             "http_proxy",
@@ -133,17 +133,17 @@ impl Sandbox {
         ] {
             command.env_remove(var);
         }
-        command.output().expect("spinel runs")
+        command.output().expect("rosicler runs")
     }
 
     fn remove(&self, args: &[&str]) -> Output {
         let mut all = vec!["remove"];
         all.extend_from_slice(args);
-        self.spinel(&all)
+        self.rosicler(&all)
     }
 
     fn linked(&self) -> Vec<String> {
-        let mut names: Vec<String> = fs::read_dir(self.project().join(".spinel/gem_home/gems"))
+        let mut names: Vec<String> = fs::read_dir(self.project().join(".rosicler/gem_home/gems"))
             .map(|dir| {
                 dir.flatten()
                     .map(|e| e.file_name().to_string_lossy().into_owned())
@@ -230,14 +230,14 @@ fn remove_takes_the_lines_out_and_the_orphans_with_them() {
          end\n\
          # the end",
     );
-    ok(&sandbox.spinel(&["install"]), "spinel install");
+    ok(&sandbox.rosicler(&["install"]), "rosicler install");
     let lock = sandbox.read("Gemfile.lock");
 
     // With the index gone: the lockfile is all it reads.
     sandbox.down.store(true, Ordering::SeqCst);
     let out = sandbox.remove(&["sinatra", "tilt"]);
     assert_eq!(
-        ok(&out, "spinel remove sinatra tilt"),
+        ok(&out, "rosicler remove sinatra tilt"),
         format!(
             "Removing gems from {}\n\
              sinatra (~> 4.2) was removed.\n\
@@ -278,16 +278,16 @@ fn remove_takes_the_lines_out_and_the_orphans_with_them() {
         ]
     );
 
-    // What `spinel install` makes of that Gemfile: nothing to change.
-    let out = sandbox.spinel(&["install", "--frozen"]);
-    assert_eq!(ok(&out, "spinel install --frozen"), "Nothing to change\n");
+    // What `rosicler install` makes of that Gemfile: nothing to change.
+    let out = sandbox.rosicler(&["install", "--frozen"]);
+    assert_eq!(ok(&out, "rosicler install --frozen"), "Nothing to change\n");
 }
 
 #[test]
 fn a_gem_not_in_the_gemfile_is_bundlers_error() {
     let sandbox = Sandbox::new("unknown");
     sandbox.gemfile("source \"URL\"\ngem \"rake\"\n");
-    ok(&sandbox.spinel(&["install"]), "spinel install");
+    ok(&sandbox.rosicler(&["install"]), "rosicler install");
     let gemfile = sandbox.try_read("Gemfile");
     let lock = sandbox.try_read("Gemfile.lock");
 
@@ -324,7 +324,7 @@ fn a_line_that_cannot_go_alone_writes_nothing() {
          gem \"rake\"; gem \"base64\"\n\
          gem \"tilt\" if gem(\"logger\")\n",
     );
-    ok(&sandbox.spinel(&["install"]), "spinel install");
+    ok(&sandbox.rosicler(&["install"]), "rosicler install");
     let gemfile = sandbox.try_read("Gemfile");
     let lock = sandbox.try_read("Gemfile.lock");
     let linked = sandbox.linked();
@@ -333,7 +333,7 @@ fn a_line_that_cannot_go_alone_writes_nothing() {
     // Sharing its line with another gem: left, as `bundle remove` says.
     let out = sandbox.remove(&["base64"]);
     assert_eq!(
-        ok(&out, "spinel remove base64"),
+        ok(&out, "rosicler remove base64"),
         format!(
             "Removing gems from {}\n\
              base64 could not be removed.\n\
@@ -359,7 +359,7 @@ fn a_line_that_cannot_go_alone_writes_nothing() {
 fn a_failed_install_writes_nothing() {
     let sandbox = Sandbox::new("failed");
     sandbox.gemfile("source \"URL\"\n\ngem \"rake\" # tasks\ngem \"base64\"\n");
-    ok(&sandbox.spinel(&["install"]), "spinel install");
+    ok(&sandbox.rosicler(&["install"]), "rosicler install");
     let gemfile = sandbox.try_read("Gemfile");
     let lock = sandbox.try_read("Gemfile.lock");
 
@@ -367,7 +367,7 @@ fn a_failed_install_writes_nothing() {
     fs::remove_dir_all(sandbox.root.join("home")).unwrap();
     sandbox.down.store(true, Ordering::SeqCst);
     let out = sandbox.remove(&["base64"]);
-    assert!(!out.status.success(), "spinel remove succeeded");
+    assert!(!out.status.success(), "rosicler remove succeeded");
     assert!(stderr(&out).contains("rake-13.4.2"), "{}", stderr(&out));
     assert_eq!(sandbox.try_read("Gemfile"), gemfile);
     assert_eq!(sandbox.try_read("Gemfile.lock"), lock);

@@ -349,7 +349,7 @@ mod tests {
     fn a_shared_mapping_is_written_through_to_a_file() {
         use std::io::{Read, Seek, SeekFrom, Write};
         use std::os::fd::AsRawFd;
-        let dir = std::env::temp_dir().join(format!("spinel-iobuf-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("rosicler-iobuf-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("a temp dir");
         let path = dir.join("shared");
         let mut file = std::fs::OpenOptions::new()
@@ -385,7 +385,7 @@ mod tests {
     #[cfg_attr(miri, ignore)]
     fn a_read_only_descriptor_cannot_be_mapped_shared_and_writable() {
         use std::os::fd::AsRawFd;
-        let dir = std::env::temp_dir().join(format!("spinel-iobuf-ro-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("rosicler-iobuf-ro-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("a temp dir");
         let path = dir.join("ro");
         std::fs::write(&path, b"abc").expect("written");

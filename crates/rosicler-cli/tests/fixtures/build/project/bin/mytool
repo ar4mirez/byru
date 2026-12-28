@@ -1,4 +1,4 @@
-#!/usr/bin/env spinel
+#!/usr/bin/env rosicler
 require_relative "../lib/greet"
 require "alpha"
 

@@ -1,4 +1,4 @@
-//! Zeitwerk's own test suite on Spinel (#130): upstream's `test/` at 2.8.3,
+//! Zeitwerk's own test suite on Rosicler (#130): upstream's `test/` at 2.8.3,
 //! vendored in `fixtures/zeitwerk/app` with its `lib/`
 //! (`fixtures/zeitwerk/vendor.sh`), every file of it. Each test ends as it
 //! ended on CRuby 4.0.9, which `fixtures/zeitwerk/build.rb` recorded in
@@ -16,7 +16,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 /// What the suite's `test_helper.rb` requires, and what that requires.
 /// `build.rb` has the same list.
@@ -37,7 +37,7 @@ fn fixtures() -> PathBuf {
 /// A scratch directory with no hidden directory in its path, removed with
 /// it. Zeitwerk ignores what is under a hidden one, and the suite manages
 /// files under its own `test/tmp/`, so in a checkout such as
-/// `~/.cache/spinel` its tests fail on CRuby too: Cargo's directory for
+/// `~/.cache/rosicler` its tests fail on CRuby too: Cargo's directory for
 /// tests is used unless it has one, and the system's then.
 struct Scratch(PathBuf);
 
@@ -55,7 +55,7 @@ impl Scratch {
         .filter_map(|dir| dir.canonicalize().ok())
         .find(|dir| !hidden(dir))
         .expect("a directory for tests outside any hidden one: set TMPDIR to one");
-        let root = root.join(format!("spinel-zeitwerk-{}", std::process::id()));
+        let root = root.join(format!("rosicler-zeitwerk-{}", std::process::id()));
         fs::create_dir_all(&root).unwrap();
         Scratch(root)
     }
@@ -126,7 +126,7 @@ fn zeitwerks_own_suite_passes_as_on_cruby() {
     copy_tree(&fixtures().join("zeitwerk/app"), &project);
     let written = scratch.0.join("results.txt");
 
-    let mut command = Command::new(SPINEL);
+    let mut command = Command::new(ROSICLER);
     command.current_dir(&project).arg("run");
     for gem in GEMS {
         let lib = unpack(gem, &scratch.0.join("gems"));
@@ -151,13 +151,13 @@ fn zeitwerks_own_suite_passes_as_on_cruby() {
     let out = command
         .args(["-Ilib", "-Itest"])
         .arg(fixtures().join("zeitwerk/suite.rb"))
-        .env("SPINEL_HOME", scratch.0.join("home"))
+        .env("ROSICLER_HOME", scratch.0.join("home"))
         .env("ZEITWERK_SUITE_RESULTS", &written)
         // Upstream's test_utf8.rb defines its tests only when the filesystem
         // encoding is UTF-8.
         .env("LC_ALL", "C.UTF-8")
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     let report = format!(
         "{}\nstderr: {}",
         String::from_utf8_lossy(&out.stdout),
@@ -177,7 +177,7 @@ fn zeitwerks_own_suite_passes_as_on_cruby() {
                 .get(name)
                 .map_or(("did not run", ""), |r| (r.0.as_str(), r.1.as_str()));
             let on_cruby = recorded.get(name).map_or("did not run", |r| r.0.as_str());
-            format!("{name}: CRuby {on_cruby}, Spinel {mark}{said}")
+            format!("{name}: CRuby {on_cruby}, Rosicler {mark}{said}")
         })
         .collect();
     assert!(

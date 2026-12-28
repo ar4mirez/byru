@@ -1,4 +1,4 @@
-//! `TracePoint` (#127) on the `spinel` binary: each case under
+//! `TracePoint` (#127) on the `rosicler` binary: each case under
 //! `tests/fixtures/tracepoint/` runs and writes, byte for byte, what CRuby
 //! 4.0.9 wrote for it, recorded beside it as `<case>.stdout` and
 //! `<case>.stderr` with `ruby -v` = `ruby 4.0.9 (2026-10-23 revision
@@ -33,22 +33,22 @@
 //!   `:raise`s deep in calls they made and in the core library, and then a
 //!   `:line` enabled from inside a running loop. Recorded with `ruby 3.4.10
 //!   (2026-06-30 revision 2b0b7728dc) +PRISM [x86_64-linux]` rather than
-//!   4.0.9, the CRuby to hand; Spinel wrote the same before #908, when every
+//!   4.0.9, the CRuby to hand; Rosicler wrote the same before #908, when every
 //!   `TracePoint` took it off its fast paths.
 
 use std::path::PathBuf;
 use std::process::Command;
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 fn case(name: &str, stdout: &str, stderr: &str) {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tracepoint");
-    let output = Command::new(SPINEL)
+    let output = Command::new(ROSICLER)
         .current_dir(&dir)
         .arg("run")
         .arg(format!("{name}.rb"))
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     let (out, err) = (
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr),

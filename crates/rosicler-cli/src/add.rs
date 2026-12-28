@@ -1,4 +1,4 @@
-//! `spinel add` (#85, docs/package-manager.md, "9. `spinel add`"): `bundle
+//! `rosicler add` (#85, docs/package-manager.md, "9. `rosicler add`"): `bundle
 //! add`, a `gem` line written into the Gemfile and the project installed, in
 //! Bundler's `Injector#inject` order. The gems the Gemfile already lists
 //! with the same requirement are dropped; the rest are evaluated after the
@@ -35,7 +35,7 @@ pub struct Request<'a> {
     pub git: Option<&'a str>,
 }
 
-/// `spinel add`.
+/// `rosicler add`.
 pub fn run(request: &Request) -> ExitCode {
     match add(request) {
         Ok(()) => ExitCode::SUCCESS,
@@ -61,7 +61,7 @@ fn add(request: &Request) -> Result<(), Stop> {
         if name.is_empty() {
             return Err(Stop::failure(
                 COMMAND,
-                format!("`{word}` names no gem (e.g. spinel add sinatra@4.2)"),
+                format!("`{word}` names no gem (e.g. rosicler add sinatra@4.2)"),
             ));
         }
         let given: Option<Vec<&str>> = list.map(|l| l.split(',').map(str::trim).collect());

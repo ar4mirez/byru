@@ -1,5 +1,5 @@
-//! The Gemfile edit behind `spinel add` (#85, docs/package-manager.md,
-//! "9. `spinel add`"): the `gem` lines Bundler's `Injector` writes, spliced
+//! The Gemfile edit behind `rosicler add` (#85, docs/package-manager.md,
+//! "9. `rosicler add`"): the `gem` lines Bundler's `Injector` writes, spliced
 //! into the Gemfile's own bytes at a place `rosicler_ast` finds, so every other
 //! byte of the file (its formatting, its comments, its quoting, its last
 //! newline or the lack of one) stays as it was. The file is never printed
@@ -13,7 +13,7 @@
 //! last statement is, and without the option, which the block supplies;
 //! Bundler appends those too.
 //!
-//! [`remove`] is the inverse, for `spinel remove` (#86): the lines of each
+//! [`remove`] is the inverse, for `rosicler remove` (#86): the lines of each
 //! `gem` statement taken out of those same bytes.
 
 use rosicler_ast::{BlockArg, Expr, ExprKind, StrPart};
@@ -267,7 +267,7 @@ fn leading_space(source: &[u8], start: usize) -> Vec<u8> {
 /// (`Injector#remove_nested_blocks`).
 const EMPTIED_BLOCKS: [&str; 4] = ["group", "source", "env", "install_if"];
 
-/// The Gemfile edit behind `spinel remove` (#86): `source` without each
+/// The Gemfile edit behind `rosicler remove` (#86): `source` without each
 /// `gem` statement naming one of `names`, the whole lines it is on taken
 /// out (with a comment after it, and every line of a call written across
 /// several), and without a `group`, `source`, `env` or `install_if` block

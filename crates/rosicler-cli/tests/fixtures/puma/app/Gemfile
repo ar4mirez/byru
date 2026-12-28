@@ -6,7 +6,7 @@ gemspec
 
 # What runs Puma's own suite, `test/`: Puma 8.1.2's Gemfile less what builds,
 # lints or picks tests (rake-compiler, rubocop, m), json held to the 2.18
-# Spinel builds in, and minitest held below 6, whose path expander needs the
+# Rosicler builds in, and minitest held below 6, whose path expander needs the
 # prism gem's C half.
 group :test do
   gem "json", "~> 2.18.0"

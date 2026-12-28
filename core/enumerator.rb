@@ -859,13 +859,13 @@ class Enumerator
   # `loop` swallows, so its `size` is `Float::INFINITY`.
   #
   # Ruby 4.0 takes `size:`, which is the size the enumerator reports.
-  def self.produce(*initial, size: :__spinel_no_size__, **unknown, &block)
+  def self.produce(*initial, size: :__rosicler_no_size__, **unknown, &block)
     Enumerator.__unknown_keywords__(unknown)
     raise ArgumentError, "no block given" if block.nil?
     if initial.size > 1
       raise ArgumentError, "wrong number of arguments (given #{initial.size}, expected 0..1)"
     end
-    sized = size.equal?(:__spinel_no_size__) ? [Float::INFINITY] : [size]
+    sized = size.equal?(:__rosicler_no_size__) ? [Float::INFINITY] : [size]
     new(*sized) do |y|
       value = initial.empty? ? block.call(nil) : initial[0]
       loop do

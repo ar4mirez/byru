@@ -1,6 +1,6 @@
 //! The built-in `bigdecimal` (#109): the bundled gem bigdecimal 4.0.1's
 //! `lib/` vendored in `stdlib/`, over its C half in Ruby over Integer
-//! (`lib/bigdecimal/spinel.rb`).
+//! (`lib/bigdecimal/rosicler.rb`).
 //!
 //! ruby/spec's `library/bigdecimal` checks the API. `fixtures/bigdecimal/`
 //! holds known answers from CRuby's own bigdecimal: `cases.rb` prints a
@@ -20,20 +20,20 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 fn fixtures() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/bigdecimal")
 }
 
-fn spinel(script: &str) -> String {
-    let output = Command::new(SPINEL)
+fn rosicler(script: &str) -> String {
+    let output = Command::new(ROSICLER)
         .args(["-e", script])
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     assert!(
         output.status.success(),
-        "spinel failed: {}",
+        "rosicler failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     String::from_utf8_lossy(&output.stdout).into_owned()
@@ -41,14 +41,14 @@ fn spinel(script: &str) -> String {
 
 #[test]
 fn answers_what_cruby_answers() {
-    let output = Command::new(SPINEL)
+    let output = Command::new(ROSICLER)
         .arg("run")
         .arg(fixtures().join("cases.rb"))
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     assert!(
         output.status.success(),
-        "spinel failed: {}",
+        "rosicler failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     let actual = String::from_utf8_lossy(&output.stdout);
@@ -61,7 +61,7 @@ fn answers_what_cruby_answers() {
             .position(|(e, a)| e != a)
             .unwrap_or_else(|| expected.lines().count().min(actual.lines().count()));
         panic!(
-            "output differs from ruby 4.0.9's at line {}:\n  ruby:   {:?}\n  spinel: {:?}",
+            "output differs from ruby 4.0.9's at line {}:\n  ruby:   {:?}\n  rosicler: {:?}",
             first + 1,
             expected.lines().nth(first),
             actual.lines().nth(first)
@@ -74,7 +74,7 @@ fn answers_what_cruby_answers() {
 /// `bigdecimal.rb`, not in the C half.
 #[test]
 fn is_the_bundled_gem_it_claims() {
-    let out = spinel(
+    let out = rosicler(
         r#"require "bigdecimal"
 puts BigDecimal::VERSION
 puts BigDecimal.instance_method(:sqrt).source_location[0].end_with?("bigdecimal.rb")
@@ -90,7 +90,7 @@ puts $LOADED_FEATURES.any? { |f| f.end_with?("bigdecimal/util.rb") }"#,
 /// `Thread#[]`: a mode set in one thread is not another's.
 #[test]
 fn keeps_modes_per_thread() {
-    let out = spinel(
+    let out = rosicler(
         r#"require "bigdecimal"
 BigDecimal.limit(3)
 BigDecimal.mode(BigDecimal::ROUND_MODE, :down)

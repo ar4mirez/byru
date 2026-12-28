@@ -136,7 +136,7 @@ fn the_override_table_answers_the_same_with_the_jit_forced() {
     const RECORDER: &str = include_str!("../../rosicler-vm/tests/fixtures/overrides.rb");
     const TABLE: &str = include_str!("../../rosicler-vm/tests/overrides.txt");
     let source = format!(
-        "{RECORDER}\nOverrides.disagreements(<<'END_OF_TABLE', 'spinel').join(\"\\n\")\n{TABLE}\n\
+        "{RECORDER}\nOverrides.disagreements(<<'END_OF_TABLE', 'rosicler').join(\"\\n\")\n{TABLE}\n\
          END_OF_TABLE\n"
     );
     let (wrong, stats) = run(&source, true, None);

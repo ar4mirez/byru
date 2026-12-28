@@ -8,7 +8,7 @@
 //! into agreeing with a bug.
 //!
 //! What stays in this file is everything the table cannot hold: the cases where
-//! Spinel deliberately *refuses*, because Ruby's answer there is a value this
+//! Rosicler deliberately *refuses*, because Ruby's answer there is a value this
 //! slice does not have.
 
 //! Skipped under miri: `rosicler_parse` calls into Prism, which is C, and miri
@@ -55,7 +55,7 @@ fn eval_in_file(path: &str, source: &str) -> Result<String, String> {
 }
 
 #[test]
-fn spinel_agrees_with_the_ruby_that_measured_the_table() {
+fn rosicler_agrees_with_the_ruby_that_measured_the_table() {
     let mut checked = 0;
     let mut wrong = Vec::new();
     for (index, line) in TABLE.lines().enumerate() {
@@ -70,7 +70,7 @@ fn spinel_agrees_with_the_ruby_that_measured_the_table() {
         match eval(source) {
             Ok(got) if got == want => {}
             Ok(got) => wrong.push(format!(
-                "eval.txt:{}: {source}\n  ruby:   {want}\n  spinel: {got}",
+                "eval.txt:{}: {source}\n  ruby:   {want}\n  rosicler: {got}",
                 index + 1
             )),
             Err(why) => wrong.push(format!("eval.txt:{}: {source}\n  {why}", index + 1)),
@@ -230,7 +230,7 @@ fn a_loop_that_does_not_end_is_stopped_rather_than_hanging() {
 ///
 /// Not rows in `eval.txt`: the oracle's `eval` answers `"(eval at ...)"` for
 /// `__FILE__`, which is a path into the oracle script and not a fact about
-/// Ruby that Spinel can be held to. The *rules* are what is measured here —
+/// Ruby that Rosicler can be held to. The *rules* are what is measured here —
 /// the path the source was parsed with, and the line the keyword was written
 /// on — and both were checked against ruby 4.0.6 by running the same shapes
 /// from a file.
@@ -246,7 +246,7 @@ fn source_position_keywords_answer_the_file_and_the_line() {
         Ok("\"a/b.rb\"".to_owned()),
         "as given, not resolved: `ruby lt.rb` answers \"lt.rb\""
     );
-    // Source with no file. CRuby says "(eval at <where>)"; the part Spinel can
+    // Source with no file. CRuby says "(eval at <where>)"; the part Rosicler can
     // agree with is that it names no file of the program's.
     assert_eq!(eval("__FILE__"), Ok("\"(eval)\"".to_owned()));
 
@@ -301,7 +301,7 @@ fn super_with_nothing_above_it_raises_the_way_ruby_does() {
 /// Pattern matching's two protocols and its two raises (#165).
 ///
 /// Not rows in `eval.txt`: two of these answer a `Hash`, whose `inspect`
-/// Spinel still writes the pre-3.4 way, and two raise. The values are CRuby's,
+/// Rosicler still writes the pre-3.4 way, and two raise. The values are CRuby's,
 /// measured on ruby 4.0.6.
 #[test]
 fn pattern_matching_protocols_and_raises() {
@@ -471,17 +471,17 @@ fn an_operator_instruction_hears_a_prepend_and_an_undef() {
 
 /// CRuby 4.0.9 takes the path of the IO that refuses a change of access mode
 /// for its message and segfaults on an IO without one, so the table, which
-/// CRuby re-measures, cannot hold these: never run them there. Spinel refuses
+/// CRuby re-measures, cannot hold these: never run them there. Rosicler refuses
 /// the same and names the descriptor.
 #[test]
 fn an_io_without_a_path_refuses_a_change_of_access_mode_by_its_descriptor() {
     for (source, want) in [
         (
-            r#"n = "/tmp/spinel-eval-#{Process.pid}-520c"; r, w = IO.pipe; r.autoclose = false; m = begin; r.reopen(n, "w"); rescue ArgumentError => x; x.message.sub(r.fileno.to_s, "N"); end; r.autoclose = true; r.close; w.close; [m, File.exist?(n)]"#,
+            r#"n = "/tmp/rosicler-eval-#{Process.pid}-520c"; r, w = IO.pipe; r.autoclose = false; m = begin; r.reopen(n, "w"); rescue ArgumentError => x; x.message.sub(r.fileno.to_s, "N"); end; r.autoclose = true; r.close; w.close; [m, File.exist?(n)]"#,
             r#"["fd N can't change access mode from \"r\" to \"w\"", false]"#,
         ),
         (
-            r#"n = "/tmp/spinel-eval-#{Process.pid}-520d"; f = IO.popen("cat", "r+"); f.close_write; f.autoclose = false; m = begin; f.reopen(n, "w"); rescue ArgumentError => x; x.message.sub(f.fileno.to_s, "N"); end; f.close; [m, File.exist?(n)]"#,
+            r#"n = "/tmp/rosicler-eval-#{Process.pid}-520d"; f = IO.popen("cat", "r+"); f.close_write; f.autoclose = false; m = begin; f.reopen(n, "w"); rescue ArgumentError => x; x.message.sub(f.fileno.to_s, "N"); end; f.close; [m, File.exist?(n)]"#,
             r#"["fd N can't change access mode from \"r\" to \"w\"", false]"#,
         ),
     ] {
@@ -492,19 +492,19 @@ fn an_io_without_a_path_refuses_a_change_of_access_mode_by_its_descriptor() {
 /// CRuby 4.0.9 holds a write in its buffer, and `reopen` with a path assigns
 /// the new mode before anything flushes it, so the flush goes to a read-only
 /// descriptor and the bytes reach neither file: `Errno::EBADF`, and `""` in
-/// the file written. Spinel keeps the bytes, deliberately unlike CRuby: its
+/// the file written. Rosicler keeps the bytes, deliberately unlike CRuby: its
 /// write buffer is sent before `reopen` takes the new mode, so they are in the
 /// first file when `reopen` reads the second. The table, which CRuby
 /// re-measures, cannot hold this (#534).
 #[test]
 fn reopen_with_a_path_keeps_what_was_written_before_it() {
-    let source = r#"n = "/tmp/spinel-eval-#{Process.pid}-534"; o = n + "o"; File.write(o, "XYZ"); r = (File.open(n, "w") { |f| f.write("q"); f.reopen(o, "r"); f.read } rescue $!.class); x = [r, File.read(n), File.read(o)]; File.delete(n, o); x"#;
+    let source = r#"n = "/tmp/rosicler-eval-#{Process.pid}-534"; o = n + "o"; File.write(o, "XYZ"); r = (File.open(n, "w") { |f| f.write("q"); f.reopen(o, "r"); f.read } rescue $!.class); x = [r, File.read(n), File.read(o)]; File.delete(n, o); x"#;
     assert_eq!(eval(source).unwrap(), r#"["XYZ", "q", "XYZ"]"#);
 }
 
 /// CRuby 4.0.9 never ends where `universal_newline:` into UTF-16 or UTF-32
 /// would buffer a replacement after a character begun behind a held CR: each
-/// error breaks the next replacement's first character. Spinel puts the
+/// error breaks the next replacement's first character. Rosicler puts the
 /// replacement before that character instead, so the table, which CRuby
 /// re-measures, cannot hold these. Under CRuby these grow memory without
 /// bound: never run them there without a memory cap and a SIGKILL timeout,
@@ -554,7 +554,7 @@ fn a_replacement_after_a_begun_character_stays_where_cruby_ends() {
 
 /// CRuby 4.0.9 never ends where a Converter's broken replacement goes back
 /// through a newline decorator that reads the UTF-8 source: each `"\xFF"` it
-/// inserts is another invalid byte. Spinel stops at the error instead. Under
+/// inserts is another invalid byte. Rosicler stops at the error instead. Under
 /// CRuby these spin inside the transcoder and ignore SIGTERM: never run them
 /// there without a memory cap and a SIGKILL timeout, `systemd-run --user
 /// --scope -p MemoryMax=1500M -p MemorySwapMax=0 timeout -k 5 120 ruby ...`.
@@ -583,7 +583,7 @@ fn a_broken_replacement_behind_a_newline_decorator_stops_at_the_error() {
 /// -k 5 120 ruby ...`, and read it with a bound.
 #[test]
 fn a_line_whose_replacement_moves_past_the_newline_reads_all_that_is_buffered() {
-    let source = r#"n = "/tmp/spinel-eval-#{Process.pid}-566"; File.binwrite(n, "\xF0\x9F\x98\x80\xE3\x81\xFF\xFE\xE3\x81\x00\n\xE3\n\r".b); r = File.open(n, "r:UTF-8:UTF-16LE", invalid: :replace, undef: :replace, xml: :attr) { |f| [f.readline.bytes, f.pos, f.gets(60).bytes, f.pos] }; File.delete(n); r"#;
+    let source = r#"n = "/tmp/rosicler-eval-#{Process.pid}-566"; File.binwrite(n, "\xF0\x9F\x98\x80\xE3\x81\xFF\xFE\xE3\x81\x00\n\xE3\n\r".b); r = File.open(n, "r:UTF-8:UTF-16LE", invalid: :replace, undef: :replace, xml: :attr) { |f| [f.readline.bytes, f.pos, f.gets(60).bytes, f.pos] }; File.delete(n); r"#;
     assert_eq!(
         eval(source).unwrap(),
         "[[34, 0, 61, 216, 0, 222, 253, 255, 253, 255, 253, 255, 253, 255, 10, 0], 15, [253, 255, 10, 0], 15]"
@@ -599,7 +599,7 @@ fn a_line_whose_replacement_moves_past_the_newline_reads_all_that_is_buffered() 
 /// -k 5 120 ruby ...`, and read it with a bound.
 #[test]
 fn a_getc_after_a_clean_line_reads_all_that_is_buffered() {
-    let source = r#"n = "/tmp/spinel-eval-#{Process.pid}-609c"; File.binwrite(n, "\xF0\x9F\x98\x81\n\xE3\x81\xFF\xFE\xE3\x81\x00\n\xE3\n\r".b); r = File.open(n, "r:UTF-8:UTF-16LE", invalid: :replace, xml: :attr) { |f| [f.readline(100).bytes, f.getc.bytes, f.pos, f.gets(9).bytes, f.pos] }; File.delete(n); r"#;
+    let source = r#"n = "/tmp/rosicler-eval-#{Process.pid}-609c"; File.binwrite(n, "\xF0\x9F\x98\x81\n\xE3\x81\xFF\xFE\xE3\x81\x00\n\xE3\n\r".b); r = File.open(n, "r:UTF-8:UTF-16LE", invalid: :replace, xml: :attr) { |f| [f.readline(100).bytes, f.getc.bytes, f.pos, f.gets(9).bytes, f.pos] }; File.delete(n); r"#;
     assert_eq!(
         eval(source).unwrap(),
         "[[34, 0, 61, 216, 1, 222, 10, 0], [253, 255], 16, [253, 255, 253, 255, 253, 255, 10, 0], 16]"
@@ -615,6 +615,6 @@ fn a_getc_after_a_clean_line_reads_all_that_is_buffered() {
 /// with a bound.
 #[test]
 fn a_gets_limit_through_a_conversion_that_never_ends_takes_what_it_makes() {
-    let source = r#"n = "/tmp/spinel-eval-#{Process.pid}-611"; File.binwrite(n, "\xF0\x9F\x98\x80\xE3\x81\xFF\xFE\xE3\x81\x00\xFF\xE3\r".b); r = File.open(n, "r:UTF-8:UTF-16LE", invalid: :replace, xml: :text) { |f| [f.gets(200).size, f.pos, f.gets(60)&.size, f.pos] }; File.delete(n); r"#;
+    let source = r#"n = "/tmp/rosicler-eval-#{Process.pid}-611"; File.binwrite(n, "\xF0\x9F\x98\x80\xE3\x81\xFF\xFE\xE3\x81\x00\xFF\xE3\r".b); r = File.open(n, "r:UTF-8:UTF-16LE", invalid: :replace, xml: :text) { |f| [f.gets(200).size, f.pos, f.gets(60)&.size, f.pos] }; File.delete(n); r"#;
     assert_eq!(eval(source).unwrap(), "[99, 14, 30, 14]");
 }

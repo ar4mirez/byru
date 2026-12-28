@@ -7,7 +7,7 @@
 # give. Every message here was measured on ruby 4.0.7.
 module Pack
   # Integer directives: [bytes, signed, endianness or nil for native].
-  # This is a little-endian 64-bit platform, as every target Spinel builds is.
+  # This is a little-endian 64-bit platform, as every target Rosicler builds is.
   INTEGERS = {
     "C" => [1, false, :little], "c" => [1, true, :little],
     "S" => [2, false, :little], "s" => [2, true, :little],

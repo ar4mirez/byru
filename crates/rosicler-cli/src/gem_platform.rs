@@ -11,11 +11,11 @@
 //! looks odd it is kept, with a note:
 //!
 //! - The os is found by searching, not by reading a field: anything with
-//!   `darwin` in it is darwin, so `arm64-darwin-spinel` is `arm64-darwin`
+//!   `darwin` in it is darwin, so `arm64-darwin-rosicler` is `arm64-darwin`
 //!   with no version (the suffix is dropped) and matches every
 //!   `arm64-darwin-NN`. Linux and mingw keep a word after them as the version,
-//!   so `x86_64-linux-spinel` is `["x86_64", "linux", "spinel"]` and matches
-//!   no runtime. The tests pin which `<cpu>-<os>-spinel` spellings survive.
+//!   so `x86_64-linux-rosicler` is `["x86_64", "linux", "rosicler"]` and matches
+//!   no runtime. The tests pin which `<cpu>-<os>-rosicler` spellings survive.
 //! - A missing version is a wildcard on both sides, except on linux, where
 //!   the version is the libc: a runtime with none is glibc, and a gem with
 //!   none also fits a musl runtime, but a musl gem does not fit a glibc one.

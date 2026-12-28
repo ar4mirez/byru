@@ -1,7 +1,7 @@
 //! `Gemfile.lock` (#80, docs/package-manager.md, "Lockfile"): read as
 //! Bundler 4's `LockfileParser` reads it, written as its `LockfileGenerator`
 //! writes it, so a lockfile Bundler wrote reads back and writes out byte for
-//! byte, and one Spinel writes is the one Bundler would have.
+//! byte, and one Rosicler writes is the one Bundler would have.
 //!
 //! What a lockfile holds is [`Lockfile`]: its sources, each with the specs
 //! locked from it, then `PLATFORMS`, `DEPENDENCIES`, `CHECKSUMS` (when the
@@ -34,7 +34,7 @@ use crate::gem_requirement::Requirement;
 use crate::gem_version::Version;
 use crate::resolver::{self, Index, Request, Resolved, Spec};
 
-/// The Bundler a lockfile Spinel writes says it was written with, and the
+/// The Bundler a lockfile Rosicler writes says it was written with, and the
 /// one `bundler` resolves to: 4.0.20, whose `bundle lock` the fixtures in
 /// `tests/fixtures/lockfile/` are, byte for byte, and whose resolver the
 /// resolver's are measured against.
@@ -1292,7 +1292,7 @@ impl Lockfile {
             dependencies: lock_dependencies(&request.dependencies, locals),
             checksums: Some(checksums),
             // `RubyVersion.system`: the engine's version, for `ruby`, is the
-            // Ruby version; the lockfile never names Spinel.
+            // Ruby version; the lockfile never names Rosicler.
             ruby_version: ruby_directive.then(|| format!("ruby {}", request.ruby_version)),
             bundled_with: Some(Version::new(BUNDLER_VERSION).expect("a version")),
         }

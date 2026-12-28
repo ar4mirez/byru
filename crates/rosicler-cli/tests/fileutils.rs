@@ -7,7 +7,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 const EXPECTED: &str = r#"mkdir_p: ["a/b/c"]
 mkdir: ["d"]
@@ -91,22 +91,22 @@ fn fileutils_works_on_a_scratch_tree() {
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos());
     let root =
-        std::env::temp_dir().join(format!("spinel-fileutils-{}-{nanos}", std::process::id()));
+        std::env::temp_dir().join(format!("rosicler-fileutils-{}-{nanos}", std::process::id()));
     std::fs::create_dir_all(&root).expect("the scratch directory is made");
 
     let script =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fileutils/fileutils.rb");
-    let output = Command::new(SPINEL)
+    let output = Command::new(ROSICLER)
         .arg("run")
         .arg(&script)
         .arg(&root)
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     let _ = std::fs::remove_dir_all(&root);
 
     assert!(
         output.status.success(),
-        "spinel failed: {}",
+        "rosicler failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     assert_eq!(String::from_utf8_lossy(&output.stdout), EXPECTED);

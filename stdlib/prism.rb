@@ -85,7 +85,7 @@ require_relative "prism/parse_result"
 # and we haven't explicitly set the PRISM_FFI_BACKEND environment variable, then
 # it's going to require the built library. Otherwise, it's going to require a
 # module that uses FFI to call into the library.
-if (RUBY_ENGINE == "ruby" || RUBY_ENGINE == "spinel") and !ENV["PRISM_FFI_BACKEND"]
+if (RUBY_ENGINE == "ruby" || RUBY_ENGINE == "rosicler") and !ENV["PRISM_FFI_BACKEND"]
   # The C extension is the default backend on CRuby.
   Prism::BACKEND = :CEXT
 

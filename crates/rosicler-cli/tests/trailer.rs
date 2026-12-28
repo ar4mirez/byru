@@ -1,9 +1,9 @@
-//! A compiled app is the `spinel` binary with a payload and a 48-byte trailer
+//! A compiled app is the `rosicler` binary with a payload and a 48-byte trailer
 //! appended (#98, docs/build.md "Format"). On Linux that is a plain append the
 //! loader ignores: the result still executes, finds its trailer, and refuses a
 //! payload whose sha256 does not match.
 //!
-//! On macOS the same bytes go in a `__SPINEL,__payload` section instead (#99),
+//! On macOS the same bytes go in a `__ROSICLER,__payload` section instead (#99),
 //! so an appended trailer is not an app there; `trailer_macos.rs` checks that
 //! side, and the tests here that expect an appended app run everywhere else.
 
@@ -16,10 +16,10 @@ use std::process::{Command, Output};
 
 use sha2::{Digest, Sha256};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 /// What the trailer's sha256 field is checked against in the error text.
-const PAYLOAD: &[u8] = b"a payload stands in for app.tar.zst until spinel build (#100)";
+const PAYLOAD: &[u8] = b"a payload stands in for app.tar.zst until rosicler build (#100)";
 
 /// A fresh empty directory for one test, removed again when it drops.
 struct Scratch(PathBuf);
@@ -27,7 +27,7 @@ struct Scratch(PathBuf);
 impl Scratch {
     fn new(name: &str) -> Scratch {
         let dir =
-            std::env::temp_dir().join(format!("spinel-trailer-{name}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rosicler-trailer-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).expect("scratch dir");
         Scratch(dir)
@@ -45,17 +45,17 @@ impl Drop for Scratch {
 fn trailer(payload: &[u8]) -> Vec<u8> {
     let mut bytes = Sha256::digest(payload).to_vec();
     bytes.extend_from_slice(&(payload.len() as u64).to_le_bytes());
-    bytes.extend_from_slice(b"SPINEL01");
+    bytes.extend_from_slice(b"ROSICL01");
     bytes
 }
 
-/// A copy of the built `spinel` with `tail` appended, executable.
+/// A copy of the built `rosicler` with `tail` appended, executable.
 fn compiled(dir: &Path, tail: &[u8]) -> PathBuf {
     let out = dir.join("mytool");
-    let mut bytes = fs::read(SPINEL).expect("read spinel");
+    let mut bytes = fs::read(ROSICLER).expect("read rosicler");
     bytes.extend_from_slice(tail);
     fs::write(&out, bytes).expect("write app");
-    let mode = fs::metadata(SPINEL).expect("stat spinel").permissions();
+    let mode = fs::metadata(ROSICLER).expect("stat rosicler").permissions();
     fs::set_permissions(&out, mode).expect("chmod app");
     out
 }
@@ -104,7 +104,7 @@ fn a_binary_with_a_valid_trailer_executes_and_reaches_the_compiled_app_path() {
     assert!(err.contains(&sha), "{err}");
     // Its payload is not a `payload.tar.zst`, so there is nothing to run.
     assert!(err.contains("cannot be extracted"), "{err}");
-    // The app's command line is the app's: `--version` is not Spinel's banner.
+    // The app's command line is the app's: `--version` is not Rosicler's banner.
     assert!(
         out.stdout.is_empty(),
         "{:?}",
@@ -163,8 +163,8 @@ fn a_length_longer_than_the_file_is_reported_as_truncated() {
 }
 
 #[test]
-fn a_plain_spinel_runs_as_before() {
-    let out = Command::new(SPINEL)
+fn a_plain_rosicler_runs_as_before() {
+    let out = Command::new(ROSICLER)
         .args(["-e", "puts 6 * 7"])
         .output()
         .expect("runs");
@@ -174,9 +174,9 @@ fn a_plain_spinel_runs_as_before() {
 }
 
 #[test]
-fn bytes_appended_without_the_magic_leave_spinel_unchanged() {
+fn bytes_appended_without_the_magic_leave_rosicler_unchanged() {
     // Only the magic makes an app: junk past the ELF is ignored by the loader
-    // and by Spinel alike.
+    // and by Rosicler alike.
     let scratch = Scratch::new("junk");
     let exe = compiled(&scratch.0, &[0u8; 100]);
     let out = run(&exe, &["-e", "puts 6 * 7"]);
@@ -186,13 +186,13 @@ fn bytes_appended_without_the_magic_leave_spinel_unchanged() {
 
 #[test]
 #[cfg(not(target_os = "macos"))]
-fn spinel_pack_appends_the_payload_and_its_trailer() {
-    // The writer `spinel build` (#100) will use, through the hidden `pack`.
+fn rosicler_pack_appends_the_payload_and_its_trailer() {
+    // The writer `rosicler build` (#100) will use, through the hidden `pack`.
     let scratch = Scratch::new("pack");
     let payload = scratch.0.join("payload");
     fs::write(&payload, PAYLOAD).expect("write payload");
     let exe = scratch.0.join("mytool");
-    let out = Command::new(SPINEL)
+    let out = Command::new(ROSICLER)
         .arg("pack")
         .arg(&payload)
         .arg("-o")
@@ -201,10 +201,10 @@ fn spinel_pack_appends_the_payload_and_its_trailer() {
         .expect("runs");
     assert!(out.status.success(), "{}", stderr(&out));
 
-    let spinel = fs::read(SPINEL).expect("read spinel");
+    let rosicler = fs::read(ROSICLER).expect("read rosicler");
     let app = fs::read(&exe).expect("read app");
-    assert!(app.starts_with(&spinel));
-    assert!(app[spinel.len()..] == app_bytes(PAYLOAD)[..]);
+    assert!(app.starts_with(&rosicler));
+    assert!(app[rosicler.len()..] == app_bytes(PAYLOAD)[..]);
 
     let ran = run(&exe, &[]);
     let err = stderr(&ran);

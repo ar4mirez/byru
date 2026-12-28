@@ -1,13 +1,13 @@
-//! The puma-spinel gem (#116, docs/package-manager.md, section 6, step 2),
-//! end to end: `gems/puma-spinel/build.rb` and `gems/nio4r-spinel/build.rb`,
-//! run by `spinel`, build their extensions with cargo and package
-//! `puma-spinel-8.1.2.1-<platform>.gem` and
-//! `nio4r-spinel-2.7.5.1-<platform>.gem`; a source on 127.0.0.1 serves them
+//! The puma-rosicler gem (#116, docs/package-manager.md, section 6, step 2),
+//! end to end: `gems/puma-rosicler/build.rb` and `gems/nio4r-rosicler/build.rb`,
+//! run by `rosicler`, build their extensions with cargo and package
+//! `puma-rosicler-8.1.2.1-<platform>.gem` and
+//! `nio4r-rosicler-2.7.5.1-<platform>.gem`; a source on 127.0.0.1 serves them
 //! beside rubygems.org's own index lines and `.gem`s for two apps whose
 //! `Gemfile.lock`s are the ones Bundler 4.0.20 wrote, locking upstream
-//! `puma 8.1.2` and `nio4r 2.7.5` (source gems, `ruby`). `spinel install
+//! `puma 8.1.2` and `nio4r 2.7.5` (source gems, `ruby`). `rosicler install
 //! --frozen`, with `puma` and `nio4r` on the list of substitutes
-//! (`SPINEL_SUBSTITUTES`, as Spinel's own list holds no name until the
+//! (`ROSICLER_SUBSTITUTES`, as Rosicler's own list holds no name until the
 //! project owns it on rubygems.org), installs the gems in their place,
 //! upstream's never fetched and the lockfile left byte for byte as Bundler
 //! wrote it.
@@ -17,15 +17,15 @@
 //! with upstream Puma answered (`sinatra.txt`). `fixtures/puma/surface.rb`
 //! prints what CRuby with upstream Puma printed of the C extension's API
 //! (`surface.txt`). And Puma's own test suite, upstream's `test/` at 8.1.2
-//! vendored in `fixtures/puma/app/test` (`gems/puma-spinel/vendor.sh`), runs
+//! vendored in `fixtures/puma/app/test` (`gems/puma-rosicler/vendor.sh`), runs
 //! on the installed gem as Puma's `test/runner` runs it, offline, and every
 //! test ends as it ended on CRuby 4.0.9 with upstream Puma on the machine
 //! that recorded `suite.txt`, but those [`EXCLUDED`] names, which neither run
 //! runs.
 //!
 //! And stock RubyGems and Bundler against the same source, when
-//! `SPINEL_CRUBY_BUNDLER` says CRuby 4.0's are on `PATH` (CI's Linux leg):
-//! they read `puma`'s builds and never ask for `puma-spinel`, which the
+//! `ROSICLER_CRUBY_BUNDLER` says CRuby 4.0's are on `PATH` (CI's Linux leg):
+//! they read `puma`'s builds and never ask for `puma-rosicler`, which the
 //! source lists, so a resolution leaves the lockfile as it was and an
 //! install goes for upstream's own `.gem`.
 //!
@@ -46,7 +46,7 @@ use std::time::{Duration, Instant};
 use md5::Md5;
 use sha2::{Digest, Sha256};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 const RUBYGEMS: &str = "https://rubygems.org";
 
 /// What neither run of Puma's suite runs, the CRuby one that recorded
@@ -68,7 +68,7 @@ const RUBYGEMS: &str = "https://rubygems.org";
 /// - `TestIntegrationSSLSession` (8 tests) is only defined when the Ruby is
 ///   MRI (`end if Puma::HAS_SSL && Puma::IS_MRI`).
 ///
-/// Spinel's `RUBY_ENGINE` is `"spinel"`: it does not report itself as MRI.
+/// Rosicler's `RUBY_ENGINE` is `"rosicler"`: it does not report itself as MRI.
 #[cfg(target_os = "linux")]
 const EXCLUDED: &str = "/\\A(?:TestWorkerGemIndependence|TestIntegrationSSLSession)#\
                         |\\A(?:TestPluginSystemd#test_systemd_(?:cluster_)?notify\
@@ -88,14 +88,14 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// The platform the `-spinel` gems' builds for this host are published under.
+/// The platform the `-rosicler` gems' builds for this host are published under.
 fn host_platform() -> &'static str {
     match (std::env::consts::OS, std::env::consts::ARCH) {
         ("linux", "x86_64") if !cfg!(target_env = "musl") => "x86_64-linux-gnu",
         ("linux", "aarch64") if !cfg!(target_env = "musl") => "aarch64-linux-gnu",
         ("macos", "aarch64") => "arm64-darwin",
         ("macos", "x86_64") => "x86_64-darwin",
-        (os, arch) => panic!("puma-spinel has no platform named for {arch}-{os}"),
+        (os, arch) => panic!("puma-rosicler has no platform named for {arch}-{os}"),
     }
 }
 
@@ -118,7 +118,7 @@ fn scrubbed(mut command: Command) -> Command {
         "BUNDLE_FROZEN",
         "RUBYOPT",
         "RUBYLIB",
-        "SPINEL_SUBSTITUTES",
+        "ROSICLER_SUBSTITUTES",
         "CI",
         "GITHUB_ACTIONS",
         "GITHUB_STEP_SUMMARY",
@@ -143,7 +143,7 @@ fn ok(out: &Output, what: &str) -> String {
     String::from_utf8(out.stdout.clone()).unwrap()
 }
 
-/// `gems/<name>/build.rb`, run by this `spinel`, into `root`: cargo's
+/// `gems/<name>/build.rb`, run by this `rosicler`, into `root`: cargo's
 /// target directory and the `.gem` it writes, whose path it answers. Each
 /// test has its own target directory: every cargo run, fresh or not,
 /// removes and relinks the library in the profile directory, where another
@@ -156,10 +156,10 @@ fn build_gem(root: &Path, name: &str, version: &str) -> PathBuf {
         .join("../../gems")
         .join(name)
         .join("build.rb");
-    let mut command = scrubbed(Command::new(SPINEL));
+    let mut command = scrubbed(Command::new(ROSICLER));
     command
         .current_dir(root)
-        .env("SPINEL_HOME", root.join("home"))
+        .env("ROSICLER_HOME", root.join("home"))
         .arg("run")
         .arg(&script)
         .arg("--out")
@@ -167,7 +167,7 @@ fn build_gem(root: &Path, name: &str, version: &str) -> PathBuf {
         .arg("--target-dir")
         .arg(root.join("target"))
         .args(["--profile", "dev", "--offline", "--jobs", "2"]);
-    let printed = ok(&command.output().expect("spinel runs"), "build.rb");
+    let printed = ok(&command.output().expect("rosicler runs"), "build.rb");
     let gem = PathBuf::from(printed.lines().last().expect("build.rb names the gem"));
     assert_eq!(
         gem,
@@ -177,7 +177,7 @@ fn build_gem(root: &Path, name: &str, version: &str) -> PathBuf {
     gem
 }
 
-/// One `-spinel` gem the source serves: its name, version and bytes, and
+/// One `-rosicler` gem the source serves: its name, version and bytes, and
 /// its `/info` body.
 struct Built {
     name: String,
@@ -203,8 +203,8 @@ impl Built {
     }
 }
 
-/// rubygems.org as `fixtures/puma/index` has it, plus the `-spinel` gems:
-/// `/versions` with their lines added, `/info/<name>-spinel` each one's
+/// rubygems.org as `fixtures/puma/index` has it, plus the `-rosicler` gems:
+/// `/versions` with their lines added, `/info/<name>-rosicler` each one's
 /// build, and `/gems/` those builds and the `.gem`s in
 /// `fixtures/install/gems`. Records every path asked for.
 struct Source {
@@ -318,7 +318,7 @@ fn copy_tree(from: &Path, to: &Path, edit: &dyn Fn(String) -> String) {
 }
 
 /// A scratch directory for one test: the gems' builds, and a copy of one of
-/// `fixtures/puma`'s apps with a Spinel home of its own.
+/// `fixtures/puma`'s apps with a Rosicler home of its own.
 struct Sandbox {
     root: PathBuf,
 }
@@ -353,22 +353,22 @@ impl Sandbox {
         let mut command = scrubbed(Command::new(program));
         command
             .current_dir(self.project())
-            .env("SPINEL_HOME", self.root.join("home"));
+            .env("ROSICLER_HOME", self.root.join("home"));
         command
     }
 
-    fn spinel(&self) -> Command {
-        self.command(SPINEL)
+    fn rosicler(&self) -> Command {
+        self.command(ROSICLER)
     }
 
-    /// `spinel install --frozen` with puma and nio4r on the list of
+    /// `rosicler install --frozen` with puma and nio4r on the list of
     /// substitutes.
     fn install(&self) -> Output {
-        self.spinel()
+        self.rosicler()
             .args(["install", "--frozen"])
-            .env("SPINEL_SUBSTITUTES", "puma,nio4r")
+            .env("ROSICLER_SUBSTITUTES", "puma,nio4r")
             .output()
-            .expect("spinel runs")
+            .expect("rosicler runs")
     }
 }
 
@@ -380,15 +380,15 @@ struct Installed {
     lock: String,
 }
 
-/// The substitution `spinel install` records for the locked `name`
-/// `version` by `<name>-spinel` `substitute`.
+/// The substitution `rosicler install` records for the locked `name`
+/// `version` by `<name>-rosicler` `substitute`.
 fn substitution(name: &str, version: &str, substitute: &str) -> String {
     format!(
         r#"    {{
       "kind": "native",
       "name": "{name}",
       "platform": "ruby",
-      "substitute": "{name}-spinel",
+      "substitute": "{name}-rosicler",
       "substitute_platform": "{}",
       "substitute_version": "{substitute}",
       "version": "{version}"
@@ -397,7 +397,7 @@ fn substitution(name: &str, version: &str, substitute: &str) -> String {
     )
 }
 
-/// The substitution `spinel install` records for a locked gem Spinel has
+/// The substitution `rosicler install` records for a locked gem Rosicler has
 /// built in.
 fn builtin(name: &str, version: &str, builtin: &str) -> String {
     format!(
@@ -414,15 +414,15 @@ fn builtin(name: &str, version: &str, builtin: &str) -> String {
 /// Build the gems, serve them, and install `app` with them in puma's and
 /// nio4r's place, checking the install did what substitution says: the app
 /// locks both from rubygems.org, or, as Puma's suite does, Puma by its
-/// gemspec from the checkout (`checkout`), which then holds puma-spinel's
+/// gemspec from the checkout (`checkout`), which then holds puma-rosicler's
 /// `lib/` and `bin/`.
 fn installed(name: &str, app: &str, listed: &str, checkout: bool) -> Installed {
     let sandbox = Sandbox::new(name);
-    let puma = build_gem(&sandbox.root, "puma-spinel", "8.1.2.1");
-    let nio4r = build_gem(&sandbox.root, "nio4r-spinel", "2.7.5.1");
+    let puma = build_gem(&sandbox.root, "puma-rosicler", "8.1.2.1");
+    let nio4r = build_gem(&sandbox.root, "nio4r-rosicler", "2.7.5.1");
     let source = Source::start(vec![
-        Built::new(&puma, "puma-spinel", "8.1.2.1", ">= 3.0", "nio4r:~> 2.0"),
-        Built::new(&nio4r, "nio4r-spinel", "2.7.5.1", ">= 2.6", ""),
+        Built::new(&puma, "puma-rosicler", "8.1.2.1", ">= 3.0", "nio4r:~> 2.0"),
+        Built::new(&nio4r, "nio4r-rosicler", "2.7.5.1", ">= 2.6", ""),
     ]);
     sandbox.copy_app(app, &source);
     if checkout {
@@ -431,7 +431,7 @@ fn installed(name: &str, app: &str, listed: &str, checkout: bool) -> Installed {
     let lock = sandbox.read("Gemfile.lock");
     let platform = host_platform();
     // Bundler's lockfile: upstream Puma and nio4r, source gems, nothing of
-    // Spinel's.
+    // Rosicler's.
     if checkout {
         assert!(
             lock.starts_with("PATH\n  remote: .\n  specs:\n    puma (8.1.2)\n"),
@@ -441,13 +441,13 @@ fn installed(name: &str, app: &str, listed: &str, checkout: bool) -> Installed {
         assert!(lock.contains("    puma (8.1.2)\n"), "{lock}");
     }
     assert!(lock.contains("    nio4r (2.7.5)\n"), "{lock}");
-    assert!(!lock.contains("spinel"), "{lock}");
+    assert!(!lock.contains("rosicler"), "{lock}");
 
     let out = sandbox.install();
     // The output names the locked gems, as for any other.
-    assert_eq!(ok(&out, "spinel install --frozen"), listed);
+    assert_eq!(ok(&out, "rosicler install --frozen"), listed);
     assert_eq!(sandbox.read("Gemfile.lock"), lock, "the lockfile changed");
-    // The suite's lockfile also pins two of Spinel's built-ins.
+    // The suite's lockfile also pins two of Rosicler's built-ins.
     let mut substituted = if checkout {
         vec![
             builtin("bigdecimal", "4.1.3", "4.0.1"),
@@ -457,13 +457,13 @@ fn installed(name: &str, app: &str, listed: &str, checkout: bool) -> Installed {
         Vec::new()
     };
     substituted.push(substitution("nio4r", "2.7.5", "2.7.5.1"));
-    let mut fetched = vec![format!("/gems/nio4r-spinel-2.7.5.1-{platform}.gem")];
+    let mut fetched = vec![format!("/gems/nio4r-rosicler-2.7.5.1-{platform}.gem")];
     if !checkout {
         substituted.push(substitution("puma", "8.1.2", "8.1.2.1"));
-        fetched.push(format!("/gems/puma-spinel-8.1.2.1-{platform}.gem"));
+        fetched.push(format!("/gems/puma-rosicler-8.1.2.1-{platform}.gem"));
     }
     assert_eq!(
-        sandbox.read(".spinel/substitutions.json"),
+        sandbox.read(".rosicler/substitutions.json"),
         format!(
             "{{\n  \"substitutions\": [\n{}\n  ]\n}}\n",
             substituted.join(",\n")
@@ -501,8 +501,8 @@ fn unpack(gem: &Path, into: &Path) {
     assert!(untar.wait().unwrap().success());
 }
 
-/// What `spinel install` prints for the Puma suite's lockfile. bigdecimal
-/// and json are Spinel's built-ins; the lock's bigdecimal is a minor
+/// What `rosicler install` prints for the Puma suite's lockfile. bigdecimal
+/// and json are Rosicler's built-ins; the lock's bigdecimal is a minor
 /// version past the built-in's, which the install says on stderr.
 #[cfg(target_os = "linux")]
 const APP_INSTALLED: &str = "+ bake 0.25.0\n+ bigdecimal 4.1.3\n+ concurrent-ruby 1.3.8\n\
@@ -513,7 +513,7 @@ const APP_INSTALLED: &str = "+ bake 0.25.0\n+ bigdecimal 4.1.3\n+ concurrent-rub
                              + minitest-stub-const 0.6\n+ nio4r 2.7.5\n+ puma 8.1.2\n\
                              + rack 3.2.8\n+ rackup 2.3.1\n+ samovar 2.5.1\n";
 
-/// What `spinel install` prints for the Sinatra app's lockfile.
+/// What `rosicler install` prints for the Sinatra app's lockfile.
 const SINATRA_INSTALLED: &str = "+ base64 0.3.0\n+ logger 1.7.0\n+ mustermann 3.1.1\n+ nio4r 2.7.5\n\
                                  + puma 8.1.2\n+ rack 3.2.8\n+ rack-protection 4.2.1\n\
                                  + rack-session 2.1.2\n+ rackup 2.3.1\n+ sinatra 4.2.1\n\
@@ -522,7 +522,7 @@ const SINATRA_INSTALLED: &str = "+ base64 0.3.0\n+ logger 1.7.0\n+ mustermann 3.
 /// The `/` the Sinatra app on Puma answers, as CRuby 4.0.9 with upstream
 /// Puma 8.1.2 answered it, `Connection: close` asked.
 #[test]
-fn sinatra_serves_a_request_on_puma_spinel() {
+fn sinatra_serves_a_request_on_puma_rosicler() {
     let Installed { sandbox, lock, .. } = installed("sinatra", "sinatra", SINATRA_INSTALLED, false);
 
     let port = TcpListener::bind("127.0.0.1:0")
@@ -531,13 +531,13 @@ fn sinatra_serves_a_request_on_puma_spinel() {
         .unwrap()
         .port();
     let mut server = sandbox
-        .spinel()
+        .rosicler()
         .args(["run", "app.rb"])
         .env("PORT", port.to_string())
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     let deadline = Instant::now() + Duration::from_secs(60);
     let response = loop {
         match TcpStream::connect(("127.0.0.1", port)) {
@@ -581,36 +581,36 @@ fn sinatra_serves_a_request_on_puma_spinel() {
 /// The C extension's API as CRuby's Puma 8.1.2 answers it, call for call,
 /// from Puma's own `require`.
 #[test]
-fn puma_spinel_answers_as_pumas_c_extension() {
+fn puma_rosicler_answers_as_pumas_c_extension() {
     let Installed { sandbox, .. } = installed("surface", "sinatra", SINATRA_INSTALLED, false);
 
     // Bundler.setup activates the Puma the lock names, and `require` loads
-    // puma-spinel's files and its extension.
+    // puma-rosicler's files and its extension.
     let out = sandbox
-        .spinel()
+        .rosicler()
         .args([
             "run",
             "-e",
             r#"require "bundler/setup"
 require "puma"
 puts Gem.loaded_specs["puma"].full_name
-puts $LOADED_FEATURES.grep(/puma_spinel\.spinel\z/).map { |f| File.basename(f) }
+puts $LOADED_FEATURES.grep(/puma_rosicler\.rosicler\z/).map { |f| File.basename(f) }
 p Puma::HAS_SSL, Puma::Const::PUMA_VERSION"#,
         ])
         .output()
         .unwrap();
     assert_eq!(
-        ok(&out, "spinel run -e"),
-        "puma-8.1.2\npuma_spinel.spinel\ntrue\n\"8.1.2\"\n"
+        ok(&out, "rosicler run -e"),
+        "puma-8.1.2\npuma_rosicler.rosicler\ntrue\n\"8.1.2\"\n"
     );
 
     let out = sandbox
-        .spinel()
+        .rosicler()
         .arg("-rbundler/setup")
         .arg(fixture().join("surface.rb"))
         .output()
         .unwrap();
-    let printed = ok(&out, "spinel run surface.rb");
+    let printed = ok(&out, "rosicler run surface.rb");
     let expected = fs::read_to_string(fixture().join("surface.txt")).unwrap();
     for (line, (got, want)) in printed.lines().zip(expected.lines()).enumerate() {
         assert_eq!(
@@ -629,8 +629,8 @@ p Puma::HAS_SSL, Puma::Const::PUMA_VERSION"#,
 
 /// The TLS 1.3 client `TestPumaServerSSLKeyUpdate` floods Puma's server
 /// with KeyUpdates from, which the test compiles from C with
-/// `RbConfig::CONFIG["CC"]`, a C compiler Spinel does not name (#867):
-/// `gems/puma-spinel/ext/puma_spinel/examples/key_update_peer.rs`, the C's
+/// `RbConfig::CONFIG["CC"]`, a C compiler Rosicler does not name (#867):
+/// `gems/puma-rosicler/ext/puma_rosicler/examples/key_update_peer.rs`, the C's
 /// OpenSSL calls in Rust, built by cargo into `build_gem`'s target
 /// directory, offline. Its path, for `PUMA_KEY_UPDATE_PEER`, which
 /// `fixtures/puma/key_update_peer.rb` hands the test in the C's place.
@@ -643,7 +643,7 @@ fn key_update_peer(root: &Path) -> PathBuf {
         .arg("build")
         .arg("--manifest-path")
         .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Cargo.toml"))
-        .args(["--quiet", "--package", "puma-spinel", "--example"])
+        .args(["--quiet", "--package", "puma-rosicler", "--example"])
         .arg("key_update_peer")
         .arg("--target-dir")
         .arg(&target)
@@ -673,7 +673,7 @@ fn pumas_own_suite_passes_as_on_cruby() {
     // unoptimized interpreter does not keep; CI runs it with `--release`.
     if cfg!(debug_assertions) {
         eprintln!(
-            "skipped: Puma's suite runs against an optimized spinel: \
+            "skipped: Puma's suite runs against an optimized rosicler: \
              cargo test --release -p rosicler-cli --test puma pumas_own_suite"
         );
         return;
@@ -684,7 +684,7 @@ fn pumas_own_suite_passes_as_on_cruby() {
     let written = sandbox.root.join("results.txt");
     let _ = fs::remove_file(&written);
     let out = sandbox
-        .spinel()
+        .rosicler()
         .arg("-rbundler/setup")
         .arg(format!("-r{}", fixture().join("results.rb").display()))
         .arg(format!(
@@ -730,7 +730,7 @@ fn pumas_own_suite_passes_as_on_cruby() {
         .filter(|name| ran.get(*name) != recorded.get(*name))
         .map(|name| {
             format!(
-                "{name}: CRuby {}, Spinel {}",
+                "{name}: CRuby {}, Rosicler {}",
                 recorded.get(name).map_or("did not run", String::as_str),
                 ran.get(name).map_or("did not run", String::as_str)
             )
@@ -761,18 +761,18 @@ fn results(text: &str) -> BTreeMap<String, String> {
         .collect()
 }
 
-/// Stock RubyGems and Bundler against the source that lists puma-spinel:
-/// CRuby 4.0's `gem` and `bundle`, which `SPINEL_CRUBY_BUNDLER` says are on
-/// `PATH`, resolve `puma` by name and never ask for `puma-spinel`. `bundle
+/// Stock RubyGems and Bundler against the source that lists puma-rosicler:
+/// CRuby 4.0's `gem` and `bundle`, which `ROSICLER_CRUBY_BUNDLER` says are on
+/// `PATH`, resolve `puma` by name and never ask for `puma-rosicler`. `bundle
 /// lock --update` resolves the Sinatra app afresh to the same lockfile;
 /// `bundle install` and `gem install puma` go for upstream's own gem, which
 /// the source does not carry, so each stops there.
 #[test]
-fn stock_rubygems_and_bundler_never_pick_the_spinel_gem() {
-    if std::env::var_os("SPINEL_CRUBY_BUNDLER").is_none() {
+fn stock_rubygems_and_bundler_never_pick_the_rosicler_gem() {
+    if std::env::var_os("ROSICLER_CRUBY_BUNDLER").is_none() {
         eprintln!(
-            "skipped: set SPINEL_CRUBY_BUNDLER, with CRuby 4.0's gem and bundle on PATH, to run \
-             stock RubyGems and Bundler against the source with puma-spinel"
+            "skipped: set ROSICLER_CRUBY_BUNDLER, with CRuby 4.0's gem and bundle on PATH, to run \
+             stock RubyGems and Bundler against the source with puma-rosicler"
         );
         return;
     }
@@ -807,7 +807,7 @@ fn stock_rubygems_and_bundler_never_pick_the_spinel_gem() {
         "bundle lock --update changed the lockfile"
     );
     assert!(asked.iter().any(|p| p == "/info/puma"), "{asked:?}");
-    assert!(!asked.iter().any(|p| p.contains("spinel")), "{asked:?}");
+    assert!(!asked.iter().any(|p| p.contains("rosicler")), "{asked:?}");
 
     let (out, asked) = asked_by(&mut bundle(&["install"]));
     let said = format!(
@@ -822,7 +822,7 @@ fn stock_rubygems_and_bundler_never_pick_the_spinel_gem() {
             .any(|p| p == "/gems/puma-8.1.2.gem" || p == "/gems/nio4r-2.7.5.gem"),
         "{asked:?}"
     );
-    assert!(!asked.iter().any(|p| p.contains("spinel")), "{asked:?}");
+    assert!(!asked.iter().any(|p| p.contains("rosicler")), "{asked:?}");
     assert_eq!(
         sandbox.read("Gemfile.lock"),
         lock,
@@ -854,5 +854,5 @@ fn stock_rubygems_and_bundler_never_pick_the_spinel_gem() {
             .any(|p| p.starts_with("/quick/Marshal.4.8/puma-8.1.2")),
         "{asked:?}"
     );
-    assert!(!asked.iter().any(|p| p.contains("spinel")), "{asked:?}");
+    assert!(!asked.iter().any(|p| p.contains("rosicler")), "{asked:?}");
 }

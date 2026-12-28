@@ -1,4 +1,4 @@
-//! What an IO left open does when the program ends, on the `spinel` binary:
+//! What an IO left open does when the program ends, on the `rosicler` binary:
 //! CRuby finishes each IO's converter when it finalizes the IO, after the
 //! `at_exit` blocks and the other finalizers, so an `xml: :attr` quote still
 //! open is closed (#456), and ISO-2022-JP goes back to ASCII (#420).
@@ -8,20 +8,20 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 #[test]
 fn an_xml_attr_quote_left_open_is_closed_at_exit() {
     let script =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/io/xml_attr_at_exit.rb");
-    let dir = std::env::temp_dir().join(format!("spinel-io-exit-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("rosicler-io-exit-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("a scratch directory");
-    let output = Command::new(SPINEL)
+    let output = Command::new(ROSICLER)
         .arg("run")
         .arg(&script)
         .arg(&dir)
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     let read = |name: &str| std::fs::read(dir.join(name)).expect("the file was written");
     let files = [
         read("a"),
@@ -63,13 +63,13 @@ fn an_xml_attr_quote_left_open_is_closed_at_exit() {
 /// `"a` is still in the write buffer and is lost with it, as on ruby 4.0.9.
 #[test]
 fn exit_bang_loses_what_the_write_buffer_holds() {
-    let path = std::env::temp_dir().join(format!("spinel-io-exit-bang-{}", std::process::id()));
-    let output = Command::new(SPINEL)
+    let path = std::env::temp_dir().join(format!("rosicler-io-exit-bang-{}", std::process::id()));
+    let output = Command::new(ROSICLER)
         .arg("-e")
         .arg("io = File.open(ARGV[0], 'w:UTF-8', xml: :attr); io.write('a'); exit!(true)")
         .arg(&path)
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     let written = std::fs::read(&path).expect("the file was written");
     std::fs::remove_file(&path).ok();
     assert!(output.status.success());
@@ -80,11 +80,11 @@ fn exit_bang_loses_what_the_write_buffer_holds() {
 /// `rb_ec_cleanup` does, so `$stderr`'s quote closes after the report.
 #[test]
 fn an_xml_attr_quote_on_stderr_closes_after_the_report() {
-    let output = Command::new(SPINEL)
+    let output = Command::new(ROSICLER)
         .arg("-e")
         .arg("$stderr.set_encoding('UTF-8', xml: :attr); $stderr.write('a'); raise 'x'")
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(!output.status.success());
     assert!(stderr.starts_with("\"a"), "stderr: {stderr}");

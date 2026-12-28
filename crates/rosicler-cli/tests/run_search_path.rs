@@ -1,17 +1,17 @@
-//! `spinel run -S <exe>` (#896, docs/cli.md, "What `spinel run` sets up"):
-//! `-S` looks on the `PATH` `spinel run` makes, with the project's
-//! `.spinel/gem_home/bin/` first, so a gem's executable runs by name as
+//! `rosicler run -S <exe>` (#896, docs/cli.md, "What `rosicler run` sets up"):
+//! `-S` looks on the `PATH` `rosicler run` makes, with the project's
+//! `.rosicler/gem_home/bin/` first, so a gem's executable runs by name as
 //! `bundle exec ruby -S <exe>` runs it on CRuby. The gem is
 //! `tests/fixtures/run_search_path/greeter/`, a path gem with an executable,
-//! installed with `spinel install`; nothing touches the network.
+//! installed with `rosicler install`; nothing touches the network.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
-/// What the test gives `spinel` as PATH: nothing from the machine running
+/// What the test gives `rosicler` as PATH: nothing from the machine running
 /// the tests that could hold a `greeter`.
 const PATH: &str = "/usr/bin:/bin";
 
@@ -32,7 +32,7 @@ fn copy_dir(from: &Path, to: &Path) {
 }
 
 /// A project whose Gemfile takes `greeter` from a path beside it, with a
-/// Spinel home of its own.
+/// Rosicler home of its own.
 struct Sandbox {
     root: PathBuf,
 }
@@ -57,11 +57,11 @@ impl Sandbox {
         self.root.join("project")
     }
 
-    fn spinel_in(&self, dir: &Path, args: &[&str]) -> Output {
-        let mut command = Command::new(SPINEL);
+    fn rosicler_in(&self, dir: &Path, args: &[&str]) -> Output {
+        let mut command = Command::new(ROSICLER);
         command
             .current_dir(dir)
-            .env("SPINEL_HOME", self.root.join("home"))
+            .env("ROSICLER_HOME", self.root.join("home"))
             .env("PATH", PATH)
             .args(args);
         for var in [
@@ -76,15 +76,15 @@ impl Sandbox {
         ] {
             command.env_remove(var);
         }
-        command.output().expect("spinel runs")
+        command.output().expect("rosicler runs")
     }
 
     fn install(&self) {
-        let out = self.spinel_in(&self.project(), &["install"]);
-        assert_eq!(ok(&out, "spinel install"), "+ greeter 0.1.0\n");
+        let out = self.rosicler_in(&self.project(), &["install"]);
+        assert_eq!(ok(&out, "rosicler install"), "+ greeter 0.1.0\n");
         assert!(
             self.project()
-                .join(".spinel/gem_home/bin/greeter")
+                .join(".rosicler/gem_home/bin/greeter")
                 .is_file()
         );
     }
@@ -104,25 +104,25 @@ fn ok(out: &Output, what: &str) -> String {
 }
 
 #[test]
-fn spinel_run_dash_s_finds_the_project_gem_home_stub() {
+fn rosicler_run_dash_s_finds_the_project_gem_home_stub() {
     let sandbox = Sandbox::new("stub");
     sandbox.install();
     // The stub is found by name, and the words after it are its own.
     assert_eq!(
         ok(
-            &sandbox.spinel_in(&sandbox.project(), &["run", "-S", "greeter", "--version"]),
-            "spinel run -S greeter --version"
+            &sandbox.rosicler_in(&sandbox.project(), &["run", "-S", "greeter", "--version"]),
+            "rosicler run -S greeter --version"
         ),
         "greeter 0.1.0 --version\n"
     );
     // From a subdirectory, as the setup shim finds the gem home upward.
     assert_eq!(
         ok(
-            &sandbox.spinel_in(
+            &sandbox.rosicler_in(
                 &sandbox.project().join("app"),
                 &["run", "-S", "greeter", "a", "b"]
             ),
-            "spinel run -S greeter in a subdirectory"
+            "rosicler run -S greeter in a subdirectory"
         ),
         "greeter 0.1.0 a b\n"
     );
@@ -133,10 +133,10 @@ fn ruby_command_line_dash_s_looks_for_no_project() {
     // `ruby -S` outside `bundle exec` sees only the PATH it was given.
     let sandbox = Sandbox::new("ruby");
     sandbox.install();
-    let out = sandbox.spinel_in(&sandbox.project(), &["-S", "greeter"]);
+    let out = sandbox.rosicler_in(&sandbox.project(), &["-S", "greeter"]);
     assert_eq!(out.status.code(), Some(1));
     assert_eq!(
         String::from_utf8_lossy(&out.stderr),
-        "spinel: No such file or directory -- greeter (LoadError)\n"
+        "rosicler: No such file or directory -- greeter (LoadError)\n"
     );
 }

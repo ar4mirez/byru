@@ -2,10 +2,10 @@
 //!
 //! The table is the definition of done for [#8]. Every `expect` line in it was
 //! measured from a real Ruby by `scripts/ancestors-oracle.rb`, which CI re-runs,
-//! so this file compares Spinel against Ruby rather than against a reading of
+//! so this file compares Rosicler against Ruby rather than against a reading of
 //! `class.c`. Adding a case means one block in the table and nothing here.
 //!
-//! [#8]: https://github.com/ar4mirez/spinel/issues/8
+//! [#8]: https://github.com/ar4mirez/rosicler/issues/8
 
 use std::collections::HashMap;
 
@@ -63,7 +63,7 @@ const PARTS: usize = 6;
 
 /// The cases at positions `part`, `part + PARTS`, … of the ones this run
 /// checks. The six parts together are every one of them, each exactly once.
-fn spinel_agrees_with_the_ruby_ancestors_table(part: usize) {
+fn rosicler_agrees_with_the_ruby_ancestors_table(part: usize) {
     let cases = parse(TABLE);
     assert!(
         cases.len() > 20,
@@ -174,31 +174,31 @@ fn spinel_agrees_with_the_ruby_ancestors_table(part: usize) {
 }
 
 #[test]
-fn spinel_agrees_with_the_ruby_ancestors_table_first_part() {
-    spinel_agrees_with_the_ruby_ancestors_table(0);
+fn rosicler_agrees_with_the_ruby_ancestors_table_first_part() {
+    rosicler_agrees_with_the_ruby_ancestors_table(0);
 }
 
 #[test]
-fn spinel_agrees_with_the_ruby_ancestors_table_second_part() {
-    spinel_agrees_with_the_ruby_ancestors_table(1);
+fn rosicler_agrees_with_the_ruby_ancestors_table_second_part() {
+    rosicler_agrees_with_the_ruby_ancestors_table(1);
 }
 
 #[test]
-fn spinel_agrees_with_the_ruby_ancestors_table_third_part() {
-    spinel_agrees_with_the_ruby_ancestors_table(2);
+fn rosicler_agrees_with_the_ruby_ancestors_table_third_part() {
+    rosicler_agrees_with_the_ruby_ancestors_table(2);
 }
 
 #[test]
-fn spinel_agrees_with_the_ruby_ancestors_table_fourth_part() {
-    spinel_agrees_with_the_ruby_ancestors_table(3);
+fn rosicler_agrees_with_the_ruby_ancestors_table_fourth_part() {
+    rosicler_agrees_with_the_ruby_ancestors_table(3);
 }
 
 #[test]
-fn spinel_agrees_with_the_ruby_ancestors_table_fifth_part() {
-    spinel_agrees_with_the_ruby_ancestors_table(4);
+fn rosicler_agrees_with_the_ruby_ancestors_table_fifth_part() {
+    rosicler_agrees_with_the_ruby_ancestors_table(4);
 }
 
 #[test]
-fn spinel_agrees_with_the_ruby_ancestors_table_sixth_part() {
-    spinel_agrees_with_the_ruby_ancestors_table(5);
+fn rosicler_agrees_with_the_ruby_ancestors_table_sixth_part() {
+    rosicler_agrees_with_the_ruby_ancestors_table(5);
 }

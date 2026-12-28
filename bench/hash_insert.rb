@@ -3,7 +3,7 @@
 # the small hashes keyword arguments and literals make, which never grow a
 # table at all.
 #
-#   target/release/spinel run bench/hash_insert.rb
+#   target/release/rosicler run bench/hash_insert.rb
 #   ruby --yjit bench/hash_insert.rb
 #
 # Numbers go in the pull request, not here (`docs/roadmap.md`, rule 7).

@@ -4,13 +4,13 @@
 //! Measuring needs CRuby and idle CPUs, so it cannot run here. What can is
 //! the half that keeps the table honest — that it is exactly what
 //! `bench/ractors/results.tsv` renders to, that it covers no Ractor and 1, 2
-//! and 4, and that Spinel's recorded time falls from 1 Ractor to 2 to 4 —
+//! and 4, and that Rosicler's recorded time falls from 1 Ractor to 2 to 4 —
 //! and the program itself, run small: cut any way, it answers one checksum.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 /// `crates/rosicler-cli` -> repo root.
 fn repo_root() -> PathBuf {
@@ -41,12 +41,12 @@ fn the_table_is_what_the_script_renders() {
 #[test]
 fn every_cut_of_the_work_answers_one_checksum() {
     for ractors in ["0", "1", "2", "4"] {
-        let out = Command::new(SPINEL)
+        let out = Command::new(ROSICLER)
             .arg("run")
             .arg(repo_root().join("bench/ractors/benchmark.rb"))
             .args([ractors, "8"])
             .output()
-            .expect("spinel runs");
+            .expect("rosicler runs");
         let stdout = String::from_utf8_lossy(&out.stdout);
         assert!(
             out.status.success(),
