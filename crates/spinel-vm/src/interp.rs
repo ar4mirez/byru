@@ -9139,9 +9139,8 @@ pub(crate) fn proc_method(
 /// are: there was nowhere else to put them. Now that there is, `Exception`'s
 /// accessors are three lines of `core/exception.rb` rather than two natives.
 ///
-/// `@__backtrace__` is always `nil`. A real backtrace needs source positions the
-/// compiler does not record, and `[]` would be a plausible-but-wrong answer
-/// rather than an absent one — see the non-goals in PRD 0012.
+/// `@__backtrace__` is `nil` until `backtrace` is asked for, or the program
+/// gives one: see [`attach_backtrace`].
 const EXC_MESSAGE: &str = "@__message__";
 const EXC_BACKTRACE: &str = "@__backtrace__";
 /// See [`attach_backtrace`].
