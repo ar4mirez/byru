@@ -86,6 +86,6 @@ Dir.mktmpdir("rosicler-bench-require-map") do |dir|
   puts "with the map is #{(median(without) / median(with)).round(2)}x faster"
   if RUBY_ENGINE == "ruby"
     yjit = RUNS.times.map { run(dir, RbConfig.ruby, "--yjit", "main.rb") }
-    puts "ruby --yjit:               #{median(yjit).round(1)} ms (median of #{RUNS})"
+    puts "ruby --yjit:                 #{median(yjit).round(1)} ms (median of #{RUNS})"
   end
 end

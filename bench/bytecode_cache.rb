@@ -119,6 +119,6 @@ Dir.mktmpdir("rosicler-bench-bytecode-cache") do |dir|
   puts "warm is #{(median(cold) / median(warm)).round(2)}x faster"
   if RUBY_ENGINE == "ruby"
     yjit = RUNS.times.map { run(dir, RbConfig.ruby, "--yjit", "main.rb") }
-    puts "ruby --yjit:                         #{median(yjit).round(1)} ms (median of #{RUNS})"
+    puts "ruby --yjit:                           #{median(yjit).round(1)} ms (median of #{RUNS})"
   end
 end
