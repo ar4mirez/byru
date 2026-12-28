@@ -4,7 +4,7 @@
 # association list of `[key, value]` Arrays in insertion order, plus the
 # default and whether it is a block. Three more arrive on use: `@__hashes__`,
 # each key's code as it was when stored (#22) — its hash code, or its
-# `__id__` under `@__identity__` — and `@__table__`, an open-addressed index
+# `__object_id__` under `@__identity__` — and `@__table__`, an open-addressed index
 # from code to position in `@__pairs__` (#729).
 #
 # `@__pairs__` is the truth and the other two are derived from it: anything
@@ -21,6 +21,15 @@
 # would change what an `each` already under way sees. The upgrade is pairs
 # with holes left by a delete and compacted on growth, as CRuby's `st_table`
 # does, which every iterating method here would have to skip.
+#
+# A subclass may override any public method, and CRuby's C calls almost none
+# of them from another: `merge` does not call `to_a`, `[]=` or `dup`. So a
+# method here reaches the receiver, and a Hash it is given, through
+# `@__pairs__`, `__pairs__` and the private names at the end of this file, and
+# asks a class with `===`. What CRuby does call is written as the plain send it
+# is: `default` on a miss, `inspect` in a FrozenError, a key's `hash` and
+# `eql?`, a value's `==`. `crates/spinel-vm/tests/overrides.txt` holds the
+# two apart: it has the calls CRuby 4.0.9 makes.
 class Hash
   include Enumerable
 
@@ -57,27 +66,34 @@ class Hash
     out = allocate
     i = 0
     while i < given.size
-      out[given[i]] = given[i + 1]
+      out.__store__(given[i], given[i + 1])
       i = i + 2
     end
     out
   end
 
+  # `rb_hash_s_create`: what converts with `to_hash`, then with `to_ary`, whose
+  # elements convert with `to_ary` too.
   def self.__from_pairs_or_hash__(source)
-    if source.is_a?(Hash)
-      out = allocate
-      source.each_pair { |k, v| out[k] = v }
+    hash = try_convert(source)
+    out = allocate
+    unless hash.nil?
+      hash.__pairs__.each { |pair| out.__store__(pair[0], pair[1]) }
       return out
     end
-    unless source.is_a?(Array)
-      raise ArgumentError, "odd number of arguments for Hash"
-    end
-    out = allocate
-    source.each do |pair|
-      unless pair.is_a?(Array) && pair.size >= 1 && pair.size <= 2
-        raise ArgumentError, "invalid number of elements"
+    pairs = Array.__check_array__(source)
+    raise ArgumentError, "odd number of arguments for Hash" if pairs.nil?
+    i = 0
+    while i < pairs.__size__
+      element = pairs.__aref__(i)
+      pair = Array.__check_array__(element)
+      if pair.nil?
+        raise ArgumentError, "wrong element type #{__shown_class__(element)} at #{i} (expected array)"
       end
-      out[pair[0]] = pair.size == 2 ? pair[1] : nil
+      count = pair.__size__
+      raise ArgumentError, "invalid number of elements (#{count} for 1..2)" if count < 1 || count > 2
+      out.__store__(pair.__aref__(0), count == 2 ? pair.__aref__(1) : nil)
+      i = i + 1
     end
     out
   end
@@ -109,13 +125,9 @@ class Hash
     # measured, both answer `{}` rather than raising. Anything else that is not
     # a Hash still raises, which is why this is a nil check and not a rescue:
     # `{**5}` is `no implicit conversion of Integer into Hash`.
-    return self if other.nil?
+    return self if nil.equal?(other)
 
-    source = other.respond_to?(:to_hash) ? other.to_hash : other
-    unless source.is_a?(Hash)
-      raise TypeError, "no implicit conversion of " + other.class.name + " into Hash"
-    end
-    source.each_pair { |key, value| self[key] = value }
+    Hash.__to_hash__(other).__pairs__.each { |pair| __store__(pair[0], pair[1]) }
     self
   end
 
@@ -131,20 +143,25 @@ class Hash
   #
   # `Kernel#dup` and `Kernel#clone` both call this (#201).
   def initialize_copy(other)
-    pairs = []
-    other.each_pair { |key, value| pairs.push([key, value]) }
-    @__pairs__ = pairs
+    @__pairs__ = other.__pairs__.map { |pair| [pair[0], pair[1]] }
     # `Kernel#dup` copied the slots, so these still point at `other`'s.
     @__hashes__ = nil
     @__table__ = nil
     # Measured: `compare_by_identity` survives `dup` and `clone`.
-    @__identity__ = other.compare_by_identity?
+    @__identity__ = other.__identity__
     __copy_default_from__(other)
     self
   end
-  # `Hash.ruby2_keywords_hash` copies as CRuby's `rb_hash_dup` does, without a
-  # subclass's own `initialize_copy`.
   alias __copy_table__ initialize_copy
+
+  # CRuby's `rb_hash_dup`, which `merge`, `compact` and `ruby2_keywords_hash`
+  # copy with: the class, the instance variables, the default and
+  # `compare_by_identity`, without a subclass's own `dup` or `initialize_copy`.
+  def __copy__
+    copy = __dup__
+    copy.__send__(:__copy_table__, self)
+    copy
+  end
 
   # `ruby2_keywords` (#200). The flag is a header bit that only the binder and
   # `ruby2_keywords_hash` set, so every other copy — `dup`, `merge` — is
@@ -158,8 +175,7 @@ class Hash
   # `compare_by_identity` carry over, and the frozen state does not.
   def self.ruby2_keywords_hash(hash)
     __check_hash__(hash)
-    copy = hash.__dup__
-    copy.__send__(:__copy_table__, hash)
+    copy = hash.__copy__
     __reflect_keywords_hash__(copy, true)
     copy
   end
@@ -167,13 +183,12 @@ class Hash
   # CRuby's `Check_Type`, which names `nil`, `true` and `false` themselves.
   def self.__check_hash__(hash)
     return if Hash === hash
-    type = hash.nil? || true.equal?(hash) || false.equal?(hash) ? hash.inspect : hash.class
-    raise TypeError, "wrong argument type #{type} (expected Hash)"
+    raise TypeError, "wrong argument type #{__shown_class__(hash)} (expected Hash)"
   end
 
   def default(*key)
     return @__default__ unless @__default_is_proc__
-    key.empty? ? nil : @__default__.call(self, key[0])
+    key.empty? ? nil : @__default__.__call__(self, key[0])
   end
 
   def default=(value)
@@ -187,33 +202,34 @@ class Hash
     @__default_is_proc__ ? @__default__ : nil
   end
 
-  # Two checks Ruby makes and the messages it makes them with, measured: a
-  # non-Proc that cannot be converted is "wrong default_proc type X (expected
-  # Proc)", and a *lambda* of the wrong arity is "default_proc takes two
-  # arguments (2 for N)". A plain proc is not arity-checked, because a proc
-  # ignores extra arguments anyway.
+  # Two checks Ruby makes and the messages it makes them with, measured: what
+  # has no `to_proc`, or one that answers nil, is "wrong default_proc type X
+  # (expected Proc)", and a *lambda* that cannot take two arguments is
+  # "default_proc takes two arguments (2 for N)", N being how many it needs. A
+  # plain proc is not arity-checked, because a proc ignores extra arguments
+  # anyway. A Proc is sent `to_proc` too.
   def default_proc=(block)
     __check_frozen__
-    if block.nil?
+    if nil.equal?(block)
       @__default__ = nil
       @__default_is_proc__ = false
       return nil
     end
-    unless block.is_a?(Proc)
-      unless block.respond_to?(:to_proc)
-        raise TypeError, "wrong default_proc type " + block.class.name + " (expected Proc)"
-      end
-      block = block.to_proc
-      unless block.is_a?(Proc)
-        raise TypeError, "wrong default_proc type " + block.class.name + " (expected Proc)"
+    made = Kernel.__check_funcall__(block, :to_proc) { nil }
+    unless Proc === made
+      given = Kernel.__class_of__(block)
+      raise TypeError, "wrong default_proc type #{given} (expected Proc)" if nil.equal?(made)
+      raise TypeError, "can't convert #{given} to Proc (#{given}#to_proc gives #{Kernel.__class_of__(made)})"
+    end
+    if Proc.instance_method(:lambda?).bind_call(made)
+      arity = Proc.instance_method(:arity).bind_call(made)
+      if arity != 2 && (arity >= 0 || arity < -3)
+        raise TypeError, "default_proc takes two arguments (2 for #{arity < 0 ? -arity - 1 : arity})"
       end
     end
-    if block.lambda? && block.arity != 2
-      raise TypeError, "default_proc takes two arguments (2 for " + block.arity.to_s + ")"
-    end
-    @__default__ = block
+    @__default__ = made
     @__default_is_proc__ = true
-    block
+    made
   end
 
   # Which of the two a hash carries, copied whole. `compact` and `replace` keep
@@ -236,13 +252,13 @@ class Hash
   def size
     @__pairs__.size
   end
+  alias length size
 
-  def length
-    size
-  end
+  # For another Hash's methods to read without a send a subclass can answer.
+  attr_reader :__pairs__
 
   def empty?
-    size == 0
+    @__pairs__.empty?
   end
 
   # Key identity is `hash` then `eql?`, not `==`, which is CRuby's (#22): a
@@ -259,7 +275,7 @@ class Hash
   #
   # Under `compare_by_identity` the only question is identity, and neither
   # `hash` nor `equal?` is called: measured. The code there is the key's
-  # `__id__`, so codes that match are the same object.
+  # `__object_id__`, so codes that match are the same object.
   #
   # Through `@__table__` when there is one, probing linearly from the slot
   # the code picks; a scan of the codes when the hash is small. The arrays
@@ -272,7 +288,7 @@ class Hash
   # `[]`, `fetch`, `key?` and `[]=` write this line out themselves and send
   # `__find__` directly, for the same reason.
   def __index__(key)
-    __find__(key, @__identity__ ? key.__id__ : (__any_hash__(key) || __element_hash__(key)))
+    __find__(key, @__identity__ ? key.__object_id__ : (__any_hash__(key) || __element_hash__(key)))
   end
 
   def __find__(key, code)
@@ -289,12 +305,12 @@ class Hash
       #
       # A frozen hash cannot keep a table it builds, so one frozen without
       # `freeze` building it first — by the VM, not the method — is scanned.
-      if count <= 16 || frozen?
+      if count <= 16 || __frozen__
         i = 0
         while i < count
           if hashes[i] == code
             stored = pairs[i][0]
-            return i if identity || stored.equal?(key) || key.eql?(stored)
+            return i if identity || stored.__identical__(key) || key.eql?(stored)
           end
           i = i + 1
         end
@@ -309,16 +325,16 @@ class Hash
       return nil if at.nil?
       if hashes[at] == code
         stored = pairs[at][0]
-        return at if identity || stored.equal?(key) || key.eql?(stored)
+        return at if identity || stored.__identical__(key) || key.eql?(stored)
       end
       slot = (slot + 1) & mask
     end
   end
 
   # What a key is filed under: its hash code, or under `compare_by_identity`
-  # its `__id__`, so that `hash` is never called there.
+  # its `__object_id__`, so that `hash` is never called there.
   def __code__(key)
-    @__identity__ ? key.__id__ : __key_hash__(key)
+    @__identity__ ? key.__object_id__ : __key_hash__(key)
   end
 
   # Kept when they can be: a frozen hash's codes are taken afresh each time,
@@ -327,16 +343,16 @@ class Hash
     hashes = @__hashes__
     return hashes unless hashes.nil?
     hashes = @__pairs__.map { |pair| __code__(pair[0]) }
-    frozen? ? hashes : (@__hashes__ = hashes)
+    __frozen__ ? hashes : (@__hashes__ = hashes)
   end
 
   # The codes and the table are built before the hash is frozen, since a
   # frozen one cannot store them, and its lookups would otherwise go back to
   # a scan.
   def freeze
-    unless frozen?
+    unless __frozen__
       __hashes__
-      __build_table__ if @__table__.nil? && size > 16
+      __build_table__ if @__table__.nil? && @__pairs__.size > 16
     end
     super
   end
@@ -373,7 +389,9 @@ class Hash
   end
 
   def compare_by_identity
-    raise FrozenError.new("can't modify frozen Hash: " + inspect, receiver: self) if frozen?
+    # Once it does, asking again changes nothing, frozen or not. Measured.
+    return self if @__identity__
+    __check_frozen__
     @__identity__ = true
     @__hashes__ = nil
     @__table__ = nil
@@ -383,6 +401,7 @@ class Hash
   def compare_by_identity?
     @__identity__ == true
   end
+  alias __identity__ compare_by_identity?
 
   # Every key's hash code taken afresh. Two keys that have become `eql?` since
   # they were stored collapse into the first one's position, keeping the later
@@ -393,7 +412,7 @@ class Hash
     @__pairs__ = []
     @__hashes__ = []
     @__table__ = nil
-    pairs.each { |pair| self[pair[0]] = pair[1] }
+    pairs.each { |pair| __store__(pair[0], pair[1]) }
     self
   end
 
@@ -401,7 +420,7 @@ class Hash
   # `Hash` subclass overriding `default(key)` is how ruby/spec's `DefaultHash`
   # answers 100 for every key, and reading `@__default__` here would never see it.
   def [](key)
-    at = __find__(key, @__identity__ ? key.__id__ : (__any_hash__(key) || __element_hash__(key)))
+    at = __find__(key, @__identity__ ? key.__object_id__ : (__any_hash__(key) || __element_hash__(key)))
     return @__pairs__[at][1] unless at.nil?
     default(key)
   end
@@ -415,7 +434,7 @@ class Hash
     end
     __warning__("block supersedes default value argument") if fallback.size > 1 && block_given?
     key = fallback[0]
-    at = __find__(key, @__identity__ ? key.__id__ : (__any_hash__(key) || __element_hash__(key)))
+    at = __find__(key, @__identity__ ? key.__object_id__ : (__any_hash__(key) || __element_hash__(key)))
     return @__pairs__[at][1] unless at.nil?
     return yield(key) if block_given?
     return fallback[1] if fallback.size > 1
@@ -425,6 +444,7 @@ class Hash
   # A String key that is not frozen is stored as a frozen copy, so mutating
   # the caller's String cannot move it in the table — measured, and
   # `compare_by_identity` is the one table that keeps the caller's own object.
+  # So does a key of a String subclass: it is stored as it is, unfrozen. Measured.
   # `String === key`, not `key.is_a?`: a key may be a `BasicObject`.
   #
   # The key's code is taken once and filed with it, so a key's `hash` runs
@@ -434,11 +454,13 @@ class Hash
   # O(1) (#729).
   def []=(key, value)
     __check_frozen__
-    code = @__identity__ ? key.__id__ : (__any_hash__(key) || __element_hash__(key))
+    code = @__identity__ ? key.__object_id__ : (__any_hash__(key) || __element_hash__(key))
     at = __find__(key, code)
     if at.nil?
-      if !@__identity__ && String === key && !key.frozen?
-        key = key.dup.freeze
+      # The class is asked through its singleton only when it has one.
+      if !@__identity__ && String === key &&
+         (String.equal?(__reflect_class_of__(key)) || String.equal?(Kernel.__class_of__(key))) && !key.__frozen__
+        key = key.__dup__.freeze
       end
       pairs = @__pairs__
       pairs.push([key, value])
@@ -463,28 +485,19 @@ class Hash
     value
   end
 
-  def store(key, value)
-    self[key] = value
-  end
+  alias store []=
 
   def key?(key)
-    !__find__(key, @__identity__ ? key.__id__ : (__any_hash__(key) || __element_hash__(key))).nil?
+    !__find__(key, @__identity__ ? key.__object_id__ : (__any_hash__(key) || __element_hash__(key))).nil?
   end
 
-  def has_key?(key)
-    key?(key)
-  end
-
-  def include?(key)
-    key?(key)
-  end
-
-  def member?(key)
-    key?(key)
-  end
+  alias has_key? key?
+  alias include? key?
+  alias member? key?
 
   def value?(value)
-    values.include?(value)
+    @__pairs__.each { |pair| return true if __equal__(pair[1], value) }
+    false
   end
 
   alias has_value? value?
@@ -499,22 +512,22 @@ class Hash
     # A subclass answers a plain Hash copy, default included; a Hash answers
     # itself. Measured.
     unless block_given?
-      return self if instance_of?(Hash)
-      out = __like_self__
-      each_pair { |k, v| out[k] = v }
-      out.__copy_default_from__(self)
+      return self if Hash.equal?(__reflect_class_of__(self)) || Hash.equal?(Kernel.__class_of__(self))
+      out = {}
+      out.__send__(:__copy_table__, self)
       return out
     end
     out = {}
-    each_pair do |pair|
+    @__pairs__.each do |pair|
       made = yield(pair[0], pair[1])
-      unless made.is_a?(Array)
-        raise TypeError, "wrong element type #{made.class} (expected array)"
+      row = Array === made ? made : Array.__check_array__(made)
+      if row.nil?
+        raise TypeError, "wrong element type #{Kernel.__class_of__(made)} (expected array)"
       end
-      unless made.size == 2
-        raise ArgumentError, "element has wrong array length (expected 2, was #{made.size})"
+      unless row.__size__ == 2
+        raise ArgumentError, "element has wrong array length (expected 2, was #{row.__size__})"
       end
-      out[made[0]] = made[1]
+      out[row.__aref__(0)] = row.__aref__(1)
     end
     out
   end
@@ -523,23 +536,17 @@ class Hash
   # Enumerable would build. Hash overrides exactly these three — `find_all`,
   # `filter_map`, `map` and `partition` all still answer Arrays. Measured.
   def select
-    return to_enum(:select) { size } unless block_given?
+    return __sized_enum__(:filter.equal?(__callee__) ? :filter : :select) unless block_given?
     out = __like_self__
-    each_pair { |pair| out[pair[0]] = pair[1] if yield(pair[0], pair[1]) }
+    @__pairs__.each { |pair| out[pair[0]] = pair[1] if yield(pair[0], pair[1]) }
     out
   end
-
-  def filter
-    return to_enum(:filter) { size } unless block_given?
-    out = __like_self__
-    each_pair { |pair| out[pair[0]] = pair[1] if yield(pair[0], pair[1]) }
-    out
-  end
+  alias filter select
 
   def reject
-    return to_enum(:reject) { size } unless block_given?
+    return __sized_enum__(:reject) unless block_given?
     out = __like_self__
-    each_pair { |pair| out[pair[0]] = pair[1] unless yield(pair[0], pair[1]) }
+    @__pairs__.each { |pair| out[pair[0]] = pair[1] unless yield(pair[0], pair[1]) }
     out
   end
 
@@ -555,27 +562,27 @@ class Hash
   # `{ |x| }` block over a hash binds `x` to the pair, and a `{ |k, v| }` one
   # gets its two locals from the block's own auto-splat rather than from here.
   # Yielding two would leave the first shape holding only the key.
-  def each
-    return to_enum(:each) { size } unless block_given?
-    @__pairs__.each { |pair| yield pair }
-    self
-  end
-
+  #
+  # ponytail: a program's own alias of `each_pair` makes an `each` enumerator,
+  # where CRuby's names `each_pair`. So does one of `filter` a `select`
+  # enumerator, and one of `filter!` a `select!`. Exact once a method keeps the
+  # name it was aliased from.
   def each_pair
-    return to_enum(:each_pair) { size } unless block_given?
+    return __sized_enum__(:each_pair.equal?(__callee__) ? :each_pair : :each) unless block_given?
     @__pairs__.each { |pair| yield pair }
     self
   end
+  alias each each_pair
 
   def each_key
-    return to_enum(:each_key) { size } unless block_given?
-    keys.each { |key| yield key }
+    return __sized_enum__(:each_key) unless block_given?
+    __keys__.each { |key| yield key }
     self
   end
 
   def each_value
-    return to_enum(:each_value) { size } unless block_given?
-    values.each { |value| yield value }
+    return __sized_enum__(:each_value) unless block_given?
+    __values__.each { |value| yield value }
     self
   end
 
@@ -628,7 +635,7 @@ class Hash
   # `h.merge.equal?(h)` is false. The block sees `(key, old, new)` and its value
   # becomes the entry, and it only fires on a key both sides hold.
   def merge(*others, &block)
-    out = dup
+    out = __copy__
     out.__merge_from__(others, block)
     out
   end
@@ -639,30 +646,24 @@ class Hash
     self
   end
 
-  def update(*others, &block)
-    merge!(*others, &block)
-  end
+  alias update merge!
 
   def __merge_from__(others, block)
     i = 0
     while i < others.size
-      other = others[i]
-      unless other.is_a?(Hash)
-        unless other.respond_to?(:to_hash)
-          raise TypeError, "no implicit conversion of " + other.class.name + " into Hash"
-        end
-        other = other.to_hash
-      end
-      # Snapshot first: `h.merge!(h)` iterates the hash it is writing to, and
-      # reading `self[key]` back after an assignment would hand the block the
-      # value it just produced. `merge_spec.rb` pins that `merge!` and `merge`
-      # see the same entries in the same order.
-      pairs = other.to_a
+      # As many pairs as there are now, read as they are reached: a Hash
+      # merged into itself has every key already, so it gains none.
+      pairs = Hash.__to_hash__(others[i]).__pairs__
+      count = pairs.size
       j = 0
-      while j < pairs.size
+      while j < count
         key = pairs[j][0]
         value = pairs[j][1]
-        self[key] = block.nil? || !key?(key) ? value : block.call(key, self[key], value)
+        unless block.nil?
+          at = __index__(key)
+          value = block.__call__(key, @__pairs__[at][1], value) unless at.nil?
+        end
+        __store__(key, value)
         j = j + 1
       end
       i = i + 1
@@ -670,20 +671,13 @@ class Hash
     self
   end
 
+  # The argument's comparison and default come over with its pairs, and the
+  # receiver's own are dropped: measured both ways.
   def replace(other)
     __check_frozen__
-    unless other.is_a?(Hash)
-      raise TypeError, "no implicit conversion of " + other.class.name + " into Hash"
-    end
-    clear
-    # The argument's comparison comes over with its pairs, and the receiver's
-    # own is dropped: measured both ways.
-    @__identity__ = other.compare_by_identity?
-    @__hashes__ = nil
-    @__table__ = nil
-    other.each_pair { |key, value| self[key] = value }
-    __copy_default_from__(other)
-    self
+    other = Hash.__to_hash__(other)
+    return self if other.__identical__(self)
+    __copy_table__(other)
   end
 
   def clear
@@ -700,12 +694,12 @@ class Hash
   # `key?(1)` would not, because `1.0.eql?(1)` is false while `1.0 == 1` is
   # true. So this scans rather than indexes.
   def assoc(key)
-    each_pair { |k, v| return [k, v] if k == key }
+    @__pairs__.each { |pair| return [pair[0], pair[1]] if __equal__(key, pair[0]) }
     nil
   end
 
   def rassoc(value)
-    each_pair { |k, v| return [k, v] if v == value }
+    @__pairs__.each { |pair| return [pair[0], pair[1]] if __equal__(value, pair[1]) }
     nil
   end
 
@@ -716,25 +710,24 @@ class Hash
     if path.empty?
       raise ArgumentError, "wrong number of arguments (given 0, expected 1+)"
     end
-    value = self[path[0]]
-    return value if path.size == 1 || value.nil?
-    unless value.respond_to?(:dig)
-      raise TypeError, value.class.name + " does not have #dig method"
-    end
+    value = __aref__(path[0])
+    return value if path.size == 1 || nil.equal?(value)
     # The rest of the path goes to the inner object in one call, which does
     # the rest itself: measured, an object's own `dig` is not recursed into.
-    value.dig(*path.__take__(1, path.size - 1))
+    Kernel.__check_funcall__(value, :dig, *path.__take__(1, path.size - 1)) do
+      raise TypeError, "#{__reflect_class_of__(value)} does not have #dig method"
+    end
   end
 
   def values_at(*wanted)
     out = []
-    wanted.each { |key| out.push(self[key]) }
+    wanted.each { |key| out.push(__aref__(key)) }
     out
   end
 
   def fetch_values(*wanted, &block)
     out = []
-    wanted.each { |key| out.push(block.nil? ? fetch(key) : fetch(key, &block)) }
+    wanted.each { |key| out.push(block.nil? ? __fetch__(key) : __fetch__(key, &block)) }
     out
   end
 
@@ -754,7 +747,7 @@ class Hash
 
   def except(*unwanted)
     out = __like_self__
-    each_pair { |k, v| out[k] = v }
+    @__pairs__.each { |pair| out[pair[0]] = pair[1] }
     unwanted.each { |key| out.delete(key) }
     out
   end
@@ -765,32 +758,30 @@ class Hash
   # while `delete_if` and `keep_if` always answer self. That is the only
   # difference between the two pairs, and it is measured rather than guessed.
   def reject!(&block)
-    return to_enum(:reject!) { size } if block.nil?
+    return __sized_enum__(:reject!) if block.nil?
     __check_frozen__
     removed = __remove_where__(block, true)
     removed ? self : nil
   end
 
   def delete_if(&block)
-    return to_enum(:delete_if) { size } if block.nil?
+    return __sized_enum__(:delete_if) if block.nil?
     __check_frozen__
     __remove_where__(block, true)
     self
   end
 
   def select!(&block)
-    return to_enum(:select!) { size } if block.nil?
+    return __sized_enum__(:filter!.equal?(__callee__) ? :filter! : :select!) if block.nil?
     __check_frozen__
     removed = __remove_where__(block, false)
     removed ? self : nil
   end
 
-  def filter!(&block)
-    select!(&block)
-  end
+  alias filter! select!
 
   def keep_if(&block)
-    return to_enum(:keep_if) { size } if block.nil?
+    return __sized_enum__(:keep_if) if block.nil?
     __check_frozen__
     __remove_where__(block, false)
     self
@@ -800,20 +791,26 @@ class Hash
   # promises to survive.
   def __remove_where__(block, when_true)
     doomed = []
-    each_pair { |k, v| doomed.push(k) if block.call(k, v) == when_true }
-    doomed.each { |key| delete(key) }
+    @__pairs__.each { |pair| doomed.push(pair[0]) if block.__call__(pair[0], pair[1]) ? when_true : !when_true }
+    doomed.each { |key| __delete__(key) }
     !doomed.empty?
   end
 
+  # A copy as `merge` makes one, a subclass's own class included. Measured.
   def compact
-    out = __like_self__
-    out.__copy_default_from__(self)
-    each_pair { |k, v| out[k] = v unless v.nil? }
-    out
+    __copy__.__drop_nils__
+  end
+
+  def __drop_nils__
+    @__pairs__ = @__pairs__.reject { |pair| nil.equal?(pair[1]) }
+    @__hashes__ = nil
+    @__table__ = nil
+    self
   end
 
   def compact!
-    removed = __remove_where__(->(_k, v) { v.nil? }, true)
+    __check_frozen__
+    removed = __remove_where__(->(_k, v) { nil.equal?(v) }, true)
     removed ? self : nil
   end
 
@@ -821,87 +818,87 @@ class Hash
 
   def invert
     out = {}
-    each_pair { |k, v| out[v] = k }
+    @__pairs__.each { |pair| out[pair[1]] = pair[0] }
     out
   end
 
   # Depth 1 by default, so a value that is an Array stays one: `{a: [1, 2]}
   # .flatten` is `[:a, [1, 2]]`. Depth 0 is the pairs themselves and a negative
-  # depth is unbounded.
-  # Depth 1 by default, so a value that is an Array stays one: `{a: [1, 2]}
-  # .flatten` is `[:a, [1, 2]]`. Depth 0 is the pairs themselves and a negative
-  # depth is unbounded.
-  #
-  # Written out rather than handed to `Array#flatten`, which does not exist yet
-  # (#21). Calling it would have raised NoMethodError, and a raising method is
-  # reported *blocked* rather than failed — so every `flatten` spec would have
-  # stayed green-looking while the method did nothing.
+  # depth is unbounded. What is left past the pairs is `Array#flatten`'s, as in
+  # `rb_hash_flatten`.
   def flatten(*depth)
     level = depth.empty? ? 1 : __to_int__(depth[0])
-    pairs = to_a
-    return pairs if level == 0
+    return __to_a__ if level == 0
     out = []
-    pairs.each { |pair| __flatten_into__(out, pair, level) }
-    out
-  end
-
-  def __flatten_into__(out, value, level)
-    if level == 0 || !value.is_a?(Array)
-      out.push(value)
-      return out
-    end
-    value.each { |element| __flatten_into__(out, element, level - 1) }
-    out
+    @__pairs__.each { |pair| out.push(pair[0], pair[1]) }
+    level == 1 ? out : out.flatten(level < 0 ? level : level - 1)
   end
 
   def transform_values(&block)
-    return to_enum(:transform_values) { size } if block.nil?
+    return __sized_enum__(:transform_values) if block.nil?
     out = __like_self__
-    each_pair { |k, v| out[k] = block.call(v) }
+    @__pairs__.each { |pair| out[pair[0]] = block.__call__(pair[1]) }
     out
   end
 
   def transform_values!(&block)
+    return __sized_enum__(:transform_values!) if block.nil?
     __check_frozen__
-    each_pair { |k, v| self[k] = block.call(v) }
+    @__pairs__.each { |pair| pair[1] = block.__call__(pair[1]) }
     self
   end
 
   # With a Hash argument, a key it does not hold is left alone rather than
   # dropped: `{a: 1, b: 2}.transform_keys({a: :x})` is `{x: 1, b: 2}`.
   def transform_keys(*mapping, &block)
-    return to_enum(:transform_keys) { size } if block.nil? && mapping.empty?
-    table = mapping.empty? ? nil : mapping[0]
-    if !mapping.empty? && table.nil?
-      raise TypeError, "no implicit conversion of nil into Hash"
-    end
+    return __sized_enum__(:transform_keys) if block.nil? && mapping.empty?
+    table = Hash.__mapping__(mapping)
     out = {}
-    each_pair do |k, v|
-      key = k
-      if !table.nil? && table.key?(k)
-        key = table[k]
-      elsif !block.nil?
-        key = block.call(k)
-      end
-      out[key] = v
-    end
+    @__pairs__.each { |pair| out[Hash.__mapped__(pair[0], table, block)] = pair[1] }
     out
+  end
+
+  # The one Hash `transform_keys` may be given, or nil.
+  def self.__mapping__(given)
+    return nil if given.empty?
+    raise ArgumentError, "wrong number of arguments (given #{given.size}, expected 0..1)" if given.size > 1
+    __to_hash__(given[0])
+  end
+
+  # What `table` holds for `key`, never its default; else what `block` makes
+  # of it; else the key.
+  def self.__mapped__(key, table, block)
+    at = table.nil? ? nil : table.__index__(key)
+    return table.__pairs__[at][1] unless at.nil?
+    block.nil? ? key : block.__call__(key)
   end
 
   # `h.to_proc` is a lambda, which is observable: `.lambda?` is true.
   def to_proc
     table = self
-    ->(key) { table[key] }
+    ->(key) { table.__aref__(key) }
   end
 
-  def each_entry(&block)
-    return to_enum(:each_entry) if block.nil?
-    each_pair { |k, v| block.call([k, v]) }
-    self
+  # Hash's own in CRuby, and it does not call `each`. A pattern is asked
+  # `===` of each pair; with neither, any pair at all will do.
+  def any?(*pattern)
+    if pattern.size > 1
+      raise ArgumentError, "wrong number of arguments (given #{pattern.size}, expected 0..1)"
+    end
+    if pattern.size == 1
+      __warning__("given block not used") if block_given?
+      wanted = pattern[0]
+      @__pairs__.each { |pair| return true if wanted === [pair[0], pair[1]] }
+      return false
+    end
+    return !@__pairs__.empty? unless block_given?
+    @__pairs__.each { |pair| return true if yield pair }
+    false
   end
 
   def __check_frozen__
-    raise FrozenError.new("can't modify frozen Hash: " + inspect, receiver: self) if frozen?
+    return unless __frozen__
+    raise FrozenError.new("can't modify frozen #{Kernel.__class_of__(self)}: #{inspect}", receiver: self)
   end
 
   # Keys are matched by the table's own rule — `eql?` and `hash` — while values
@@ -911,17 +908,23 @@ class Hash
   #
   # `eql?` is the same walk with `eql?` on the values too, which is what makes
   # `{a: 1}.eql?({a: 1.0})` false where `==` is true.
+  #
+  # What is not a Hash but answers `to_hash` is asked instead, `other == self`,
+  # and is not converted. Measured.
   def ==(other)
-    return true if equal?(other)
-    return false unless other.is_a?(Hash)
-    __same_pairs__(other, false)
+    return true if __identical__(other)
+    return __same_pairs__(other, false) if Hash === other
+    return false unless Hash.__responds__(other, :to_hash)
+    other == self ? true : false
   end
 
   def eql?(other)
-    return true if equal?(other)
-    return false unless other.is_a?(Hash)
-    __same_pairs__(other, true)
+    return true if __identical__(other)
+    return __same_pairs__(other, true) if Hash === other
+    return false unless Hash.__responds__(other, :to_hash)
+    other.eql?(self) ? true : false
   end
+
   # Two empty hashes are equal whatever their comparison, and two non-empty
   # ones that differ only in `compare_by_identity` are not. Measured.
   #
@@ -930,17 +933,20 @@ class Hash
   # `rb_exec_recursive_paired` does. It shares the stack `Array#==` uses,
   # because the recursion can run through either.
   def __same_pairs__(other, strict)
-    return false unless size == other.size
-    return true if empty?
-    return false unless compare_by_identity? == other.compare_by_identity?
+    theirs = other.__pairs__
+    return false unless @__pairs__.size == theirs.size
+    return true if theirs.empty?
+    return false unless __identity__ == other.__identity__
     comparing = Array.__comparing__
-    return true if comparing.any? { |a, b| a.equal?(self) && b.equal?(other) }
+    return true if comparing.any? { |a, b| __identical__(a) && other.__identical__(b) }
     comparing.push([self, other])
     begin
-      each_pair do |key, value|
-        return false unless other.key?(key)
-        theirs = other[key]
-        return false unless strict ? value.eql?(theirs) : value == theirs
+      @__pairs__.each do |pair|
+        at = other.__index__(pair[0])
+        return false if at.nil?
+        mine = pair[1]
+        value = other.__pairs__[at][1]
+        return false unless strict ? mine.__identical__(value) || mine.eql?(value) : __equal__(mine, value)
       end
     ensure
       comparing.pop
@@ -949,7 +955,7 @@ class Hash
   end
 
   def inspect
-    return "{}".b.__force_encoding__(2) if empty?
+    return "{}".b.__force_encoding__(2) if @__pairs__.empty?
     Kernel.__inspect_guard__(self, "{...}") do
       out = "{".b.__force_encoding__(2)
       # `rb_inspect`'s `rb_obj_as_string`: a key's or value's `inspect` that
@@ -962,7 +968,7 @@ class Hash
       while i < pairs.size
         out << ", " if i > 0
         key = pairs[i][0]
-        if key.is_a?(Symbol)
+        if Symbol === key
           out << Hash.__symbol_key__(key) << " "
         else
           part = key.inspect
@@ -1003,26 +1009,28 @@ class Hash
   alias to_s inspect
 
   # An empty Hash that compares keys the way this one does: `select`, `reject`,
-  # `slice`, `except`, `compact` and `transform_values` keep
+  # `slice`, `except` and `transform_values` keep
   # `compare_by_identity`, and `transform_keys` and `invert` drop it. Measured
   # on ruby 4.0.7, one method at a time.
   def __like_self__
     out = {}
-    out.compare_by_identity if compare_by_identity?
+    out.compare_by_identity if @__identity__
     out
   end
 
   # A content digest (#22): the same whatever order the pairs were added in —
   # each pair's digest is summed — and the same for two hashes that are `eql?`,
-  # a self-containing one included, through `__recursive_hash__`.
+  # a self-containing one included, through `__recursive_hash__`. A key's code
+  # and a value's are both taken as a key's is: a String subclass's own `hash`
+  # is not called. Measured.
   def hash
-    __recursive_hash__(__hash_combine__(:__spinel_recursive_hash__, size)) do
+    __recursive_hash__(__hash_combine__(:__spinel_recursive_hash__, @__pairs__.size)) do
       sum = 0
-      each_pair do |key, value|
-        pair = __hash_combine__(__element_hash__(key), __element_hash__(value))
-        sum = (sum + pair) & 0x3fffffffffffffff
+      @__pairs__.each do |pair|
+        digest = __hash_combine__(__key_hash__(pair[0]), __key_hash__(pair[1]))
+        sum = (sum + digest) & 0x3fffffffffffffff
       end
-      __hash_combine__(:__spinel_hash__, size, sum)
+      __hash_combine__(:__spinel_hash__, @__pairs__.size, sum)
     end
   end
 
@@ -1030,39 +1038,44 @@ class Hash
   # default says: `Hash.new(5).shift` is nil.
   def shift
     __check_frozen__
-    return nil if empty?
+    return nil if @__pairs__.empty?
     pair = @__pairs__[0]
-    delete(pair[0])
+    __delete__(pair[0])
     [pair[0], pair[1]]
   end
 
   # The subset order: `a <= b` when every pair of `a` is in `b`, by the same
   # rules `==` uses — keys by the table, values by `==`.
   def <=(other)
-    other = Hash.__convert__(other)
-    return false if size > other.size
-    each_pair do |key, value|
-      return false unless other.key?(key) && other[key] == value
+    __within__(Hash.__to_hash__(other))
+  end
+
+  def <(other)
+    other = Hash.__to_hash__(other)
+    @__pairs__.size < other.__pairs__.size && __within__(other)
+  end
+
+  def >=(other)
+    Hash.__to_hash__(other).__within__(self)
+  end
+
+  def >(other)
+    other = Hash.__to_hash__(other)
+    other.__pairs__.size < @__pairs__.size && other.__within__(self)
+  end
+
+  def __within__(other)
+    return false if @__pairs__.size > other.__pairs__.size
+    @__pairs__.each do |pair|
+      at = other.__index__(pair[0])
+      return false unless !at.nil? && __equal__(pair[1], other.__pairs__[at][1])
     end
     true
   end
 
-  def <(other)
-    other = Hash.__convert__(other)
-    size < other.size && self <= other
-  end
-
-  def >=(other)
-    Hash.__convert__(other) <= self
-  end
-
-  def >(other)
-    Hash.__convert__(other) < self
-  end
-
   # The first key whose value is `==` to `value`; never the default.
   def key(value)
-    each_pair { |k, v| return k if v == value }
+    @__pairs__.each { |pair| return pair[0] if __equal__(pair[1], value) }
     nil
   end
 
@@ -1072,43 +1085,80 @@ class Hash
   # argument maps what it holds and leaves the rest to the block.
   def transform_keys!(*mapping, &block)
     if mapping.empty? && block.nil?
-      return to_enum(:transform_keys!) { size }
+      return __sized_enum__(:transform_keys!)
     end
     __check_frozen__
-    table = mapping.empty? ? nil : mapping[0]
-    if !mapping.empty? && table.nil?
-      raise TypeError, "no implicit conversion of nil into Hash"
-    end
+    table = Hash.__mapping__(mapping)
     produced = {}
-    to_a.each do |key, value|
-      delete(key) unless produced.key?(key)
-      new_key = if !table.nil? && table.key?(key)
-        table[key]
-      elsif !block.nil?
-        block.call(key)
-      else
-        key
-      end
-      self[new_key] = value
+    __to_a__.each do |key, value|
+      __delete__(key) unless produced.key?(key)
+      new_key = Hash.__mapped__(key, table, block)
+      __store__(new_key, value)
       produced[new_key] = nil
     end
     self
   end
 
-  # A Hash as is, anything with `to_hash` through it, and nil otherwise; a
-  # `to_hash` that answers something else is a TypeError. Measured.
+  # `rb_check_hash_type`: a Hash as is, what a `to_hash` answers (a private one
+  # counts), and nil when there is none or it declines; a `to_hash` that
+  # answers something else is a TypeError. Measured.
   def self.try_convert(value)
-    return value if value.is_a?(Hash)
-    return nil unless value.respond_to?(:to_hash)
-    converted = value.to_hash
-    return converted if converted.nil? || converted.is_a?(Hash)
-    raise TypeError,
-          "can't convert #{value.class} to Hash (#{value.class}#to_hash gives #{converted.class})"
+    return value if Hash === value
+    converted = Kernel.__check_funcall__(value, :to_hash) { return nil }
+    return converted if nil.equal?(converted) || Hash === converted
+    __to_hash_failed__(value, converted)
   end
 
-  def self.__convert__(value)
-    return value if value.is_a?(Hash)
-    raise TypeError, "no implicit conversion of #{value.class} into Hash" unless value.respond_to?(:to_hash)
-    value.to_hash
+  # `rb_convert_type` to Hash: like `try_convert`, but there has to be an
+  # answer.
+  def self.__to_hash__(value)
+    return value if Hash === value
+    converted = Kernel.__check_funcall__(value, :to_hash) do
+      raise TypeError, "no implicit conversion of #{__shown_class__(value)} into Hash"
+    end
+    return converted if Hash === converted
+    __to_hash_failed__(value, converted)
   end
+
+  def self.__to_hash_failed__(value, converted)
+    klass = Kernel.__class_of__(value)
+    raise TypeError, "can't convert #{klass} to Hash (#{klass}#to_hash gives #{Kernel.__class_of__(converted)})"
+  end
+
+  # `rb_respond_to`: whether `object`, which may be a `BasicObject`, has a public
+  # `name`. A `respond_to?` or `respond_to_missing?` of its own is asked. Measured.
+  def self.__responds__(object, name)
+    if Kernel.__overrides__?(__reflect_class_of__(object), :respond_to?, Kernel)
+      return object.__send__(:respond_to?, name)
+    end
+    Kernel.instance_method(:respond_to?).bind_call(object, name)
+  end
+
+  # How a TypeError names what it was given: `nil`, `true` and `false`
+  # themselves, and the class of anything else.
+  def self.__shown_class__(value)
+    nil.equal?(value) || true.equal?(value) || false.equal?(value) ? value.inspect : Kernel.__class_of__(value)
+  end
+
+  # `rb_equal`: one object is equal to itself, `Float::NAN` too, and is not sent
+  # `==`; of two, `left` is.
+  def __equal__(left, right)
+    left.__identical__(right) || left == right
+  end
+
+  # `to_enum` with the size, for the methods here that take a block and were
+  # given none. CRuby's `RETURN_SIZED_ENUMERATOR` calls neither.
+  def __sized_enum__(method)
+    Enumerator.allocate.__init_for__(self, method, [], -> { @__pairs__.size })
+  end
+
+  # The public methods the ones above call on a Hash, under names a subclass
+  # does not override.
+  alias __aref__ []
+  alias __store__ []=
+  alias __fetch__ fetch
+  alias __delete__ delete
+  alias __keys__ keys
+  alias __values__ values
+  alias __to_a__ to_a
 end

@@ -18124,7 +18124,7 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
     const TABLE: &[(Builtin, &[&str], Native)] = &[
         (
             Builtin::Proc,
-            &["call", "()", "[]", "yield", "==="],
+            &["call", "__call__", "()", "[]", "yield", "==="],
             Native::Call,
         ),
         (Builtin::Proc, &["lambda?"], Native::IsLambda),
@@ -18294,7 +18294,11 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
             &["equal?", "__identical__"],
             Native::Equal,
         ),
-        (Builtin::BasicObject, &["__id__"], Native::ObjectId),
+        (
+            Builtin::BasicObject,
+            &["__id__", "__object_id__"],
+            Native::ObjectId,
+        ),
         (Builtin::Kernel, &["nil?"], Native::NilP),
         // #15. Raw storage and allocation; the rest of these classes is Ruby.
         (Builtin::Array, &["[]", "slice"], Native::ArrayIndex),
@@ -18330,7 +18334,7 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
         (Builtin::Class, &["allocate"], Native::Allocate),
         (Builtin::Kernel, &["__dup__"], Native::Dup),
         (Builtin::Kernel, &["freeze"], Native::Freeze),
-        (Builtin::Kernel, &["frozen?"], Native::FrozenP),
+        (Builtin::Kernel, &["frozen?", "__frozen__"], Native::FrozenP),
         (Builtin::Kernel, &["object_id", "__id__"], Native::ObjectId),
         (Builtin::Integer, &["&"], Native::IntBits(BitOp::And)),
         (Builtin::Integer, &["|"], Native::IntBits(BitOp::Or)),

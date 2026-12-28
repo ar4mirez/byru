@@ -599,6 +599,22 @@ jobs:
           ruby-version: '4.0.9'
       - run: ruby scripts/coerce-oracle.rb --check
 
+  # A subclass may override any public method, and which of them a core method
+  # calls is behaviour: `Hash#merge` calls none, `Hash#map` calls `each`. The
+  # core library is Ruby, where one method calling another is the natural way to
+  # write it and is wrong as often as not. `tests/overrides.rs` holds Spinel to
+  # the table; this job holds the table to Ruby.
+  overrides:
+    name: overridable calls oracle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ruby/setup-ruby@v1
+        with:
+          # The language version this build implements.
+          ruby-version: '4.0.9'
+      - run: ruby scripts/overrides-oracle.rb --check
+
   # Every core method in Spinel is Ruby, but CRuby writes most of its own in C,
   # and a C method's `source_location` is nil: `Array#<<` has none where
   # `Kernel#tap` answers `<internal:kernel>`. `core/ruby_written.rb` is the list
