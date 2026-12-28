@@ -25,7 +25,7 @@ fn a_substitute_is_named_gem_dash_rosicler() {
     assert_eq!(substitute_name("puma"), "puma-rosicler");
     // The rule is mechanical: a gem that already ends in -rosicler is not
     // special, and whether anything is substituted is Rosicler's list's call.
-    assert_eq!(substitute_name("bundler-spinel"), "bundler-spinel-rosicler");
+    assert_eq!(substitute_name("pg-rosicler"), "pg-rosicler-rosicler");
 }
 
 #[test]
@@ -242,7 +242,7 @@ fn only_listed_gems_are_substituted() {
     assert_eq!(list.upstream_of("widget"), None);
     // A name that ends in -rosicler is nobody's substitute unless what it
     // stands in for is listed.
-    assert_eq!(list.upstream_of("bundler-spinel"), None);
+    assert_eq!(list.upstream_of("pg-rosicler"), None);
     assert_eq!(List::new(None), List::new(Some("")));
 }
 

@@ -241,7 +241,7 @@ mod tests {
     }
 
     #[test]
-    fn what_an_older_rosicler_init_wrote_is_still_satisfied() {
+    fn a_rosicler_ruby_version_is_satisfied() {
         let written = format!("rosicler-{ENGINE_VERSION}\n");
         assert_eq!(check_ruby_version_file(&written), None);
     }

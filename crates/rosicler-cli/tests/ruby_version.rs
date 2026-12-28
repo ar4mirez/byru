@@ -170,7 +170,7 @@ fn a_later_rosicler_in_rosicler_version_warns_and_strict_fails() {
 #[test]
 fn a_rosicler_ruby_version_says_nothing_even_when_strict() {
     let out = rosicler_in(
-        &fixture("legacy_init"),
+        &fixture("rosicler_ruby_version"),
         &["run", "--strict-ruby-version", "main.rb"],
     );
     assert!(out.status.success(), "stderr: {}", stderr(&out));

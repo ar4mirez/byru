@@ -15,7 +15,8 @@
 //! - **Name**: [`substitute_name`]. The name only says what a substitute is
 //!   called. Whether a gem is substituted is decided by Rosicler's own list, not
 //!   by a name that ends in `-rosicler`, because anyone can push such a name.
-//!   rubygems.org already has `bundler-spinel`, and it is not Rosicler's.
+//!   It happened with the suffix used before, `-spinel`: rubygems.org has a
+//!   `bundler-spinel` that was never this project's.
 //! - **Version**: a substitute's version is the upstream version string, then
 //!   `.` and a revision, a positive decimal integer with no leading zero:
 //!   `pg 1.5.0` is substituted by `pg-rosicler 1.5.0.1`, `1.5.0.2`, and so on
@@ -100,8 +101,7 @@ impl List {
     }
 
     /// The listed gem `name` is the substitute of, if any: `pg` for
-    /// `pg-rosicler` when `pg` is listed. `bundler-spinel` is nobody's while
-    /// `bundler` is not listed.
+    /// `pg-rosicler` when `pg` is listed, and none while it is not.
     pub fn upstream_of<'a>(&self, name: &'a str) -> Option<&'a str> {
         name.strip_suffix(SUFFIX)
             .filter(|upstream| self.contains(upstream))
