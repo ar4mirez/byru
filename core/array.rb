@@ -1113,7 +1113,8 @@ class Array
     i = 0
     while (element = __aref__(i)) || i < __size__
       i = i + 1
-      if table && (!few || __reflect_class_in__(element, EXACT))
+      table = nil if few && table && !__reflect_class_in__(element, EXACT)
+      if table
         next unless table[element]
         table[element] = false
       else
