@@ -205,6 +205,34 @@ down(90_000)
     assert_eq!(answer, "[0, 0, 0]");
 }
 
+/// Calls the interpreter makes between two instructions of a method whose
+/// locals have passed the limit on values since they were last counted. The
+/// first program is what CRuby 4.0.9 rescues.
+#[test]
+fn a_finalizer_or_a_signal_past_the_limit_runs_and_raises_nothing_of_its_own() {
+    let locals: String = (0..104).map(|n| format!("v{n} = ")).collect();
+    let finalizers = eval(&format!(
+        "$got = $ens = 0
+def fin = proc {{ $got += 1 }}
+$a = Array.new(12_400) {{ o = Object.new; ObjectSpace.define_finalizer(o, fin); o }}
+def f(n); {locals}nil; $a[n] = nil; 'y' * 20_000; f(n + 1); end
+e = begin; begin; f(0); ensure; $ens += 1; end; rescue SystemStackError => e; e.message; end
+[e, $ens, $got > 0]"
+    ));
+    assert_eq!(finalizers, "[\"stack level too deep\", 1, true]");
+
+    let signal = eval(&format!(
+        "$got = 0; $deep = false
+trap(:USR1) {{ [1].each {{ |n| $got += n }} }}
+def down(n) = n == 0 ? 0 : down(n - 1)
+def f(n); {locals}nil; if n == 0; $deep = true; while $got == 0; end; :back; else f(n - 1); end; end
+down(90_000)
+t = Thread.new {{ sleep 0.001 until $deep; Process.kill(:USR1, Process.pid) }}
+[f(20_000), $got, t.join.nil?]"
+    ));
+    assert_eq!(signal, "[:back, 1, false]");
+}
+
 /// Each fiber goes some way down before it resumes the next, so that the
 /// limit is met in few fibers. CRuby raises the same when it can make no
 /// more stacks, which depends on the machine.

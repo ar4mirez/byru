@@ -410,6 +410,9 @@ struct Call {
     /// `initialize` written in Ruby: Ruby's `raise` is `Klass.exception(msg)`,
     /// which is `new`, so that `initialize` has to run before anything is
     /// raised — and a native cannot sequence the frame and then the raise.
+    ///
+    /// Set as well on a frame with a [`Rare::loan`], which has to leave by
+    /// the same general path.
     raises_receiver: bool,
     /// Drop this frame's value when it leaves (#28): a definition hook —
     /// `method_added`, `inherited`, `included` — runs as a frame pushed by the
@@ -530,6 +533,9 @@ struct Rare {
     /// What a stack that overflowed was lent, on its bottom frame, so that it
     /// goes where the stack does.
     overflow: Option<Overflow>,
+    /// On a call the program did not make, which was lent room near a limit:
+    /// see [`lend_to_call`].
+    loan: Option<Loan>,
 }
 
 impl Call {
@@ -2839,7 +2845,7 @@ fn run<'h>(
                     }
                     Ok(Traced::Resume(unwind)) => Some(unwind),
                     Err(Error::Raise { class, message }) => {
-                        Some(Unwind::Exception(exception_new(scope, class, &message)))
+                        Some(raised(scope, &frames, class, &message))
                     }
                     Err(other) => {
                         seen_frames = usize::MAX;
@@ -2933,10 +2939,11 @@ fn run<'h>(
                 if scope.has_pending_finalizers() {
                     let list = take_finalizers(scope, false);
                     let kernel = scope.class_object(Builtin::Kernel.id());
-                    if let Some(unwind) = call_discarded(
+                    if let Some(unwind) = call_from_loop(
                         scope,
                         &mut stack,
                         &mut frames,
+                        &mut boundaries,
                         proc_class,
                         &mut ids,
                         kernel,
@@ -3042,10 +3049,11 @@ fn run<'h>(
                                 let object = Builtin::Object.id();
                                 let name = crate::shared::symbols::intern("Signal");
                                 if let Some(signal) = scope.const_get_here(object, name) {
-                                    if let Some(unwind) = call_discarded(
+                                    if let Some(unwind) = call_from_loop(
                                         scope,
                                         &mut stack,
                                         &mut frames,
+                                        &mut boundaries,
                                         proc_class,
                                         &mut ids,
                                         signal,
@@ -4927,7 +4935,8 @@ fn run<'h>(
 
                     Insn::Leave => {
                         let value = stack.pop().unwrap_or(Value::NIL);
-                        let done = frames.pop().expect("a frame to leave");
+                        let mut done = frames.pop().expect("a frame to leave");
+                        let loan = take_back(&mut frames, &mut done);
                         scope.set_errinfo(done.errinfo_on_entry);
                         stack.truncate(done.floor);
                         if frames.is_empty() {
@@ -4946,7 +4955,7 @@ fn run<'h>(
                         }
                         // `Class#new` left the object below the base; `initialize`'s own
                         // value is dropped.
-                        if done.raises_receiver {
+                        if done.raises_receiver && !loan {
                             let exception = stack
                                 .pop()
                                 .expect("`raise` left the exception below the base");
@@ -5161,9 +5170,7 @@ fn run<'h>(
                     }
                     Ok(Traced::Resume(unwind)) => unwind,
                     Ok(Traced::Run) => unwind,
-                    Err(Error::Raise { class, message }) => {
-                        Unwind::Exception(exception_new(scope, class, &message))
-                    }
+                    Err(Error::Raise { class, message }) => raised(scope, &frames, class, &message),
                     Err(other) => {
                         seen_frames = usize::MAX;
                         refuse(scope, &mut stack, &mut frames, &mut boundaries, other)?
@@ -5673,7 +5680,8 @@ fn unwind_to_handler(
             rare.trace_unwound_at.get_or_insert(at);
             return Ok(None);
         }
-        let done = frames.pop().expect("a frame to unwind out of");
+        let mut done = frames.pop().expect("a frame to unwind out of");
+        let loan = take_back(frames, &mut done);
         before = done.trace & FRAME_BEFORE != 0;
         // Nothing here wanted it, so this frame is done and gives `$!` back as
         // it found it. Whichever frame does catch it sets the cell above.
@@ -5701,7 +5709,7 @@ fn unwind_to_handler(
                     }
                 }
             }
-            if done.raises_receiver && matches!(unwind, Unwind::Return { .. }) {
+            if done.raises_receiver && !loan && matches!(unwind, Unwind::Return { .. }) {
                 // An explicit `return` out of an `initialize` that `raise` ran
                 // is still `initialize` finishing: the object is raised.
                 let exception = stack
@@ -7197,20 +7205,25 @@ const MAX_DIRECT_SLOTS: usize = 128;
 struct Overflow {
     /// How many values it may hold, in place of [`MAX_VALUES`].
     most: usize,
-    /// The outermost `ensure` body an exception waits in for it to end.
-    ensure: Option<EnsureBody>,
+    /// What it is lent to: the outermost `ensure` body an exception waits in
+    /// for it to end, or a call of [`lend_to_call`]'s.
+    to: Option<Borrower>,
 }
 
-/// An `ensure` body that is running: the frame, and its instructions.
-struct EnsureBody {
+/// What [`lend_to_call`] put aside, for when the call ends: what the stack was
+/// lent already.
+struct Loan(Option<Overflow>);
+
+/// Code that is running: the frame, and which of its instructions.
+struct Borrower {
     frame: usize,
     id: u64,
     insns: std::ops::Range<usize>,
 }
 
-impl EnsureBody {
-    /// The body that starts at `start`, in the top frame.
-    fn new(frames: &[Call], start: usize) -> EnsureBody {
+impl Borrower {
+    /// The `ensure` body that starts at `start`, in the top frame.
+    fn ensure(frames: &[Call], start: usize) -> Borrower {
         let frame = frames.len() - 1;
         let insns = &frames[frame].iseq.insns[start..];
         let mut inner = 0;
@@ -7225,10 +7238,12 @@ impl EnsureBody {
             }
             insn => matches!(insn, Insn::LeaveEnsure),
         });
-        EnsureBody {
+        Borrower {
             frame,
             id: frames[frame].id,
-            insns: start..start + length.map_or(insns.len(), |last| last + 1),
+            // From the one before, where a frame is that something was pushed
+            // on before it ran its first.
+            insns: start.saturating_sub(1)..start + length.map_or(insns.len(), |last| last + 1),
         }
     }
 
@@ -7322,10 +7337,16 @@ fn lend(frames: &mut Vec<Call>) {
         None => {
             *overflow = Some(Overflow {
                 most: held.max(MAX_VALUES) + SPARE_VALUES,
-                ensure: None,
+                to: None,
             });
         }
     }
+}
+
+/// Whether a stack that holds `held` values has less left than what
+/// [`SPARE_FRAMES`] says is lent.
+fn near_limit(frames: &[Call], held: usize) -> bool {
+    frames.len() > MAX_FRAMES - SPARE_FRAMES || held > MAX_VALUES - SPARE_VALUES
 }
 
 /// An exception enters the `ensure` body at `start` in the top frame. Near a
@@ -7334,17 +7355,17 @@ fn lend(frames: &mut Vec<Call>) {
 /// `rescue` that took it; further down the limit leaves as much.
 fn lend_to_ensure(frames: &mut Vec<Call>, start: usize) {
     let held = frames.last().map_or(0, |frame| frame.base);
-    if frames.len() <= MAX_FRAMES - SPARE_FRAMES && held <= MAX_VALUES - SPARE_VALUES {
+    if !near_limit(frames, held) {
         return settle_overflow(frames, start);
     }
     lend(frames);
     let runs = overflow_of(frames)
-        .and_then(|overflow| overflow.ensure.as_ref())
+        .and_then(|overflow| overflow.to.as_ref())
         .is_some_and(|body| body.runs(frames, start));
     if !runs {
-        let body = EnsureBody::new(frames, start);
+        let body = Borrower::ensure(frames, start);
         if let Some(overflow) = &mut frames[0].rare_mut().overflow {
-            overflow.ensure = Some(body);
+            overflow.to = Some(body);
         }
     }
 }
@@ -7355,7 +7376,7 @@ fn lend_to_ensure(frames: &mut Vec<Call>, start: usize) {
 fn settle_overflow(frames: &mut Vec<Call>, at: usize) {
     if let Some(overflow) = overflow_of(frames)
         && !overflow
-            .ensure
+            .to
             .as_ref()
             .is_some_and(|body| body.runs(frames, at))
     {
@@ -7372,6 +7393,57 @@ fn forget_overflow(frames: &mut Vec<Call>) {
     }
 }
 
+/// Room near a limit for a call the program did not make, a finalizer, a
+/// signal's handler or a thread's interrupt, on a stack that holds `held`
+/// values: as much as an overflow is lent, from where the stack is. `None`
+/// where the limit leaves as much. [`owe`] says which frame it is for.
+fn lend_to_call(frames: &mut Vec<Call>, held: usize) -> Option<Loan> {
+    if !near_limit(frames, held) {
+        return None;
+    }
+    if frames.len() > MAX_FRAMES - SPARE_FRAMES {
+        frames.reserve_exact(SPARE_FRAMES);
+    }
+    let overflow = Overflow {
+        most: held.max(MAX_VALUES) + SPARE_VALUES,
+        to: None,
+    };
+    let before = frames.first_mut()?.rare_mut().overflow.replace(overflow);
+    Some(Loan(before))
+}
+
+/// The top frame is the call `loan` was for, and gives it back as it leaves.
+fn owe(frames: &mut [Call], loan: Loan) {
+    let at = frames.len() - 1;
+    let call = &mut frames[at];
+    call.raises_receiver = true;
+    call.rare_mut().loan = Some(loan);
+    let to = Borrower {
+        frame: at,
+        id: call.id,
+        insns: 0..usize::MAX,
+    };
+    if let Some(overflow) = &mut frames[0].rare_mut().overflow {
+        overflow.to = Some(to);
+    }
+}
+
+/// `done` has left `frames`: whether it was lent room, which is taken back.
+fn take_back(frames: &mut Vec<Call>, done: &mut Call) -> bool {
+    let loan = done.rare.as_deref_mut().and_then(|rare| rare.loan.take());
+    loan.map(|loan| end_loan(frames, loan)).is_some()
+}
+
+#[cold]
+#[inline(never)]
+fn end_loan(frames: &mut Vec<Call>, Loan(before): Loan) {
+    if before.is_none() {
+        return forget_overflow(frames);
+    }
+    frames[0].rare_mut().overflow = before;
+    frames.shrink_to(OVERFLOWED);
+}
+
 /// Push a thread's interrupt, which no call made and no limit refuses. It was
 /// made before the frames it lands on, and is numbered again here, because
 /// [`frame_of`] needs the ids to rise with the stack.
@@ -7384,8 +7456,12 @@ fn push_interrupt(frames: &mut Vec<Call>, mut frame: Call, id: u64) {
             *link = id;
         }
     }
+    let loan = lend_to_call(frames, frame.base);
     frames.reserve_exact(1);
     frames.push(frame);
+    if let Some(loan) = loan {
+        owe(frames, loan);
+    }
 }
 
 /// The frame `id`, if it is still on the stack.
@@ -10874,6 +10950,54 @@ fn call_discarded<'h>(
         stack.truncate(height);
     }
     Ok(None)
+}
+
+/// [`call_discarded`] for a call the loop itself makes between two
+/// instructions, which the limit on the stack does not refuse. What it raises
+/// is the program's to rescue, as an instruction's error is.
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn call_from_loop<'h>(
+    scope: &mut HandleScope<'h>,
+    stack: &mut Stack,
+    frames: &mut Vec<Call>,
+    boundaries: &mut Vec<Boundary>,
+    proc_class: Handle<'h>,
+    ids: &mut u64,
+    receiver: Value,
+    symbol: SymbolId,
+    args: Vec<Value>,
+) -> Result<Option<Unwind>, Error> {
+    let depth = frames.len();
+    let loan = lend_to_call(frames, stack.len());
+    let called = call_discarded(
+        scope, stack, frames, proc_class, ids, receiver, symbol, args,
+    );
+    if let Some(loan) = loan {
+        if frames.len() > depth {
+            owe(frames, loan);
+        } else {
+            end_loan(frames, loan);
+        }
+    }
+    match called {
+        Err(Error::Raise { class, message }) => Ok(Some(raised(scope, frames, class, &message))),
+        Err(other) => refuse(scope, stack, frames, boundaries, other).map(Some),
+        called => called,
+    }
+}
+
+/// A raise from outside an instruction, as the exception it is.
+fn raised(
+    scope: &mut HandleScope<'_>,
+    frames: &[Call],
+    class: &'static str,
+    message: &str,
+) -> Unwind {
+    let exception = exception_new(scope, class, message);
+    attach_backtrace(scope, frames, exception);
+    Unwind::Exception(exception)
 }
 
 /// Call a method from inside an instruction and leave what it answers on the
@@ -34397,6 +34521,42 @@ mod depth_tests {
         assert!(check_depth(&mut frames, held + 1).is_err());
         assert_eq!(check_depth(&mut frames, held + SPARE_VALUES), Ok(()));
         assert!(check_depth(&mut frames, held + SPARE_VALUES + 1).is_err());
+    }
+
+    #[test]
+    fn a_call_the_program_did_not_make_has_room_and_gives_it_back() {
+        let mut heap = Heap::new();
+        let mut scope = heap.scope();
+        let (_, program) = scope.call_caches_mut().enter(&body("a.rb"));
+        let mut frames = Vec::new();
+        fill(&mut frames, program);
+        let held = 4 * MAX_VALUES;
+        let interrupt = |frames: &mut Vec<Call>| {
+            let id = frames.last().unwrap().id + 1;
+            let mut call = frame(program, id);
+            call.base = held;
+            push_interrupt(frames, call, id);
+            assert!(room_for_frame(frames).is_some());
+            assert_eq!(check_depth(frames, held + SPARE_VALUES), Ok(()));
+            // A `break` or a `rescue` in it does not end it.
+            settle_overflow(frames, 0);
+            assert_eq!(check_depth(frames, held + SPARE_VALUES), Ok(()));
+        };
+        let leave = |frames: &mut Vec<Call>| {
+            let mut done = frames.pop().unwrap();
+            assert!(take_back(frames, &mut done));
+        };
+        interrupt(&mut frames);
+        leave(&mut frames);
+        assert_eq!((frames.len(), frames.capacity()), (MAX_FRAMES, MAX_FRAMES));
+
+        // On a stack that has overflowed, what that was lent is there after.
+        assert!(check_depth(&mut frames, 0).is_err());
+        let most = overflow_of(&frames).unwrap().most;
+        interrupt(&mut frames);
+        leave(&mut frames);
+        assert_eq!(overflow_of(&frames).unwrap().most, most);
+        assert_eq!(frames.capacity(), OVERFLOWED);
     }
 
     /// Where [`frame_of`] finds a frame, which is where [`find_frame`] does.
