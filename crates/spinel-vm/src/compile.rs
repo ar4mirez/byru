@@ -270,6 +270,8 @@ struct Retry {
     /// The stack depth it starts at, so `retry` can drop whatever a
     /// half-finished expression left above it.
     base_depth: usize,
+    /// [`Compiler::ensure_bodies`] where it is.
+    ensure_bodies: usize,
 }
 
 struct Loop {
@@ -293,6 +295,8 @@ struct Loop {
     /// Jump instructions emitted by `break`, patched when the loop's end is
     /// known.
     breaks: Vec<usize>,
+    /// [`Compiler::ensure_bodies`] where the loop is.
+    ensure_bodies: usize,
 }
 
 struct Compiler {
@@ -350,6 +354,10 @@ struct Compiler {
     /// inside a loop is an ordinary jump; anything else has to leave through
     /// the unwinder so the `ensure` bodies it crosses actually run.
     open_ensures: usize,
+    /// How many `ensure` bodies the code being compiled right now is in. A
+    /// jump out of one drops what the body was run for, an exception maybe,
+    /// so it leaves through the unwinder too.
+    ensure_bodies: usize,
     params: ParamSpec,
     /// A method body starts a new scope; a block body continues the enclosing
     /// one. `GetLocal` with a depth may not cross a barrier.
@@ -524,6 +532,7 @@ impl Compiler {
             catch_table: Vec::new(),
             retries: Vec::new(),
             open_ensures: 0,
+            ensure_bodies: 0,
             params: ParamSpec::default(),
             scope_barrier: true,
             is_lambda_body: false,
@@ -931,6 +940,7 @@ impl Compiler {
             // ...and puts it back when the `ensure` body is done.
             Insn::LeaveEnsure => 1,
             Insn::Jump(_)
+            | Insn::Rescued
             | Insn::JumpUnlessKeep(_)
             | Insn::JumpIfKeep(_)
             | Insn::JumpIfNilKeep(_)
@@ -1046,9 +1056,10 @@ impl Compiler {
     ///
     /// An ordinary [`Insn::Jump`] when nothing is protecting this point, which
     /// is almost always — the unwinder is only worth entering when there is
-    /// something for it to run.
-    fn emit_goto(&mut self, depth: usize, carries: bool) -> usize {
-        if self.open_ensures == 0 {
+    /// something for it to run, or when the jump leaves an `ensure` body:
+    /// `ensure_bodies` is how many of those its target is in.
+    fn emit_goto(&mut self, depth: usize, carries: bool, ensure_bodies: usize) -> usize {
+        if self.open_ensures == 0 && self.ensure_bodies == ensure_bodies {
             return self.emit_jump(Insn::Jump);
         }
         let at = self.here();
@@ -3006,6 +3017,7 @@ impl Compiler {
             // the body's first instruction is known.
             redo_target: top,
             breaks: Vec::new(),
+            ensure_bodies: self.ensure_bodies,
         });
 
         let result = self.while_body(node, test, top);
@@ -3062,6 +3074,7 @@ impl Compiler {
         let Some(&Loop {
             base_depth,
             next_target,
+            ensure_bodies,
             ..
         }) = self.loops.last()
         else {
@@ -3081,7 +3094,7 @@ impl Compiler {
                 // and using it here made `y { |a| next a * 2 }` return from `y`.
                 // With an `ensure` open over the point, leaving has bodies to run
                 // first, and a plain `Leave` would step straight over them.
-                self.emit(if self.open_ensures == 0 {
+                self.emit(if self.open_ensures == 0 && self.ensure_bodies == 0 {
                     Insn::Leave
                 } else {
                     Insn::LeaveThroughEnsure
@@ -3148,7 +3161,7 @@ impl Compiler {
             // The value lands where the loop's own value does, so the jump
             // carries it: any `ensure` on the way out truncates the stack to
             // its own base and would otherwise drop it.
-            let at = self.emit_goto(base_depth, true);
+            let at = self.emit_goto(base_depth, true, ensure_bodies);
             self.loops.last_mut().expect("loop frame").breaks.push(at);
             // The jump leaves for the loop's end, so the value goes with it.
             self.depth -= 1;
@@ -3158,7 +3171,7 @@ impl Compiler {
                 self.expr(value)?;
                 self.emit(Insn::Pop);
             }
-            let at = self.emit_goto(base_depth, false);
+            let at = self.emit_goto(base_depth, false, ensure_bodies);
             self.patch(at, next_target);
         }
 
@@ -5476,7 +5489,10 @@ impl Compiler {
             let protected_end = self.here();
             self.emit(Insn::EnterEnsure);
             let ensure_start = self.here();
-            self.statements(ensure_body, true)?;
+            self.ensure_bodies += 1;
+            let result = self.statements(ensure_body, true);
+            self.ensure_bodies -= 1;
+            result?;
             self.emit(Insn::Pop);
             self.emit(Insn::LeaveEnsure);
             // The range covers the rescue handlers too, so an exception raised
@@ -5541,6 +5557,7 @@ impl Compiler {
                 self.patch_here(at);
             }
             self.depth = base + 1;
+            self.emit(Insn::Rescued);
             match &clause.reference {
                 Some(target) => {
                     let slot = self.target_slot(target)?;
@@ -5551,6 +5568,7 @@ impl Compiler {
             self.retries.push(Retry {
                 body_start,
                 base_depth: base,
+                ensure_bodies: self.ensure_bodies,
             });
             let result = self.statements(&clause.body, true);
             self.retries.pop();
@@ -5588,23 +5606,24 @@ impl Compiler {
     /// go out through the unwinder when an `ensure` is open, so that
     /// `[1, 2].each { begin; redo; ensure; E; end }` runs `E`.
     fn redo_expr(&mut self, span: Span) -> Emit {
-        let (target, base) = match self.loops.last() {
+        let (target, base, ensure_bodies) = match self.loops.last() {
             Some(&Loop {
                 redo_target,
                 base_depth,
+                ensure_bodies,
                 ..
-            }) => (redo_target, base_depth),
+            }) => (redo_target, base_depth, ensure_bodies),
             // Outside a loop, `redo` re-runs the enclosing block from its first
             // instruction. At the top level of a method there is nothing to
             // re-run, which is Ruby's `LocalJumpError` and a compile-time
             // refusal here rather than a jump to a body that is not one.
-            None if !self.scope_barrier => (0, 0),
+            None if !self.scope_barrier => (0, 0, 0),
             None => return Err(Unsupported::at("`redo` outside a loop or block", span)),
         };
         for _ in base..self.depth {
             self.emit(Insn::Pop);
         }
-        let at = self.emit_goto(base, false);
+        let at = self.emit_goto(base, false, ensure_bodies);
         self.patch(at, target);
         // Never falls through; the push keeps the depth model honest.
         self.emit(Insn::PushNil);
@@ -5621,6 +5640,7 @@ impl Compiler {
         let Some(&Retry {
             body_start,
             base_depth,
+            ensure_bodies,
         }) = self.retries.last()
         else {
             return Err(Unsupported::at("`retry` outside a rescue clause", span));
@@ -5628,7 +5648,7 @@ impl Compiler {
         for _ in base_depth..self.depth {
             self.emit(Insn::Pop);
         }
-        let at = self.emit_goto(base_depth, false);
+        let at = self.emit_goto(base_depth, false, ensure_bodies);
         self.patch(at, body_start);
         // `retry` never falls through, but it is still an expression, and the
         // linear depth model needs one value here. Emitting the push *after*

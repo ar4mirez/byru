@@ -527,6 +527,9 @@ struct Rare {
     /// the first `ensure` it runs on its way out: the line its `:return`
     /// reports.
     trace_unwound_at: Option<usize>,
+    /// What a stack that overflowed was lent, on its bottom frame, so that it
+    /// goes where the stack does.
+    overflow: Option<Overflow>,
 }
 
 impl Call {
@@ -4046,6 +4049,10 @@ fn run<'h>(
                         let value = stack.pop().expect("seterrinfo on an empty stack");
                         scope.set_errinfo(value);
                     }
+                    Insn::Rescued => {
+                        let at = frames[top].pc - 1;
+                        settle_overflow(&mut frames, at);
+                    }
                     Insn::DefinedMatch(which) => {
                         let held = defined_match(scope, &which);
                         let value =
@@ -5575,6 +5582,7 @@ fn unwind_to_handler(
                 stack.push(value);
             }
             frames[top].pc = target;
+            settle_overflow(frames, target);
             return Ok(None);
         }
 
@@ -5625,12 +5633,14 @@ fn unwind_to_handler(
                         scope.set_errinfo(exception);
                     }
                     frames[top].rare_mut().parked.push(Parked::Unwind(unwind));
+                    if matches!(unwind, Unwind::Exception(_)) {
+                        lend_to_ensure(frames, entry.target as usize);
+                    } else {
+                        settle_overflow(frames, entry.target as usize);
+                    }
                 }
             }
             frames[top].pc = entry.target as usize;
-            if matches!(entry.kind, CatchKind::Rescue) && !frame_in_core(&frames[top]) {
-                forget_overflow(frames);
-            }
             return Ok(None);
         }
 
@@ -5719,6 +5729,8 @@ fn unwind_to_handler(
             } else if !done.discards_value {
                 stack.push(value);
             }
+            let at = frames.last().map_or(0, |frame| frame.pc.saturating_sub(1));
+            settle_overflow(frames, at);
             return Ok(None);
         }
         if frames.is_empty() {
@@ -5961,8 +5973,9 @@ fn leave_here(scope: &mut HandleScope<'_>, stack: &mut Stack, frames: &mut Vec<C
 /// Whether a `return` in `frame` ends `frame` and nothing else: a method or
 /// lambda body, its own `return` target, with no `ensure` around the
 /// instruction to run on the way out — a `rescue` never takes a `return` —
-/// not one that answers by truthiness, and not an `eval` string, whose
-/// `return` has rules of its own. What
+/// and not in an `ensure` body, where the unwinder drops what the body was
+/// run for, not one that answers by truthiness, and not an `eval` string,
+/// whose `return` has rules of its own. What
 /// `Insn::Return` and `unwind_to_handler` would then do between them is pop
 /// it and leave the value, and the loop does that directly.
 fn returns_in_place(frame: &Call, pc: usize) -> bool {
@@ -5988,6 +6001,7 @@ fn returns_in_place(frame: &Call, pc: usize) -> bool {
     !catch_table
         .iter()
         .any(|entry| entry.kind == CatchKind::Ensure && entry.covers(at))
+        && frame.parked().is_empty()
 }
 
 /// `Insn::Send` without a `Pending`, for the call most sends are: no block,
@@ -7137,30 +7151,98 @@ const MAX_FRAMES: usize = if cfg!(miri) { 2_000 } else { 100_000 };
 
 /// How many values the operand stack holds before the next call raises: what
 /// stops frames with many locals or arguments long before [`MAX_FRAMES`].
+///
+/// Only a call on the general path, and one that finds the vector of frames
+/// full, counts them. A recursion on the fast paths is counted every
+/// [`FRAME_STEP`] frames while that vector grows, and not at all in the room
+/// an earlier and deeper recursion left in it, so the most a stack can come to
+/// hold is [`MAX_FRAMES`] frames of [`MAX_DIRECT_SLOTS`]: 12.8 million, or 100
+/// MB. An exact count would cost every call.
 const MAX_VALUES: usize = 1 << 20;
 
 /// How far past [`MAX_FRAMES`] the core library may call. The program's own
 /// calls stop at the limit, so a core method the program entered below it
 /// runs to its end, and leaves no lock taken and no flag set by raising
-/// part-way through.
+/// part-way through. The room it took stays in the vector when it returns, so
+/// the program's later calls may come this much past the limit too.
 const CORE_FRAMES: usize = 500;
 
-/// The frames and values an `ensure` and a core method's own clean-up have to
-/// run in once a stack has overflowed, until a `rescue` takes the error.
-const SPARE_FRAMES: usize = 1_000;
-const SPARE_VALUES: usize = 1 << 16;
+/// How far past [`MAX_VALUES`] it may. A core method called where the fast
+/// paths have gone further uncounted may be stopped part-way, and then has
+/// its `ensure`.
+const CORE_VALUES: usize = 1 << 16;
 
-/// The capacity of a stack that has overflowed: how [`make_room`] knows.
+/// The frames and values past the limits that an `ensure` has to run in while
+/// an exception goes through it, until a `rescue` clause matches it or a jump
+/// out of the `ensure` drops it. The values are what as many frames of the
+/// fast paths hold, and count from what the stack held at the overflow, which
+/// may be past [`MAX_VALUES`] already.
+const SPARE_FRAMES: usize = 1_000;
+const SPARE_VALUES: usize = SPARE_FRAMES * MAX_DIRECT_SLOTS;
+
+/// The capacity of a stack that has overflowed, or meets an `ensure` within
+/// [`SPARE_FRAMES`] of the limit.
 const OVERFLOWED: usize = MAX_FRAMES + CORE_FRAMES + SPARE_FRAMES;
 
 /// How many frames a stack grows by, at the most: how often a recursion on
 /// the fast paths, which test nothing but the capacity, has its values
-/// counted.
+/// counted as the vector grows.
 const FRAME_STEP: usize = 4_096;
 
 /// The most locals and operands a frame the fast paths push may have, which
-/// bounds what they add between two of those counts.
+/// bounds what they add uncounted.
 const MAX_DIRECT_SLOTS: usize = 128;
+
+/// What a stack that overflowed is lent: see [`SPARE_FRAMES`].
+struct Overflow {
+    /// How many values it may hold, in place of [`MAX_VALUES`].
+    most: usize,
+    /// The outermost `ensure` body an exception waits in for it to end.
+    ensure: Option<EnsureBody>,
+}
+
+/// An `ensure` body that is running: the frame, and its instructions.
+struct EnsureBody {
+    frame: usize,
+    id: u64,
+    insns: std::ops::Range<usize>,
+}
+
+impl EnsureBody {
+    /// The body that starts at `start`, in the top frame.
+    fn new(frames: &[Call], start: usize) -> EnsureBody {
+        let frame = frames.len() - 1;
+        let insns = &frames[frame].iseq.insns[start..];
+        let mut inner = 0;
+        let length = insns.iter().position(|insn| match insn {
+            Insn::EnterEnsure => {
+                inner += 1;
+                false
+            }
+            Insn::LeaveEnsure if inner > 0 => {
+                inner -= 1;
+                false
+            }
+            insn => matches!(insn, Insn::LeaveEnsure),
+        });
+        EnsureBody {
+            frame,
+            id: frames[frame].id,
+            insns: start..start + length.map_or(insns.len(), |last| last + 1),
+        }
+    }
+
+    /// Whether it is still running, the top frame being at `at`.
+    fn runs(&self, frames: &[Call], at: usize) -> bool {
+        frames.get(self.frame).is_some_and(|frame| {
+            let at = match self.frame + 1 == frames.len() {
+                true => at,
+                false => frame.pc.saturating_sub(1),
+            };
+            frame.id == self.id && self.insns.contains(&at)
+        })
+    }
+}
 
 /// That `frames` has room for one more: what [`push_call`] is handed, so
 /// that a fast path asks before it moves anything on the operand stack.
@@ -7191,19 +7273,18 @@ fn check_depth(frames: &mut Vec<Call>, values: usize) -> Result<(), Error> {
 #[inline(never)]
 fn make_room(frames: &mut Vec<Call>, values: usize) -> Result<(), Error> {
     let len = frames.len();
-    if len == frames.capacity() && len < MAX_FRAMES && values <= MAX_VALUES {
-        frames.reserve_exact(len.clamp(4, FRAME_STEP).min(MAX_FRAMES - len));
-        return Ok(());
-    }
-    let overflowed = frames.capacity() >= OVERFLOWED;
     let in_core = frames.last().is_some_and(frame_in_core);
-    let most = if overflowed || in_core {
-        MAX_VALUES + SPARE_VALUES
-    } else {
-        MAX_VALUES
+    let most = match overflow_of(frames) {
+        Some(overflow) => overflow.most,
+        None if in_core => MAX_VALUES + CORE_VALUES,
+        None => MAX_VALUES,
     };
     if values <= most {
         if len < frames.capacity() {
+            return Ok(());
+        }
+        if len < MAX_FRAMES {
+            frames.reserve_exact(len.clamp(4, FRAME_STEP).min(MAX_FRAMES - len));
             return Ok(());
         }
         if in_core && len < MAX_FRAMES + CORE_FRAMES {
@@ -7212,22 +7293,82 @@ fn make_room(frames: &mut Vec<Call>, values: usize) -> Result<(), Error> {
             return Ok(());
         }
     }
-    if !overflowed {
-        frames.reserve_exact(OVERFLOWED - len);
-    }
+    lend(frames);
     Err(Error::raise(STACK_ERROR, "stack level too deep"))
 }
 
 /// The class [`make_room`] raises, and nothing else in the VM.
 const STACK_ERROR: &str = "SystemStackError";
 
-/// Take back the room an overflow added, now that the program has handled it.
+/// What `frames` is lent, if it has overflowed.
+fn overflow_of(frames: &[Call]) -> Option<&Overflow> {
+    frames.first()?.rare.as_deref()?.overflow.as_ref()
+}
+
+/// Lend a stack at its limit what [`SPARE_FRAMES`] says. One that overflows
+/// again before it has given that back is lent no more, but may hold what the
+/// fast paths have put on it since.
+fn lend(frames: &mut Vec<Call>) {
+    let len = frames.len();
+    if len > MAX_FRAMES - SPARE_FRAMES {
+        frames.reserve_exact(OVERFLOWED.saturating_sub(len));
+    }
+    let Some(held) = frames.last().map(|frame| frame.base) else {
+        return;
+    };
+    let overflow = &mut frames[0].rare_mut().overflow;
+    match overflow {
+        Some(overflow) => overflow.most = overflow.most.max(held),
+        None => {
+            *overflow = Some(Overflow {
+                most: held.max(MAX_VALUES) + SPARE_VALUES,
+                ensure: None,
+            });
+        }
+    }
+}
+
+/// An exception enters the `ensure` body at `start` in the top frame. Near a
+/// limit the body has the room an overflow is lent, whether the exception is
+/// the overflow, one raised in its place, or the overflow raised again by a
+/// `rescue` that took it; further down the limit leaves as much.
+fn lend_to_ensure(frames: &mut Vec<Call>, start: usize) {
+    let held = frames.last().map_or(0, |frame| frame.base);
+    if frames.len() <= MAX_FRAMES - SPARE_FRAMES && held <= MAX_VALUES - SPARE_VALUES {
+        return settle_overflow(frames, start);
+    }
+    lend(frames);
+    let runs = overflow_of(frames)
+        .and_then(|overflow| overflow.ensure.as_ref())
+        .is_some_and(|body| body.runs(frames, start));
+    if !runs {
+        let body = EnsureBody::new(frames, start);
+        if let Some(overflow) = &mut frames[0].rare_mut().overflow {
+            overflow.ensure = Some(body);
+        }
+    }
+}
+
+/// Take back what an overflow was lent, now that an exception was rescued or
+/// a jump landed, unless an `ensure` body around that still has one waiting.
+/// The top frame is at `at`.
+fn settle_overflow(frames: &mut Vec<Call>, at: usize) {
+    if let Some(overflow) = overflow_of(frames)
+        && !overflow
+            .ensure
+            .as_ref()
+            .is_some_and(|body| body.runs(frames, at))
+    {
+        forget_overflow(frames);
+    }
+}
+
 #[cold]
 #[inline(never)]
 fn forget_overflow(frames: &mut Vec<Call>) {
-    let len = frames.len();
-    if frames.capacity() > MAX_FRAMES && len <= MAX_FRAMES {
-        frames.shrink_to((len + FRAME_STEP).min(MAX_FRAMES));
+    frames[0].rare_mut().overflow = None;
+    if frames.capacity() > MAX_FRAMES {
+        frames.shrink_to((frames.len() + FRAME_STEP).min(MAX_FRAMES));
     }
 }
 
@@ -34222,11 +34363,13 @@ mod depth_tests {
         assert_eq!(frames.len(), OVERFLOWED);
         assert_eq!(check_depth(&mut frames, 0), overflow);
 
-        // Handled, the next overflow is at the same place.
-        forget_overflow(&mut frames);
-        assert_eq!(frames.capacity(), OVERFLOWED, "still past the limit");
+        // Handled past the limit, the next call overflows again.
+        settle_overflow(&mut frames, 0);
+        assert!(room_for_frame(&frames).is_none());
+        assert_eq!(check_depth(&mut frames, 0), overflow);
+        // Handled further down, the next overflow is at the same place.
         frames.truncate(10);
-        forget_overflow(&mut frames);
+        settle_overflow(&mut frames, 0);
         assert!(frames.capacity() <= MAX_FRAMES);
         fill(&mut frames, program);
         assert_eq!(frames.len(), MAX_FRAMES);
@@ -34243,8 +34386,17 @@ mod depth_tests {
         // An `ensure` has some to spare, and no more.
         assert_eq!(check_depth(&mut frames, MAX_VALUES + SPARE_VALUES), Ok(()));
         assert!(check_depth(&mut frames, MAX_VALUES + SPARE_VALUES + 1).is_err());
-        forget_overflow(&mut frames);
+        settle_overflow(&mut frames, 0);
         assert!(check_depth(&mut frames, MAX_VALUES + 1).is_err());
+        settle_overflow(&mut frames, 0);
+
+        // The fast paths may have gone past the limit uncounted: what is
+        // spare counts from there.
+        let held = 4 * MAX_VALUES;
+        frames[0].base = held;
+        assert!(check_depth(&mut frames, held + 1).is_err());
+        assert_eq!(check_depth(&mut frames, held + SPARE_VALUES), Ok(()));
+        assert!(check_depth(&mut frames, held + SPARE_VALUES + 1).is_err());
     }
 
     /// Where [`frame_of`] finds a frame, which is where [`find_frame`] does.

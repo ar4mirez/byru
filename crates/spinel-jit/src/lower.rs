@@ -250,6 +250,7 @@ pub fn lower(insn: Insn, pc: usize, iseq: &Iseq) -> Option<Op> {
         | Insn::SetLastMatch
         | Insn::Errinfo
         | Insn::SetErrinfo
+        | Insn::Rescued
         | Insn::DefinedMatch(_)
         | Insn::Goto(..)
         | Insn::GotoValue(..)
@@ -414,6 +415,7 @@ pub const COVERAGE: &[(&str, Coverage, &str)] = {
             Bails,
             "writes frame state compiled code does not hold",
         ),
+        ("Rescued", Bails, "changes the frame's unwinding state"),
         ("DefinedMatch", Bails, "allocates its answer"),
         ("Goto", Bails, "runs `ensure`s on the way"),
         ("GotoValue", Bails, "runs `ensure`s on the way"),
@@ -774,6 +776,7 @@ mod tests {
             (Insn::SetLastMatch, false),
             (Insn::Errinfo, false),
             (Insn::SetErrinfo, false),
+            (Insn::Rescued, false),
             (Insn::DefinedMatch(MatchRef::Whole), false),
             (Insn::Goto(0, 0), false),
             (Insn::GotoValue(0, 0), false),
@@ -893,6 +896,7 @@ mod tests {
             Insn::SetLastMatch => "SetLastMatch",
             Insn::Errinfo => "Errinfo",
             Insn::SetErrinfo => "SetErrinfo",
+            Insn::Rescued => "Rescued",
             Insn::DefinedMatch(..) => "DefinedMatch",
             Insn::Goto(..) => "Goto",
             Insn::GotoValue(..) => "GotoValue",

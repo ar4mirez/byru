@@ -707,6 +707,7 @@ wire_enum!(Insn {
     82 => SplatArray,
     83 => CaseEqLiteral,
     84 => Equal,
+    85 => Rescued,
 });
 
 wire_struct!(ClassDef {

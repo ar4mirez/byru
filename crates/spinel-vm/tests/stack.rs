@@ -20,6 +20,8 @@ fn eval(source: &str) -> String {
     let mut scope = heap.scope();
     scope.bootstrap();
     spinel_core::boot(&mut scope);
+    // More than the default, which 100,000 levels that each clean up pass.
+    scope.set_budget(Some(1_000_000_000));
     match interp::eval_in(&mut scope, &mut frame, &iseq) {
         Ok(value) => interp::inspect(&mut scope, value),
         Err(error) => panic!("{source}: {error}"),
@@ -105,6 +107,101 @@ end
 wrong.inspect",
     );
     assert_eq!(wrong, "\"[]\"");
+}
+
+/// What each level of a recursion that overflows does on the way out, where
+/// a `rescue` runs and lets the error go on. Every level's `ensure` calls
+/// methods, and each of them ends: CRuby skips a few near the limit.
+#[test]
+fn an_ensure_has_room_until_a_rescue_takes_the_overflow() {
+    for (clause, deep) in [
+        ("rescue => e; one(1)", 5),
+        ("rescue ArgumentError; one(1)", 50),
+        ("rescue *[ArgumentError, TypeError]; one(1)", 50),
+        ("rescue Exception; raise", 5),
+        ("rescue Exception => e; one(1); raise e", 50),
+        ("rescue SystemStackError; raise 'other'", 50),
+    ] {
+        let skipped = eval(&format!(
+            "$in = $out = 0
+def one(n) = n == 0 ? 0 : one(n - 1)
+def f
+  $in += 1
+  begin; f; {clause}; ensure; [1].each {{ break }}; one({deep}); $out += 1; end
+end
+def at(depth, &block) = depth == 0 ? block.call : at(depth - 1, &block)
+at(90_000) {{ begin; f; rescue Exception; end }}
+[$in >= 9_000, $in - $out]"
+        ));
+        assert_eq!(skipped, "[true, 0]", "{clause}");
+    }
+}
+
+/// However an overflow is dropped, near the limit or far from it, the next
+/// one comes no deeper, and its `ensure`s have as much room.
+#[test]
+fn an_overflow_dropped_without_a_rescue_leaves_the_limit_where_it_was() {
+    let wrong = eval(
+        "def one(n) = n == 0 ? 0 : one(n - 1)
+def g; $in += 1; begin; g; ensure; one(50); $out += 1; end; end
+def measure
+  $in = $out = 0
+  begin; g; rescue SystemStackError; end
+  [$in, $out]
+end
+def at(depth, &block) = depth == 0 ? block.call : at(depth - 1, &block)
+def r = r
+def a; r; ensure; return 7; end
+def b; [1].each { begin; r; ensure; break; end }; end
+def c; while true; begin; r; ensure; break; end; end; at(5) {}; end
+def d; n = 0; while (n += 1) < 3; begin; r; ensure; next; end; end; end
+def e; catch(:t) { begin; r; ensure; throw :t; end }; end
+def h; [1].each { begin; r; ensure; next; end }; end
+def i; lambda { begin; r; ensure; return 7; end }.call; end
+def j; [1].each { begin; r; ensure; return 7; end }; end
+def k; begin; r; ensure; raise 'x'; end; rescue; end
+def l
+  while true
+    begin; r; ensure; begin; break; ensure; one(1); end; end
+  end
+end
+wrong = []
+first = nil
+at(95_000) do
+  [:a, :b, :c, :d, :e, :h, :i, :j, :k, :l].each do |way|
+    [0, 4_900].each do |depth|
+      first ||= measure
+      at(depth) { send(way) }
+      again = measure
+      wrong << [way, depth, first, again] unless again == first && again[0] == again[1]
+    end
+  end
+end
+wrong.inspect",
+    );
+    assert_eq!(wrong, "\"[]\"");
+}
+
+/// A method whose locals fill the operand stack long before its frames reach
+/// their limit, which its calls do not count. Its `ensure` makes a call that
+/// does. A deep recursion that returned leaves room that is not counted at all.
+#[test]
+fn an_ensure_has_room_however_many_values_the_stack_holds() {
+    let locals: String = (0..104).map(|n| format!("v{n} = ")).collect();
+    let answer = eval(&format!(
+        "def clean(*rest, &block) = $out += 1
+def f; {locals}nil; $in += 1; begin; f; ensure; clean(1, 2); end; end
+def down(n) = n == 0 ? 0 : down(n - 1)
+def measure
+  $in = $out = 0
+  begin; f; rescue SystemStackError; end
+  $in - $out
+end
+fresh = measure
+down(90_000)
+[fresh, measure, measure]"
+    ));
+    assert_eq!(answer, "[0, 0, 0]");
 }
 
 /// Each fiber goes some way down before it resumes the next, so that the
