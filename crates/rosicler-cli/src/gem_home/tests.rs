@@ -83,7 +83,7 @@ fn a_scope_view_links_each_subdirectory_and_keeps_what_is_not_rosiclers() {
     // CRuby's Bundler, having installed into the scope itself, left a real
     // directory where one link would go.
     std::fs::create_dir_all(home.join("ruby/4.0.0/doc")).unwrap();
-    // An earlier `rosicler install` linked `bin` too.
+    // `bin` as a link to the home's own, which is replaced by a directory.
     std::os::unix::fs::symlink("../../bin", home.join("ruby/4.0.0/bin")).unwrap();
     let warnings = scope_view(&home, "ruby/4.0.0").unwrap();
     assert_eq!(
