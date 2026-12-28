@@ -2352,11 +2352,12 @@ mod tests {
                 assert!(names_ruby(line.as_bytes()), "{line}");
             }
         }
+        let (start, end) = engine.split_at(engine.len() / 2);
         // One letter short at either end, in two pieces, or in capitals.
         for near in [
             &engine[1..],
             &engine[..engine.len() - 1],
-            &format!("{} {}", &engine[..3], &engine[3..]),
+            &format!("{start} {end}"),
             &engine.to_uppercase(),
             "rub",
             "Ruby",

@@ -72,6 +72,7 @@ def rename(phase, old, new, markers)
     # `__NAME` and a NUL fit the 16 bytes a Mach-O segment's name has.
     refuse "#{name.inspect} is not 2 to 13 of a-z and 0-9" unless name.match?(/\A[a-z][a-z0-9]{1,12}\z/)
   end
+  refuse "#{new.inspect} contains #{old.inspect}" if new.include?(old)
   markers.each do |pair|
     pair.each do |marker|
       size = marker.gsub("\\0", "0").bytesize
@@ -214,6 +215,7 @@ def self_test
     refused.("a marker of 9 bytes", "9 bytes, not 8", "identity", "acorn", "walnut", "--marker", "ACORN001=WALNUT001")
     refused.("a marker not given", "no --marker for ACORNX", "identity", "acorn", "walnut", *markers.first(2))
     refused.("a name too long for a segment", "2 to 13", "crates", "acorn", "a" * 14)
+    refused.("a name that contains the old one", "contains", "identity", "acorn", "acorns", *markers)
     File.write("untracked", "")
     refused.("a tree with changes", "not clean", "crates", "acorn", "walnut")
     File.delete("untracked")
