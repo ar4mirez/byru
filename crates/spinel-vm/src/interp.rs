@@ -12006,7 +12006,7 @@ const RACTOR_OWN_IVARS: [&str; 11] = [
     "@__inspecting__",
     "@__hashing__",
     "@__comparing__",
-    "@__at_exit__",
+    "@__exit_state__",
     "@__handlers__",
     "@__ending__",
     "@__default__",

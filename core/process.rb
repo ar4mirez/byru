@@ -37,7 +37,7 @@ __freeze_global__(:$$)
 module Kernel
   def at_exit(&block)
     raise ArgumentError, "called without a block" unless block
-    Kernel.__at_exit__.push(block)
+    Kernel.__exit_state__[:blocks].push(block)
     block
   end
 
@@ -48,23 +48,27 @@ module Kernel
   # is told apart by where it was written: the file the caller is in, and
   # the offset in it the compiler passes.
   def __end_block__(offset, &block)
-    sites = (Kernel.__end_sites__ ||= {})
+    state = Kernel.__exit_state__
+    sites = state[:end_sites]
     site = [__backtrace_here__[0]&.first, offset]
     return nil if sites.key?(site)
     sites[site] = true
-    Kernel.__at_exit__.push(block)
+    state[:blocks].push(block)
     nil
   end
 
   private :__end_block__
 
-  class << self
-    attr_accessor :__end_sites__
+  # What the end of the program works from: the `at_exit` blocks, the `END`s
+  # already registered, what runs before the blocks, how many handlers have
+  # been taken to run, and the error that ended the program. Made here for the
+  # main Ractor and only changed inside from then on, so a frozen `Kernel`
+  # still ends; every other Ractor makes its own when it first asks.
+  def self.__exit_state__
+    @__exit_state__ ||= { blocks: [], end_sites: {}, first: [], taken: 0, error: nil }
   end
 
-  def self.__at_exit__
-    @__at_exit__ ||= []
-  end
+  __exit_state__
 
   # Run the `at_exit` blocks, last registered first, as the program ends.
   # A block that raises `SystemExit` changes the status; any other exception
@@ -72,18 +76,19 @@ module Kernel
   def self.__exit__(error)
     # Kept for `__report__`, which runs after the handlers have run and
     # `$!` has gone back to nil.
-    @__uncaught__ = error
+    state = __exit_state__
+    state[:error] = error
     # What runs before the `at_exit` blocks. The main thread's Fiber
     # scheduler is closed first, which runs what it scheduled; what that
     # raises is reported and changes nothing else, as CRuby's
     # `rb_ec_fiber_scheduler_finalize` (#797). `trap(:EXIT)` is next.
-    @__exit_first__ = [
+    state[:first] = [
       -> {
         begin
           Fiber.__finalize_scheduler__
         rescue SystemExit
         rescue Exception => e
-          $stderr.write(e.full_message)
+          __report_at_exit__(e)
         end
       },
       -> { Signal.__run_exit__ }
@@ -96,18 +101,26 @@ module Kernel
   # `spinel_core::exit_status` reports it and calls this again for the rest,
   # with the status such an error leaves, as an exception does: 1.
   def self.__exit_rest__(status)
-    handlers = __at_exit__
-    while (handler = @__exit_first__.shift || handlers.pop)
+    state = __exit_state__
+    while (handler = state[:first].shift || state[:blocks].pop)
+      state[:taken] += 1
       begin
         handler.call
       rescue SystemExit => e
         status = e.status
       rescue Exception => e
         status = 1
-        $stderr.write(e.full_message)
+        __report_at_exit__(e)
       end
     end
     status
+  end
+
+  # A report `$stderr` does not take is dropped, and the handlers left run.
+  def self.__report_at_exit__(error)
+    $stderr.write(error.full_message)
+  rescue Exception
+    nil
   end
 
   # Once the `at_exit` blocks have run and the error is reported, every other
@@ -124,7 +137,7 @@ module Kernel
 
   # The top level's report of the exception that ended the program: nothing
   # for a `SystemExit` or a signal, and `full_message` for anything else.
-  def self.__report__(error = @__uncaught__)
+  def self.__report__(error = __exit_state__[:error])
     return false if error.nil?
     return true if SystemExit === error || (SignalException === error && !(Interrupt === error))
     return true unless __signal_of__(error).nil?
@@ -136,7 +149,7 @@ module Kernel
 
   # The signal an error that ended the program ends the process by, beyond
   # a `SignalException`'s own: SIGPIPE for `STDOUT`'s broken pipe.
-  def self.__signal_of__(error = @__uncaught__)
+  def self.__signal_of__(error = __exit_state__[:error])
     return nil if error.nil?
     error.equal?(IO.__epipe_signal__) ? "PIPE" : nil
   end

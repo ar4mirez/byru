@@ -9,18 +9,43 @@
 //! ruby/spec cannot say this: its examples run inside mspec, not at exit.
 
 use std::path::PathBuf;
-use std::process::Command;
+use std::process::{Command, Output, Stdio};
+use std::thread;
+use std::time::{Duration, Instant};
 
 const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
 
+/// Run a fixture from its directory, killing it if it has not ended in a
+/// minute: a program that never ends would otherwise hang the test.
+fn run(args: &[&str]) -> Output {
+    let mut child = Command::new(SPINEL)
+        .arg("run")
+        .args(args)
+        .current_dir(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/run"))
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spinel runs");
+    let started = Instant::now();
+    while child
+        .try_wait()
+        .expect("the child can be waited for")
+        .is_none()
+    {
+        if started.elapsed() > Duration::from_secs(60) {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("{args:?} did not end");
+        }
+        thread::sleep(Duration::from_millis(5));
+    }
+    child.wait_with_output().expect("the output is read")
+}
+
 #[test]
 fn an_at_exit_block_sees_only_the_programs_frames() {
-    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/run");
-    let output = Command::new(SPINEL)
-        .args(["run", "at_exit_backtrace.rb"])
-        .current_dir(&dir)
-        .output()
-        .expect("spinel runs");
+    let output = run(&["at_exit_backtrace.rb"]);
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);
     // CRuby 4.0's output for the same file, run from its directory: the
@@ -48,7 +73,6 @@ fn an_at_exit_block_sees_only_the_programs_frames() {
 /// leaves a status that is not 0, whatever the blocks after it ask for.
 #[test]
 fn an_error_ruby_cannot_rescue_is_not_lost_at_exit() {
-    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/run");
     // The case, what it prints, how many errors are reported, the status.
     let cases = [
         ("alone", "", 1, 1),
@@ -66,11 +90,7 @@ fn an_error_ruby_cannot_rescue_is_not_lost_at_exit() {
         ("program", "suite passed\n", 1, 1),
     ];
     for (case, stdout, errors, status) in cases {
-        let output = Command::new(SPINEL)
-            .args(["run", "at_exit_refuses.rb", case])
-            .current_dir(&dir)
-            .output()
-            .expect("spinel runs");
+        let output = run(&["at_exit_refuses.rb", case]);
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert_eq!(
             (
@@ -83,6 +103,38 @@ fn an_error_ruby_cannot_rescue_is_not_lost_at_exit() {
             ),
             (stdout, errors, errors, Some(status)),
             "{case}: {stderr}"
+        );
+    }
+}
+
+/// A program that froze `Kernel`, or whose `$stderr` takes no report, ends as
+/// any other. Measured on CRuby 4.0.9, and the last two on 3.4.13.
+#[test]
+fn a_program_ends_whatever_it_did_to_kernel_and_stderr() {
+    // The case, what it prints, what it reports, the status.
+    let cases = [
+        ("alone", "a\n", "", 0),
+        ("block", "a\nblock\n", "", 0),
+        ("status", "block\n", "", 3),
+        (
+            "raise",
+            "late\n",
+            "at_exit_frozen.rb:18:in '<main>': x (RuntimeError)\n",
+            1,
+        ),
+        ("END", "a\nend\n", "", 0),
+        ("stderr", "left\n", "", 1),
+    ];
+    for (case, stdout, stderr, status) in cases {
+        let output = run(&["at_exit_frozen.rb", case]);
+        assert_eq!(
+            (
+                String::from_utf8_lossy(&output.stdout).as_ref(),
+                String::from_utf8_lossy(&output.stderr).as_ref(),
+                output.status.code(),
+            ),
+            (stdout, stderr, Some(status)),
+            "{case}"
         );
     }
 }

@@ -354,6 +354,10 @@ const EXIT_PATH: &str = "<internal:exit>";
 /// may choose the status, but not 0: the engine could not run the program,
 /// and a suite that Minitest runs in an `at_exit` block must not end as if it
 /// had passed. `refused` is whether the program itself ended by such an error.
+///
+/// Any other error is the code that ends the program failing: it is reported
+/// and the status is 1, as it is after an error met before a block was taken
+/// to run, which would only be met again.
 pub fn exit_status(
     scope: &mut HandleScope<'_>,
     raised: bool,
@@ -365,22 +369,41 @@ pub fn exit_status(
     } else {
         b"Kernel.__exit__(nil)"
     };
+    let mut taken = 0;
     loop {
-        let parsed = spinel_parse::parse_file(EXIT_PATH, source);
-        let iseq = compile::program(&parsed.program).expect("the exit path compiles");
-        let mut frame = interp::Frame::new(0);
-        match interp::eval_in(scope, &mut frame, &iseq) {
+        match eval_exit(scope, source) {
             Ok(status) => {
                 let status = status.as_fixnum().map_or(1, |status| (status & 0xff) as u8);
                 return if refused { status.max(1) } else { status };
             }
             Err(err) => {
                 report(&err);
+                if !err.is_refusal() {
+                    return 1;
+                }
+                let now = eval_exit(scope, b"Kernel.__exit_state__[:taken]")
+                    .ok()
+                    .and_then(|count| count.as_fixnum())
+                    .unwrap_or(taken);
+                if now == taken {
+                    return 1;
+                }
+                taken = now;
                 refused = true;
                 source = b"Kernel.__exit_rest__(1)";
             }
         }
     }
+}
+
+fn eval_exit(
+    scope: &mut HandleScope<'_>,
+    source: &[u8],
+) -> Result<spinel_vm::Value, spinel_vm::Error> {
+    let parsed = spinel_parse::parse_file(EXIT_PATH, source);
+    let iseq = compile::program(&parsed.program).expect("the exit path compiles");
+    let mut frame = interp::Frame::new(0);
+    interp::eval_in(scope, &mut frame, &iseq)
 }
 
 /// Print the exception that ended the program as CRuby's top level prints
