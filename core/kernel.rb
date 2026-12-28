@@ -126,8 +126,8 @@ module Kernel
     klass
   end
 
-  # What `name` answers to `given`, private or not, or what the block gives if there is
-  # nothing to call: CRuby's `rb_check_funcall`, which is how an implicit
+  # What `name` answers to `given`, private or not, or what the block gives if
+  # there is nothing to call: CRuby's `rb_check_funcall`, which is how an implicit
   # conversion looks. Nothing here is sent to an object that may not have it,
   # so it may be a `BasicObject`. A `respond_to?` or `respond_to_missing?` of its
   # own is asked and can say no, and a `method_missing` of its own is tried. A

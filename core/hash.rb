@@ -4,7 +4,7 @@
 # association list of `[key, value]` Arrays in insertion order, plus the
 # default and whether it is a block. Three more arrive on use: `@__hashes__`,
 # each key's code as it was when stored (#22) — its hash code, or its
-# `__id__` under `@__identity__` — and `@__table__`, an open-addressed index
+# `__object_id__` under `@__identity__` — and `@__table__`, an open-addressed index
 # from code to position in `@__pairs__` (#729).
 #
 # `@__pairs__` is the truth and the other two are derived from it: anything
@@ -275,7 +275,7 @@ class Hash
   #
   # Under `compare_by_identity` the only question is identity, and neither
   # `hash` nor `equal?` is called: measured. The code there is the key's
-  # `__id__`, so codes that match are the same object.
+  # `__object_id__`, so codes that match are the same object.
   #
   # Through `@__table__` when there is one, probing linearly from the slot
   # the code picks; a scan of the codes when the hash is small. The arrays
@@ -332,7 +332,7 @@ class Hash
   end
 
   # What a key is filed under: its hash code, or under `compare_by_identity`
-  # its `__id__`, so that `hash` is never called there.
+  # its `__object_id__`, so that `hash` is never called there.
   def __code__(key)
     @__identity__ ? key.__object_id__ : __key_hash__(key)
   end
@@ -1009,7 +1009,7 @@ class Hash
   alias to_s inspect
 
   # An empty Hash that compares keys the way this one does: `select`, `reject`,
-  # `slice`, `except`, `compact` and `transform_values` keep
+  # `slice`, `except` and `transform_values` keep
   # `compare_by_identity`, and `transform_keys` and `invert` drop it. Measured
   # on ruby 4.0.7, one method at a time.
   def __like_self__
