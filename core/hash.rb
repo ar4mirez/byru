@@ -938,8 +938,8 @@ class Hash
     return true if theirs.empty?
     return false unless __identity__ == other.__identity__
     comparing = Array.__comparing__
-    return true if comparing.any? { |a, b| __identical__(a) && other.__identical__(b) }
-    comparing.push([self, other])
+    return true if comparing.__holds__?(self, other)
+    comparing.push(self, other)
     begin
       @__pairs__.each do |pair|
         at = other.__index__(pair[0])
@@ -949,7 +949,7 @@ class Hash
         return false unless strict ? mine.__identical__(value) || mine.eql?(value) : mine.__equal__(value)
       end
     ensure
-      comparing.pop
+      comparing.pop(2)
     end
     true
   end

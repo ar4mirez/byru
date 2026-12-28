@@ -56,7 +56,7 @@ use std::time::{Duration, Instant};
 
 use super::{
     Call, Context, Error, HandleScope, Heap, Pending, Stack, Target, Unwind, Value, adopt_roots,
-    frame_roots, push_proc_frame,
+    frame_roots, push_interrupt, push_proc_frame,
 };
 use crate::shared::signals::UNBLOCK;
 
@@ -827,6 +827,7 @@ pub(super) fn check(
     scope: &mut HandleScope<'_>,
     stack: &mut Stack,
     frames: &mut Vec<Call>,
+    ids: &mut u64,
 ) -> bool {
     let threads = &mut scope.fibers_mut().threads;
     let me = threads.current;
@@ -847,7 +848,8 @@ pub(super) fn check(
             scope.root(value);
         }
     });
-    frames.push(frame);
+    *ids += 1;
+    push_interrupt(frames, frame, *ids);
     true
 }
 
@@ -1337,8 +1339,8 @@ pub(super) fn switch(
     }
     let to = pick(scope, from);
     hand_to(scope, from, to);
-    *ids = scope.fibers().frame_ids;
     enter(scope, stack, frames, from, true);
+    *ids = scope.fibers().frame_ids;
     if from == scope.fibers().threads.main
         && let Some(refusal) = scope.fibers_mut().threads.refusal.take()
     {
@@ -1398,7 +1400,9 @@ fn enter(
         frame.floor = stack.len();
         frame.base = stack.len();
         frame.errinfo_on_entry = scope.errinfo();
-        frames.push(frame);
+        let fibers = scope.fibers_mut();
+        fibers.frame_ids += 1;
+        push_interrupt(frames, frame, fibers.frame_ids);
     }
     adopt_roots(scope, stack, frames);
 }
@@ -1637,8 +1641,8 @@ fn away<R>(
         context,
         push: None,
     };
-    *ids = scope.fibers().frame_ids;
     enter(scope, stack, frames, me, false);
+    *ids = scope.fibers().frame_ids;
     answer
 }
 

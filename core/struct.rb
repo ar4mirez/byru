@@ -320,7 +320,7 @@ class Struct
   # That is what gives two `eql?` recursive structs one hash.
   def hash
     open = Struct.__hashing__
-    throw :__struct_hash_recursion__ if open.any? { |seen| seen.equal?(self) }
+    throw :__struct_hash_recursion__ if open.__holds__?(self)
     outermost = open.empty?
     open.push(self)
     begin
@@ -363,14 +363,12 @@ class Struct
   # the same struct again answers `again` instead.
   def self.__guard__(kind, a, b, again)
     @__open__ ||= []
-    if @__open__.any? { |k, x, y| k == kind && x.equal?(a) && y.equal?(b) }
-      return again
-    end
-    @__open__.push([kind, a, b])
+    return again if @__open__.__holds__?(kind, a, b)
+    @__open__.push(kind, a, b)
     begin
       yield
     ensure
-      @__open__.pop
+      @__open__.pop(3)
     end
   end
 end

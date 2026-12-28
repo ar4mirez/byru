@@ -4,8 +4,8 @@
 # reading an ordinary instance variable. It was two primitives over two fixed
 # slots until #151 gave objects a shape to hold ivars in.
 #
-# `backtrace` is `@__backtrace__`, which the VM fills in when the exception is
-# first raised (#29): the compiler records a line per instruction, and the
+# `backtrace` is `@__backtrace__`, made when first asked for of the lines the VM
+# keeps in `@__backtrace_locations__` when the exception is first raised (#29): the compiler records a line per instruction, and the
 # frame stack at the raise is the backtrace. `full_message`, `cause` and the
 # rest are at the end of this file.
 class Exception
@@ -22,7 +22,7 @@ class Exception
   end
 
   def backtrace
-    @__backtrace__
+    @__backtrace__ || __backtrace_strings__
   end
 
   def inspect
@@ -471,9 +471,9 @@ end
 
 # Backtraces, `cause`, and the messages built from them (#29).
 #
-# The VM records a backtrace when an exception is first raised, as two ivars:
-# `@__backtrace__`, the Strings, and `@__backtrace_locations__`, the same lines as
-# `[path, line, label]`. `@__cause__` is the `$!` of that first raise. Every
+# The VM records a backtrace when an exception is first raised, in
+# `@__backtrace_locations__`, as `[path, line, label]` a line; `@__backtrace__` is
+# the same as Strings, once `backtrace` is asked for them. `@__cause__` is the `$!` of that first raise. Every
 # method here is Ruby over those three.
 class Exception
   def self.to_tty?
@@ -612,32 +612,37 @@ class Exception
     position = lines.nil? || lines.empty? ? fallback : lines[0]
     head = position.nil? ? detailed : position + ": " + detailed
     head = head + "\n" unless head.end_with?("\n")
-    rest = lines.nil? ? [] : lines.__take__(1, lines.size - 1)
-    # `--backtrace-limit`: that many lines after the first, then how many
-    # more there were, worded as CRuby words it.
-    limit = Exception.__backtrace_limit__
+    count = lines.nil? ? 0 : lines.size
+    # How many lines after the first are shown before the ones left out, and
+    # how many those are: past `--backtrace-limit`, and in the middle of a
+    # stack that overflowed, whose thousands of lines say the same few things.
+    shown = count
     hidden = 0
-    if !limit.nil? && limit >= 0 && rest.size > limit
-      hidden = rest.size - limit
-      rest = rest.__take__(0, limit)
+    limit = Exception.__backtrace_limit__
+    if !limit.nil? && limit >= 0 && count > limit + 2
+      shown = limit
+      hidden = count - 1 - limit
+    elsif SystemStackError.equal?(Kernel.__class_of__(self)) && count > 18
+      shown = 8
+      hidden = count - 13
     end
-    if order == :top
-      out = head
-      rest.each { |line| out = out + "\tfrom " + line + "\n" }
-      out = out + "\t ... #{hidden} levels...\n" if hidden > 0
-      out
-    else
-      width = rest.size.to_s.length
-      out = ""
-      i = rest.size
-      while i > 0
-        number = i.to_s
-        number = " " + number while number.length < width
-        out = out + "\t" + number + ": from " + rest[i - 1] + "\n"
-        i -= 1
+    out = order == :top ? head + "" : ""
+    width = (count - 1).to_s.length
+    i = 1
+    while i < count
+      if i == shown + 1 && hidden > 0
+        out << "\t ... #{hidden} levels...\n"
+        i += hidden
+        next
       end
-      out + head
+      if order == :top
+        out << "\tfrom " << lines[i] << "\n"
+      else
+        out << "\t" << (count - i).to_s.rjust(width) << ": from " << lines[count - i] << "\n"
+      end
+      i += 1
     end
+    order == :top ? out : out << head
   end
 
   def __check_highlight__(highlight)

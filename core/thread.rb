@@ -761,7 +761,9 @@ class Thread
     end
 
     def __release__
-      @__owner__.__mutexes__.delete(self)
+      held = @__owner__.__mutexes__
+      # The last taken is nearly always the first given back.
+      held.last.equal?(self) ? held.pop : held.delete(self)
       @__owner__ = nil
       @__fiber__ = nil
       __thread_wakeup__(@__waiters__.first) unless @__waiters__.empty?
