@@ -448,7 +448,11 @@ end
 module Kernel
   # `Complex(real)`, `Complex(real, imaginary)`: the number, from numbers or
   # from a String. `exception: false` answers nil where it would raise.
-  def Complex(first, second = :__none__, exception: true)
+  def Complex(first, second = (alone = :__none__), exception: true)
+    if true.equal?(exception) && (Integer === first || Float === first)
+      return Complex.__make__(first, 0) if alone
+      return Complex.__make__(first, second) if Integer === second || Float === second
+    end
     Complex.__from__(first, second, Kernel.__strict__(exception))
   end
 end
