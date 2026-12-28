@@ -106,12 +106,18 @@ class Regexp
 
   # What `===` matches `other` as, or nil when it is not String-like.
   def __case_text__(other)
-    return other if other.is_a?(String)
-    return other.to_s if other.is_a?(Symbol)
-    return nil unless other.respond_to?(:to_str)
-    text = other.to_str
-    return text if text.is_a?(String)
-    raise TypeError, "can't convert #{other.class} to String (#{other.class}#to_str gives #{text.class})"
+    return other if String === other
+    return other.to_s if Symbol === other
+    # `respond_to?` where there is one: `grep` asks it of every element.
+    if Kernel === other
+      return nil unless other.respond_to?(:to_str)
+      text = other.to_str
+    else
+      text = Kernel.__check_funcall__(other, :to_str) { nil }
+    end
+    return text if nil == text || String === text
+    klass = Kernel.__class_of__(other)
+    raise TypeError, "can't convert #{klass} to String (#{klass}#to_str gives #{Kernel.__class_of__(text)})"
   end
 end
 

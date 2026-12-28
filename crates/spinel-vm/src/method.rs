@@ -1203,7 +1203,7 @@ pub enum SysOp {
     /// `__sys_exit__(status)`: `_exit(2)`, with nothing run on the way out.
     Exit,
     /// `__sys_proctitle__(title)`: what `ps` shows for this process, set as
-    /// CRuby's `setproctitle` sets it when `$0` is assigned. Nil.
+    /// CRuby's `setproctitle` sets it (`crate::shared::proctitle`). Nil.
     Proctitle,
     /// `__sys_pgid__(op, a, b)`: `getpgid`, `setpgid`, `getsid`, `setsid`
     /// and `getpgrp` (ops 0 to 4): `[answer]` or an errno.

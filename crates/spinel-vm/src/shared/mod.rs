@@ -23,11 +23,14 @@
 //! held around every `ENV` read and write, and `services` serialises
 //! `getservbyname(3)` and `getservbyport(3)` where no reentrant variant
 //! exists. Each is a `Mutex<()>`: it guards calls, and holds no VM object.
+//! `proctitle` writes the process's title, over memory that is the process's
+//! too, and on macOS keeps where that memory is, found once.
 
 pub mod core_image;
 pub mod env;
 pub mod hash_seed;
 pub mod primitives;
+pub mod proctitle;
 pub mod services;
 pub mod signals;
 pub mod symbols;

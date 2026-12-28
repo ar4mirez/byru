@@ -148,14 +148,7 @@ module Kernel
     when :$0, :$PROGRAM_NAME
       # A frozen copy, which is also what `ps` shows from now on: CRuby's
       # `set_arg0`. Measured on 4.0.9.
-      unless String === value
-        unless value.respond_to?(:to_str)
-          raise TypeError, "no implicit conversion of #{value.nil? ? "nil" : value.class} into String"
-        end
-        value = value.to_str
-      end
-      value = value.dup.freeze
-      __sys_proctitle__(value)
+      value = Process.__set_title__(value).dup.freeze
       __global_store__(:$0, value)
       return value
     when :$stdout, :$stderr, :$>

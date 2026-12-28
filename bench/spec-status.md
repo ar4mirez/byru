@@ -29,7 +29,7 @@ Guards are answered for the platform the run is on. CI generates this file on Li
 | `core/filetest` | 25 | 95 | 95 | 0 | 0 | 0 | 100% |
 | `core/float` | 50 | 261 | 261 | 0 | 0 | 0 | 100% |
 | `core/gc` | 18 | 41 | 41 | 0 | 0 | 0 | 100% |
-| `core/hash` | 69 | 562 | 535 | 0 | 25 | 2 | 95% |
+| `core/hash` | 69 | 562 | 536 | 0 | 24 | 2 | 95% |
 | `core/integer` | 70 | 598 | 598 | 0 | 0 | 0 | 100% |
 | `core/io` | 104 | 1650 | 1650 | 0 | 0 | 0 | 100% |
 | `core/kernel` | 118 | 2241 | 2178 | 0 | 40 | 23 | 97% |
@@ -44,7 +44,7 @@ Guards are answered for the platform the run is on. CI generates this file on Li
 | `core/numeric` | 46 | 326 | 324 | 0 | 0 | 2 | 99% |
 | `core/objectspace` | 29 | 108 | 108 | 0 | 0 | 0 | 100% |
 | `core/proc` | 26 | 247 | 246 | 0 | 1 | 0 | 100% |
-| `core/process` | 92 | 439 | 416 | 0 | 22 | 1 | 95% |
+| `core/process` | 92 | 439 | 417 | 0 | 21 | 1 | 95% |
 | `core/queue` | 15 | 46 | 46 | 0 | 0 | 0 | 100% |
 | `core/random` | 10 | 87 | 87 | 0 | 0 | 0 | 100% |
 | `core/range` | 35 | 606 | 606 | 0 | 0 | 0 | 100% |
@@ -55,7 +55,7 @@ Guards are answered for the platform the run is on. CI generates this file on Li
 | `core/set` | 57 | 170 | 166 | 0 | 1 | 3 | 98% |
 | `core/signal` | 3 | 53 | 53 | 0 | 0 | 0 | 100% |
 | `core/sizedqueue` | 16 | 61 | 61 | 0 | 0 | 0 | 100% |
-| `core/string` | 151 | 3964 | 3757 | 0 | 194 | 13 | 95% |
+| `core/string` | 151 | 3964 | 3762 | 0 | 189 | 13 | 95% |
 | `core/struct` | 30 | 170 | 169 | 0 | 1 | 0 | 99% |
 | `core/symbol` | 29 | 270 | 269 | 0 | 0 | 1 | 100% |
 | `core/systemexit` | 2 | 6 | 6 | 0 | 0 | 0 | 100% |
@@ -66,7 +66,7 @@ Guards are answered for the platform the run is on. CI generates this file on Li
 | `core/true` | 9 | 13 | 11 | 0 | 2 | 0 | 85% |
 | `core/unboundmethod` | 21 | 109 | 109 | 0 | 0 | 0 | 100% |
 | `core/warning` | 5 | 31 | 31 | 0 | 0 | 0 | 100% |
-| `language` | 67 | 2669 | 2598 | 0 | 55 | 16 | 97% |
+| `language` | 67 | 2669 | 2599 | 0 | 54 | 16 | 97% |
 | `language/predefined` | 2 | 14 | 14 | 0 | 0 | 0 | 100% |
 | `language/regexp` | 11 | 258 | 258 | 0 | 0 | 0 | 100% |
 | `library/English` | 2 | 27 | 27 | 0 | 0 | 0 | 100% |
@@ -88,7 +88,7 @@ Guards are answered for the platform the run is on. CI generates this file on Li
 | `library/find` | 2 | 3 | 3 | 0 | 0 | 0 | 100% |
 | `library/getoptlong` | 10 | 27 | 0 | 0 | 27 | 0 | 0% |
 | `library/io-wait` | 3 | 28 | 28 | 0 | 0 | 0 | 100% |
-| `library/ipaddr` | 6 | 29 | 25 | 0 | 3 | 1 | 86% |
+| `library/ipaddr` | 6 | 29 | 28 | 0 | 0 | 1 | 97% |
 | `library/irb` | 1 | 1 | 0 | 0 | 0 | 1 | 0% |
 | `library/logger` | 14 | 55 | 0 | 0 | 52 | 3 | 0% |
 | `library/matrix` | 97 | 361 | 11 | 0 | 350 | 0 | 3% |
@@ -105,13 +105,13 @@ Guards are answered for the platform the run is on. CI generates this file on Li
 | `library/pathname` | 21 | 77 | 77 | 0 | 0 | 0 | 100% |
 | `library/pp` | 1 | 3 | 3 | 0 | 0 | 0 | 100% |
 | `library/prime` | 11 | 36 | 0 | 0 | 36 | 0 | 0% |
-| `library/random` | 1 | 8 | 2 | 0 | 6 | 0 | 25% |
+| `library/random` | 1 | 8 | 8 | 0 | 0 | 0 | 100% |
 | `library/rbconfig` | 5 | 30 | 20 | 0 | 10 | 0 | 67% |
 | `library/readline` | 25 | 46 | 0 | 0 | 45 | 1 | 0% |
 | `library/resolv` | 4 | 6 | 6 | 0 | 0 | 0 | 100% |
 | `library/ripper` | 2 | 2 | 2 | 0 | 0 | 0 | 100% |
 | `library/rubygems` | 2 | 2 | 2 | 0 | 0 | 0 | 100% |
-| `library/securerandom` | 5 | 42 | 28 | 0 | 14 | 0 | 67% |
+| `library/securerandom` | 5 | 42 | 42 | 0 | 0 | 0 | 100% |
 | `library/shellwords` | 1 | 7 | 7 | 0 | 0 | 0 | 100% |
 | `library/singleton` | 7 | 14 | 14 | 0 | 0 | 0 | 100% |
 | `library/socket` | 188 | 1818 | 1818 | 0 | 0 | 0 | 100% |
@@ -131,4 +131,4 @@ Guards are answered for the platform the run is on. CI generates this file on Li
 | `optional/capi` | 47 | 0 | 0 | 0 | 0 | 0 | — |
 | `optional/thread_safety` | 1 | 5 | 4 | 0 | 0 | 1 | 80% |
 | `security` | 13 | 34 | 32 | 0 | 2 | 0 | 94% |
-| **total** | 3841 | 33013 | 31204 | 0 | 1693 | 116 | 95% |
+| **total** | 3841 | 33013 | 31235 | 0 | 1662 | 116 | 95% |

@@ -73,21 +73,31 @@ module Kernel
     # Kept for `__report__`, which runs after the handlers have run and
     # `$!` has gone back to nil.
     @__uncaught__ = error
-    status = error.nil? ? 0 : __status_of__(error)
-    # The main thread's Fiber scheduler is closed before any of them, which
-    # runs what it scheduled; what that raises is reported and changes
-    # nothing else, as CRuby's `rb_ec_fiber_scheduler_finalize` (#797).
-    begin
-      Fiber.__finalize_scheduler__
-    rescue SystemExit
-    rescue Exception => e
-      $stderr.write(e.full_message)
-    end
-    # `trap(:EXIT)` first, then the `at_exit` blocks, last registered first.
+    # What runs before the `at_exit` blocks. The main thread's Fiber
+    # scheduler is closed first, which runs what it scheduled; what that
+    # raises is reported and changes nothing else, as CRuby's
+    # `rb_ec_fiber_scheduler_finalize` (#797). `trap(:EXIT)` is next.
+    @__exit_first__ = [
+      -> {
+        begin
+          Fiber.__finalize_scheduler__
+        rescue SystemExit
+        rescue Exception => e
+          $stderr.write(e.full_message)
+        end
+      },
+      -> { Signal.__run_exit__ }
+    ]
+    __exit_rest__(error.nil? ? 0 : __status_of__(error))
+  end
+
+  # The handlers that have not run yet. Each leaves its list before it runs,
+  # so when one meets an error no `rescue` here sees — the engine's own —
+  # `spinel_core::exit_status` reports it and calls this again for the rest,
+  # with the status such an error leaves, as an exception does: 1.
+  def self.__exit_rest__(status)
     handlers = __at_exit__
-    handlers.push(-> { Signal.__run_exit__ })
-    until handlers.empty?
-      handler = handlers.pop
+    while (handler = @__exit_first__.shift || handlers.pop)
       begin
         handler.call
       rescue SystemExit => e
@@ -758,6 +768,19 @@ module Process
 
   # The program's name as it was given, whatever `$0` has been set to since.
   def self.argv0 = ARGV0
+
+  # What `ps` shows for this process from now on; `$0` stays as it is.
+  # Answers the title. Measured on 4.0.9.
+  def self.__set_title__(title)
+    title = String.__coerce__(title)
+    raise ArgumentError, "string contains null byte" if title.b.include?("\0")
+    __sys_proctitle__(title)
+    title
+  end
+
+  def setproctitle(title) = Process.__set_title__(title)
+
+  module_function :setproctitle
 
   def self.spawn(*args) = Kernel.spawn(*args)
 
