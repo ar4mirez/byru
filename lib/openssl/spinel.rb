@@ -9,14 +9,14 @@
 # version constants, `OpenSSLError` and `fixed_length_secure_compare`;
 # `ossl_digest.c`'s `OpenSSL::Digest`; `ossl_hmac.c`'s `OpenSSL::HMAC`; and
 # `ossl_rand.c`'s `OpenSSL::Random`. Each is Ruby over the `__openssl_*__`
-# primitives (`spinel-vm/src/openssl.rs`), which make the same OpenSSL calls
+# primitives (`rosicler-vm/src/openssl.rs`), which make the same OpenSSL calls
 # the C does, on the system's OpenSSL 3, and answer a failure as the
 # `[class, message, errors]` that `ossl_raise` would have raised.
 #
 # Phase 2 (#107) adds keys, certificates and TLS: `ossl_asn1.c`, `ossl_bn.c`,
 # `ossl_pkey*.c`, `ossl_x509*.c`, `ossl_ssl.c` and `ossl_ssl_session.c`, in
 # `openssl/spinel/*.rb`, required at the end of this file, over
-# `__openssl_tls__` (`spinel-vm/src/openssl/tls.rs`).
+# `__openssl_tls__` (`rosicler-vm/src/openssl/tls.rs`).
 #
 # The rest of `ext/openssl` — `Cipher`, `KDF`, `PKCS7`, `PKCS12`, `OCSP`,
 # `Config`, `Engine`, `Timestamp`, `Netscape` and the rest — is not here,

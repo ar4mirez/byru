@@ -41,7 +41,7 @@
 #
 # Numbers live in `bench/` (docs/roadmap.md, rule 7): results.tsv is written
 # here and the table is rendered from it, so neither is ever typed.
-# `crates/spinel-cli/tests/install_bench.rs` runs `--check`, offline.
+# `crates/rosicler-cli/tests/install_bench.rs` runs `--check`, offline.
 
 set -euo pipefail
 
@@ -133,7 +133,7 @@ spinel="$repo_root/target/release/spinel"
 [[ -f "$(dirname "$lock")/Gemfile" ]] || { echo "bench/install.sh: no Gemfile beside $lock" >&2; exit 1; }
 [[ "$runs" =~ ^[1-9][0-9]*$ ]] || { echo "bench/install.sh: RUNS must be a positive number" >&2; exit 1; }
 
-(cd "$repo_root" && cargo build --release -p spinel-cli --quiet)
+(cd "$repo_root" && cargo build --release -p rosicler-cli --quiet)
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/spinel-bench-install.XXXXXX")"
 trap 'rm -rf -- "$work"' EXIT

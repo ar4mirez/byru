@@ -10,7 +10,7 @@
 # `--offline`; `build.rb` builds it and puts it in the gem.
 [package]
 name = "nio4r-spinel"
-description = "The native half of the nio4r-spinel gem: epoll and kqueue through spinel-ext."
+description = "The native half of the nio4r-spinel gem: epoll and kqueue through rosicler-ext."
 # The gem's version, 2.7.5.1, as SemVer: the upstream version and the
 # revision as build metadata.
 version = "2.7.5+1"
@@ -25,7 +25,7 @@ name = "nio4r_spinel"
 crate-type = ["cdylib"]
 
 [dependencies]
-spinel-ext.workspace = true
+rosicler-ext.workspace = true
 libc = "0.2.189"
 
 [lints]

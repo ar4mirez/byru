@@ -17,7 +17,7 @@
 # length; inside the block it is locked (`__locktmp__`), so every mutator of it
 # raises "can't modify string; temporarily locked", as `rb_str_locktmp` makes
 # it. A MAPPED one's is a Mapping: memory `mmap(2)` made, which the heap's
-# table in `spinel-vm/src/iobuf.rs` owns and bounds-checks every read and write
+# table in `rosicler-vm/src/iobuf.rs` owns and bounds-checks every read and write
 # against. A Mapping unmaps when `free`d, or when the collector finds nothing
 # holds it, by the finalizer its owner object carries — the shape
 # `Fiddle::Pointer` uses — so `transfer` handing it to a new buffer never

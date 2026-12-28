@@ -1,7 +1,7 @@
 # The nio4r gem for Spinel (#115, docs/package-manager.md, section 6, step
 # 2): upstream nio4r 2.7.5's Ruby API, its `lib/` unchanged, its C half in
 # Ruby (`lib/nio4r_ext.rb`) over a `.spinel` extension built with
-# `spinel-ext` (`ext/nio4r_spinel`) that makes the epoll or kqueue calls
+# `rosicler-ext` (`ext/nio4r_spinel`) that makes the epoll or kqueue calls
 # upstream has libev make.
 #
 # `spinel install` installs it in place of a locked `nio4r 2.7.5`; its
@@ -12,7 +12,7 @@
 Gem::Specification.new do |s|
   s.name = "nio4r-spinel"
   s.version = "2.7.5.1"
-  s.summary = "The nio4r gem's Ruby API for Spinel, on a spinel-ext extension"
+  s.summary = "The nio4r gem's Ruby API for Spinel, on a rosicler-ext extension"
   s.description = "Spinel's substitute for nio4r 2.7.5: `spinel install` installs it in place " \
                   "of a locked nio4r 2.7.5, and `require \"nio\"` loads it. It runs only on Spinel."
   s.authors = ["Spinel"]

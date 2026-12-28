@@ -1,6 +1,6 @@
 # `Random`, and `Kernel#rand` and `#srand` over a default one (#249).
 #
-# The generator is MT19937 in `spinel-vm/src/mt.rs`; its state is a BINARY
+# The generator is MT19937 in `rosicler-vm/src/mt.rs`; its state is a BINARY
 # String each `Random` holds, so there is one default generator per heap and
 # none per process. Everything CRuby's `random.c` decides — which initialiser
 # a seed gets, how 32-bit outputs become an Integer below a limit or a Float

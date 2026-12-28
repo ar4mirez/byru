@@ -18,7 +18,7 @@ use std::ffi::{CStr, CString, c_char, c_int, c_long, c_uint, c_ulong, c_void};
 use std::ptr;
 
 use openssl_sys as sys;
-use spinel_ext::{Context, Error, Result, Value};
+use rosicler_ext::{Context, Error, Result, Value};
 
 use crate::{Packer, boxed, handle, methods};
 
@@ -82,7 +82,7 @@ struct CertBuf {
 pub fn init<'cx>(cx: &mut Context<'cx>, spinel: Value<'cx>) -> Result<()> {
     // SAFETY: OpenSSL's own initialization, as `Init_mini_ssl` calls it.
     sys::init();
-    let table: &[(&str, i32, spinel_ext::Method)] = &[
+    let table: &[(&str, i32, rosicler_ext::Method)] = &[
         ("ssl_constants", 0, ssl_constants),
         ("ctx_new", 0, ctx_new),
         ("ctx_free", 1, ctx_free),

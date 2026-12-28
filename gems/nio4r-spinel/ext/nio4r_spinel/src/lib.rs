@@ -15,9 +15,9 @@
 //! that fails answers `-errno`, which the Ruby side raises as the
 //! `SystemCallError` the C extension's `rb_sys_fail` would.
 
-use spinel_ext::{Context, Error, Result, Value};
+use rosicler_ext::{Context, Error, Result, Value};
 
-spinel_ext::extension!(init);
+rosicler_ext::extension!(init);
 
 /// libev's `EV_READ`.
 const READ: i64 = 1;
@@ -47,7 +47,7 @@ macro_rules! methods {
 fn init(cx: &mut Context<'_>) -> Result<()> {
     let nio = cx.define_module("NIO")?;
     let spinel = cx.define_module_under(nio, "Spinel")?;
-    let table: &[(&str, i32, spinel_ext::Method)] = &[
+    let table: &[(&str, i32, rosicler_ext::Method)] = &[
         ("queue_backend", 0, queue_backend),
         ("char_signed?", 0, char_signed),
         ("queue_new", 0, queue_new),

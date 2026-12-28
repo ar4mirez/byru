@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# The oracle behind `crates/spinel-vm/src/cjk_table.rs` (#796): how CRuby
+# The oracle behind `crates/rosicler-vm/src/cjk_table.rs` (#796): how CRuby
 # maps the CJK multibyte encodings to Unicode and back — GBK, GB18030,
 # GB2312 and GB12345 (`enc/trans/chinese`, `gbk`, `gb18030`), Big5,
 # Big5-HKSCS, Big5-UAO, CP950 and CP951 (`enc/trans/big5`), CP949
@@ -27,7 +27,7 @@
 # is spelled — is checked against CRuby here too, so a Ruby that changes any
 # of it fails CI.
 
-TABLE = File.expand_path("../crates/spinel-vm/src/cjk_table.rs", __dir__)
+TABLE = File.expand_path("../crates/rosicler-vm/src/cjk_table.rs", __dir__)
 
 # Each encoding's shape, as `cjk.rs` has it: the leads and trails of its two
 # bytes, with GB18030's four and the EUC encodings' 0x8E and 0x8F besides.

@@ -12,7 +12,7 @@
 # `libexec/bundle`, Bundler's executable (#71): the binary extracts the
 # library to `lib/` and it to `libexec/` next to it, as ruby/ruby has them,
 # where `Bundler.setup` looks for the executable it records in
-# `BUNDLE_BIN_PATH` (`crates/spinel-cli/build.rs`).
+# `BUNDLE_BIN_PATH` (`crates/rosicler-cli/build.rs`).
 #
 # Three gems are laid over it the same way. `webrick` (#54) left the standard
 # library in Ruby 3.0 but is what the phase 4 milestone serves a Sinatra app
@@ -33,7 +33,7 @@
 #
 # `prism` (#837) is laid over differently: it replaces the copy in Ruby's
 # `lib/`. Its C half is the Prism Spinel's own parser links (the ruby-prism
-# crate, `crates/spinel-parse`), and its Ruby half reads that library's
+# crate, `crates/rosicler-parse`), and its Ruby half reads that library's
 # serialized trees, which `Prism::Serialize` accepts only from its own
 # release, byte for byte. So the Ruby half is the gem at the crate's
 # release, from the packaged gem on rubygems.org rather than a git tag,
@@ -58,7 +58,7 @@
 # `psych` (#108) is a default gem like json: its Ruby half lives in ruby/ruby's
 # `ext/psych/lib`, so it comes from ruby/psych at the release Ruby bundles. Its
 # C half is Spinel's `lib/psych/spinel.rb`, embedded, over libyaml 0.2.5 as
-# Rust (`spinel-vm/src/psych.rs`), and `psych.rb` is patched to load it (see
+# Rust (`rosicler-vm/src/psych.rs`), and `psych.rb` is patched to load it (see
 # `patch_psych`). `psych_jars.rb`, JRuby's SnakeYAML jars, is left out.
 #
 # `bigdecimal` (#109) is a bundled gem like fiddle: its Ruby half comes from
@@ -68,7 +68,7 @@
 #
 # To bump: edit RUBY_TAG, WEBRICK_TAG, JSON_TAG, IO_CONSOLE_TAG, OPENSSL_TAG,
 # PSYCH_TAG, PRISM_VERSION (with PRISM_SHA256, and the ruby-prism crate in
-# `crates/spinel-parse/Cargo.toml` to the same release), FIDDLE_VERSION
+# `crates/rosicler-parse/Cargo.toml` to the same release), FIDDLE_VERSION
 # (with FIDDLE_SHA256) or BIGDECIMAL_VERSION (with BIGDECIMAL_SHA256), run
 # this script, commit `stdlib/` in its own commit.
 
@@ -283,7 +283,7 @@ rm "$work/fiddle/lib/fiddle/ffi_backend.rb"
 # - `fiddle/cparser.rb` reads `$3` (and `$2`) after calling `parse_ctype`,
 #   whose own matches CRuby keeps out of the caller's `$~`. Spinel's `$~` is
 #   one per heap, not per frame (the ponytail on `last_match` in
-#   `spinel-vm/src/heap.rs`), so the count is read first. Drop this patch
+#   `rosicler-vm/src/heap.rs`), so the count is read first. Drop this patch
 #   when `$~` is frame-local.
 patch_fiddle() {
   local lib="$1"

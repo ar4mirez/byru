@@ -1,6 +1,6 @@
 # `io/console` (#110), as CRuby 4.0 ships it: io-console 0.8.2. CRuby's is
 # `ext/io/console/console.c`, a C extension; here it is Ruby over the terminal
-# calls in `spinel-vm/src/console.rs`, the `__console_*__` primitives:
+# calls in `rosicler-vm/src/console.rs`, the `__console_*__` primitives:
 # `tcgetattr` and `tcsetattr`, the window size `ioctl`s, `tcflush` and
 # `ttyname_r`. What each method answers, raises and writes follows
 # `console.c` on a termios platform, measured against CRuby 4.0.9 on Linux.

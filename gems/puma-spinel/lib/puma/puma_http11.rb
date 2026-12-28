@@ -285,7 +285,7 @@ module Puma
     # ponytail: the C writes into a frozen String too, which Ruby cannot,
     # so a frozen one is left as it was, and a header name `execute` reads
     # in two calls on it keeps the first call's part as sent. Puma parses
-    # its own unfrozen buffer. Upgrade: `spinel-ext` writing a String's
+    # its own unfrozen buffer. Upgrade: `rosicler-ext` writing a String's
     # bytes.
     def upcased(data, at, bytes)
       return if data.frozen?

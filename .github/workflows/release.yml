@@ -3,7 +3,7 @@ name: Release
 # The `spinel` binaries `spinel build --target <triple>` writes an app into
 # (#102, #886; docs/build.md, "Cross-compiling"): one per triple, uploaded to
 # the GitHub release of a `v<version>` tag as `spinel-<triple>`, the binary
-# itself, which `crates/spinel-cli/src/target.rs` fetches from
+# itself, which `crates/rosicler-cli/src/target.rs` fetches from
 # `https://github.com/ar4mirez/spinel/releases/download/v<version>/spinel-<triple>`.
 #
 # A pull request that changes this file, or a manual run, does everything but
@@ -48,7 +48,7 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
-      # As in ci.yml: `crates/spinel-vm/build.rs` refuses anything but
+      # As in ci.yml: `crates/rosicler-vm/build.rs` refuses anything but
       # OpenSSL 3, headers and all.
       - name: OpenSSL 3 (Linux)
         if: runner.os == 'Linux'
@@ -61,7 +61,7 @@ jobs:
 
       # No build cache: a release is built from the tag's sources alone.
       - name: Build
-        run: cargo build --release --locked -p spinel-cli
+        run: cargo build --release --locked -p rosicler-cli
 
       # docs/build.md, "Format": an app for macOS is this binary with the
       # payload in its `__SPINEL,__payload` section, signed ad hoc again. The
@@ -101,7 +101,7 @@ jobs:
         shell: bash
         run: |
           work="${RUNNER_TEMP}/selfcheck"
-          cp -R crates/spinel-cli/tests/fixtures/app "${work}"
+          cp -R crates/rosicler-cli/tests/fixtures/app "${work}"
           mkdir -p "${work}/releases/v${VERSION}"
           cp "dist/spinel-${{ matrix.triple }}" "${work}/releases/v${VERSION}/"
           export SPINEL_HOME="${work}/home" XDG_CACHE_HOME="${work}/cache"
@@ -196,7 +196,7 @@ jobs:
           spinel="${dist}/spinel-aarch64-macos"
           version=$("${spinel}" --version | awk '{ print $2 }')
           work="${RUNNER_TEMP}/cross"
-          cp -R crates/spinel-cli/tests/fixtures/app "${work}"
+          cp -R crates/rosicler-cli/tests/fixtures/app "${work}"
           export SPINEL_HOME="${work}/home"
           if [ "${PUBLISHED}" = true ]; then
             echo "from the published release v${version}"

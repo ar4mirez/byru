@@ -29,7 +29,7 @@
 # asks a class with `===`. What CRuby does call is written as the plain send it
 # is: `default` on a miss, `inspect` in a FrozenError, a key's `hash` and
 # `eql?`; a value's `==` is asked with `__equal__`. The calls CRuby 4.0.9
-# makes are in `crates/spinel-vm/tests/overrides.txt`.
+# makes are in `crates/rosicler-vm/tests/overrides.txt`.
 class Hash
   include Enumerable
 
@@ -997,7 +997,7 @@ class Hash
   # Ruby 3.4's form for a Symbol key: `name:` when the name is a plain
   # identifier the inspect encoding can show, and a quoted
   # `"name":` otherwise. Measured: the Symbol-key block in
-  # `crates/spinel-vm/tests/eval.txt` is the table this answers to.
+  # `crates/rosicler-vm/tests/eval.txt` is the table this answers to.
   def self.__symbol_key__(key)
     name = key.to_s
     plain = (name.ascii_only? || String.__inspect_encoding__ == name.encoding) &&

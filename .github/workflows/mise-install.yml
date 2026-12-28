@@ -55,7 +55,7 @@ jobs:
           cache: false
           github_token: ${{ github.token }}
 
-      # `RUBY_PLATFORM` as `spinel --version` reports it (crates/spinel-vm/
+      # `RUBY_PLATFORM` as `spinel --version` reports it (crates/rosicler-vm/
       # build.rs): `x86_64-linux`, `aarch64-linux`, `x86_64-darwin<N>`,
       # `arm64-darwin<N>`; and the version each check expects.
       - name: What to expect

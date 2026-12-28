@@ -1,10 +1,10 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# The oracle behind `crates/spinel-vm/tests/ancestors.txt`.
+# The oracle behind `crates/rosicler-vm/tests/ancestors.txt`.
 #
 # The table is a list of tiny class hierarchies and the ancestors CRuby computes
-# for them. `spinel-vm` runs the same programs against its own `Classes` and has
+# for them. `rosicler-vm` runs the same programs against its own `Classes` and has
 # to agree. That makes the expectations a measurement of Ruby rather than a
 # transcription of one engineer's reading of `class.c`, which matters because
 # `include`/`prepend` ordering is decided by rules that CRuby documents nowhere.
@@ -26,7 +26,7 @@
 # itself, so `Object`/`Kernel`/`BasicObject` stay out of the answer unless a case
 # is about them.
 
-TABLE = File.expand_path("../crates/spinel-vm/tests/ancestors.txt", __dir__)
+TABLE = File.expand_path("../crates/rosicler-vm/tests/ancestors.txt", __dir__)
 BUILTIN = %w[BasicObject Object Kernel Comparable Enumerable Numeric
              Module Class Symbol String Integer Array Hash Proc Exception].freeze
 
