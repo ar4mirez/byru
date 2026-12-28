@@ -1134,6 +1134,10 @@ r.take(1)  #=> r.take | Array [3]
 r.take_while { true }  #=> r.take_while | Array [3, 1, 2, 1]
 r.tally  #=> r.tally r.each | Hash {3 => 1, 1 => 2, 2 => 1}
 r.to_a  #=> r.to_a | Array [3, 1, 2, 1]
+o = [1]; def o.foo = 1; o.to_a.equal?(o)  #=> | TrueClass true
+o = [1].extend(Comparable); o.to_a.equal?(o)  #=> | TrueClass true
+def r.foo = 1; r.to_a  #=> r.to_a | Array [3, 1, 2, 1]
+r.extend(Comparable).to_a  #=> r.to_a | Array [3, 1, 2, 1]
 ra([a(1, 2)]).to_h  #=> r.to_h | Hash {1 => 2}
 r.to_h { [_1, 1] }  #=> r.to_h | Hash {3 => 1, 1 => 1, 2 => 1}
 r.to_s  #=> r.to_s | String "[3, 1, 2, 1]"

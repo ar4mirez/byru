@@ -812,7 +812,8 @@ class Array
 
   # A subclass's instance answers a plain Array copy. Measured.
   def to_a
-    Array.equal?(__reflect_class_of__(self)) ? self : __copy__
+    return self if Array.equal?(__reflect_class_of__(self)) || Array.equal?(Kernel.__class_of__(self))
+    __copy__
   end
 
   # `ary_make_shared_copy`: a plain Array of the same elements.
@@ -939,11 +940,9 @@ class Array
     out
   end
 
-  # Nested Arrays join flat, with the same separator; an Array that holds
-  # itself is an ArgumentError. The result starts US-ASCII and takes each
-  # part's encoding as `<<` negotiates it, so incompatible parts raise
-  # `Encoding::CompatibilityError`. Measured.
-  # `$,` is the default separator, nil for none. Measured.
+  # `first` is a one-element flag: CRuby copies the first part's encoding
+  # onto the result before appending, so an ASCII-only UTF-8 first part
+  # makes the whole join UTF-8.
   def __join_into__(out, separator, seen, first)
     raise ArgumentError, "recursive array join" if seen.any? { |outer| outer.__identical__(self) }
     seen.push(self)
@@ -1205,7 +1204,14 @@ class Array
     raise ArgumentError, "negative argument" if count < 0
     raise ArgumentError, "argument too big" if count > 0 && ARY_MAX_SIZE / count < __size__
     out = []
-    count.times { out.__aset__(out.size, 0, self) }
+    while count > 0
+      i = 0
+      while i < __size__
+        out.push(__aref__(i))
+        i = i + 1
+      end
+      count = count - 1
+    end
     out
   end
 
