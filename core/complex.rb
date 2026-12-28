@@ -283,12 +283,12 @@ class Complex < Numeric
   # -- comparison -----------------------------------------------------------
 
   def ==(other)
-    if other.is_a?(Complex)
+    if Complex === other
       @__real__ == other.real && @__imaginary__ == other.imaginary
-    elsif other.is_a?(Numeric) && other.real?
+    elsif Numeric === other && other.real?
       @__imaginary__ == 0 && @__real__ == other
     else
-      other == self ? true : false
+      other.__equal__(self)
     end
   end
 

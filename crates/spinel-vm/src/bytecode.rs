@@ -173,11 +173,22 @@ pub enum Insn {
     /// Pops `n` values into a new `Array`.
     NewArray(u32),
 
+    /// CRuby's `rb_equal`, which `core/*.rb` spells `a.__equal__(b)`: pops
+    /// `b` and `a` and pushes `true` for one object and itself, and otherwise
+    /// what `a == b` answers, made `true` or `false`. It asks a String's or an
+    /// Array's own `==`, which a `==` in core code does not (#130). No program
+    /// can write it.
+    Equal,
+
     // -- case/when --------------------------------------------------------
     /// Pops the `when` condition and the subject beneath it, pushes
     /// `condition === subject`. Note the order: `when` calls `===` **on the
     /// condition**, so `when Integer` asks `Integer === x`, not the reverse.
     CaseEq,
+    /// [`Insn::CaseEq`] in a `case` whose every `when` is a literal, which
+    /// CRuby finds in a table rather than ask: a String there is no number,
+    /// whatever its own `==` says of one (#130).
+    CaseEqLiteral,
 
     // -- calls -------------------------------------------------------------
     /// Index into [`Iseq::call_sites`]. The receiver and then the arguments are
@@ -592,8 +603,8 @@ pub enum Insn {
 /// [`Native::NumOp`][num], the same function under the name a `send` or an
 /// `inject(:+)` looks up. The instruction answers by itself only while that
 /// name still resolves to it — a program that redefines `Integer#+` is sent to
-/// instead — and `==` and `!=` are the exception, answered for every type the
-/// VM can compare without asking.
+/// instead. `==` and `!=` it answers for a String and an Array too, on the same
+/// terms: while the operand's class has the core library's own (#130).
 ///
 /// [num]: crate::method::Native::NumOp
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

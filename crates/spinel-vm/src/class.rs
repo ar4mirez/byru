@@ -37,6 +37,7 @@ use std::collections::HashMap;
 use std::fmt;
 use std::sync::Arc;
 
+use crate::bytecode::BinOp;
 use crate::heap::{Handle, HandleScope, Payload};
 use crate::shared::symbols::class_id_ivar;
 use crate::value::{SymbolId, SymbolMap, Value};
@@ -713,11 +714,12 @@ pub struct Classes {
     walks: u64,
     /// Whether `Integer`'s and `Float`'s operators are still the VM's own, which
     /// is the question an operator instruction asks before it answers without
-    /// dispatching (#239), and whether `NilClass#nil?` is still the core
-    /// library's, which a call asks before it answers `nil.nil?` without a
-    /// frame (#751). See [`Classes::operator_is_native`] and
+    /// dispatching (#239), whether `String`'s and `Array`'s comparisons are
+    /// still the core library's, which it asks too (#130), and whether
+    /// `NilClass#nil?` is, which a call asks before it answers `nil.nil?`
+    /// without a frame (#751). See [`Classes::operator_is_native`] and
     /// [`Classes::fresh_nil_p`].
-    operator_guards: [OperatorGuard; 3],
+    operator_guards: [OperatorGuard; 5],
     /// Cleared by every [`Classes::invalidate`], so the guards are re-read only
     /// after something was defined somewhere.
     operators_fresh: bool,
@@ -753,9 +755,34 @@ pub struct Classes {
 /// guards (#751).
 pub const NIL_P_GUARD: usize = 2;
 
-/// One numeric class's operators, or `NilClass#nil?`: the bodies the VM
-/// installed or the core library defined, and which of them a lookup still
-/// finds.
+/// [`Classes::seal_operator`]'s `which` for `String`, whose `==`, `===` and
+/// `!=` the operator instructions answer (#130).
+pub const STRING_GUARD: usize = 3;
+
+/// The same for `Array`.
+pub const ARRAY_GUARD: usize = 4;
+
+/// `==`'s number among the sealed operators.
+const EQ: usize = BinOp::Eq as usize;
+
+/// `!=`'s.
+const NEQ: usize = BinOp::Neq as usize;
+
+/// A method an operator instruction answers for, as the core library left it.
+#[derive(Debug, Clone, Copy)]
+struct Sealed {
+    op: usize,
+    name: SymbolId,
+    owner: ClassId,
+    body: Value,
+}
+
+/// One numeric class's operators, a String's or an Array's comparisons, or
+/// `NilClass#nil?`: the bodies the VM installed or the core library defined,
+/// and which of them a lookup still finds.
+///
+/// `native` has the bit of every operator that is not known to have changed,
+/// so an operator nothing sealed counts as the VM's own.
 ///
 /// `native` is only as fresh as `serial`. A definition anywhere in the class's
 /// ancestry moves the class serial, and the next question re-resolves all of
@@ -764,7 +791,7 @@ pub const NIL_P_GUARD: usize = 2;
 #[derive(Debug, Clone, Default)]
 struct OperatorGuard {
     class: Option<ClassId>,
-    sealed: Vec<(usize, SymbolId, Value)>,
+    sealed: Vec<Sealed>,
     serial: u64,
     native: u32,
 }
@@ -895,18 +922,26 @@ impl Classes {
     /// `which` is 0 for `Integer` and 1 for `Float`: the two classes whose
     /// instances an operator instruction answers for without a send. It is
     /// [`NIL_P_GUARD`] for `NilClass`, whose `nil?` is the one name sealed
-    /// there, as `op` 0, and whose body is Ruby's rather than a primitive.
+    /// there, as `op` 0, and whose body is Ruby's rather than a primitive, and
+    /// [`STRING_GUARD`] and [`ARRAY_GUARD`] for those two's comparisons.
+    /// `owner` is where the method is: `class`, or what `class` has it from.
     pub fn seal_operator(
         &mut self,
         which: usize,
         class: ClassId,
         op: usize,
         name: SymbolId,
+        owner: ClassId,
         body: Value,
     ) {
         let guard = &mut self.operator_guards[which];
         guard.class = Some(class);
-        guard.sealed.push((op, name, body));
+        guard.sealed.push(Sealed {
+            op,
+            name,
+            owner,
+            body,
+        });
         // Stale on purpose: the first question recomputes.
         guard.serial = u64::MAX;
         self.operators_fresh = false;
@@ -983,7 +1018,22 @@ impl Classes {
             && guard
                 .sealed
                 .first()
-                .is_some_and(|&(_, sealed, _)| sealed == name)
+                .is_some_and(|sealed| sealed.name == name)
+    }
+
+    /// The methods a subclass of the class guard `which` is for must still
+    /// have for operator `op` to be answered without a send, each with the
+    /// body it was sealed with (#130). Two where the guarded class inherits
+    /// `op`: that is `BasicObject#!=` or `Kernel#===`, which ask the object's
+    /// `==`. None when nothing was sealed.
+    pub fn sealed_operator(&self, which: usize, op: usize) -> [Option<(SymbolId, Value)>; 2] {
+        let guard = &self.operator_guards[which];
+        let find = |op| guard.sealed.iter().find(|sealed| sealed.op == op);
+        let own = find(op);
+        let behind = own
+            .filter(|sealed| Some(sealed.owner) != guard.class)
+            .and_then(|_| find(EQ));
+        [own, behind].map(|sealed| sealed.map(|sealed| (sealed.name, sealed.body)))
     }
 
     /// Re-resolve the sealed names of each guarded class whose serial moved.
@@ -1004,13 +1054,31 @@ impl Classes {
                 continue;
             }
             let sealed = std::mem::take(&mut self.operator_guards[which].sealed);
-            let mut native = 0u32;
-            for &(op, name, body) in &sealed {
-                if self.lookup(class, name).is_some_and(|m| {
-                    m.owner == class && m.body == body && m.visibility == Visibility::Public
+            let mut native = u32::MAX;
+            for &Sealed {
+                op,
+                name,
+                owner,
+                body,
+            } in &sealed
+            {
+                if !self.lookup(class, name).is_some_and(|m| {
+                    m.owner == owner && m.body == body && m.visibility == Visibility::Public
                 }) {
-                    native |= 1 << op;
+                    native &= !(1 << op);
                 }
+            }
+            // An inherited one answers from the class's `==`.
+            if native & (1 << EQ) == 0 {
+                for sealed in sealed.iter().filter(|sealed| sealed.owner != class) {
+                    native &= !(1 << sealed.op);
+                }
+            }
+            // A run of light instructions answers a number's `!=` under the bit
+            // of its `==`, so a program's own `!=` takes that bit too: `==` is
+            // then a send, which finds the same method.
+            if native & (1 << NEQ) == 0 && which < NIL_P_GUARD {
+                native &= !(1 << EQ);
             }
             let guard = &mut self.operator_guards[which];
             guard.sealed = sealed;
@@ -3815,7 +3883,7 @@ mod tests {
         classes.define_method(c, name, boot);
         // Before the core library seals it, a call never answers by itself.
         assert!(!classes.nil_p(name));
-        classes.seal_operator(NIL_P_GUARD, c, 0, name, boot);
+        classes.seal_operator(NIL_P_GUARD, c, 0, name, c, boot);
         assert!(classes.nil_p(name));
         assert_eq!(classes.fresh_nil_p(name), Some(true));
         // Another name is not the sealed `nil?`, whatever body it finds.
@@ -3841,6 +3909,52 @@ mod tests {
         classes.define_method(m, name, Value::fixnum(9).unwrap());
         classes.prepend(c, m).unwrap();
         assert!(!classes.nil_p(name));
+    }
+
+    #[test]
+    fn a_comparison_counts_while_the_class_and_what_it_asks_are_as_sealed() {
+        let mut heap = booted();
+        let mut scope = heap.scope();
+        let object = Builtin::Object.id();
+        let c = scope.define_class(Some("C"), Some(object));
+        let (eq, neq) = (SymbolId(4), SymbolId(5));
+        let [boot_eq, boot_neq, other] = [1, 2, 9].map(|n| Value::fixnum(n).unwrap());
+        let classes = scope.classes_mut();
+        classes.define_method(c, eq, boot_eq);
+        classes.define_method(object, neq, boot_neq);
+        assert_eq!(classes.sealed_operator(STRING_GUARD, EQ), [None, None]);
+        classes.seal_operator(STRING_GUARD, c, EQ, eq, c, boot_eq);
+        classes.seal_operator(STRING_GUARD, c, NEQ, neq, object, boot_neq);
+        // `bootstrap` sealed the rest of Integer's.
+        classes.seal_operator(0, Builtin::Integer.id(), NEQ, neq, object, boot_neq);
+        // `!=` is inherited, and asks `==`: a subclass needs both.
+        assert_eq!(
+            classes.sealed_operator(STRING_GUARD, EQ),
+            [Some((eq, boot_eq)), None]
+        );
+        assert_eq!(
+            classes.sealed_operator(STRING_GUARD, NEQ),
+            [Some((neq, boot_neq)), Some((eq, boot_eq))]
+        );
+        let native = |classes: &mut Classes, which| {
+            [EQ, NEQ].map(|op| classes.native_operators(which) & (1 << op) != 0)
+        };
+        assert_eq!(native(classes, STRING_GUARD), [true, true]);
+        assert_eq!(native(classes, 0), [true, true]);
+
+        classes.define_method(c, eq, other);
+        assert_eq!(native(classes, STRING_GUARD), [false, false]);
+        classes.define_method(c, eq, boot_eq);
+        assert_eq!(native(classes, STRING_GUARD), [true, true]);
+
+        // Its own `!=` leaves a String's `==` alone, and takes a number's,
+        // whose bit the light loop reads for both.
+        classes.define_method(object, neq, other);
+        assert_eq!(native(classes, STRING_GUARD), [true, false]);
+        assert_eq!(native(classes, 0), [false, false]);
+        classes.define_method(object, neq, boot_neq);
+        assert_eq!(native(classes, STRING_GUARD), [true, true]);
+        assert_eq!(native(classes, 0), [true, true]);
     }
 
     #[test]

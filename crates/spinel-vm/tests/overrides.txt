@@ -966,6 +966,84 @@ r.split(nil)  #=> r.split | Array ["hello", "world"]
 r.partition(nil)  #=> r.partition | !TypeError wrong argument type nil (expected Regexp)
 String.instance_methods(false).grep(/\A__/)  #=> | Array []
 
+# `==`, `!=` and `===` as operators, which the engine answers for a String itself.
+r == "hello world"  #=> r.== | TrueClass true
+r == "x"  #=> r.== | FalseClass false
+r == :a  #=> r.== | FalseClass false
+r == 1  #=> r.== | FalseClass false
+r == nil  #=> r.== | FalseClass false
+r == s("hello world")  #=> r.== | TrueClass true
+r == r  #=> r.== | TrueClass true
+r != "hello world"  #=> r.!= r.== | FalseClass false
+r != "x"  #=> r.!= r.== | TrueClass true
+r != r  #=> r.!= r.== | FalseClass false
+r === "hello world"  #=> r.=== | TrueClass true
+r === "x"  #=> r.=== | FalseClass false
+"hello world" == r  #=> | TrueClass true
+"hello world" != r  #=> | FalseClass false
+"hello world" === r  #=> | TrueClass true
+:a == r  #=> | FalseClass false
+nil == r  #=> | FalseClass false
+1 == r  #=> r.== | FalseClass false
+1 != r  #=> r.== | TrueClass true
+1 === r  #=> r.== | FalseClass false
+1.5 == r  #=> r.== | FalseClass false
+2**70 == r  #=> r.== | FalseClass false
+1r == r  #=> r.== | FalseClass false
+1i == r  #=> r.== | FalseClass false
+r.eql?("hello world")  #=> r.eql? | TrueClass true
+"hello world".eql?(r)  #=> | TrueClass true
+r == Object.new.tap { |o| def o.to_str = 1; def o.==(other) = :yes }  #=> r.== | TrueClass true
+"x" == Object.new.tap { |o| def o.to_str = 1; def o.==(other) = nil }  #=> | FalseClass false
+s("x").tap { |x| def x.==(other) = :mine }.then { |x| [x == 1, x != 1, x === 1, [x] == [1], [x].include?(1)] }  #=> a.tap a.then a.!= a.=== | Array [:mine, false, false, true, true]
+s("x").tap { |x| def x.==(other) = nil }.then { |x| [x == "x", x != "x", x === "x", [x] == ["x"], ["x"] == [x], [x].index("x")] }  #=> a.tap a.then a.!= a.=== | Array [nil, true, true, false, true, nil]
+s("x").tap { |x| def x.!=(other) = :mine }.then { |x| [x == "x", x != "x"] }  #=> a.tap a.then a.== | Array [true, :mine]
+s("x").tap { |x| def x.===(other) = :mine }.then { |x| [x === "y", (case "y" when x then 1 end)] }  #=> a.tap a.then | Array [:mine, 1]
+s("x").tap { |x| x.singleton_class.send(:private, def x.==(other) = :mine) }.then { |x| [x != 1, [x] == [1], [x].include?(1), (x == 1 rescue $!.class)] }  #=> a.tap a.then a.!= a.method_missing | Array [false, true, true, NoMethodError]
+s("x").tap { |x| x.singleton_class.undef_method(:==) }.then { |x| (x == "x" rescue $!.class) }  #=> a.tap a.then a.method_missing | Class NoMethodError
+s("x").tap { |x| x.extend(Module.new { def ==(other) = :mine }) }.then { |x| [x == 1, x != 1, 1 == x] }  #=> a.tap a.then a.!= | Array [:mine, false, true]
+case r when "hello world" then 1 end  #=> | Integer 1
+case "hello world" when r then 1 end  #=> r.=== | Integer 1
+case r when 1, 2 then 1 end  #=> | NilClass nil
+case r when 1, Integer then 1 end  #=> r.== | NilClass nil
+case r; in "hello world" then 1 end  #=> | Integer 1
+case r; in 1 then 1; else 2 end  #=> r.== | Integer 2
+[r] == ["hello world"]  #=> r.== | TrueClass true
+["hello world"] == [r]  #=> | TrueClass true
+[r] == [r]  #=> | TrueClass true
+[[r]] == [["hello world"]]  #=> r.== | TrueClass true
+[r] != ["x"]  #=> r.== | TrueClass true
+[r].include?("hello world")  #=> r.== | TrueClass true
+["hello world"].include?(r)  #=> | TrueClass true
+[r].index("hello world")  #=> r.== | Integer 0
+[r].rindex("hello world")  #=> r.== | Integer 0
+[r].count("hello world")  #=> r.== | Integer 1
+[r].delete("hello world")  #=> r.== | RS "hello world"
+[[r, 1]].assoc("hello world")  #=> r.== | Array ["hello world", 1]
+[[1, r]].rassoc("hello world")  #=> r.== | Array [1, "hello world"]
+[r] - ["hello world"]  #=> r.eql? | Array []
+[r] & ["hello world"]  #=> r.eql? | Array ["hello world"]
+[r, "hello world"].uniq  #=> | Array ["hello world"]
+[r].hash == ["hello world"].hash  #=> | TrueClass true
+[r] <=> ["hello world"]  #=> r.<=> | Integer 0
+[r].eql?(["hello world"])  #=> r.eql? | TrueClass true
+[r].each.include?("hello world")  #=> r.== | TrueClass true
+[r].each_entry.count("hello world")  #=> r.== | Integer 1
+[r].each_entry.find_index("hello world")  #=> r.== | Integer 0
+{k: r} == {k: "hello world"}  #=> r.== | TrueClass true
+{k: r}.value?("hello world")  #=> r.== | TrueClass true
+{k: r}.key("hello world")  #=> r.== | Symbol :k
+{k: r}.rassoc("hello world")  #=> | Array [:k, "hello world"]
+{r => 1}.assoc("hello world")  #=> | Array ["hello world", 1]
+{r => 1}["hello world"]  #=> | Integer 1
+{"hello world" => 1}[r]  #=> r.eql? | Integer 1
+{[r] => 1}[["hello world"]]  #=> | Integer 1
+{k: r} <= {k: "hello world"}  #=> r.== | TrueClass true
+Struct.new(:v).then { |c| c.new(r) == c.new("hello world") }  #=> r.== | TrueClass true
+Data.define(:v).then { |c| c.new(v: r) == c.new(v: "hello world") }  #=> r.== | TrueClass true
+(r..s("z")) == ("hello world".."z")  #=> r.<=> r.== a.== | TrueClass true
+Object.instance_method(:===).bind_call(r, "hello world")  #=> r.== | TrueClass true
+
 == Array
 r & a(1, 2)  #=> r.& | Array [1, 2]
 r | a(1, 9)  #=> r.| | Array [3, 1, 2, 9]
@@ -1818,3 +1896,54 @@ ra([{a: 1}]).dig(0, :a)  #=> r.dig | Integer 1
 r.minmax { |p, q| q <=> p }  #=> r.minmax r.each | Array [3, 1]
 r.values_at(9, -1..1, 2..9)  #=> r.values_at | Array [nil, 2, 1, nil, nil, nil, nil, nil, nil]
 r.freeze.values_at(0)  #=> r.freeze r.values_at | Array [3]
+
+# `==`, `!=` and `===` as operators, which the engine answers for an Array itself.
+r == [3, 1, 2, 1]  #=> r.== | TrueClass true
+r == [1]  #=> r.== | FalseClass false
+r == 1  #=> r.== | FalseClass false
+r == nil  #=> r.== | FalseClass false
+r == a(3, 1, 2, 1)  #=> r.== | TrueClass true
+r == r  #=> r.== | TrueClass true
+r != [3, 1, 2, 1]  #=> r.!= r.== | FalseClass false
+r != [1]  #=> r.!= r.== | TrueClass true
+r != r  #=> r.!= r.== | FalseClass false
+r === [3, 1, 2, 1]  #=> r.=== r.== | TrueClass true
+r === [1]  #=> r.=== r.== | FalseClass false
+r === r  #=> r.=== | TrueClass true
+[3, 1, 2, 1] == r  #=> | TrueClass true
+[3, 1, 2, 1] != r  #=> | FalseClass false
+[3, 1, 2, 1] === r  #=> | TrueClass true
+1 == r  #=> r.== | FalseClass false
+1.5 == r  #=> r.== | FalseClass false
+2**70 == r  #=> r.== | FalseClass false
+"a" == r  #=> r.respond_to? r.respond_to_missing? | FalseClass false
+r.eql?([3, 1, 2, 1])  #=> r.eql? | TrueClass true
+r == Object.new.tap { |o| def o.to_ary = 1; def o.==(other) = :yes }  #=> r.== | TrueClass true
+[1] == Object.new.tap { |o| def o.to_ary = 1; def o.==(other) = nil }  #=> | FalseClass false
+a(1).tap { |x| def x.==(other) = :mine }.then { |x| [x == 1, x != 1, x === 1, [x] == [1], [x].include?(1)] }  #=> a.tap a.then a.!= a.=== | Array [:mine, false, true, true, true]
+a(1).tap { |x| def x.==(other) = nil }.then { |x| [x == [1], x != [1], x === [1], x === x, [x] == [[1]], [[1]] == [x]] }  #=> a.tap a.then a.!= a.=== | Array [nil, true, false, true, false, true]
+a(1).tap { |x| def x.!=(other) = :mine }.then { |x| [x == [1], x != [1]] }  #=> a.tap a.then a.== | Array [true, :mine]
+a(1).tap { |x| x.singleton_class.send(:private, def x.==(other) = :mine) }.then { |x| [x != 1, x === 1, [x] == [1], (x == 1 rescue $!.class)] }  #=> a.tap a.then a.!= a.=== a.method_missing | Array [false, true, true, NoMethodError]
+a(1).tap { |x| x.singleton_class.undef_method(:==) }.then { |x| (x == [1] rescue $!.class) }  #=> a.tap a.then a.method_missing | Class NoMethodError
+case r when [3, 1, 2, 1] then 1 end  #=> | Integer 1
+case [3, 1, 2, 1] when r then 1 end  #=> r.=== r.== | Integer 1
+case r when 1, 2 then 1 end  #=> r.== | NilClass nil
+[r] == [[3, 1, 2, 1]]  #=> r.== | TrueClass true
+[[3, 1, 2, 1]] == [r]  #=> | TrueClass true
+[[r]] == [[[3, 1, 2, 1]]]  #=> r.== | TrueClass true
+[r].include?([3, 1, 2, 1])  #=> r.== | TrueClass true
+[r].index([3, 1, 2, 1])  #=> r.== | Integer 0
+[r].count([3, 1, 2, 1])  #=> r.== | Integer 1
+[r].delete([3, 1, 2, 1])  #=> r.== | RA [3, 1, 2, 1]
+[[r, 1]].assoc([3, 1, 2, 1])  #=> r.== | Array [[3, 1, 2, 1], 1]
+[r] - [[3, 1, 2, 1]]  #=> r.eql? | Array []
+{k: r} == {k: [3, 1, 2, 1]}  #=> r.== | TrueClass true
+{k: r}.value?([3, 1, 2, 1])  #=> r.== | TrueClass true
+{r => 1}[[3, 1, 2, 1]]  #=> r.hash | Integer 1
+{[3, 1, 2, 1] => 1}[r]  #=> r.hash r.eql? | Integer 1
+Struct.new(:v).then { |c| c.new(r) == c.new([3, 1, 2, 1]) }  #=> r.== | TrueClass true
+[s("x")] == ["x"]  #=> a.== | TrueClass true
+["x"] == [s("x")]  #=> | TrueClass true
+[s("x"), 1].include?(1)  #=> a.== | TrueClass true
+a(s("x")) == ["x"]  #=> a.== | TrueClass true
+["x", s("x")].hash == ["x", "x"].hash  #=> | TrueClass true

@@ -185,7 +185,7 @@ class Numeric
   # `obj == 1`, and whatever it answers is made true or false. CRuby's
   # `num_equal`. The VM sends this in place of `==` for that pair.
   def __eq_other__(other)
-    other == self ? true : false
+    other.__equal__(self)
   end
 end
 

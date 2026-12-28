@@ -51,7 +51,7 @@ module Enumerable
     if item.size == 1
       __warning__("given block not used") if block_given?
       wanted = item[0]
-      each { |*a| n = n + 1 if __pack__(a) == wanted }
+      each { |*a| n = n + 1 if __pack__(a).__equal__(wanted) }
     elsif block_given?
       each { |*a| n = n + 1 if yield(*a) }
     else
@@ -79,13 +79,10 @@ module Enumerable
     out
   end
 
-  # `wanted == item`, not `item == wanted`. This is CRuby's `rb_equal(arg, e)`,
-  # and the direction is observable: an argument with a bespoke `==` has it
-  # called, with the element as its operand.
   # The element is the receiver of `==`, as CRuby's `rb_equal(element, obj)`
   # has it: an element whose `==` is its own decides. Measured.
   def include?(wanted)
-    each { |*a| return true if __pack__(a) == wanted }
+    each { |*a| return true if __pack__(a).__equal__(wanted) }
     false
   end
 
@@ -252,7 +249,7 @@ module Enumerable
       __warning__("given block not used") if block_given?
       target = wanted[0]
       each do |*a|
-        return i if __pack__(a) == target
+        return i if __pack__(a).__equal__(target)
         i = i + 1
       end
     else

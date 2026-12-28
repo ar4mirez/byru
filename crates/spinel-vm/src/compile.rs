@@ -556,6 +556,13 @@ impl Compiler {
         }
     }
 
+    /// Whether this is the core library's own source, `core/*.rb`.
+    fn is_core(&self) -> bool {
+        self.source
+            .as_ref()
+            .is_some_and(|map| map.path.starts_with("<internal:"))
+    }
+
     /// The file's magic-comment encoding, or UTF-8.
     fn source_encoding(&self) -> u8 {
         self.source
@@ -887,7 +894,9 @@ impl Compiler {
             | Insn::JumpIf(_)
             | Insn::JumpUnlessUndef(_)
             | Insn::BinOp(_)
+            | Insn::Equal
             | Insn::CaseEq
+            | Insn::CaseEqLiteral
             // `LeaveThroughEnsure` stands exactly where a `Leave` stood, at a
             // site that already emits the `PushNil` the linear depth model
             // wants after it. Counting it anything but -1 would put the two
@@ -3235,6 +3244,10 @@ impl Compiler {
             self.expr(predicate)?;
         }
 
+        let looked_up = clauses
+            .iter()
+            .flat_map(|clause| &clause.conditions)
+            .all(|condition| is_case_literal(&condition.kind));
         let tests_depth = self.depth;
         let mut bodies = Vec::with_capacity(clauses.len());
         for clause in clauses {
@@ -3263,7 +3276,11 @@ impl Compiler {
                 }
                 self.expr(condition)?;
                 if subject {
-                    self.emit(Insn::CaseEq);
+                    self.emit(if looked_up {
+                        Insn::CaseEqLiteral
+                    } else {
+                        Insn::CaseEq
+                    });
                 }
                 entries.push(self.emit_jump(Insn::JumpIf));
             }
@@ -4394,8 +4411,10 @@ impl Compiler {
             // `+x` is not lowered to `x`: `String#+@` answers an unfrozen copy
             // of a frozen String, so it is a send like any other method.
             (name, 1) => {
-                let Some(op) = BinOp::from_name(name) else {
-                    return Ok(false);
+                let insn = match BinOp::from_name(name) {
+                    Some(op) => Insn::BinOp(op),
+                    None if name == "__equal__" && self.is_core() => Insn::Equal,
+                    None => return Ok(false),
                 };
                 if matches!(call.args[0].kind, ExprKind::Splat(_) | ExprKind::Hash(_)) {
                     return Ok(false);
@@ -4403,7 +4422,7 @@ impl Compiler {
                 self.expr(receiver)?;
                 self.expr(&call.args[0])?;
                 self.at(call.name_span.start);
-                self.emit(Insn::BinOp(op));
+                self.emit(insn);
             }
             _ => return Ok(false),
         }
@@ -6034,6 +6053,26 @@ fn shareable_literal(expr: &Expr) -> bool {
             range.left.as_ref().is_none_or(shareable_literal)
                 && range.right.as_ref().is_none_or(shareable_literal)
         }
+        _ => false,
+    }
+}
+
+/// Whether a `when` of this is one CRuby finds in a table: a `case` whose
+/// conditions all are is compiled to a lookup of the subject. A Rational, or a
+/// String with `#{}` in it, is not one.
+fn is_case_literal(condition: &ExprKind) -> bool {
+    match condition {
+        ExprKind::Nil
+        | ExprKind::True
+        | ExprKind::False
+        | ExprKind::Int(_)
+        | ExprKind::Float(_)
+        | ExprKind::SourceFile(_)
+        | ExprKind::SourceLine(_) => true,
+        ExprKind::Str(text) | ExprKind::Sym(text) => text
+            .parts
+            .iter()
+            .all(|part| matches!(part, spinel_ast::StrPart::Bytes(_))),
         _ => false,
     }
 }

@@ -128,6 +128,68 @@ fn a_redefined_operator_is_heard_by_compiled_code() {
     );
 }
 
+/// `overrides.txt`, the calls a core method makes to what a subclass
+/// overrides, as `spinel-vm/tests/overrides.rs` holds the interpreter to them
+/// (#130), with every method compiled on first entry.
+#[test]
+fn the_override_table_answers_the_same_with_the_jit_forced() {
+    const RECORDER: &str = include_str!("../../spinel-vm/tests/fixtures/overrides.rb");
+    const TABLE: &str = include_str!("../../spinel-vm/tests/overrides.txt");
+    let source = format!(
+        "{RECORDER}\nOverrides.disagreements(<<'END_OF_TABLE', 'spinel').join(\"\\n\")\n{TABLE}\n\
+         END_OF_TABLE\n"
+    );
+    let (wrong, stats) = run(&source, true, None);
+    assert_eq!(wrong.as_deref(), Ok("\"\""));
+    let ran = stats.expect("installed").ran;
+    assert!(
+        ran > 100_000,
+        "compiled code barely ran: {ran} instructions"
+    );
+}
+
+/// A String's or an Array's own `==` is a call the interpreter makes, from a
+/// loop compiled for two numbers and out of one it was defined under (#130).
+/// `eval.txt` has what each answers; this is that compiled code ran.
+#[test]
+fn an_overridden_equality_is_heard_by_compiled_code() {
+    const SAME: &str = "def same(a, b, n)\n  i = 0\n  t = nil\n  while i < n\n    \
+                        t = [a == b, a != b, a === b, [a] == [b]]\n    i += 1\n  end\n  t\nend\n";
+    agree_compiled(
+        &format!(
+            "{SAME}class Own < String\n  def ==(other) = :own\nend\n\
+             class Mine < Array\n  def ==(other) = nil\nend\n\
+             own, mine = Own.new(\"a\"), Mine[1]\n\
+             [[1, 2], [\"a\", \"a\"], [own, 1], [1, own], [own, own], [mine, [1]], [1.5, mine], [\"a\", own]]\
+             .map {{ |a, b| same(a, b, 60) }}"
+        ),
+        1_000,
+    );
+    agree_compiled(
+        &format!(
+            "{SAME}class Late < String\nend\nlate = Late.new(\"a\")\n\
+             seen = [same(late, \"a\", 60), same(1, 1, 60)]\n\
+             class Late\n  def ==(other) = false\nend\n\
+             seen << same(late, \"a\", 60) << same(1, late, 60)\n\
+             class String\n  alias was ==\n  def ==(other) = false\nend\n\
+             seen << same(\"a\", \"a\", 60) << [\"a\"].include?(\"a\".dup)\n\
+             class String\n  alias == was\nend\n\
+             class Late\n  remove_method :==\nend\n\
+             seen << same(\"a\", \"a\", 60) << same(late, \"a\", 60)"
+        ),
+        1_000,
+    );
+    // Defined by the comparison's own right operand, part-way through a body
+    // that has run compiled 40 times.
+    agree_compiled(
+        "class Turn < String\nend\n\
+         def turn(a, i)\n  \
+         a == (i == 40 ? (Turn.define_method(:==) { |o| false }; \"a\") : \"a\")\nend\n\
+         a = Turn.new(\"a\")\n(0...100).count { |i| turn(a, i) }",
+        200,
+    );
+}
+
 #[test]
 fn defaults_safe_navigation_and_short_circuits() {
     agree_compiled(

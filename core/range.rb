@@ -112,7 +112,7 @@ class Range
 
   def ==(other)
     return false unless other.is_a?(Range)
-    self.begin == other.begin && self.end == other.end &&
+    self.begin.__equal__(other.begin) && self.end.__equal__(other.end) &&
       exclude_end? == other.exclude_end?
   end
 
@@ -185,8 +185,8 @@ class Range
   def hash
     flag = @__exclude_end__ ? 1 : 0
     digest = __hash_combine__(:__spinel_range__, flag)
-    digest = __hash_combine__(digest, __element_hash__(@__begin__))
-    digest = __hash_combine__(digest, __element_hash__(@__end__))
+    digest = __hash_combine__(digest, __any_hash__(@__begin__) || __element_hash__(@__begin__))
+    digest = __hash_combine__(digest, __any_hash__(@__end__) || __element_hash__(@__end__))
     __hash_combine__(digest, flag << 24)
   end
 
@@ -460,7 +460,7 @@ class Range
     if from.nil? || to.nil?
       raise TypeError, "cannot determine inclusion in beginless/endless ranges"
     end
-    each { |member| return true if member == value }
+    each { |member| return true if member.__equal__(value) }
     false
   end
 
@@ -479,7 +479,7 @@ class Range
       end
       value = converted
     end
-    @__begin__.upto(@__end__, exclude_end?) { |member| return true if member == value }
+    @__begin__.upto(@__end__, exclude_end?) { |member| return true if member.__equal__(value) }
     false
   end
 

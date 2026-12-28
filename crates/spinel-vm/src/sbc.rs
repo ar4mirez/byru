@@ -705,6 +705,8 @@ wire_enum!(Insn {
     80 => PushSelfGetLocal { slot },
     81 => GetLocalBinOp { slot, op },
     82 => SplatArray,
+    83 => CaseEqLiteral,
+    84 => Equal,
 });
 
 wire_struct!(ClassDef {

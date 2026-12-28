@@ -45,7 +45,9 @@ use crate::bytecode::{
 };
 use crate::callcache::{CallCaches, Callable, Direct, Entered, NativePlan, Plan, Yielded};
 use crate::class::Builtin;
-use crate::class::{ClassId, CrefId, Kind, Method, NIL_P_GUARD, ScopeDefault, Visibility};
+use crate::class::{
+    ARRAY_GUARD, ClassId, CrefId, Kind, Method, NIL_P_GUARD, STRING_GUARD, ScopeDefault, Visibility,
+};
 use crate::heap::{Handle, HandleScope, Heap, Payload};
 use crate::method::{
     BindingOp, BitOp, ConsoleOp, CvarOp, Definition, EtcOp, FfiOp, FiberOp, FsOp, GcOp, IoBufOp,
@@ -416,7 +418,8 @@ struct Call {
     discards_value: bool,
     /// Answer `true` or `false` by this frame's value's truthiness (#28):
     /// `respond_to?` answers what a program's `respond_to_missing?` did,
-    /// as a strict boolean. Measured.
+    /// as a strict boolean. Measured. So does [`Insn::Equal`] what an object's
+    /// own `==` did (#130).
     booleanizes_value: bool,
     /// This frame's identity, unique for the whole evaluation.
     ///
@@ -3732,29 +3735,34 @@ fn run<'h>(
                         }
                     }
 
-                    Insn::BinOp(op) => {
+                    insn @ (Insn::BinOp(_) | Insn::Equal) => {
+                        let (op, rb_equal) = match insn {
+                            Insn::BinOp(op) => (op, false),
+                            _ => (BinOp::Eq, true),
+                        };
                         let right = stack.pop().expect("binop on an empty stack");
                         let left = stack.pop().expect("binop on an empty stack");
-                        let redefined =
-                            !operator_fast_path(scope, left, operator_guard(op), &frames[top]);
-                        // `1 == obj` for an object that is not a number: CRuby's
-                        // `num_equal` asks the object, `obj == 1`, so a class's
-                        // own `==` decides. Measured.
-                        let swapped = !redefined
-                            && matches!(op, BinOp::Eq | BinOp::Neq)
-                            && eq_asks_other(scope, left, right);
-                        let result = if redefined {
+                        let mut swapped = false;
+                        let result = if matches!(op, BinOp::Eq | BinOp::Neq) {
+                            match equality_op(scope, op, rb_equal, left, right, &frames[top]) {
+                                Equality::Is(equal) => {
+                                    stack.push(bool_value(equal != (op == BinOp::Neq)));
+                                    return Ok(Step::Next);
+                                }
+                                Equality::Asks => {}
+                                Equality::AsksOther => swapped = true,
+                            }
+                            Err(Error::NoDispatch {
+                                op: op.name(),
+                                operands: "an object that decides",
+                            })
+                        } else if operator_fast_path(scope, left, op as usize, &frames[top]) {
+                            binop(scope, op, left, right)
+                        } else {
                             Err(Error::NoDispatch {
                                 op: op.name(),
                                 operands: "a number whose class redefined the operator",
                             })
-                        } else if swapped {
-                            Err(Error::NoDispatch {
-                                op: op.name(),
-                                operands: "a number and an object that decides",
-                            })
-                        } else {
-                            binop(scope, op, left, right)
                         };
                         match result {
                             Ok(value) => stack.push(value),
@@ -3776,26 +3784,26 @@ fn run<'h>(
                                     cache: None,
                                     // The object decides, and its answer is
                                     // made a boolean: `Numeric#__eq_other__`.
-                                    name: crate::shared::symbols::intern(
-                                        if swapped && op == BinOp::Eq {
-                                            "__eq_other__"
-                                        } else {
-                                            op.name()
-                                        },
-                                    ),
+                                    name: crate::shared::symbols::intern(match op {
+                                        BinOp::Eq if swapped => "__eq_other__",
+                                        op => op.name(),
+                                    }),
                                     receiver: left,
                                     args: vec![right],
                                     keywords: Vec::new(),
                                     block: Value::NIL,
                                     block_is_literal: false,
                                     cref: frames[top].cref,
-                                    implicit_self: false,
+                                    // `rb_equal` calls it as a function, private
+                                    // or not.
+                                    implicit_self: rb_equal,
                                     variable_call: false,
                                     public_only: false,
                                     target: Target::Method,
                                     owner: None,
                                     defined_as: None,
                                 };
+                                let depth = frames.len();
                                 if let Some(unwind) = dispatch(
                                     scope,
                                     &mut stack,
@@ -3805,6 +3813,9 @@ fn run<'h>(
                                     &mut ids,
                                 )? {
                                     return Ok(Step::Unwind(unwind));
+                                }
+                                if rb_equal {
+                                    booleanize(&mut stack, &mut frames, depth);
                                 }
                             }
                             // `1 / 0` is raised in `Integer#/`, as a `:raise`
@@ -4020,13 +4031,20 @@ fn run<'h>(
                         stack.push(value);
                     }
 
-                    Insn::CaseEq => {
+                    insn @ (Insn::CaseEq | Insn::CaseEqLiteral) => {
                         let condition = stack.pop().expect("caseeq on an empty stack");
                         let subject = stack.pop().expect("caseeq on an empty stack");
+                        if matches!(insn, Insn::CaseEqLiteral)
+                            && heap_kind(scope, subject) == Some(HeapKind::Str)
+                            && heap_kind(scope, condition).is_none()
+                        {
+                            stack.push(Value::FALSE);
+                            return Ok(Step::Next);
+                        }
                         // `when c` and `in c` both ask `c === subject`, receiver
                         // first. For an immediate, a String or an Array, `===` is
                         // `==` and the fast path answers it.
-                        match case_eq(scope, condition, subject) {
+                        match case_eq(scope, condition, subject, &frames[top]) {
                             Ok(answer) => {
                                 stack.push(bool_value(answer));
                                 // `when /a/n` against UTF-8 text warns, as
@@ -5654,6 +5672,11 @@ fn unwind_to_handler(
                 unwind = Unwind::Exception(exception);
                 continue;
             }
+            let value = if done.booleanizes_value {
+                bool_value(value.is_truthy())
+            } else {
+                value
+            };
             if done.keeps_receiver {
                 // `Class#new` left the object below this frame's base so that
                 // `initialize`'s own value is dropped. A `break` out of a block
@@ -5843,7 +5866,8 @@ struct Pending {
 /// below: what `Insn::Leave` does when there is a frame below to answer, and
 /// `Insn::Return` when [`returns_in_place`] says the unwind it would start
 /// lands on this very frame. `leave` is which: a `Leave` also answers by
-/// truthiness for a frame that asks it to, a `Return` never does.
+/// truthiness for a frame that asks it to, and a `Return` in such a frame is
+/// `unwind_to_handler`'s.
 ///
 /// The frame is read where it is and then dropped there, not moved out
 /// first, which every return would otherwise pay a copy of it for.
@@ -5908,7 +5932,8 @@ fn leave_here(scope: &mut HandleScope<'_>, stack: &mut Stack, frames: &mut Vec<C
 /// Whether a `return` in `frame` ends `frame` and nothing else: a method or
 /// lambda body, its own `return` target, with no `ensure` around the
 /// instruction to run on the way out — a `rescue` never takes a `return` —
-/// and not an `eval` string, whose `return` has rules of its own. What
+/// not one that answers by truthiness, and not an `eval` string, whose
+/// `return` has rules of its own. What
 /// `Insn::Return` and `unwind_to_handler` would then do between them is pop
 /// it and leave the value, and the loop does that directly.
 fn returns_in_place(frame: &Call, pc: usize) -> bool {
@@ -5918,7 +5943,11 @@ fn returns_in_place(frame: &Call, pc: usize) -> bool {
     if frame.returns_plainly {
         return !frame.raises_receiver;
     }
-    if frame.home != frame.id || frame.raises_receiver || frame.iseq.eval_in_block {
+    if frame.home != frame.id
+        || frame.raises_receiver
+        || frame.booleanizes_value
+        || frame.iseq.eval_in_block
+    {
         return false;
     }
     // Most bodies have no catch table at all, and then nothing to look up.
@@ -10210,7 +10239,8 @@ const OPTIMISED_METHODS: &[(Builtin, &[&str])] = &[
 ///
 /// `NilClass#nil?` is sealed here too, the body `core/nil_class.rb` defined,
 /// so that a call answers `nil.nil?` without a frame while a lookup still
-/// finds it (see [`nil_answers_nil_p`]).
+/// finds it (see [`nil_answers_nil_p`]). So are the comparisons the operator
+/// instructions answer for a String and an Array, and the `!=` of a number.
 pub fn watch_optimised(scope: &mut HandleScope<'_>) {
     let methods: Vec<(ClassId, SymbolId)> = OPTIMISED_METHODS
         .iter()
@@ -10228,7 +10258,26 @@ pub fn watch_optimised(scope: &mut HandleScope<'_>) {
     {
         scope
             .classes_mut()
-            .seal_operator(NIL_P_GUARD, nil_class, 0, nil_p, method.body);
+            .seal_operator(NIL_P_GUARD, nil_class, 0, nil_p, nil_class, method.body);
+    }
+    let [eq, neq, case_eq] = ["==", "!=", "==="].map(crate::shared::symbols::intern);
+    let (string, array) = (Builtin::String.id(), Builtin::Array.id());
+    for (which, class, op, name) in [
+        (0, Builtin::Integer.id(), BinOp::Neq as usize, neq),
+        (1, Builtin::Float.id(), BinOp::Neq as usize, neq),
+        (STRING_GUARD, string, BinOp::Eq as usize, eq),
+        (STRING_GUARD, string, BinOp::Neq as usize, neq),
+        (STRING_GUARD, string, CASE_GUARD, case_eq),
+        (ARRAY_GUARD, array, BinOp::Eq as usize, eq),
+        (ARRAY_GUARD, array, BinOp::Neq as usize, neq),
+        (ARRAY_GUARD, array, CASE_GUARD, case_eq),
+    ] {
+        if let Some(method) = scope.lookup_method(class, name) {
+            let (owner, body) = (method.owner, method.body);
+            scope
+                .classes_mut()
+                .seal_operator(which, class, op, name, owner, body);
+        }
     }
 }
 
@@ -17067,12 +17116,7 @@ fn native_call<'h>(
                 if let Some(unwind) = dispatch(scope, stack, frames, ask, proc_class, ids)? {
                     return Ok(Some(unwind));
                 }
-                if frames.len() > depth {
-                    let last = frames.len() - 1;
-                    frames[last].booleanizes_value = true;
-                } else if let Some(answer) = stack.pop() {
-                    stack.push(bool_value(answer.is_truthy()));
-                }
+                booleanize(stack, frames, depth);
                 return Ok(None);
             }
             stack.push(bool_value(found));
@@ -20261,7 +20305,7 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
             scope.classes_mut().define_method(class, symbol, body);
             scope
                 .classes_mut()
-                .seal_operator(which, class, op as usize, symbol, body);
+                .seal_operator(which, class, op as usize, symbol, class, body);
         }
         // `==`, with `===` the same method (#345, #349). Only `==` is sealed:
         // it is what `Insn::BinOp` answers for `==` and `!=`, while `===` is
@@ -20274,14 +20318,14 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
         }
         scope
             .classes_mut()
-            .seal_operator(which, class, BinOp::Eq as usize, eq, body);
+            .seal_operator(which, class, BinOp::Eq as usize, eq, class, body);
         let body = scope
             .definitions_mut()
             .add(Definition::Native(Native::NumNeg));
         scope.classes_mut().define_method(class, neg, body);
         scope
             .classes_mut()
-            .seal_operator(which, class, NEG_GUARD, neg, body);
+            .seal_operator(which, class, NEG_GUARD, neg, class, body);
     }
 
     scope.classes_mut().flush_invalidation();
@@ -20484,24 +20528,30 @@ fn jit_enter(
 /// Which [`BinOp`]s a fixnum on the left (`which` 0) or a Float (`which` 1)
 /// may answer itself in `frame`, as a mask over `op as usize`:
 /// [`operator_fast_path`]'s answer for every operator at once, for a run of
-/// instructions that cannot change it. `!=` is answered as `==` is, which is
-/// [`operator_guard`]'s rule.
+/// instructions that cannot change it.
 fn native_ops(scope: &mut HandleScope<'_>, frame: &Call, which: usize) -> u32 {
     let classes = scope.classes();
     let native = if classes.cref_refined(frame.cref) {
         0
     } else {
-        let native = match classes.fresh_native_operators(which) {
-            Some(native) => native,
-            None => refresh_native_operators(scope, which),
-        };
-        let eq = (native >> operator_guard(BinOp::Neq)) & 1;
+        let native = native_mask(scope, which);
+        let eq = (native >> (BinOp::Eq as usize)) & 1;
         (native & !(1 << BinOp::Neq as usize)) | (eq << BinOp::Neq as usize)
     };
     if native != u32::MAX && scope.call_caches().internal(frame.cache_base) {
         return u32::MAX;
     }
     native
+}
+
+/// The operator guards of `which`, one bit for each operator that is still the
+/// VM's own.
+#[inline(always)]
+fn native_mask(scope: &mut HandleScope<'_>, which: usize) -> u32 {
+    match scope.classes().fresh_native_operators(which) {
+        Some(native) => native,
+        None => refresh_native_operators(scope, which),
+    }
 }
 
 /// The operator guards of `which`, refreshed: the write, under the class lock
@@ -20853,6 +20903,21 @@ fn light_step<const LIGHT: bool, const MORE: bool>(
                 }
             }
             stack.push(local);
+        }
+        // One object and itself, or two fixnums, in core code, which no
+        // redefinition reaches. The rest is `run`'s.
+        Insn::Equal => {
+            let depth = stack.len();
+            if depth < 2 {
+                return 0;
+            }
+            let (left, right) = (stack.get(depth - 2), stack.get(depth - 1));
+            if left != right && left.fixnum_order(right).is_none() {
+                return 0;
+            }
+            stack.truncate(depth - 2);
+            let value = bool_value(left == right);
+            return pair_after(scope, stack, frame, code, pc, value, pair, spent);
         }
         // `GetLocal; GetLocal; BinOp` in one dispatch (#750): two locals
         // under the operator, answered as the three would answer them — two
@@ -22435,24 +22500,72 @@ fn num(scope: &mut HandleScope<'_>, value: Value) -> Option<Num> {
 /// [`Classes::seal_operator`]: crate::class::Classes::seal_operator
 const NEG_GUARD: usize = BinOp::Ge as usize + 1;
 
-/// The operator whose seal decides `op`'s fast path. `!=` is answered from
-/// `==`, so it is the redefinition of `==` that `1 != 2` has to hear, as
-/// CRuby's `opt_neq` checks `==` too.
-fn operator_guard(op: BinOp) -> usize {
-    match op {
-        BinOp::Neq => BinOp::Eq as usize,
-        op => op as usize,
-    }
-}
+/// The same for the `===` of a String or an Array.
+const CASE_GUARD: usize = NEG_GUARD + 1;
 
 /// Whether `left == right` is the object's to answer: a number against an
 /// object that is not one, which CRuby's `num_equal` asks as `right == left`.
+/// A String or an Array answers `false`, unless its class has a `==` of its
+/// own (#130).
 fn eq_asks_other(scope: &mut HandleScope<'_>, left: Value, right: Value) -> bool {
-    !right.is_immediate()
-        && (num(scope, left).is_some() || crate::bignum::is_big(scope, left))
-        && heap_kind(scope, right).is_none()
-        && !crate::bignum::is_big(scope, right)
-        && crate::float::read(scope, right).is_none()
+    if right.is_immediate() || !is_number(scope, left) {
+        return false;
+    }
+    match heap_kind_and_class(scope, right) {
+        Some((kind, class)) => !has_core_operator(scope, kind, class, BinOp::Eq as usize),
+        None => !crate::bignum::is_big(scope, right) && crate::float::read(scope, right).is_none(),
+    }
+}
+
+/// Whether operator `op` of a String or an Array of class `class` is still
+/// the core library's, so that the VM may answer it without a send: its bit
+/// for the two classes themselves, and for a subclass, or an object with a
+/// singleton class, what a lookup finds (#130).
+#[inline]
+fn has_core_operator(
+    scope: &mut HandleScope<'_>,
+    kind: HeapKind,
+    class: ClassId,
+    op: usize,
+) -> bool {
+    if class == kind.class() {
+        native_mask(scope, kind.guard()) & (1 << op) != 0
+    } else {
+        inherits_core_operator(scope, kind, class, op)
+    }
+}
+
+/// [`has_core_operator`] for a class that is not `String` or `Array` itself.
+#[inline(never)]
+fn inherits_core_operator(
+    scope: &mut HandleScope<'_>,
+    kind: HeapKind,
+    class: ClassId,
+    op: usize,
+) -> bool {
+    let sealed = scope.classes().sealed_operator(kind.guard(), op);
+    sealed.into_iter().flatten().all(|(name, body)| {
+        scope
+            .lookup_method(class, name)
+            .is_some_and(|method| method.body == body && method.visibility == Visibility::Public)
+    })
+}
+
+/// [`operator_fast_path`] for a String or an Array on the left of `==` or
+/// `!=` (#130). Core code is exempt here too, but for [`Insn::Equal`], its
+/// `rb_equal`, which is where CRuby's C asks.
+#[inline]
+fn compares_here(
+    scope: &mut HandleScope<'_>,
+    kind: HeapKind,
+    class: ClassId,
+    op: BinOp,
+    rb_equal: bool,
+    frame: &Call,
+) -> bool {
+    (has_core_operator(scope, kind, class, op as usize)
+        && !scope.classes().cref_refined(frame.cref))
+        || (!rb_equal && is_internal(&frame.iseq))
 }
 
 /// Whether an operator instruction may answer `left`'s operator itself.
@@ -22477,19 +22590,86 @@ fn operator_fast_path(scope: &mut HandleScope<'_>, left: Value, op: usize, frame
     } else {
         return true;
     };
+    number_fast_path(scope, which, op, frame)
+}
+
+/// [`operator_fast_path`] for an Integer, `which` 0, or a Float, 1.
+#[inline]
+fn number_fast_path(scope: &mut HandleScope<'_>, which: usize, op: usize, frame: &Call) -> bool {
     // A refinement can redefine the operator where it is active (#352), so
     // code with any active sends.
-    let classes = scope.classes();
-    let native = match classes.fresh_native_operators(which) {
-        Some(native) => native,
-        None => refresh_native_operators(scope, which),
+    (native_mask(scope, which) & (1 << op) != 0 && !scope.classes().cref_refined(frame.cref))
+        || is_internal(&frame.iseq)
+}
+
+/// Whether `value` is an Integer or a Float, whatever it is held in.
+fn is_number(scope: &mut HandleScope<'_>, value: Value) -> bool {
+    num(scope, value).is_some() || crate::bignum::is_big(scope, value)
+}
+
+/// What [`equality_op`] answers.
+enum Equality {
+    /// The two are equal, or not.
+    Is(bool),
+    /// The left operand's own method decides.
+    Asks,
+    /// A number against an object that is not one: CRuby's `num_equal` asks the
+    /// object, `obj == 1`, so a class's own `==` decides. Measured.
+    AsksOther,
+}
+
+/// `==` and `!=` for [`Insn::BinOp`], and [`Insn::Equal`] with `rb_equal`:
+/// whether the two are equal, for either operator, or which method says so.
+#[inline(never)]
+fn equality_op(
+    scope: &mut HandleScope<'_>,
+    op: BinOp,
+    rb_equal: bool,
+    left: Value,
+    right: Value,
+    frame: &Call,
+) -> Equality {
+    // `rb_equal` takes an object as equal to itself without its `==`.
+    if rb_equal && left == right {
+        return Equality::Is(true);
+    }
+    let which = if left.as_fixnum().is_some() {
+        0
+    } else if left.is_flonum() {
+        1
+    } else if left.is_immediate() {
+        // The `==` of nil, true, false and a Symbol is identity.
+        return Equality::Is(left == right);
+    } else if let Some((kind, class)) = heap_kind_and_class(scope, left) {
+        if !compares_here(scope, kind, class, op, rb_equal, frame) {
+            return Equality::Asks;
+        }
+        return match held_eq(scope, kind, left, right, &mut Vec::new()) {
+            Ok(equal) => Equality::Is(equal),
+            Err(_) => Equality::Asks,
+        };
+    } else if crate::bignum::is_big(scope, left) {
+        0
+    } else if crate::float::read(scope, left).is_some() {
+        1
+    } else {
+        return Equality::Asks;
     };
-    (native & (1 << op) != 0 && !scope.classes().cref_refined(frame.cref))
-        || frame
-            .iseq
-            .path
-            .as_deref()
-            .is_some_and(|path| path.starts_with("<internal:"))
+    if !number_fast_path(scope, which, op as usize, frame) {
+        return Equality::Asks;
+    }
+    // Two fixnums or two flonums seldom get this far (`light_step`); one of
+    // each does.
+    if let (Some(int), Some(float)) = (
+        left.as_fixnum().or_else(|| right.as_fixnum()),
+        left.as_flonum().or_else(|| right.as_flonum()),
+    ) {
+        return Equality::Is(int_eq_float(int, float));
+    }
+    match value_eq(scope, left, right) {
+        Ok(equal) => Equality::Is(equal),
+        Err(_) => Equality::AsksOther,
+    }
 }
 
 fn binop(
@@ -23009,26 +23189,51 @@ fn negate(scope: &mut HandleScope<'_>, value: Value) -> Result<Value, Error> {
 /// Ruby `==`, for the types this slice can produce.
 ///
 /// What [`Insn::BinOp`] answers `==` from, and what the `==` behind `case`
-/// and `Array#==` is built on.
+/// and `Array#==` is built on. Whether a String or an Array on the left has a
+/// `==` of its own is the caller's to have asked; its elements are asked here.
 fn ruby_eq(scope: &mut HandleScope<'_>, left: Value, right: Value) -> Result<bool, Error> {
-    ruby_eq_in(scope, left, right, &mut Vec::new())
+    match heap_kind(scope, left) {
+        Some(kind) => held_eq(scope, kind, left, right, &mut Vec::new()),
+        None => value_eq(scope, left, right),
+    }
 }
 
-/// [`ruby_eq`], with the pairs of arrays it is part-way through comparing: a
-/// pair met again is equal so far, which is how `Array#==` ends on an array
-/// that contains itself rather than recursing until the Rust stack runs out.
-fn ruby_eq_in(
+/// CRuby's `rb_equal` of two elements: the same object is equal without being
+/// asked, which is how `[nan] == [nan]` is true for one NaN though
+/// `nan == nan` is not, and an element whose class has its own `==` is asked,
+/// which takes a send. The whole comparison then goes to `Array#==`.
+fn element_eq(
     scope: &mut HandleScope<'_>,
     left: Value,
     right: Value,
     comparing: &mut Vec<(Value, Value)>,
 ) -> Result<bool, Error> {
+    if left == right {
+        return Ok(true);
+    }
+    match heap_kind_and_class(scope, left) {
+        Some((kind, class)) => {
+            if !has_core_operator(scope, kind, class, BinOp::Eq as usize) {
+                return Err(Error::NoDispatch {
+                    op: "==",
+                    operands: "an element whose class has its own `==`",
+                });
+            }
+            held_eq(scope, kind, left, right, comparing)
+        }
+        None => value_eq(scope, left, right),
+    }
+}
+
+/// [`ruby_eq`] for anything but a String or an Array on the left.
+#[inline]
+fn value_eq(scope: &mut HandleScope<'_>, left: Value, right: Value) -> Result<bool, Error> {
     // Bitwise equality is exactly Ruby's `equal?` for immediates, which is why
     // #6 excluded NaN and -0.0 from the flonum range. It settles most pairs —
     // but not for an object whose class may define its own `==`: identical
     // operands still dispatch then, because `def ==(o) = false` is honoured
     // even for `o1 == o1`. Measured; `kernel/case_compare_spec.rb` checks it.
-    if left == right && (left.is_immediate() || heap_kind(scope, left).is_some()) {
+    if left == right && left.is_immediate() {
         return Ok(true);
     }
     // `1 == 1.0` is true in Ruby even though the words differ. Two *integers*
@@ -23075,9 +23280,9 @@ fn ruby_eq_in(
     }
     // A number against an object that is not one is the object's to answer
     // (CRuby's `num_equal` asks `right == left`), which takes a send. The
-    // operator instruction swaps such a pair itself, so this is an element of
-    // an Array: the whole comparison goes to `Array#==`, whose element `==`
-    // asks the object. `[0] == [BigDecimal("0")]` is true.
+    // operator instruction makes it; for an element of an Array the whole
+    // comparison goes to `Array#==`, whose element `==` asks the object.
+    // `[0] == [BigDecimal("0")]` is true.
     if eq_asks_other(scope, left, right) {
         return Err(Error::NoDispatch {
             op: "==",
@@ -23091,12 +23296,35 @@ fn ruby_eq_in(
         return Ok(false);
     }
 
-    match heap_kind(scope, left) {
-        Some(HeapKind::Str) => {
-            if heap_kind(scope, right) != Some(HeapKind::Str) {
-                return unlike_eq(scope, right);
-            }
-            let (a, b) = (scope.root(left), scope.root(right));
+    // A class object, or anything else whose `==` is a method.
+    Err(Error::NoDispatch {
+        op: "==",
+        operands: "an object whose class has no methods yet",
+    })
+}
+
+/// [`ruby_eq`] for a String or an Array on the left, as `String#==` and
+/// `Array#==` compare it.
+///
+/// `comparing` is the pairs of Arrays it is part-way through: a pair met again
+/// is equal so far, which is how `Array#==` ends on an array that contains
+/// itself rather than recursing until the Rust stack runs out.
+fn held_eq(
+    scope: &mut HandleScope<'_>,
+    kind: HeapKind,
+    left: Value,
+    right: Value,
+    comparing: &mut Vec<(Value, Value)>,
+) -> Result<bool, Error> {
+    if left == right {
+        return Ok(true);
+    }
+    if heap_kind(scope, right) != Some(kind) {
+        return unlike_eq(scope, right);
+    }
+    let (a, b) = (scope.root(left), scope.root(right));
+    match kind {
+        HeapKind::Str => {
             let (a_bytes, b_bytes) = (
                 crate::strings::bytes(scope, a),
                 crate::strings::bytes(scope, b),
@@ -23108,11 +23336,7 @@ fn ruby_eq_in(
             Ok(a_bytes == b_bytes
                 && crate::strings::comparable((a_enc, &a_bytes), (b_enc, &b_bytes)))
         }
-        Some(HeapKind::Array) => {
-            if heap_kind(scope, right) != Some(HeapKind::Array) {
-                return unlike_eq(scope, right);
-            }
-            let (a, b) = (scope.root(left), scope.root(right));
+        HeapKind::Array => {
             if array_len(scope, a) != array_len(scope, b) {
                 return Ok(false);
             }
@@ -23122,13 +23346,7 @@ fn ruby_eq_in(
             comparing.push((left, right));
             for index in 0..array_len(scope, a) {
                 let (x, y) = (array_get(scope, a, index), array_get(scope, b, index));
-                // The same object is equal without being asked — CRuby's
-                // `rb_equal` — which is how `[nan] == [nan]` is true for one
-                // NaN though `nan == nan` is not.
-                if x == y {
-                    continue;
-                }
-                if !ruby_eq_in(scope, x, y, comparing)? {
+                if !element_eq(scope, x, y, comparing)? {
                     comparing.pop();
                     return Ok(false);
                 }
@@ -23136,13 +23354,6 @@ fn ruby_eq_in(
             comparing.pop();
             Ok(true)
         }
-        // A class object, or anything else whose `==` is a method that does not
-        // exist yet. Refusing keeps a spec blocked rather than passing it for
-        // the wrong reason.
-        None => Err(Error::NoDispatch {
-            op: "==",
-            operands: "an object whose class has no methods yet",
-        }),
     }
 }
 
@@ -23150,13 +23361,18 @@ fn ruby_eq_in(
 ///
 /// An immediate, a String, an Array or a number is simply unequal. Any other
 /// object may have `to_str` or `to_ary`, and then Ruby asks *it* — `obj ==
-/// str` — so the pair is left to `String#==` and `Array#==`, which do.
+/// str` — so the pair is left to `String#==` and `Array#==`, which do. So is a
+/// String or an Array with a `==` of its own, which may convert as well.
 fn unlike_eq(scope: &mut HandleScope<'_>, right: Value) -> Result<bool, Error> {
-    if right.is_immediate()
-        || heap_kind(scope, right).is_some()
-        || crate::bignum::is_big(scope, right)
-        || crate::float::read(scope, right).is_some()
-    {
+    let unequal = match heap_kind_and_class(scope, right) {
+        Some((kind, class)) => has_core_operator(scope, kind, class, BinOp::Eq as usize),
+        None => {
+            right.is_immediate()
+                || crate::bignum::is_big(scope, right)
+                || crate::float::read(scope, right).is_some()
+        }
+    };
+    if unequal {
         return Ok(false);
     }
     Err(Error::NoDispatch {
@@ -23167,7 +23383,28 @@ fn unlike_eq(scope: &mut HandleScope<'_>, right: Value) -> Result<bool, Error> {
 
 /// `===`, which is `==` for every type this slice has and is deliberately *not*
 /// assumed to be for the ones it does not.
-fn case_eq(scope: &mut HandleScope<'_>, condition: Value, subject: Value) -> Result<bool, Error> {
+fn case_eq(
+    scope: &mut HandleScope<'_>,
+    condition: Value,
+    subject: Value,
+    frame: &Call,
+) -> Result<bool, Error> {
+    // `when 1` against an object that is not a number: `Integer#===` asks the
+    // object, `subject == 1`, so the send decides (#345).
+    if condition.is_immediate() {
+        return value_eq(scope, condition, subject);
+    }
+    if let Some((kind, class)) = heap_kind_and_class(scope, condition) {
+        let ours = has_core_operator(scope, kind, class, CASE_GUARD)
+            && !scope.classes().cref_refined(frame.cref);
+        if !ours && !is_internal(&frame.iseq) {
+            return Err(Error::NoDispatch {
+                op: "===",
+                operands: "a `when` condition whose class has its own `===` or `==`",
+            });
+        }
+        return held_eq(scope, kind, condition, subject, &mut Vec::new());
+    }
     // `when /re/` is `Regexp#===`, which matches and sets `$~` rather than
     // comparing. The first `when` condition in this VM that is not `==`. What
     // it answers for anything but a String or a Symbol, `Regexp#===` decides:
@@ -23185,24 +23422,12 @@ fn case_eq(scope: &mut HandleScope<'_>, condition: Value, subject: Value) -> Res
         }
         return Ok(found? != Value::NIL);
     }
-    if !condition.is_immediate() && heap_kind(scope, condition).is_none() {
-        // A Range, Class, Regexp, or Proc in `when` position means something
-        // other than `==`, and getting it wrong would pass a spec for the wrong
-        // reason.
-        return Err(Error::NoDispatch {
-            op: "===",
-            operands: "a `when` condition that is not a value",
-        });
-    }
-    // `when 1` against an object that is not a number: `Integer#===` asks the
-    // object, `subject == 1`, so the send decides (#345).
-    if eq_asks_other(scope, condition, subject) {
-        return Err(Error::NoDispatch {
-            op: "===",
-            operands: "a number and an object that decides",
-        });
-    }
-    ruby_eq(scope, condition, subject)
+    // A Range, Class or Proc in `when` position means something other than
+    // `==`, and getting it wrong would pass a spec for the wrong reason.
+    Err(Error::NoDispatch {
+        op: "===",
+        operands: "a `when` condition that is not a value",
+    })
 }
 
 /// The heap classes this slice can reason about.
@@ -23212,7 +23437,34 @@ enum HeapKind {
     Array,
 }
 
+impl HeapKind {
+    /// The class whose representation this is.
+    fn class(self) -> ClassId {
+        match self {
+            HeapKind::Str => Builtin::String.id(),
+            HeapKind::Array => Builtin::Array.id(),
+        }
+    }
+
+    /// [`Classes::seal_operator`]'s number for that class.
+    ///
+    /// [`Classes::seal_operator`]: crate::class::Classes::seal_operator
+    fn guard(self) -> usize {
+        match self {
+            HeapKind::Str => STRING_GUARD,
+            HeapKind::Array => ARRAY_GUARD,
+        }
+    }
+}
+
 fn heap_kind(scope: &mut HandleScope<'_>, value: Value) -> Option<HeapKind> {
+    heap_kind_and_class(scope, value).map(|(kind, _)| kind)
+}
+
+/// [`heap_kind`], and the class it was read from: a subclass, or the
+/// singleton class of an object that has one.
+#[inline]
+fn heap_kind_and_class(scope: &mut HandleScope<'_>, value: Value) -> Option<(HeapKind, ClassId)> {
     if value.is_immediate() {
         return None;
     }
@@ -23222,11 +23474,26 @@ fn heap_kind(scope: &mut HandleScope<'_>, value: Value) -> Option<HeapKind> {
     // class object was exactly `String`'s. `bench/method_cache.rs` is the check
     // that the receiver question did not get more expensive; this runs on every
     // `==`.
-    match class_of(scope, value).and_then(|id| scope.classes().repr(id)) {
-        Some(Builtin::String) => Some(HeapKind::Str),
-        Some(Builtin::Array) => Some(HeapKind::Array),
+    let class = match known_class_of(scope, value) {
+        Some(class) => class,
+        None => stored_class_of(scope, value)?,
+    };
+    match scope.classes().repr(class) {
+        Some(Builtin::String) => Some((HeapKind::Str, class)),
+        Some(Builtin::Array) => Some((HeapKind::Array, class)),
         _ => None,
     }
+}
+
+/// The class in `value`'s header. [`class_of`] would make the singleton class
+/// a class object is still without, and a collection there could take the other
+/// operand of a comparison, which nothing roots; no class object is a String
+/// or an Array, whichever class it is read as.
+#[cold]
+#[inline(never)]
+fn stored_class_of(scope: &mut HandleScope<'_>, value: Value) -> Option<ClassId> {
+    let handle = scope.root(value);
+    scope.class_of(handle)
 }
 
 /// `Object#inspect`, for the types this slice has.
@@ -28241,6 +28508,21 @@ unsafe extern "C" {
     fn libm_ldexp(x: f64, exponent: libc::c_int) -> f64;
     #[link_name = "nextafter"]
     fn libm_nextafter(x: f64, toward: f64) -> f64;
+}
+
+/// Make what the call just dispatched answers `true` or `false`: at its frame's
+/// return when it pushed one past `depth`, and on the stack when it did not.
+fn booleanize(stack: &mut Stack, frames: &mut [Call], depth: usize) {
+    if frames.len() > depth {
+        let frame = &mut frames[frames.len() - 1];
+        frame.booleanizes_value = true;
+        if frame.keeps_receiver || frame.discards_value {
+            let answer = frame.floor - 1;
+            stack.values[answer] = bool_value(stack.values[answer].is_truthy());
+        }
+    } else if let Some(answer) = stack.pop() {
+        stack.push(bool_value(answer.is_truthy()));
+    }
 }
 
 /// Whether a body is the core library's, compiled from `core/*.rb`.

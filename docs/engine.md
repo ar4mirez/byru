@@ -52,6 +52,18 @@ heard at the next `1 + 1` (#239, PRD 0056), and so is `private :+` (#751).
 as CRuby's `int_equal` and `flo_eq` are, and a number compared with an object
 that is not one asks the object, `obj == 1` (#345, #349); `!=` follows a
 redefined `==`. Code in `core/*.rb` is exempt, as C is in CRuby.
+`==` and `!=` of a String or an Array, and the `===` of one in a `when`, are
+answered on the same terms (#130): for `String` and `Array` themselves by the
+same record of the bodies the core library left, and for a subclass or an object
+with a singleton class while a lookup still finds those bodies. A class with a
+`==` of its own is asked, by `!=` too. A `case` whose every `when` is a literal
+is the exception, `Insn::CaseEqLiteral`: CRuby looks the subject up in a table,
+so `when 1` does not ask a String.
+Where CRuby's C compares with `rb_equal`, `core/*.rb` writes `a.__equal__(b)`,
+which compiles to `Insn::Equal`: one object is equal to itself without being
+asked, and otherwise `a`'s `==` decides, a subclass's own among them, and its
+answer is made `true` or `false`. A plain `==` in `core/*.rb` compares a String
+or an Array without asking its class.
 A program's change to one of the methods CRuby optimises — its measured list,
 wider than these operators — is what `Warning[:performance]` reports, once per
 body the core library installed (#320).
@@ -311,7 +323,7 @@ The default external encoding is the locale's, as CRuby's is (#41): `Encoding.lo
 
 Hash (default): insertion-ordered open addressing, keyed on `#hash`/`#eql?` with fast paths for Symbol, String, and fixnum keys.
 
-A core method that needs another of its class does not send the public name, since a subclass may override it and CRuby's C calls the function. It calls a private alias (`__aref__` for `[]`, `__store__` for `[]=`) and asks a class with `===`, not `is_a?`. The sends CRuby does make, such as `default` on a missed `Hash#[]` and `each` under `Enumerable`, stay sends. Which are which is measured: `crates/spinel-vm/tests/overrides.txt` has the calls each `Hash`, `String` and `Array` method makes on CRuby 4.0.9 (#130). `core/hash.rb`, `core/string.rb` and `core/array.rb` follow this throughout; the engine's own `==` on a subclass does not yet.
+A core method that needs another of its class does not send the public name, since a subclass may override it and CRuby's C calls the function. It calls a private alias (`__aref__` for `[]`, `__store__` for `[]=`) and asks a class with `===`, not `is_a?`. The sends CRuby does make, such as `default` on a missed `Hash#[]` and `each` under `Enumerable`, stay sends. Which are which is measured: `crates/spinel-vm/tests/overrides.txt` has the calls each `Hash`, `String` and `Array` method makes on CRuby 4.0.9 (#130). `core/hash.rb`, `core/string.rb` and `core/array.rb` follow this throughout, and an element's or a value's own `==` is asked through `__equal__` (above).
 
 Regex is `spinel-regex`, this engine's own (see below).
 

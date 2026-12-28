@@ -71,7 +71,7 @@ class String
   def ==(other)
     return self == other if String === other
     return false unless Hash.__responds__(other, :to_str)
-    other == self ? true : false
+    other.__equal__(self)
   end
   alias === ==
 
