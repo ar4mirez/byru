@@ -1,8 +1,8 @@
 name: mise install
 
-# `mise use -g github:ar4mirez/rosicler[@<version>]` installs a published
+# `mise use -g github:ar4mirez/spinel[@<version>]` installs a published
 # release on each platform `release.yml` builds for. mise's github backend
-# picks the asset by its name, `rosicler-<cpu>-<os>`, with no registry entry
+# picks the asset by its name, `spinel-<cpu>-<os>`, with no registry entry
 # and no config; this checks it picks the right one, a bare binary it puts on
 # PATH, both pinned to a version and unpinned (the latest release).
 #
@@ -44,7 +44,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GITHUB_TOKEN: ${{ github.token }}
-      GH_REPO: ar4mirez/rosicler
+      GH_REPO: ar4mirez/spinel
       REQUESTED: ${{ inputs.version || 'latest' }}
     steps:
       # The official action, without installing any tool or restoring a
@@ -55,7 +55,7 @@ jobs:
           cache: false
           github_token: ${{ github.token }}
 
-      # `RUBY_PLATFORM` as `rosicler --version` reports it (crates/rosicler-vm/
+      # `RUBY_PLATFORM` as `spinel --version` reports it (crates/rosicler-vm/
       # build.rs): `x86_64-linux`, `aarch64-linux`, `x86_64-darwin<N>`,
       # `arm64-darwin<N>`; and the version each check expects.
       - name: What to expect
@@ -66,7 +66,7 @@ jobs:
             Linux-ARM64) platform='aarch64-linux' ;;
             macOS-X64) platform='x86_64-darwin[0-9]*' ;;
             macOS-ARM64) platform='arm64-darwin[0-9]*' ;;
-            *) echo "::error::no rosicler release for ${RUNNER_OS}-${RUNNER_ARCH}"; exit 1 ;;
+            *) echo "::error::no spinel release for ${RUNNER_OS}-${RUNNER_ARCH}"; exit 1 ;;
           esac
           latest=$(gh release view --json tagName -q .tagName)
           latest=${latest#v}
@@ -101,25 +101,25 @@ jobs:
               mise use -g "${spec}"
               cat "${MISE_GLOBAL_CONFIG_FILE}"
               export PATH="${MISE_DATA_DIR}/shims:${PATH}"
-              bin=$(mise which rosicler)
-              echo "rosicler is ${bin}"
+              bin=$(mise which spinel)
+              echo "spinel is ${bin}"
               file "${bin}"
               # Through the shim on PATH, as a shell with mise set up runs it.
-              out=$(rosicler --version)
+              out=$(spinel --version)
               echo "${out}"
               # PLATFORM unquoted: it is a pattern on macOS.
               # shellcheck disable=SC2027
               case "${out}" in
-                "rosicler ${want} (ruby "*") ["${PLATFORM}"]") ;;
-                *) echo "::error::${spec}: \`rosicler --version\` is '${out}', not rosicler ${want} for ${PLATFORM}"; exit 1 ;;
+                "spinel ${want} (ruby "*") ["${PLATFORM}"]") ;;
+                *) echo "::error::${spec}: \`spinel --version\` is '${out}', not spinel ${want} for ${PLATFORM}"; exit 1 ;;
               esac
-              rosicler -e 'puts RUBY_ENGINE_VERSION'
+              spinel -e 'puts RUBY_ENGINE_VERSION'
             )
             echo "::endgroup::"
           }
-          check "github:ar4mirez/rosicler@${PINNED}" "${PINNED}"
+          check "github:ar4mirez/spinel@${PINNED}" "${PINNED}"
           # Unpinned, mise resolves `latest` to the newest release at least
           # `minimum_release_age` old, 24 hours by default, so a release this
           # new is not yet what a user's `mise use -g` gets. Checked with no
           # wait, as `release.yml` runs it minutes after publishing.
-          MISE_MINIMUM_RELEASE_AGE=0s check "github:ar4mirez/rosicler" "${LATEST}"
+          MISE_MINIMUM_RELEASE_AGE=0s check "github:ar4mirez/spinel" "${LATEST}"

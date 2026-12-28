@@ -12,9 +12,9 @@ of:
   same           both resolved to the same gems
   both-failed    both failed, explaining it the same way
   explained-diff both failed, explaining it differently
-  rosicler-miss    Rosicler failed where Bundler resolved
+  rosicler-miss  Rosicler failed where Bundler resolved
   differ         both resolved, to different gems
-  rosicler-over    Rosicler resolved where Bundler failed
+  rosicler-over  Rosicler resolved where Bundler failed
 
 and a case of the last four kinds is kept under --out with both results.
 Explanations are compared word for word from Bundler's `Could not find`

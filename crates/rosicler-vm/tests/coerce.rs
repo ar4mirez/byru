@@ -105,7 +105,7 @@ fn rosicler_agrees_with_the_ruby_that_measured_the_table() {
         match eval(source) {
             Ok(got) if got == want => {}
             Ok(got) => wrong.push(format!(
-                "coerce.txt:{}: {source}\n  ruby:   {want}\n  rosicler: {got}",
+                "coerce.txt:{}: {source}\n  ruby:     {want}\n  rosicler: {got}",
                 index + 1
             )),
             Err(why) => wrong.push(format!("coerce.txt:{}: {source}\n  {why}", index + 1)),

@@ -49,7 +49,7 @@ fn prints_what_ruby_prints(name: &str) {
             .position(|(e, a)| e != a)
             .unwrap_or_else(|| expected.lines().count().min(actual.lines().count()));
         panic!(
-            "{name}.rb's output differs from ruby 4.0.9's at line {}:\n  ruby:   {:?}\n  rosicler: {:?}",
+            "{name}.rb's output differs from ruby 4.0.9's at line {}:\n  ruby:     {:?}\n  rosicler: {:?}",
             first + 1,
             expected.lines().nth(first),
             actual.lines().nth(first)

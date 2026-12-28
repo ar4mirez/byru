@@ -165,10 +165,10 @@ fn a_later_rosicler_in_rosicler_version_warns_and_strict_fails() {
     );
 }
 
-/// A `.ruby-version` naming `rosicler-<version>`, as `rosicler init` wrote before
-/// #902, is still read as a Rosicler request and met by this Rosicler.
+/// A `.ruby-version` naming `rosicler-<version>` is read as a Rosicler request
+/// and met by this Rosicler.
 #[test]
-fn a_rosicler_ruby_version_from_an_older_init_says_nothing_even_when_strict() {
+fn a_rosicler_ruby_version_says_nothing_even_when_strict() {
     let out = rosicler_in(
         &fixture("legacy_init"),
         &["run", "--strict-ruby-version", "main.rb"],

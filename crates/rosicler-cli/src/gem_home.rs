@@ -14,7 +14,7 @@
 //! bin/<executable>               Gem::Installer#app_script_text, run by rosicler
 //! bundler/gems/<base>-<rev>      a symlink to a git source's checkout, where
 //!                                Bundler looks for it (link_checkouts)
-//! ruby/<ver>/, rosicler/<ver>/      where Bundler reads it (scope_view)
+//! ruby/<ver>/, rosicler/<ver>/   where Bundler reads it (scope_view)
 //! ```
 //!
 //! Linking is idempotent: what is already right is left alone (a warm

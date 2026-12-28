@@ -6,7 +6,7 @@
 //! asdf and chruby do not read it, so naming a Rosicler there never sends them
 //! looking for a CRuby of that name, as `rosicler-<version>` in `.ruby-version`
 //! does (#902). `.ruby-version` is still read, since a project
-//! may share one with CRuby or have been made by an older `rosicler init`.
+//! may share one with CRuby.
 //!
 //! Rosicler implements one Ruby language version, so a project naming a CRuby
 //! version is read as "this app expects at least that Ruby". A request this
@@ -98,9 +98,8 @@ fn check_rosicler_version(word: &str, version: &str) -> Option<String> {
 }
 
 /// A `.ruby-version`'s first word, read as rbenv, chruby and asdf read it:
-/// `rosicler-<version>` (what `rosicler init` wrote before #902), `ruby-<version>`
-/// or a bare `<version>` naming CRuby, or another engine's
-/// `<engine>-<version>`.
+/// `rosicler-<version>`, `ruby-<version>` or a bare `<version>` naming CRuby, or
+/// another engine's `<engine>-<version>`.
 fn check_ruby_version_file(text: &str) -> Option<String> {
     let word = text.split_whitespace().next()?;
     if word == ENGINE || word == "ruby" {

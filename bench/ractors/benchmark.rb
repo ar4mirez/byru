@@ -3,7 +3,7 @@
 # its own, so the time falls as Ractors are added when they run in parallel.
 #
 #   target/release/rosicler run bench/ractors/benchmark.rb 4      # 4 Ractors
-#   ruby bench/ractors/benchmark.rb 4                           # the same on CRuby
+#   ruby bench/ractors/benchmark.rb 4                             # the same on CRuby
 #   target/release/rosicler run bench/ractors/benchmark.rb 0      # no Ractor at all
 #
 # A second argument is the number of units, 960 by default; the parts must
