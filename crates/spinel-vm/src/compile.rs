@@ -3699,6 +3699,7 @@ impl Compiler {
         let done = self.emit_jump(Insn::Jump);
         let handler = self.here();
         self.depth = base + 1;
+        self.emit(Insn::Rescued);
         self.emit(Insn::Pop);
         self.emit(Insn::PushNil);
         self.patch_here(done);

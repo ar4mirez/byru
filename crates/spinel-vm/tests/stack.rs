@@ -165,10 +165,11 @@ def l
     begin; r; ensure; begin; break; ensure; one(1); end; end
   end
 end
+def m; defined?(r.foo); end
 wrong = []
 first = nil
 at(95_000) do
-  [:a, :b, :c, :d, :e, :h, :i, :j, :k, :l].each do |way|
+  [:a, :b, :c, :d, :e, :h, :i, :j, :k, :l, :m].each do |way|
     [0, 4_900].each do |depth|
       first ||= measure
       at(depth) { send(way) }
