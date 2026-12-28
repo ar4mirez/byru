@@ -965,3 +965,849 @@ r.rpartition(nil)  #=> r.rpartition | !TypeError wrong argument type nil (expect
 r.split(nil)  #=> r.split | Array ["hello", "world"]
 r.partition(nil)  #=> r.partition | !TypeError wrong argument type nil (expected Regexp)
 String.instance_methods(false).grep(/\A__/)  #=> | Array []
+
+== Array
+r & a(1, 2)  #=> r.& | Array [1, 2]
+r | a(1, 9)  #=> r.| | Array [3, 1, 2, 9]
+r - a(1)  #=> r.- | Array [3, 2]
+[1] - r  #=> | Array []
+[1] & r  #=> | Array [1]
+[1] | r  #=> | Array [1, 3, 2]
+r * 2  #=> r.* | Array [3, 1, 2, 1, 3, 1, 2, 1]
+r * s("-")  #=> r.* | String "3-1-2-1"
+r << 1  #=> r.<< | RA [3, 1, 2, 1, 1]
+r <=> a(3, 1)  #=> r.<=> | Integer 1
+r <=> a(3, 1, 2, 1)  #=> r.<=> | Integer 0
+r.eql?(a(3, 1, 2, 1))  #=> r.eql? | TrueClass true
+r[(0..).step(2)]  #=> r.[] | Array [3, 2]
+r.all?  #=> r.all? | TrueClass true
+r.all? { true }  #=> r.all? | TrueClass true
+r.any?  #=> r.any? | TrueClass true
+r.any? { false }  #=> r.any? | FalseClass false
+r.any?(1)  #=> r.any? | TrueClass true
+ra([a(1, 2)]).assoc(1)  #=> r.assoc | AA [1, 2]
+ra([1, 2, 3]).bsearch { |x| x >= 2 }  #=> r.bsearch | Integer 2
+ra([1, 2, 3]).bsearch_index { |x| x >= 2 }  #=> r.bsearch_index | Integer 1
+r.clear  #=> r.clear | RA []
+r.collect { 1 }  #=> r.collect | Array [1, 1, 1, 1]
+r.collect! { 1 }  #=> r.collect! | RA [1, 1, 1, 1]
+r.combination(2) { }  #=> r.combination | RA [3, 1, 2, 1]
+r.combination(2).size  #=> r.combination | Integer 6
+r.combination(2).to_a  #=> r.combination | Array [[3, 1], [3, 2], [3, 1], [1, 2], [1, 1], [2, 1]]
+r.compact  #=> r.compact | Array [3, 1, 2, 1]
+ra([nil, 1]).compact  #=> r.compact | Array [1]
+ra([nil, 1]).compact!  #=> r.compact! | RA [1]
+r.compact!  #=> r.compact! | NilClass nil
+r.concat  #=> r.concat | RA [3, 1, 2, 1]
+r.concat(a(1))  #=> r.concat | RA [3, 1, 2, 1, 1]
+r.concat(a(1), a(2))  #=> r.concat | RA [3, 1, 2, 1, 1, 2]
+r.count  #=> r.count | Integer 4
+r.count(1)  #=> r.count | Integer 2
+r.count { true }  #=> r.count | Integer 4
+r.cycle(2) { }  #=> r.cycle | NilClass nil
+r.cycle(2).size  #=> r.cycle | Integer 8
+r.delete(1)  #=> r.delete | Integer 1
+r.delete(9)  #=> r.delete | NilClass nil
+r.delete(9) { }  #=> r.delete | NilClass nil
+r.delete_at(1)  #=> r.delete_at | Integer 1
+r.delete_at(9)  #=> r.delete_at | NilClass nil
+r.delete_if { |x| x == 1 }  #=> r.delete_if | RA [3, 2]
+r.detect { |x| x == 1 }  #=> r.detect | Integer 1
+r.difference(a(1))  #=> r.difference | Array [3, 2]
+r.dig(0)  #=> r.dig | Integer 3
+ra([a(1, 2)]).dig(0, 1)  #=> r.dig a.respond_to? a.dig | Integer 2
+r.drop(1)  #=> r.drop | Array [1, 2, 1]
+r.drop_while { true }  #=> r.drop_while | Array []
+r.each { }  #=> r.each | RA [3, 1, 2, 1]
+r.each  #=> r.each | Enumerator #<Enumerator: [3, 1, 2, 1]:each>
+r.each.size  #=> r.each | Integer 4
+r.each_index { }  #=> r.each_index | RA [3, 1, 2, 1]
+r.each_index.size  #=> r.each_index | Integer 4
+r.each_with_index { }  #=> r.each_with_index r.each | RA [3, 1, 2, 1]
+r.each_with_object([]) { }  #=> r.each_with_object r.each | Array []
+r.each_entry { }  #=> r.each_entry r.each | RA [3, 1, 2, 1]
+r.empty?  #=> r.empty? | FalseClass false
+r.entries  #=> r.entries r.each | Array [3, 1, 2, 1]
+r.fetch(0)  #=> r.fetch | Integer 3
+r.fetch(9, 1)  #=> r.fetch | Integer 1
+r.fetch(9) { }  #=> r.fetch | NilClass nil
+r.fetch(9)  #=> r.fetch | !IndexError index 9 outside of array bounds: -4...4
+r.fetch_values(0, 1)  #=> r.fetch_values r.fetch | Array [3, 1]
+r.fill(1)  #=> r.fill | RA [1, 1, 1, 1]
+r.fill(1, 0, 2)  #=> r.fill | RA [1, 1, 2, 1]
+r.fill(0..1) { 1 }  #=> r.fill | RA [1, 1, 2, 1]
+r.filter { true }  #=> r.filter | Array [3, 1, 2, 1]
+r.filter! { |x| x == 1 }  #=> r.filter! | RA [1, 1]
+r.filter_map { 1 }  #=> r.filter_map r.each | Array [1, 1, 1, 1]
+r.find { |x| x == 1 }  #=> r.find | Integer 1
+r.find_index(1)  #=> r.find_index | Integer 1
+r.find_index { |x| x == 1 }  #=> r.find_index | Integer 1
+r.find_all { true }  #=> r.find_all r.each | Array [3, 1, 2, 1]
+r.first  #=> r.first | Integer 3
+r.first(2)  #=> r.first | Array [3, 1]
+r.flat_map { [1] }  #=> r.flat_map r.each | Array [1, 1, 1, 1]
+r.flatten  #=> r.flatten | Array [3, 1, 2, 1]
+ra([a(1, a(2))]).flatten  #=> r.flatten | Array [1, 2]
+ra([a(1, a(2))]).flatten(1)  #=> r.flatten | Array [1, [2]]
+ra([a(1, a(2))]).flatten!  #=> r.flatten! | RA [1, 2]
+r.flatten!  #=> r.flatten! | NilClass nil
+r.group_by { 1 }  #=> r.group_by r.each | Hash {1 => [3, 1, 2, 1]}
+r.include?(1)  #=> r.include? | TrueClass true
+r.index(1)  #=> r.index | Integer 1
+r.index { |x| x == 1 }  #=> r.index | Integer 1
+r.inject(:+)  #=> r.inject r.each | Integer 7
+r.inject { |x, y| x + y }  #=> r.inject r.each | Integer 7
+r.insert(1, 5)  #=> r.insert | RA [3, 5, 1, 2, 1]
+r.insert(-2, 5)  #=> r.insert | RA [3, 1, 2, 5, 1]
+r.inspect  #=> r.inspect | String "[3, 1, 2, 1]"
+ra([s("a")]).inspect  #=> r.inspect a.inspect | String "[\"a\"]"
+r.intersect?(a(1))  #=> r.intersect? | TrueClass true
+r.intersection(a(1), a(1))  #=> r.intersection | Array [1]
+r.join  #=> r.join | String "3121"
+r.join(s("-"))  #=> r.join | String "3-1-2-1"
+ra([a(1), s("x")]).join(s("-"))  #=> r.join a.respond_to? a.respond_to_missing? | String "1-x"
+r.keep_if { |x| x == 1 }  #=> r.keep_if | RA [1, 1]
+r.last  #=> r.last | Integer 1
+r.last(2)  #=> r.last | Array [2, 1]
+r.map { 1 }  #=> r.map | Array [1, 1, 1, 1]
+r.map  #=> r.map | Enumerator #<Enumerator: [3, 1, 2, 1]:map>
+r.map.size  #=> r.map | Integer 4
+r.map! { 1 }  #=> r.map! | RA [1, 1, 1, 1]
+r.max  #=> r.max | Integer 3
+r.max(2)  #=> r.max | Array [3, 2]
+r.max { |x, y| x <=> y }  #=> r.max | Integer 3
+r.max_by { _1 }  #=> r.max_by r.each | Integer 3
+r.min  #=> r.min | Integer 1
+r.min(2)  #=> r.min | Array [1, 1]
+r.min_by { _1 }  #=> r.min_by r.each | Integer 1
+r.minmax  #=> r.minmax | Array [1, 3]
+r.minmax { |x, y| x <=> y }  #=> r.minmax r.each | Array [1, 3]
+r.none?  #=> r.none? | FalseClass false
+r.none? { false }  #=> r.none? | TrueClass true
+r.one?  #=> r.one? | FalseClass false
+r.one?(3)  #=> r.one? | TrueClass true
+r.pack("C*")  #=> r.pack | String "\x03\x01\x02\x01"
+ra([s("a")]).pack("a*")  #=> r.pack | String "a"
+r.partition { true }  #=> r.partition r.each | Array [[3, 1, 2, 1], []]
+r.permutation { }  #=> r.permutation | RA [3, 1, 2, 1]
+r.permutation(2).size  #=> r.permutation | Integer 12
+r.permutation(2).to_a  #=> r.permutation | Array [[3, 1], [3, 2], [3, 1], [1, 3], [1, 2], [1, 1], [2, 3], [2, 1], [2, 1], [1, 3], [1, 1], [1, 2]]
+r.product(a(1, 2))  #=> r.product | Array [[3, 1], [3, 2], [1, 1], [1, 2], [2, 1], [2, 2], [1, 1], [1, 2]]
+r.product(a(1, 2)) { }  #=> r.product | RA [3, 1, 2, 1]
+ra([a(1, 2)]).rassoc(2)  #=> r.rassoc | AA [1, 2]
+r.reduce(:+)  #=> r.reduce r.each | Integer 7
+r.reject { false }  #=> r.reject | Array [3, 1, 2, 1]
+r.reject! { |x| x == 1 }  #=> r.reject! | RA [3, 2]
+r.reject! { false }  #=> r.reject! | NilClass nil
+r.repeated_combination(2) { }  #=> r.repeated_combination | RA [3, 1, 2, 1]
+r.repeated_combination(2).size  #=> r.repeated_combination | Integer 10
+r.repeated_permutation(2) { }  #=> r.repeated_permutation | RA [3, 1, 2, 1]
+r.replace(a(1))  #=> r.replace | RA [1]
+r.replace(r)  #=> r.replace | RA [3, 1, 2, 1]
+[].replace(r)  #=> | Array [3, 1, 2, 1]
+r.reverse  #=> r.reverse | Array [1, 2, 1, 3]
+r.reverse!  #=> r.reverse! | RA [1, 2, 1, 3]
+r.reverse_each { }  #=> r.reverse_each | RA [3, 1, 2, 1]
+r.reverse_each.size  #=> r.reverse_each | Integer 4
+r.rfind { |x| x == 1 }  #=> r.rfind | Integer 1
+r.rindex(1)  #=> r.rindex | Integer 3
+r.rindex { |x| x == 1 }  #=> r.rindex | Integer 3
+r.rotate  #=> r.rotate | Array [1, 2, 1, 3]
+r.rotate(-1)  #=> r.rotate | Array [1, 3, 1, 2]
+r.rotate!  #=> r.rotate! | RA [1, 2, 1, 3]
+r.select { true }  #=> r.select | Array [3, 1, 2, 1]
+r.select! { |x| x == 1 }  #=> r.select! | RA [1, 1]
+r.select! { true }  #=> r.select! | NilClass nil
+r.slice!(0)  #=> r.slice! | Integer 3
+r.slice!(0, 2)  #=> r.slice! | Array [3, 1]
+r.slice!(0..1)  #=> r.slice! | Array [3, 1]
+r.slice!(9)  #=> r.slice! | NilClass nil
+r.sort  #=> r.sort | Array [1, 1, 2, 3]
+r.sort { |x, y| x <=> y }  #=> r.sort | Array [1, 1, 2, 3]
+r.sort!  #=> r.sort! | RA [1, 1, 2, 3]
+r.sort_by { _1 }  #=> r.sort_by r.each | Array [1, 1, 2, 3]
+r.sort_by! { _1 }  #=> r.sort_by! r.sort_by r.each | RA [1, 1, 2, 3]
+r.sum  #=> r.sum | Integer 7
+r.sum { _1 }  #=> r.sum | Integer 7
+r.sum(0.0)  #=> r.sum | Float 7.0
+r.take(1)  #=> r.take | Array [3]
+r.take_while { true }  #=> r.take_while | Array [3, 1, 2, 1]
+r.tally  #=> r.tally r.each | Hash {3 => 1, 1 => 2, 2 => 1}
+r.to_a  #=> r.to_a | Array [3, 1, 2, 1]
+ra([a(1, 2)]).to_h  #=> r.to_h | Hash {1 => 2}
+r.to_h { [_1, 1] }  #=> r.to_h | Hash {3 => 1, 1 => 1, 2 => 1}
+r.to_s  #=> r.to_s | String "[3, 1, 2, 1]"
+ra([a(1, 2)]).transpose  #=> r.transpose | Array [[1], [2]]
+r.union(a(9), a(8))  #=> r.union | Array [3, 1, 2, 9, 8]
+r.uniq  #=> r.uniq | Array [3, 1, 2]
+r.uniq { 1 }  #=> r.uniq | Array [3]
+r.uniq!  #=> r.uniq! | RA [3, 1, 2]
+r.uniq! { 1 }  #=> r.uniq! | RA [3]
+r.values_at(0, 1)  #=> r.values_at | Array [3, 1]
+r.values_at(0..1)  #=> r.values_at | Array [3, 1]
+r.zip(a(1, 2))  #=> r.zip | Array [[3, 1], [1, 2], [2, nil], [1, nil]]
+r.zip(a(1, 2)) { }  #=> r.zip | NilClass nil
+[1, 2].zip(r)  #=> | Array [[1, 3], [2, 1]]
+[1, 2].product(r)  #=> | Array [[1, 3], [1, 1], [1, 2], [1, 1], [2, 3], [2, 1], [2, 2], [2, 1]]
+[[1, 2]].flatten + [r].flatten  #=> | Array [1, 2, 3, 1, 2, 1]
+[1, r].flatten(1)  #=> | Array [1, 3, 1, 2, 1]
+RA.new  #=> r.initialize | RA []
+RA.new(2)  #=> r.initialize | RA [nil, nil]
+RA.new(2, 1)  #=> r.initialize | RA [1, 1]
+RA.new(2) { 1 }  #=> r.initialize | RA [1, 1]
+RA.new(a(1, 2))  #=> r.initialize | RA [1, 2]
+RA[1, 2]  #=> | RA [1, 2]
+Array.new(r)  #=> | Array [3, 1, 2, 1]
+[*r]  #=> | Array [3, 1, 2, 1]
+[1, *r]  #=> | Array [1, 3, 1, 2, 1]
+x, y = r; y  #=> | Integer 1
+x, *y = r; y  #=> | Array [1, 2, 1]
+"#{r}"  #=> r.to_s | String "[3, 1, 2, 1]"
+{r => 1}  #=> r.hash | Hash {[3, 1, 2, 1] => 1}
+{r => 1}[r]  #=> r.hash | Integer 1
+Hash[ra([[1, 2]])]  #=> r.respond_to? r.respond_to_missing? | Hash {1 => 2}
+[r].transpose  #=> | Array [[3], [1], [2], [1]]
+ra([s("b"), s("a")]).sort  #=> r.sort a.<=> | Array ["a", "b"]
+ra([s("b"), s("a")]).uniq  #=> r.uniq | Array ["b", "a"]
+ra([s("b"), s("a")]) - [s("a")]  #=> r.- a.eql? | Array ["b"]
+ra([s("b"), s("a")]).max  #=> r.max a.<=> | AS "b"
+ra([s("b"), s("a")]).join  #=> r.join | String "ba"
+ra([h(a: 1)]).flatten  #=> r.flatten a.respond_to? a.respond_to_missing? | Array [{a: 1}]
+r.hash == [3, 1, 2, 1].hash  #=> r.hash | TrueClass true
+r.hash == a(3, 1, 2, 1).hash  #=> r.hash a.hash | TrueClass true
+[r].hash == [[3, 1, 2, 1]].hash  #=> r.hash | TrueClass true
+r.sample.class  #=> r.sample | Class Integer
+ra([5]).sample  #=> r.sample | Integer 5
+ra([]).sample  #=> r.sample | NilClass nil
+r.sample(2).size  #=> r.sample | Integer 2
+r.sample(9).size  #=> r.sample | Integer 4
+r.sample(random: Random.new(1))  #=> r.sample | Integer 1
+r.sample(2, random: Random.new(1))  #=> r.sample | Array [1, 3]
+r.sample(3, random: Random.new(1))  #=> r.sample | Array [1, 3, 2]
+r.sample(4, random: Random.new(1))  #=> r.sample | Array [1, 3, 2, 1]
+ra((1..20).to_a).sample(12, random: Random.new(1))  #=> r.sample | Array [6, 13, 15, 12, 20, 3, 18, 2, 9, 10, 4, 19]
+ra((1..2000).to_a).sample(11, random: Random.new(1))  #=> r.sample | Array [1062, 237, 1935, 1100, 1796, 911, 722, 1677, 856, 970, 155]
+r.sample(-1)  #=> r.sample | !ArgumentError negative sample number
+r.sample("a")  #=> r.sample | !TypeError no implicit conversion of String into Integer
+r.shuffle.size  #=> r.shuffle | Integer 4
+r.shuffle(random: Random.new(1))  #=> r.shuffle | Array [1, 2, 3, 1]
+r.shuffle!(random: Random.new(1))  #=> r.shuffle! | RA [1, 2, 3, 1]
+r.freeze.shuffle!  #=> r.freeze r.shuffle! r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+r - r  #=> r.- | Array []
+[1, 2] - r  #=> | Array []
+r - []  #=> r.- | Array [3, 1, 2, 1]
+ra([]) - a(1)  #=> r.- | Array []
+ra([[1], [2]]) - a([1])  #=> r.- | Array [[2]]
+ra([a(1), a(2)]) - a(a(1))  #=> r.- a.eql? | Array [[2]]
+ra([a(1), a(2)]) - [[1]]  #=> r.- a.eql? | Array [[2]]
+r & r  #=> r.& | Array [3, 1, 2]
+r & []  #=> r.& | Array []
+r & 1  #=> r.& | !TypeError no implicit conversion of Integer into Array
+ra([a(1), a(2)]) & [[1]]  #=> r.& a.eql? | Array [[1]]
+r | r  #=> r.| | Array [3, 1, 2]
+r | []  #=> r.| | Array [3, 1, 2]
+r | 1  #=> r.| | !TypeError no implicit conversion of Integer into Array
+ra([a(1), a(1)]) | [[2]]  #=> r.| a.eql? | Array [[1], [2]]
+r * nil  #=> r.* | !TypeError no implicit conversion from nil to integer
+r * "x"  #=> r.* | String "3x1x2x1"
+r * 1.5  #=> r.* | Array [3, 1, 2, 1]
+r << a(1)  #=> r.<< | RA [3, 1, 2, 1, [1]]
+r << 1 << 2  #=> r.<< | RA [3, 1, 2, 1, 1, 2]
+r <=> [3, 1, 2, 1]  #=> r.<=> | Integer 0
+r <=> [3, 1, 2, 1, 0]  #=> r.<=> | Integer -1
+r <=> r  #=> r.<=> | Integer 0
+[3, 1] <=> r  #=> | Integer -1
+ra([a(1)]) <=> [[2]]  #=> r.<=> a.<=> | Integer -1
+ra([s("a")]) <=> [s("b")]  #=> r.<=> a.<=> | Integer -1
+ra([1]) <=> [:a]  #=> r.<=> | NilClass nil
+r.eql?([3, 1, 2, 1])  #=> r.eql? | TrueClass true
+r.eql?(r)  #=> r.eql? | TrueClass true
+r.eql?(1)  #=> r.eql? | FalseClass false
+r.eql?(a(1))  #=> r.eql? | FalseClass false
+[3, 1, 2, 1].eql?(r)  #=> | TrueClass true
+ra([a(1)]).eql?([[1]])  #=> r.eql? a.eql? | TrueClass true
+ra([s("a")]).eql?(["a"])  #=> r.eql? a.eql? | TrueClass true
+ra([s("a")]).eql?([s("b")])  #=> r.eql? a.eql? | FalseClass false
+r[(..-1).step(-1)]  #=> r.[] | Array [1]
+r[(0..).step(9)]  #=> r.[] | Array [3]
+r[(9..).step(2)]  #=> r.[] | !RangeError ((9..).step(2)) out of range
+r["a"] = 1  #=> r.[]= | !TypeError no implicit conversion of String into Integer
+o = Object.new; def o.to_ary = [8, 9]; r[0, 1] = o; r  #=> r.[]= | RA [8, 9, 1, 2, 1]
+r.all?(Integer)  #=> r.all? | TrueClass true
+r.all? { |x| x > 9 }  #=> r.all? | FalseClass false
+ra([]).all?  #=> r.all? | TrueClass true
+ra([a(1)]).all? { |x, y| x == 1 }  #=> r.all? | TrueClass true
+r.any?(Integer)  #=> r.any? | TrueClass true
+r.any?(9)  #=> r.any? | FalseClass false
+r.any? { |x| x == 1 }  #=> r.any? | TrueClass true
+ra([]).any?  #=> r.any? | FalseClass false
+ra([nil, false]).any?  #=> r.any? | FalseClass false
+ra([a(1, 2)]).any? { |x, y| y == 2 }  #=> r.any? | TrueClass true
+r.none?(9)  #=> r.none? | TrueClass true
+r.none?(1)  #=> r.none? | FalseClass false
+r.none? { true }  #=> r.none? | FalseClass false
+ra([]).none?  #=> r.none? | TrueClass true
+r.one? { |x| x == 3 }  #=> r.one? | TrueClass true
+r.one? { |x| x == 1 }  #=> r.one? | FalseClass false
+ra([nil, 1]).one?  #=> r.one? | TrueClass true
+r.assoc(1)  #=> r.assoc | NilClass nil
+ra([a(1, 2), a(3, 4)]).assoc(3)  #=> r.assoc | AA [3, 4]
+ra([a(1, 2)]).assoc(9)  #=> r.assoc | NilClass nil
+ra([a]).assoc(9)  #=> r.assoc | NilClass nil
+o = Object.new; def o.to_ary = [8, 9]; ra([o]).assoc(8)  #=> r.assoc | Array [8, 9]
+ra([a(1, 2)]).rassoc(9)  #=> r.rassoc | NilClass nil
+ra([a(1)]).rassoc(9)  #=> r.rassoc | NilClass nil
+r.rassoc(1)  #=> r.rassoc | NilClass nil
+o = Object.new; def o.to_ary = [8, 9]; ra([o]).rassoc(9)  #=> r.rassoc | Array [8, 9]
+ra([1, 2, 3]).bsearch { |x| 2 <=> x }  #=> r.bsearch | Integer 2
+ra([1, 2, 3]).bsearch { |x| false }  #=> r.bsearch | NilClass nil
+ra([1, 2, 3]).bsearch { |x| "a" }  #=> r.bsearch | !TypeError wrong argument type String (must be numeric, true, false or nil)
+r.bsearch  #=> r.bsearch | Enumerator #<Enumerator: [3, 1, 2, 1]:bsearch>
+r.bsearch.size  #=> r.bsearch | NilClass nil
+r.bsearch_index  #=> r.bsearch_index | Enumerator #<Enumerator: [3, 1, 2, 1]:bsearch_index>
+ra([1, 2, 3]).bsearch_index { |x| 2 <=> x }  #=> r.bsearch_index | Integer 1
+r.freeze.clear  #=> r.freeze r.clear r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+ra([]).clear  #=> r.clear | RA []
+r.chain([1]).to_a  #=> r.chain r.each | Array [3, 1, 2, 1, 1]
+r.chain.size  #=> r.chain r.respond_to? r.size | Integer 4
+r.chunk { |x| x == 1 }.to_a  #=> r.chunk r.each | Array [[false, [3]], [true, [1]], [false, [2]], [true, [1]]]
+r.chunk_while { |x, y| x < y }.to_a  #=> r.chunk_while r.each | Array [[3], [1, 2], [1]]
+r.slice_when { |x, y| x < y }.to_a  #=> r.slice_when r.each | Array [[3, 1], [2, 1]]
+r.slice_before(1).to_a  #=> r.slice_before r.each | Array [[3], [1, 2], [1]]
+r.slice_before { |x| x == 1 }.to_a  #=> r.slice_before r.each | Array [[3], [1, 2], [1]]
+r.slice_after(1).to_a  #=> r.slice_after r.each | Array [[3, 1], [2, 1]]
+r.slice_after { |x| x == 1 }.to_a  #=> r.slice_after r.each | Array [[3, 1], [2, 1]]
+r.collect  #=> r.collect | Enumerator #<Enumerator: [3, 1, 2, 1]:collect>
+r.collect.size  #=> r.collect | Integer 4
+r.collect!  #=> r.collect! | Enumerator #<Enumerator: [3, 1, 2, 1]:collect!>
+r.collect!.size  #=> r.collect! | Integer 4
+r.freeze.collect! { 1 }  #=> r.freeze r.collect! r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+r.collect_concat { [1] }  #=> r.collect_concat r.each | Array [1, 1, 1, 1]
+r.flat_map { 1 }  #=> r.flat_map r.each | Array [1, 1, 1, 1]
+r.combination(0) { }  #=> r.combination | RA [3, 1, 2, 1]
+r.combination(9) { }  #=> r.combination | RA [3, 1, 2, 1]
+r.combination(2) { break }  #=> r.combination | NilClass nil
+r.combination(1).to_a  #=> r.combination | Array [[3], [1], [2], [1]]
+r.combination(3).to_a  #=> r.combination | Array [[3, 1, 2], [3, 1, 1], [3, 2, 1], [1, 2, 1]]
+r.combination(2)  #=> r.combination | Enumerator #<Enumerator: [3, 1, 2, 1]:combination(2)>
+r.combination(1.5).size  #=> r.combination | Integer 4
+r.compact.class  #=> r.compact | Class Array
+ra([]).compact  #=> r.compact | Array []
+r.freeze.compact!  #=> r.freeze r.compact! r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+ra([a(1), nil]).compact  #=> r.compact | Array [[1]]
+r.concat(r)  #=> r.concat | RA [3, 1, 2, 1, 3, 1, 2, 1]
+r.concat(r, r)  #=> r.concat | RA [3, 1, 2, 1, 3, 1, 2, 1, 3, 1, 2, 1]
+r.concat(1)  #=> r.concat | !TypeError no implicit conversion of Integer into Array
+r.concat(a(1), 1)  #=> r.concat | !TypeError no implicit conversion of Integer into Array
+r.concat([])  #=> r.concat | RA [3, 1, 2, 1]
+r.freeze.concat  #=> r.freeze r.concat r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+r.freeze.concat([])  #=> r.freeze r.concat r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+o = Object.new; def o.to_ary = [8, 9]; r.concat(o)  #=> r.concat | RA [3, 1, 2, 1, 8, 9]
+r.count(1) { true }  #=> r.count | Integer 2
+ra([a(1, 2)]).count { |x, y| y == 2 }  #=> r.count | Integer 1
+r.cycle { break }  #=> r.cycle | NilClass nil
+r.cycle(nil) { break 5 }  #=> r.cycle | Integer 5
+r.cycle.size  #=> r.cycle | Float Infinity
+r.cycle  #=> r.cycle | Enumerator #<Enumerator: [3, 1, 2, 1]:cycle>
+r.cycle(-1).size  #=> r.cycle | Integer 0
+ra([]).cycle.size  #=> r.cycle | Integer 0
+ra([]).cycle { }  #=> r.cycle | NilClass nil
+r.cycle(1.5) { }  #=> r.cycle | NilClass nil
+r.deconstruct.equal?(r)  #=> r.deconstruct r.equal? | TrueClass true
+r.freeze.delete(1)  #=> r.freeze r.delete r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+r.freeze.delete(9)  #=> r.freeze r.delete | NilClass nil
+r.delete(1) { 5 }  #=> r.delete | Integer 1
+r.delete_at(-1)  #=> r.delete_at | Integer 1
+r.delete_at(-9)  #=> r.delete_at | NilClass nil
+r.delete_at(0.5)  #=> r.delete_at | Integer 3
+r.delete_at("a")  #=> r.delete_at | !TypeError no implicit conversion of String into Integer
+r.freeze.delete_at(0)  #=> r.freeze r.delete_at r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+r.freeze.delete_at(9)  #=> r.freeze r.delete_at | NilClass nil
+r.delete_if  #=> r.delete_if | Enumerator #<Enumerator: [3, 1, 2, 1]:delete_if>
+r.delete_if.size  #=> r.delete_if | Integer 4
+r.delete_if { false }  #=> r.delete_if | RA [3, 1, 2, 1]
+r.delete_if { |x| break if x == 2; true }  #=> r.delete_if | NilClass nil
+r.freeze.delete_if { false }  #=> r.freeze r.delete_if r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+r.detect  #=> r.detect | Enumerator #<Enumerator: [3, 1, 2, 1]:detect>
+r.detect { false }  #=> r.detect | NilClass nil
+r.detect(-> { 5 }) { false }  #=> r.detect | Integer 5
+r.difference  #=> r.difference | Array [3, 1, 2, 1]
+r.difference(r)  #=> r.difference | Array []
+r.difference(a(1), a(2))  #=> r.difference | Array [3]
+[1, 2].difference(r)  #=> | Array []
+r.dig(9)  #=> r.dig | NilClass nil
+r.dig(9, 1)  #=> r.dig | NilClass nil
+r.dig(0, 1)  #=> r.dig | !TypeError Integer does not have #dig method
+ra([h(a: 1)]).dig(0, :a)  #=> r.dig a.respond_to? a.dig | Integer 1
+ra([a(a(1, 2))]).dig(0, 0, 1)  #=> r.dig a.respond_to? a.dig | Integer 2
+r.dig("a")  #=> r.dig | !TypeError no implicit conversion of String into Integer
+r.drop(0)  #=> r.drop | Array [3, 1, 2, 1]
+r.drop(9)  #=> r.drop | Array []
+r.drop(1.5)  #=> r.drop | Array [1, 2, 1]
+r.drop_while  #=> r.drop_while | Enumerator #<Enumerator: [3, 1, 2, 1]:drop_while>
+r.drop_while { |x| x == 3 }  #=> r.drop_while | Array [1, 2, 1]
+r.drop_while { nil }  #=> r.drop_while | Array [3, 1, 2, 1]
+r.each { |x| r.clear }  #=> r.each r.clear | RA []
+r.each { break 3 }  #=> r.each | Integer 3
+r.each.next  #=> r.each | Integer 3
+r.each.with_index.to_a  #=> r.each | Array [[3, 0], [1, 1], [2, 2], [1, 3]]
+r.each.with_index(1).to_a  #=> r.each | Array [[3, 1], [1, 2], [2, 3], [1, 4]]
+r.each_index  #=> r.each_index | Enumerator #<Enumerator: [3, 1, 2, 1]:each_index>
+r.each_index.to_a  #=> r.each_index | Array [0, 1, 2, 3]
+r.each_with_index { |x, i| break i }  #=> r.each_with_index r.each | Integer 0
+r.each_with_object([]) { |x, m| m << x }  #=> r.each_with_object r.each | Array [3, 1, 2, 1]
+ra([]).empty?  #=> r.empty? | TrueClass true
+r.fetch(-1)  #=> r.fetch | Integer 1
+r.fetch(-9)  #=> r.fetch | !IndexError index -9 outside of array bounds: -4...4
+r.fetch(0.5)  #=> r.fetch | Integer 3
+r.fetch(0, 1) { 2 }  #=> r.fetch | Integer 3
+r.fetch(9) { |i| i }  #=> r.fetch | Integer 9
+r.fetch_values(0, 9)  #=> r.fetch_values r.fetch | !IndexError index 9 outside of array bounds: -4...4
+r.fetch_values(0, 9) { |i| i }  #=> r.fetch_values r.fetch | Array [3, 9]
+r.fetch_values(0.5, -1)  #=> r.fetch_values r.fetch | Array [3, 1]
+r.fetch_values("a")  #=> r.fetch_values r.fetch | !TypeError no implicit conversion of String into Integer
+r.fill { 1 }  #=> r.fill | RA [1, 1, 1, 1]
+r.fill { |i| i }  #=> r.fill | RA [0, 1, 2, 3]
+r.fill(1, 1)  #=> r.fill | RA [3, 1, 1, 1]
+r.fill(1, 1, 9)  #=> r.fill | RA [3, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+r.fill(1, -1)  #=> r.fill | RA [3, 1, 2, 1]
+r.fill(1, -9)  #=> r.fill | RA [1, 1, 1, 1]
+r.fill(1, nil)  #=> r.fill | RA [1, 1, 1, 1]
+r.fill(1, nil, 2)  #=> r.fill | RA [1, 1, 2, 1]
+r.fill(1, 0..1)  #=> r.fill | RA [1, 1, 2, 1]
+r.fill(1, 0...1)  #=> r.fill | RA [1, 1, 2, 1]
+r.fill(1, 1..)  #=> r.fill | RA [3, 1, 1, 1]
+r.fill(1, -9..1)  #=> r.fill | !RangeError -9..1 out of range
+r.fill(1, 0, -1)  #=> r.fill | RA [3, 1, 2, 1]
+r.fill(1, 0.5, 1.5)  #=> r.fill | RA [1, 1, 2, 1]
+r.fill(1) { 1 }  #=> r.fill | RA [3, 1, 1, 1]
+r.fill(1, 2, 3, 4)  #=> r.fill | !ArgumentError wrong number of arguments (given 4, expected 1..3)
+r.fill  #=> r.fill | !ArgumentError wrong number of arguments (given 0, expected 1..3)
+r.fill(a(1))  #=> r.fill | RA [[1], [1], [1], [1]]
+r.fill(1, "a")  #=> r.fill | !TypeError no implicit conversion of String into Integer
+r.freeze.fill(1)  #=> r.freeze r.fill r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+r.freeze.fill(1, 0, 0)  #=> r.freeze r.fill r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+r.filter  #=> r.filter | Enumerator #<Enumerator: [3, 1, 2, 1]:filter>
+r.filter.size  #=> r.filter | Integer 4
+r.filter!  #=> r.filter! | Enumerator #<Enumerator: [3, 1, 2, 1]:filter!>
+r.filter!.size  #=> r.filter! | Integer 4
+r.filter! { true }  #=> r.filter! | NilClass nil
+r.find  #=> r.find | Enumerator #<Enumerator: [3, 1, 2, 1]:find>
+r.find(-> { 5 }) { false }  #=> r.find | Integer 5
+r.find { false }  #=> r.find | NilClass nil
+r.find_index  #=> r.find_index | Enumerator #<Enumerator: [3, 1, 2, 1]:find_index>
+r.find_index(9)  #=> r.find_index | NilClass nil
+r.find_index(1) { }  #=> r.find_index | Integer 1
+r.first(0)  #=> r.first | Array []
+r.first(9)  #=> r.first | Array [3, 1, 2, 1]
+r.first("a")  #=> r.first | !TypeError no implicit conversion of String into Integer
+r.first(nil)  #=> r.first | !TypeError no implicit conversion from nil to integer
+r.first(1.5)  #=> r.first | Array [3]
+r.first(1, 2)  #=> r.first | !ArgumentError wrong number of arguments (given 2, expected 0..1)
+ra([]).first  #=> r.first | NilClass nil
+ra([]).last  #=> r.last | NilClass nil
+r.last(0)  #=> r.last | Array []
+r.last(9)  #=> r.last | Array [3, 1, 2, 1]
+r.last("a")  #=> r.last | !TypeError no implicit conversion of String into Integer
+r.flatten(0)  #=> r.flatten | Array [3, 1, 2, 1]
+r.flatten(nil)  #=> r.flatten | Array [3, 1, 2, 1]
+r.flatten.class  #=> r.flatten | Class Array
+ra([a(1, a(2))]).flatten(0)  #=> r.flatten | Array [[1, [2]]]
+ra([a(1, a(2))]).flatten!(0)  #=> r.flatten! | NilClass nil
+ra([a(1, a(2))]).flatten!(1)  #=> r.flatten! | RA [1, [2]]
+ra([a(1, a(2))]).flatten!(nil)  #=> r.flatten! | RA [1, 2]
+r.freeze.flatten!  #=> r.freeze r.flatten! r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+r.freeze.flatten!(0)  #=> r.freeze r.flatten! r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+r.flatten!("a")  #=> r.flatten! | !TypeError no implicit conversion of String into Integer
+ra([s("a")]).flatten  #=> r.flatten a.respond_to? a.respond_to_missing? | Array ["a"]
+ra([s("a")]).flatten!  #=> r.flatten! a.respond_to? a.respond_to_missing? | NilClass nil
+ra([a(s("a"))]).flatten!  #=> r.flatten! a.respond_to? a.respond_to_missing? | RA ["a"]
+x = r; x << x; x.flatten  #=> r.<< r.flatten | !ArgumentError tried to flatten recursive array
+x = r; x << x; x.flatten(1)  #=> r.<< r.flatten | Array [3, 1, 2, 1, 3, 1, 2, 1, [3, 1, 2, 1, [...]]]
+o = Object.new; def o.to_ary = [8, 9]; ra([o]).flatten  #=> r.flatten | Array [8, 9]
+o = Object.new; def o.to_ary = [8, 9]; ra([o]).flatten!  #=> r.flatten! | RA [8, 9]
+o = Object.new; def o.to_ary = nil; ra([o, 1]).flatten!.size  #=> r.flatten! | !NoMethodError undefined method 'size' for nil
+r.freeze.frozen?  #=> r.freeze r.frozen? | TrueClass true
+r.grep(1)  #=> r.grep r.each | Array [1, 1]
+r.grep(1) { 2 }  #=> r.grep r.each | Array [2, 2]
+r.grep_v(1)  #=> r.grep_v r.each | Array [3, 2]
+r.grep_v(1) { 2 }  #=> r.grep_v r.each | Array [2, 2]
+ra([s("a")]).grep(/a/)  #=> r.grep r.each | Array ["a"]
+ra([s("a")]).grep(String)  #=> r.grep r.each | Array ["a"]
+r.group_by { |x| x == 1 }  #=> r.group_by r.each | Hash {false => [3, 2], true => [1, 1]}
+r.include?(9)  #=> r.include? | FalseClass false
+r.member?(1)  #=> r.member? r.each | TrueClass true
+r.index  #=> r.index | Enumerator #<Enumerator: [3, 1, 2, 1]:index>
+r.index(9)  #=> r.index | NilClass nil
+r.index(1) { }  #=> r.index | Integer 1
+r.inject(10, :+)  #=> r.inject r.each | Integer 17
+r.inject(10) { |x, y| x + y }  #=> r.inject r.each | Integer 17
+r.inject(:-)  #=> r.inject r.each | Integer -1
+ra([]).inject(:+)  #=> r.inject r.each | NilClass nil
+r.inject("+")  #=> r.inject r.each | Integer 7
+r.reduce { |x, y| x + y }  #=> r.reduce r.each | Integer 7
+r.reduce(1) { |x, y| x + y }  #=> r.reduce r.each | Integer 8
+r.insert(1)  #=> r.insert | RA [3, 1, 2, 1]
+r.insert(9, 1)  #=> r.insert | RA [3, 1, 2, 1, nil, nil, nil, nil, nil, 1]
+r.insert(-1, 1)  #=> r.insert | RA [3, 1, 2, 1, 1]
+r.insert(-9, 1)  #=> r.insert | !IndexError index -9 too small for array; minimum: -5
+r.insert(0, 1, 2)  #=> r.insert | RA [1, 2, 3, 1, 2, 1]
+r.insert(1, a(5))  #=> r.insert | RA [3, [5], 1, 2, 1]
+r.insert("a", 1)  #=> r.insert | !TypeError no implicit conversion of String into Integer
+r.insert(0.5, 1)  #=> r.insert | RA [1, 3, 1, 2, 1]
+r.freeze.insert(0)  #=> r.freeze r.insert r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+r.freeze.insert(0, 1)  #=> r.freeze r.insert r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+ra([]).inspect  #=> r.inspect | String "[]"
+ra([nil, 1.5, :a]).inspect  #=> r.inspect | String "[nil, 1.5, :a]"
+[r].inspect  #=> r.inspect | String "[[3, 1, 2, 1]]"
+[1, r].inspect  #=> r.inspect | String "[1, [3, 1, 2, 1]]"
+[r].to_s  #=> r.inspect | String "[[3, 1, 2, 1]]"
+"#{[r]}"  #=> r.inspect | String "[[3, 1, 2, 1]]"
+r.intersect?(a(9))  #=> r.intersect? | FalseClass false
+r.intersect?(r)  #=> r.intersect? | TrueClass true
+[1, 2].intersect?(r)  #=> | TrueClass true
+r.intersection  #=> r.intersection | Array [3, 1, 2, 1]
+r.intersection(r)  #=> r.intersection | Array [3, 1, 2]
+[1, 2].intersection(r)  #=> | Array [1, 2]
+ra([]).join  #=> r.join | String ""
+r.join(1)  #=> r.join | !TypeError no implicit conversion of Integer into String
+r.join(nil)  #=> r.join | String "3121"
+r.join("-")  #=> r.join | String "3-1-2-1"
+ra([s("a"), s("b")]).join("-")  #=> r.join | String "a-b"
+ra([a(1), a(2)]).join("-")  #=> r.join a.respond_to? a.respond_to_missing? | String "1-2"
+[r].join  #=> r.respond_to? r.respond_to_missing? | String "3121"
+[r, r].join("-")  #=> r.respond_to? r.respond_to_missing? | String "3-1-2-1-3-1-2-1"
+[1, r, "a"].join(s("-"))  #=> | String "1-3-1-2-1-a"
+ra([a(1)]).join  #=> r.join a.respond_to? a.respond_to_missing? | String "1"
+ra([a(a(1, s("x")))]).join  #=> r.join a.respond_to? a.respond_to_missing? | String "1x"
+ra([nil, :a, 1.5]).join(",")  #=> r.join | String ",a,1.5"
+x = r; x << x; x.join  #=> r.<< r.join | !ArgumentError recursive array join
+o = Object.new; def o.to_str = "s"; ra([o]).join  #=> r.join | String "s"
+o = Object.new; def o.to_ary = [8, 9]; ra([o]).join("-")  #=> r.join | String "8-9"
+o = Object.new; def o.to_s = "s"; ra([o]).join  #=> r.join | String "s"
+o = Object.new; def o.to_str = 1; ra([o]).join  #=> r.join | !TypeError can't convert Object to String (Object#to_str gives Integer)
+[s("a")].join  #=> | String "a"
+[s("a"), s("b")].join(s("-"))  #=> | String "a-b"
+[h(a: 1)].join  #=> a.respond_to? a.respond_to_missing? a.to_s | String "{a: 1}"
+["a", s("b")].join  #=> | String "ab"
+r.keep_if  #=> r.keep_if | Enumerator #<Enumerator: [3, 1, 2, 1]:keep_if>
+r.keep_if.size  #=> r.keep_if | Integer 4
+r.keep_if { true }  #=> r.keep_if | RA [3, 1, 2, 1]
+r.freeze.keep_if { true }  #=> r.freeze r.keep_if r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+r.lazy.map { 1 }.to_a  #=> r.lazy r.each | Array [1, 1, 1, 1]
+r.lazy.size  #=> r.lazy r.respond_to? r.size | Integer 4
+r.lazy.first(2)  #=> r.lazy r.each | Array [3, 1]
+r.map(&:to_s)  #=> r.map | Array ["3", "1", "2", "1"]
+r.map { break 1 }  #=> r.map | Integer 1
+r.map.with_index { |x, i| i }  #=> r.map | Array [0, 1, 2, 3]
+ra([a(1, 2)]).map { |x, y| y }  #=> r.map | Array [2]
+ra([]).map { }  #=> r.map | Array []
+r.map!  #=> r.map! | Enumerator #<Enumerator: [3, 1, 2, 1]:map!>
+r.map!.size  #=> r.map! | Integer 4
+r.freeze.map! { 1 }  #=> r.freeze r.map! r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+r.max(0)  #=> r.max | Array []
+r.max(9)  #=> r.max | Array [3, 2, 1, 1]
+r.max("a")  #=> r.max | !TypeError no implicit conversion of String into Integer
+r.max(nil)  #=> r.max | Integer 3
+r.max(2) { |x, y| y <=> x }  #=> r.max | Array [1, 1]
+ra([]).max  #=> r.max | NilClass nil
+ra([1]).max  #=> r.max | Integer 1
+ra([1, "a"]).max  #=> r.max | !ArgumentError comparison of Integer with String failed
+ra([1.5, 2.5]).max  #=> r.max | Float 2.5
+ra(["b", "a"]).max  #=> r.max | String "b"
+ra([a(1), a(2)]).max  #=> r.max a.<=> | AA [2]
+r.max_by(2) { _1 }  #=> r.max_by r.each | Array [3, 2]
+r.min(0)  #=> r.min | Array []
+r.min(9)  #=> r.min | Array [1, 1, 2, 3]
+r.min(nil)  #=> r.min | Integer 1
+r.min(2) { |x, y| y <=> x }  #=> r.min | Array [3, 2]
+r.min { |x, y| y <=> x }  #=> r.min | Integer 3
+ra([]).min  #=> r.min | NilClass nil
+ra([1, "a"]).min  #=> r.min | !ArgumentError comparison of Integer with String failed
+ra([a(1), a(2)]).min  #=> r.min a.<=> | AA [1]
+ra([s("b"), s("a")]).min  #=> r.min a.<=> | AS "a"
+r.min_by(2) { _1 }  #=> r.min_by r.each | Array [1, 1]
+ra([]).minmax  #=> r.minmax | Array [nil, nil]
+ra([a(1), a(2)]).minmax  #=> r.minmax a.<=> | Array [[1], [2]]
+r.pack("C2")  #=> r.pack | String "\x03\x01"
+r.pack(s("C*"))  #=> r.pack | String "\x03\x01\x02\x01"
+r.pack("a")  #=> r.pack | !TypeError no implicit conversion of Integer into String
+r.pack("C9")  #=> r.pack | !ArgumentError too few arguments
+r.pack("U*")  #=> r.pack | String "\u0003\u0001\u0002\u0001"
+r.pack("n*")  #=> r.pack | String "\x00\x03\x00\x01\x00\x02\x00\x01"
+r.pack("w*")  #=> r.pack | String "\x03\x01\x02\x01"
+ra([1.5]).pack("E")  #=> r.pack | String "\x00\x00\x00\x00\x00\x00\xF8?"
+ra([s("ab")]).pack("m")  #=> r.pack | String "YWI=\n"
+ra([s("ab")]).pack("H*")  #=> r.pack | String "\xAB"
+ra([s("ab"), 1]).pack("A3C")  #=> r.pack | String "ab \x01"
+r.pack("C", buffer: s("x"))  #=> r.pack | AS "x\u0003"
+r.pack("C", buffer: +"x")  #=> r.pack | String "x\u0003"
+r.partition { |x| x == 1 }  #=> r.partition r.each | Array [[1, 1], [3, 2]]
+r.permutation  #=> r.permutation | Enumerator #<Enumerator: [3, 1, 2, 1]:permutation>
+r.permutation.size  #=> r.permutation | Integer 24
+r.permutation(0) { }  #=> r.permutation | RA [3, 1, 2, 1]
+r.permutation(1).to_a  #=> r.permutation | Array [[3], [1], [2], [1]]
+r.permutation(9) { }  #=> r.permutation | RA [3, 1, 2, 1]
+r.permutation(-1) { }  #=> r.permutation | RA [3, 1, 2, 1]
+r.permutation(2) { break }  #=> r.permutation | NilClass nil
+r.permutation(nil).size  #=> r.permutation | !TypeError no implicit conversion from nil to integer
+r.pop("a")  #=> r.pop | !TypeError no implicit conversion of String into Integer
+r.shift("a")  #=> r.shift | !TypeError no implicit conversion of String into Integer
+r.shift(1.5)  #=> r.shift | Array [3]
+r.product  #=> r.product | Array [[3], [1], [2], [1]]
+r.product(1)  #=> r.product | !TypeError no implicit conversion of Integer into Array
+r.product([])  #=> r.product | Array []
+r.product(a(1), a(2))  #=> r.product | Array [[3, 1, 2], [1, 1, 2], [2, 1, 2], [1, 1, 2]]
+r.product(r)  #=> r.product | Array [[3, 3], [3, 1], [3, 2], [3, 1], [1, 3], [1, 1], [1, 2], [1, 1], [2, 3], [2, 1], [2, 2], [2, 1], [1, 3], [1, 1], [1, 2], [1, 1]]
+r.product(a(1), a(2)) { }  #=> r.product | RA [3, 1, 2, 1]
+r.product { }  #=> r.product | RA [3, 1, 2, 1]
+r.reject  #=> r.reject | Enumerator #<Enumerator: [3, 1, 2, 1]:reject>
+r.reject.size  #=> r.reject | Integer 4
+r.reject { |x| x == 1 }  #=> r.reject | Array [3, 2]
+r.reject!  #=> r.reject! | Enumerator #<Enumerator: [3, 1, 2, 1]:reject!>
+r.reject!.size  #=> r.reject! | Integer 4
+r.freeze.reject! { false }  #=> r.freeze r.reject! r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+r.repeated_combination(2)  #=> r.repeated_combination | Enumerator #<Enumerator: [3, 1, 2, 1]:repeated_combination(2)>
+r.repeated_combination(2).to_a  #=> r.repeated_combination | Array [[3, 3], [3, 1], [3, 2], [3, 1], [1, 1], [1, 2], [1, 1], [2, 2], [2, 1], [1, 1]]
+r.repeated_combination(0) { }  #=> r.repeated_combination | RA [3, 1, 2, 1]
+r.repeated_combination(-1) { }  #=> r.repeated_combination | RA [3, 1, 2, 1]
+r.repeated_combination(-1).size  #=> r.repeated_combination | Integer 0
+r.repeated_combination(3) { }  #=> r.repeated_combination | RA [3, 1, 2, 1]
+r.repeated_permutation(2)  #=> r.repeated_permutation | Enumerator #<Enumerator: [3, 1, 2, 1]:repeated_permutation(2)>
+r.repeated_permutation(2).size  #=> r.repeated_permutation | Integer 16
+r.repeated_permutation(1).to_a  #=> r.repeated_permutation | Array [[3], [1], [2], [1]]
+r.repeated_permutation(0) { }  #=> r.repeated_permutation | RA [3, 1, 2, 1]
+r.repeated_permutation(-1) { }  #=> r.repeated_permutation | RA [3, 1, 2, 1]
+r.repeated_permutation("a")  #=> r.repeated_permutation | Enumerator #<Enumerator: [3, 1, 2, 1]:repeated_permutation("a")>
+r.replace([1])  #=> r.replace | RA [1]
+r.replace(1)  #=> r.replace | !TypeError no implicit conversion of Integer into Array
+r.freeze.replace([1])  #=> r.freeze r.replace r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+r.freeze.replace(r)  #=> r.freeze r.replace r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+r.freeze.replace(1)  #=> r.freeze r.replace r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+o = Object.new; def o.to_ary = [8, 9]; r.replace(o)  #=> r.replace | RA [8, 9]
+r.reverse.class  #=> r.reverse | Class Array
+ra([]).reverse  #=> r.reverse | Array []
+r.freeze.reverse!  #=> r.freeze r.reverse! r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+ra([]).reverse!  #=> r.reverse! | RA []
+r.reverse_each  #=> r.reverse_each | Enumerator #<Enumerator: [3, 1, 2, 1]:reverse_each>
+r.reverse_each { break 1 }  #=> r.reverse_each | Integer 1
+r.reverse_each.to_a  #=> r.reverse_each | Array [1, 2, 1, 3]
+r.reverse_each.with_index.to_a  #=> r.reverse_each | Array [[1, 0], [2, 1], [1, 2], [3, 3]]
+r.rfind  #=> r.rfind | Enumerator #<Enumerator: [3, 1, 2, 1]:rfind>
+r.rfind { false }  #=> r.rfind | NilClass nil
+r.rfind(-> { 5 }) { false }  #=> r.rfind | Integer 5
+r.rindex  #=> r.rindex | Enumerator #<Enumerator: [3, 1, 2, 1]:rindex>
+r.rindex(9)  #=> r.rindex | NilClass nil
+r.rindex(1) { }  #=> r.rindex | Integer 3
+r.rotate(0)  #=> r.rotate | Array [3, 1, 2, 1]
+r.rotate(5)  #=> r.rotate | Array [1, 2, 1, 3]
+r.rotate(1.5)  #=> r.rotate | Array [1, 2, 1, 3]
+ra([]).rotate  #=> r.rotate | Array []
+r.rotate!(-1)  #=> r.rotate! | RA [1, 3, 1, 2]
+r.rotate!(0)  #=> r.rotate! | RA [3, 1, 2, 1]
+r.rotate!(5)  #=> r.rotate! | RA [1, 2, 1, 3]
+r.rotate!("a")  #=> r.rotate! | !TypeError no implicit conversion of String into Integer
+r.freeze.rotate!  #=> r.freeze r.rotate! r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+ra([]).rotate!  #=> r.rotate! | RA []
+r.select  #=> r.select | Enumerator #<Enumerator: [3, 1, 2, 1]:select>
+r.select.size  #=> r.select | Integer 4
+r.select!  #=> r.select! | Enumerator #<Enumerator: [3, 1, 2, 1]:select!>
+r.select!.size  #=> r.select! | Integer 4
+r.freeze.select! { true }  #=> r.freeze r.select! r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+r.slice!(-1)  #=> r.slice! | Integer 1
+r.slice!(-9)  #=> r.slice! | NilClass nil
+r.slice!(9, 1)  #=> r.slice! | NilClass nil
+r.slice!(1, 9)  #=> r.slice! | Array [1, 2, 1]
+r.slice!(0, -1)  #=> r.slice! | NilClass nil
+r.slice!(9..)  #=> r.slice! | NilClass nil
+r.slice!(1..)  #=> r.slice! | Array [1, 2, 1]
+r.slice!(-9..1)  #=> r.slice! | NilClass nil
+r.slice!(0.5)  #=> r.slice! | Integer 3
+r.slice!(0.5, 1)  #=> r.slice! | Array [3]
+r.slice!("a")  #=> r.slice! | !TypeError no implicit conversion of String into Integer
+r.slice!  #=> r.slice! | !ArgumentError wrong number of arguments (given 0, expected 1..2)
+r.slice!(1, 2, 3)  #=> r.slice! | !ArgumentError wrong number of arguments (given 3, expected 1..2)
+r.slice!((0..).step(2))  #=> r.slice! | !TypeError no implicit conversion of Enumerator::ArithmeticSequence into Integer
+r.freeze.slice!(0)  #=> r.freeze r.slice! r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+r.freeze.slice!(9)  #=> r.freeze r.slice! r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+ra([]).sort  #=> r.sort | Array []
+ra([1]).sort  #=> r.sort | Array [1]
+ra([1, "a"]).sort  #=> r.sort | !ArgumentError comparison of Integer with String failed
+ra([1.5, 0.5]).sort  #=> r.sort | Array [0.5, 1.5]
+ra(["b", "a"]).sort  #=> r.sort | Array ["a", "b"]
+ra([:b, :a]).sort  #=> r.sort | Array [:a, :b]
+ra([a(2), a(1)]).sort  #=> r.sort a.<=> | Array [[1], [2]]
+ra([[2], [1]]).sort  #=> r.sort | Array [[1], [2]]
+r.sort { |x, y| y <=> x }  #=> r.sort | Array [3, 2, 1, 1]
+r.sort { nil }  #=> r.sort | !ArgumentError comparison of Integer with 1 failed
+r.sort { 1.5 }  #=> r.sort | Array [1, 2, 1, 3]
+ra([]).sort!  #=> r.sort! | RA []
+ra([1]).sort!  #=> r.sort! | RA [1]
+r.sort! { |x, y| y <=> x }  #=> r.sort! | RA [3, 2, 1, 1]
+r.freeze.sort!  #=> r.freeze r.sort! r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+ra([a(2), a(1)]).sort!  #=> r.sort! a.<=> | RA [[1], [2]]
+r.sort_by { |x| -x }  #=> r.sort_by r.each | Array [3, 2, 1, 1]
+r.sort_by { a(_1) }  #=> r.sort_by r.each a.<=> | Array [1, 1, 2, 3]
+r.sort_by!  #=> r.sort_by! | Enumerator #<Enumerator: [3, 1, 2, 1]:sort_by!>
+r.sort_by!.size  #=> r.sort_by! | Integer 4
+r.sort_by! { |x| -x }  #=> r.sort_by! r.sort_by r.each | RA [3, 2, 1, 1]
+r.freeze.sort_by! { _1 }  #=> r.freeze r.sort_by! r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+r.sum(1)  #=> r.sum | Integer 8
+ra([]).sum  #=> r.sum | Integer 0
+ra([]).sum(0.0)  #=> r.sum | Float 0.0
+ra([1.5, 2]).sum  #=> r.sum | Float 3.5
+ra(["a", "b"]).sum("")  #=> r.sum | String "ab"
+ra([a(1), a(2)]).sum([])  #=> r.sum | Array [1, 2]
+ra([a(1), a(2)]).sum(a)  #=> r.sum a.+ | Array [1, 2]
+ra([1, "a"]).sum  #=> r.sum | !TypeError String can't be coerced into Integer
+ra([s("a")]).sum("")  #=> r.sum | String "a"
+ra([1r, 2]).sum  #=> r.sum | Rational (3/1)
+r.sum { |x| x * 0.1 }  #=> r.sum | Float 0.7000000000000001
+r.take(9)  #=> r.take | Array [3, 1, 2, 1]
+r.take(1.5)  #=> r.take | Array [3]
+r.take_while  #=> r.take_while | Enumerator #<Enumerator: [3, 1, 2, 1]:take_while>
+r.take_while { |x| x == 3 }  #=> r.take_while | Array [3]
+r.tally({})  #=> r.tally r.each | Hash {3 => 1, 1 => 2, 2 => 1}
+r.to_a.class  #=> r.to_a | Class Array
+r.to_a.equal?(r)  #=> r.to_a | FalseClass false
+r.entries.class  #=> r.entries r.each | Class Array
+ra([a(1, 2), a(3, 4)]).to_h  #=> r.to_h | Hash {1 => 2, 3 => 4}
+ra([a(1)]).to_h  #=> r.to_h | !ArgumentError wrong array length at 0 (expected 2, was 1)
+r.to_h  #=> r.to_h | !TypeError wrong element type Integer at 0 (expected array)
+r.to_h { a(_1, 1) }  #=> r.to_h | Hash {3 => 1, 1 => 1, 2 => 1}
+r.to_h { 1 }  #=> r.to_h | !TypeError wrong element type Integer at 0 (expected array)
+o = Object.new; def o.to_ary = [8, 9]; ra([o]).to_h  #=> r.to_h | Hash {8 => 9}
+ra([[1, 2], [3]]).transpose  #=> r.transpose | !IndexError element size differs (1 should be 2)
+ra([]).transpose  #=> r.transpose | Array []
+r.transpose  #=> r.transpose | !TypeError no implicit conversion of Integer into Array
+ra([[1, 2], [3, 4]]).transpose  #=> r.transpose | Array [[1, 3], [2, 4]]
+o = Object.new; def o.to_ary = [8, 9]; ra([o]).transpose  #=> r.transpose | Array [[8], [9]]
+[a(1, 2), a(3, 4)].transpose  #=> | Array [[1, 3], [2, 4]]
+r.union  #=> r.union | Array [3, 1, 2]
+r.union(r)  #=> r.union | Array [3, 1, 2]
+[1, 2].union(r)  #=> | Array [1, 2, 3]
+ra([a(1), a(1)]).uniq  #=> r.uniq a.hash a.eql? | Array [[1]]
+ra([]).uniq  #=> r.uniq | Array []
+ra([]).uniq!  #=> r.uniq! | NilClass nil
+ra([1, 2]).uniq!  #=> r.uniq! | NilClass nil
+r.uniq { |x| x == 1 }  #=> r.uniq | Array [3, 1]
+r.uniq { a(1) }  #=> r.uniq a.hash a.eql? | Array [3]
+r.freeze.uniq!  #=> r.freeze r.uniq! r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+ra([1, 2]).freeze.uniq!  #=> r.freeze r.uniq! r.inspect | !FrozenError can't modify frozen RA: [1, 2]
+r.values_at(9, -1)  #=> r.values_at | Array [nil, 1]
+r.values_at(-9..1)  #=> r.values_at | !RangeError -9..1 out of range
+r.values_at(9..10)  #=> r.values_at | Array [nil, nil]
+r.values_at(2..9)  #=> r.values_at | Array [2, 1, nil, nil, nil, nil, nil, nil]
+r.values_at(1..)  #=> r.values_at | Array [1, 2, 1]
+r.values_at(0.5)  #=> r.values_at | Array [3]
+r.zip  #=> r.zip | Array [[3], [1], [2], [1]]
+r.zip(r)  #=> r.zip | Array [[3, 3], [1, 1], [2, 2], [1, 1]]
+r.zip(a(1, 2), a(3))  #=> r.zip | Array [[3, 1, 3], [1, 2, nil], [2, nil, nil], [1, nil, nil]]
+r.zip([1, 2])  #=> r.zip | Array [[3, 1], [1, 2], [2, nil], [1, nil]]
+r.zip(1)  #=> r.zip | !TypeError wrong argument type Integer (must respond to :each)
+r.zip(1..2)  #=> r.zip | Array [[3, 1], [1, 2], [2, nil], [1, nil]]
+r.zip(h(a: 1))  #=> r.zip a.respond_to? a.respond_to_missing? a.each | Array [[3, [:a, 1]], [1, nil], [2, nil], [1, nil]]
+o = Object.new; def o.to_ary = [8, 9]; r.zip(o)  #=> r.zip | Array [[3, 8], [1, 9], [2, nil], [1, nil]]
+o = Object.new; def o.each = (yield 1; yield 2); r.zip(o)  #=> r.zip | Array [[3, 1], [1, 2], [2, nil], [1, nil]]
+[1, 2].zip(r, r)  #=> | Array [[1, 3, 3], [2, 1, 1]]
+[1, 2].product(r) { }  #=> | Array [1, 2]
+[[1, 2], r].flatten  #=> | Array [1, 2, 3, 1, 2, 1]
+[r].flatten  #=> | Array [3, 1, 2, 1]
+[r].flatten!  #=> | Array [3, 1, 2, 1]
+[r].dig(0, 0)  #=> r.respond_to? r.dig | Integer 3
+[r].assoc(3)  #=> | RA [3, 1, 2, 1]
+[r].rassoc(1)  #=> | RA [3, 1, 2, 1]
+[a(1, 2)].to_h  #=> | Hash {1 => 2}
+[r].uniq  #=> | Array [[3, 1, 2, 1]]
+[r, a(3, 1, 2, 1)].uniq  #=> r.hash a.hash a.eql? | Array [[3, 1, 2, 1]]
+[r] - [[3, 1, 2, 1]]  #=> r.eql? | Array []
+[r] & [[3, 1, 2, 1]]  #=> r.eql? | Array [[3, 1, 2, 1]]
+[r] | [[3, 1, 2, 1]]  #=> | Array [[3, 1, 2, 1]]
+[r].sum([])  #=> | Array [3, 1, 2, 1]
+[r, a(1)].sort  #=> r.<=> | Array [[1], [3, 1, 2, 1]]
+[r, r].tally  #=> r.hash | Hash {[3, 1, 2, 1] => 2}
+[r].group_by { |x| x }  #=> r.hash | Hash {[3, 1, 2, 1] => [[3, 1, 2, 1]]}
+{r => 1}.key?([3, 1, 2, 1])  #=> r.hash | TrueClass true
+{[3, 1, 2, 1] => 1}[r]  #=> r.hash r.eql? | Integer 1
+{r => 1}.inspect  #=> r.hash r.inspect | String "{[3, 1, 2, 1] => 1}"
+{a: r}.inspect  #=> r.inspect | String "{a: [3, 1, 2, 1]}"
+h({1 => r}).to_a.flatten  #=> a.to_a | Array [1, 3, 1, 2, 1]
+{a: r}.dig(:a, 0)  #=> r.respond_to? r.dig | Integer 3
+RA.new([1])  #=> r.initialize | RA [1]
+RA.new(1.5)  #=> r.initialize | RA [nil]
+RA.new(1, 2) { 3 }  #=> r.initialize | RA [3]
+RA.new { 1 }  #=> r.initialize | RA []
+o = Object.new; def o.to_ary = [8, 9]; RA.new(o)  #=> r.initialize | RA [8, 9]
+RA.new(r)  #=> r.initialize | RA [3, 1, 2, 1]
+r.send(:initialize)  #=> r.initialize | RA []
+r.send(:initialize, 2)  #=> r.initialize | RA [nil, nil]
+r.send(:initialize, [1])  #=> r.initialize | RA [1]
+r.freeze.send(:initialize)  #=> r.freeze r.initialize r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+r.freeze.send(:initialize, 1)  #=> r.freeze r.initialize r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+RA[a(1)]  #=> | RA [[1]]
+r.send(:initialize_copy, a(1))  #=> r.initialize_copy | RA [1]
+r.send(:initialize_copy, [1])  #=> r.initialize_copy | RA [1]
+r.send(:initialize_copy, r)  #=> r.initialize_copy | RA [3, 1, 2, 1]
+r.send(:initialize_copy, 1)  #=> r.initialize_copy | !TypeError no implicit conversion of Integer into Array
+r.freeze.send(:initialize_copy, [1])  #=> r.freeze r.initialize_copy r.inspect | !FrozenError can't modify frozen RA: [3, 1, 2, 1]
+x, (y, z) = 1, r; z  #=> | Integer 1
+*x, y = r; x  #=> | Array [3, 1, 2]
+x, y, *z = *r, 1; z  #=> | Array [2, 1, 1]
+[r].map { |(x, y)| y }  #=> | Array [1]
+[*r, *r]  #=> | Array [3, 1, 2, 1, 3, 1, 2, 1]
+[*a(1), *r]  #=> | Array [1, 3, 1, 2, 1]
+[*nil, *r]  #=> | Array [3, 1, 2, 1]
+"%s" % [r]  #=> r.to_s | String "[3, 1, 2, 1]"
+"%p" % [r]  #=> r.inspect | String "[3, 1, 2, 1]"
+$, = nil; r.join  #=> r.join | String "3121"
+File.join(r.map(&:to_s))  #=> r.map | String "3/1/2/1"
+Hash[ra([a(1, 2)])]  #=> r.respond_to? r.respond_to_missing? | Hash {1 => 2}
+Comparable.instance_method(:clamp).owner; r.min  #=> r.min | Integer 1
+r.then { |x| x.size }  #=> r.then r.size | Integer 4
+r.sum.then { _1 }  #=> r.sum | Integer 7
+r.freeze.length  #=> r.freeze r.length | Integer 4
+r.freeze.sort  #=> r.freeze r.sort | Array [1, 1, 2, 3]
+r.freeze.map { 1 }  #=> r.freeze r.map | Array [1, 1, 1, 1]
+r.freeze.compact  #=> r.freeze r.compact | Array [3, 1, 2, 1]
+r.freeze.to_a.frozen?  #=> r.freeze r.to_a | FalseClass false
+r.freeze.reverse.frozen?  #=> r.freeze r.reverse | FalseClass false
+[1, 2, 3].first(ra([2]).first)  #=> r.first | Array [1, 2]
+Random.new(1).rand(ra([5]).first)  #=> r.first | Integer 3
+ra(["a"]).include?("a")  #=> r.include? | TrueClass true
+ra([s("a"), s("a")]).uniq  #=> r.uniq a.eql? | Array ["a"]
+ra([s("a"), s("a")]).tally  #=> r.tally r.each a.eql? | Hash {"a" => 2}
+ra([s("a")]) & ["a"]  #=> r.& a.eql? | Array ["a"]
+ra([s("a")]) | ["a"]  #=> r.| | Array ["a"]
+ra([s("a")]).assoc("a")  #=> r.assoc a.respond_to? a.respond_to_missing? | NilClass nil
+ra([s("b"), s("a")]).sort!  #=> r.sort! a.<=> | RA ["a", "b"]
+ra([s("b"), s("a")]).minmax  #=> r.minmax a.<=> | Array ["a", "b"]
+ra([s("b"), s("a")]).sort_by { _1 }  #=> r.sort_by r.each a.<=> | Array ["a", "b"]
+ra([s("b"), s("a")]).inspect  #=> r.inspect a.inspect | String "[\"b\", \"a\"]"
+ra([s("é"), s("a")]).inspect  #=> r.inspect a.inspect | String "[\"é\", \"a\"]"
+ra([s("b"), s("a")]).pack("a*a*")  #=> r.pack | String "ba"
+ra([h(a: 1), h(a: 1)]).uniq  #=> r.uniq a.hash a.eql? | Array [{a: 1}]
+ra([h(a: 1)]).include?({a: 1})  #=> r.include? a.== | TrueClass true
+ra([h(a: 1)]).join  #=> r.join a.respond_to? a.respond_to_missing? a.to_s | String "{a: 1}"
+ra([h(a: 1)]) == [{a: 1}]  #=> r.== a.== | TrueClass true
+x = [r, a(1)]; x.max  #=> r.<=> | RA [3, 1, 2, 1]
+x = [r, a(1)]; x.min  #=> r.<=> | AA [1]
+x = [a(1), a(2)]; x.max { |p, q| p <=> q }  #=> a.<=> | AA [2]
+ra([*1..20]).-([3, *30..50])  #=> r.- | Array [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+ra([*1..20]).&([3, *30..50])  #=> r.& | Array [3]
+ra([*1..20]).intersect?([3, *30..50])  #=> r.intersect? | TrueClass true
+ra([a(1), 2]) - [[1]]  #=> r.- a.eql? | Array [2]
+ra([1, a(1)]) & [[1], 1]  #=> r.& a.eql? | Array [1, [1]]
+ra([1, a(1)]).intersect?([[1]])  #=> r.intersect? a.eql? | TrueClass true
+ra([1, a(1), 1]) | [[1]]  #=> r.| a.eql? | Array [1, [1]]
+ra([1, 2.0, "a", :b, nil]) | [nil, 2.0, "a"]  #=> r.| | Array [1, 2.0, "a", :b, nil]
+ra([Float::NAN]).then { |x| [x.include?(x[0]), x.index(x[0]), x.count(x[0]), x.eql?([x[0]])] }  #=> r.then r.[] r.include? r.index r.count r.eql? | Array [true, 0, 1, true]
+r.each_with_index(1) { }  #=> r.each_with_index r.each | !ArgumentError wrong number of arguments (given 1, expected 0)
+r.each_with_index { break _1 }  #=> r.each_with_index r.each | Integer 3
+r.bsearch { 0.0 }  #=> r.bsearch | Integer 2
+r.bsearch { 2r - _1 }  #=> r.bsearch | Integer 2
+r.dig(0.5)  #=> r.dig | Integer 3
+ra([[1, [2]]]).dig(0, 1, 0)  #=> r.dig | Integer 2
+ra([{a: 1}]).dig(0, :a)  #=> r.dig | Integer 1
+r.minmax { |p, q| q <=> p }  #=> r.minmax r.each | Array [3, 1]
+r.values_at(9, -1..1, 2..9)  #=> r.values_at | Array [nil, 2, 1, nil, nil, nil, nil, nil, nil]
+r.freeze.values_at(0)  #=> r.freeze r.values_at | Array [3]

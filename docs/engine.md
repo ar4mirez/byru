@@ -311,7 +311,7 @@ The default external encoding is the locale's, as CRuby's is (#41): `Encoding.lo
 
 Hash (default): insertion-ordered open addressing, keyed on `#hash`/`#eql?` with fast paths for Symbol, String, and fixnum keys.
 
-A core method that needs another of its class does not send the public name, since a subclass may override it and CRuby's C calls the function. It calls a private alias (`__aref__` for `[]`, `__store__` for `[]=`) and asks a class with `===`, not `is_a?`. The sends CRuby does make, such as `default` on a missed `Hash#[]` and `each` under `Enumerable`, stay sends. Which are which is measured: `crates/spinel-vm/tests/overrides.txt` has the calls each `Hash` and `String` method makes on CRuby 4.0.9 (#130). `core/hash.rb` and `core/string.rb` follow this throughout; `Array` does in part.
+A core method that needs another of its class does not send the public name, since a subclass may override it and CRuby's C calls the function. It calls a private alias (`__aref__` for `[]`, `__store__` for `[]=`) and asks a class with `===`, not `is_a?`. The sends CRuby does make, such as `default` on a missed `Hash#[]` and `each` under `Enumerable`, stay sends. Which are which is measured: `crates/spinel-vm/tests/overrides.txt` has the calls each `Hash`, `String` and `Array` method makes on CRuby 4.0.9 (#130). `core/hash.rb`, `core/string.rb` and `core/array.rb` follow this throughout; the engine's own `==` on a subclass does not yet.
 
 Regex is `spinel-regex`, this engine's own (see below).
 

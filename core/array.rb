@@ -6,6 +6,16 @@
 # The representation is two slots — storage and length — so that `<<` mutates
 # the array the caller is holding rather than allocating a new one. See
 # `interp.rs`, "Array".
+#
+# A subclass may override any public method, and CRuby's C calls almost none of
+# them from another: `first` does not call `[]`, nor `sum` `each`. So a method
+# here reaches the receiver, and an Array it is given, through `__size__`,
+# `__aref__`, `__aset__` and the private names at the end of this file, and asks
+# a class with `===`. What CRuby does call is written as the plain send it is:
+# `sort_by` in `sort_by!`, `fetch` in `fetch_values`, `inspect` in a
+# FrozenError, an element's `==`, `<=>`, `eql?` and `hash`, and `each` in every
+# method that is Enumerable's own. `crates/spinel-vm/tests/overrides.txt` holds
+# the two apart: it has the calls CRuby 4.0.9 makes.
 class Array
   include Enumerable
 
@@ -17,6 +27,7 @@ class Array
     if given.size > 2
       raise ArgumentError, "wrong number of arguments (given " + given.size.to_s + ", expected 0..2)"
     end
+    __check_frozen__
     if block_given?
       __warning__("given block not used", true) if given.empty?
       __warning__("block supersedes default value argument") if given.size == 2
@@ -26,28 +37,24 @@ class Array
     # CRuby's `rb_ary_initialize`: a lone argument that converts with
     # `to_ary` is copied. Otherwise it is a size, through `to_int`, which is
     # why `Array.new([1, 2], :x)` is a TypeError rather than an arity error.
-    if given.size == 1 && !size.is_a?(Integer)
+    if given.size == 1 && !(Integer === size)
       contents = Array.__check_array__(size)
-      unless contents.nil?
-        clear
-        contents.each { |element| push(element) }
-        return self
-      end
+      return __refill__(contents) unless contents.nil?
     end
     size = Array.__long__(size)
     raise ArgumentError, "negative array size" if size < 0
     raise ArgumentError, "array size too big" if size > ARY_MAX_SIZE
-    clear
+    __refill__([])
     i = 0
     while i < size
-      push(block_given? ? yield(i) : default)
+      __append__(block_given? ? yield(i) : default)
       i = i + 1
     end
     self
   end
 
   def <<(element)
-    push(element)
+    __append__(element)
   end
 
   # `ARY_MAX_SIZE`: the most elements CRuby's storage can address, one VALUE
@@ -55,17 +62,26 @@ class Array
   ARY_MAX_SIZE = 9223372036854775807 / 8
   private_constant :ARY_MAX_SIZE
 
+  # The classes whose own instances are all the core library's, so that asking
+  # one `==`, `eql?` or `hash` rather than not, or the other way, cannot be told.
+  # A subclass's instance, or one with a singleton class, is not of them.
+  EXACT = [Integer, String, Symbol, Float, NilClass, TrueClass, FalseClass].freeze
+  ONLY_ARRAY = [Array].freeze
+  private_constant :EXACT, :ONLY_ARRAY
+
   # `NUM2LONG`, which is how `array.c` reads every index and count: an
   # Integer, a Float truncated, or anything with `to_int`, and in every case
   # one that fits in a C long.
   def self.__long__(value)
-    if value.is_a?(Float)
+    # Most are small, which is worth no more than this.
+    return value if Integer === value && value < 1152921504606846976 && value > -1152921504606846976
+    if Float === value
       if value.nan? || value >= 9223372036854775808.0 || value < -9223372036854775808.0
         raise RangeError, "float #{format("%-.10g", value)} out of range of integer"
       end
       return value.to_i
     end
-    raise TypeError, "no implicit conversion from nil to integer" if value.nil?
+    raise TypeError, "no implicit conversion from nil to integer" if nil.equal?(value)
     value = Integer.__to_int__(value)
     if value > 9223372036854775807 || value < -9223372036854775808
       raise RangeError, "bignum too big to convert into 'long'"
@@ -112,6 +128,7 @@ class Array
   # under its own name, so a subclass that overrides `[]` is not re-entered.
   alias __aref__ []
   alias __aset__ []=
+  alias __at__ at
   alias __pop__ pop
   alias __size__ size
   alias __plus__ +
@@ -139,16 +156,16 @@ class Array
   # `rb_ary_entry`: one element by an index that fits a long, which may still
   # be too far out to be an immediate the primitive reads.
   def __entry__(index)
-    index += size if index < 0
-    index >= 0 && index < size ? __aref__(index) : nil
+    index += __size__ if index < 0
+    index >= 0 && index < __size__ ? __aref__(index) : nil
   end
 
   # `rb_ary_subseq`, after `rb_ary_aref2` has counted a negative start from
   # the end.
   def __subseq__(start, count)
-    start += size if start < 0
-    return nil if start < 0 || start > size || count < 0
-    count = size - start if count > size - start
+    start += __size__ if start < 0
+    return nil if start < 0 || start > __size__ || count < 0
+    count = __size__ - start if count > __size__ - start
     __aref__(start, count)
   end
 
@@ -157,12 +174,12 @@ class Array
   # outside, false when the index is neither. A step other than 1 or -1 may
   # not reach past the end, which is a RangeError naming the sequence.
   def __sequence_span__(index)
-    if index.is_a?(Enumerator::ArithmeticSequence)
+    if Enumerator::ArithmeticSequence === index
       first = index.begin
       last = index.end
       exclusive = index.exclude_end?
       step = index.step.nil? ? 1 : Array.__long__(index.step)
-    elsif index.is_a?(Range)
+    elsif Range === index
       first = index.begin
       last = index.end
       exclusive = index.exclude_end?
@@ -184,7 +201,7 @@ class Array
       return span && [span[0], span[1], step]
     end
     span = __range_span__(first, last, exclusive, true)
-    if span.nil? || span[0] > size || span[1] > size
+    if span.nil? || span[0] > __size__ || span[1] > __size__
       raise RangeError, "#{index.inspect} out of range"
     end
     [span[0], span[1], step]
@@ -198,14 +215,14 @@ class Array
     stop = last.nil? ? -1 : Array.__long__(last)
     exclusive = false if last.nil?
     if start < 0
-      start += size
+      start += __size__
       return nil if start < 0
     end
-    stop += size if stop < 0
+    stop += __size__ if stop < 0
     stop += 1 unless exclusive
     unless strict
-      return nil if start > size
-      stop = size if stop > size
+      return nil if start > __size__
+      stop = __size__ if stop > __size__
     end
     count = stop - start
     [start, count < 0 ? 0 : count]
@@ -214,8 +231,8 @@ class Array
   # `rb_ary_subseq_step`: every `step`th element of the window, from its
   # front for a positive step and from its back for a negative one.
   def __subseq_step__(start, count, step)
-    return nil if start > size || start < 0 || count < 0
-    count = size - start if size < count || size < start + count
+    return nil if start > __size__ || start < 0 || count < 0
+    count = __size__ - start if __size__ < count || __size__ < start + count
     return [] if count == 0
     raise ArgumentError, "slice step cannot be zero" if step == 0
     return __aref__(start, count) if step == 1
@@ -243,11 +260,8 @@ class Array
     if given.size == 3
       start = Array.__long__(given[0])
       count = Array.__long__(given[1])
-    elsif given[0].is_a?(Range)
-      range = given[0]
-      span = __range_span__(range.begin, range.end, range.exclude_end?, true)
-      raise RangeError, "#{range.inspect} out of range" if span.nil?
-      start, count = span
+    elsif Range === given[0]
+      start, count = __strict_span__(given[0])
     else
       __aset__(__store_index__(Array.__long__(given[0])), value)
       return value
@@ -257,7 +271,7 @@ class Array
     start = __store_index__(start)
     # Past the end a splice keeps nothing of what it covers, so a count
     # larger than the array is the array's size.
-    __aset__(start, count > size ? size : count, replacement)
+    __aset__(start, count > __size__ ? __size__ : count, replacement)
     value
   end
 
@@ -265,8 +279,8 @@ class Array
   # pass the front; one past `ARY_MAX_SIZE` is too big to grow to.
   def __store_index__(index)
     if index < 0
-      at = index + size
-      raise IndexError, "index #{index} too small for array; minimum: -#{size}" if at < 0
+      at = index + __size__
+      raise IndexError, "index #{index} too small for array; minimum: -#{__size__}" if at < 0
       return at
     end
     raise IndexError, "index #{index} too big" if index >= ARY_MAX_SIZE
@@ -278,7 +292,7 @@ class Array
     __check_frozen__
     count = Array.__long__(count)
     raise ArgumentError, "negative array size" if count < 0
-    __pop__(count > size ? size : count)
+    __pop__(count > __size__ ? __size__ : count)
   end
 
   # `rb_ary_plus`.
@@ -287,44 +301,29 @@ class Array
   end
 
   def empty?
-    size == 0
+    __size__ == 0
   end
 
   # `first` and `last` answer one element; `first(n)` and `last(n)` answer a new
   # array of n. Which one is picked by whether an argument was *given*, not by
   # whether it was nil: `first(nil)` is a TypeError, not `first`.
-  def first(*count)
-    return self[0] if count.size == 0
-    __take__(0, __count__(count[0]))
+  def first(count = (bare = true; nil))
+    return __aref__(0) if bare
+    __take__(0, __count__(count))
   end
 
-  def last(*count)
-    return self[size - 1] if count.size == 0
-    wanted = __count__(count[0])
-    from = size - wanted
+  def last(count = (bare = true; nil))
+    return __aref__(__size__ - 1) if bare
+    wanted = __count__(count)
+    from = __size__ - wanted
     from = 0 if from < 0
     __take__(from, wanted)
   end
 
-  # A count argument is converted with `to_int`, and something that has no
-  # `to_int` is a TypeError rather than an ArgumentError about arity.
+  # The count of `first`, `last` and `shift`: `ary_take_first_or_last`'s.
   def __count__(count)
-    unless count.is_a?(Integer)
-      if count.nil? || !count.respond_to?(:to_int)
-        raise TypeError, "no implicit conversion into Integer"
-      end
-      count = count.to_int
-      unless count.is_a?(Integer)
-        raise TypeError, "can't convert to Integer"
-      end
-    end
-    # `NUM2LONG` comes before the sign check, so a negative Bignum is a
-    # RangeError too. Only a count past the end can be one that is too big.
-    if count < 0
-      raise RangeError, "bignum too big to convert into 'long'" if count < -9223372036854775808
-      raise ArgumentError, "negative array size"
-    end
-    raise RangeError, "bignum too big to convert into 'long'" if count > size && count > 9223372036854775807
+    count = Array.__long__(count)
+    raise ArgumentError, "negative array size" if count < 0
     count
   end
 
@@ -348,68 +347,65 @@ class Array
     out = []
     i = 0
     while i < befores
-      out.push(self[i])
+      out.push(__aref__(i))
       i = i + 1
     end
     # Where the targets after the splat start. When the right-hand side is
     # shorter than the target list they fill from here rather than from the
     # end, which is why `*a, b, c = [1]` leaves b as 1 and c as nil.
-    stop = size - afters
+    stop = __size__ - afters
     stop = befores if stop < befores
     if rest
       middle = []
       j = befores
       while j < stop
-        middle.push(self[j])
+        middle.push(__aref__(j))
         j = j + 1
       end
       out.push(middle)
     end
     k = 0
     while k < afters
-      out.push(self[stop + k])
+      out.push(__aref__(stop + k))
       k = k + 1
     end
     out
   end
 
   def __take__(from, wanted)
-    out = []
-    i = from
-    last = from + wanted
-    while i < size && i < last
-      out.push(self[i])
-      i = i + 1
-    end
-    out
+    __aref__(from, wanted) || []
   end
 
   def each
     # The size block is what makes `[1, 2].each.size` answer 2 rather than nil,
     # which is what `Enumerator::Chain#size` sums.
-    return to_enum(:each) { size } unless block_given?
+    return __sized_enum__(:each) unless block_given?
     i = 0
-    while i < size
-      yield self[i]
+    while i < __size__
+      yield __aref__(i)
       i = i + 1
     end
     self
   end
 
-  def each_with_index
-    return to_enum(:each_with_index) { size } unless block_given?
+  # Enumerable's, which reads through `each`. An `each` that is Array's own
+  # is not called, since nothing can tell and this is much used.
+  def each_with_index(*given)
+    return super unless block_given? && given.empty? && (__reflect_class_in__(self, ONLY_ARRAY) ||
+                        !Kernel.__overrides__?(__reflect_class_of__(self), :each, Array))
     i = 0
-    while i < size
-      yield self[i], i
+    # Only what is false has to ask whether it is the end.
+    while (element = __aref__(i)) || i < __size__
+      yield element, i
       i = i + 1
     end
     self
   end
 
   def each_index
-    return to_enum(:each_index) { size } unless block_given?
+    return __sized_enum__(:each_index) unless block_given?
     i = 0
-    while i < size
+    while i < __size__
       yield i
       i = i + 1
     end
@@ -417,37 +413,39 @@ class Array
   end
 
   def map
-    return to_enum(:map) { size } unless block_given?
+    return __sized_enum__(:collect.equal?(__callee__) ? :collect : :map) unless block_given?
     out = []
-    each { |element| out.push(yield(element)) }
+    i = 0
+    while i < __size__
+      out.push(yield(__aref__(i)))
+      i = i + 1
+    end
     out
   end
-
-  def collect
-    return to_enum(:collect) { size } unless block_given?
-    out = []
-    each { |element| out.push(yield(element)) }
-    out
-  end
+  alias collect map
 
   def select
-    return to_enum(:select) { size } unless block_given?
+    return __sized_enum__(:filter.equal?(__callee__) ? :filter : :select) unless block_given?
     out = []
-    each { |element| out.push(element) if yield(element) }
+    i = 0
+    while i < __size__
+      element = __aref__(i)
+      out.push(element) if yield(element)
+      i = i + 1
+    end
     out
   end
-
-  def filter
-    return to_enum(:filter) { size } unless block_given?
-    out = []
-    each { |element| out.push(element) if yield(element) }
-    out
-  end
+  alias filter select
 
   def reject
-    return to_enum(:reject) { size } unless block_given?
+    return __sized_enum__(:reject) unless block_given?
     out = []
-    each { |element| out.push(element) unless yield(element) }
+    i = 0
+    while i < __size__
+      element = __aref__(i)
+      out.push(element) unless yield(element)
+      i = i + 1
+    end
     out
   end
 
@@ -455,38 +453,54 @@ class Array
   # it is callable up front, so a non-callable raises NoMethodError at the point
   # it would have been called — which is what `find_spec.rb` asserts. Without a
   # block it is an Enumerator of unknown size that keeps `ifnone`.
-  def find(ifnone = nil)
-    return to_enum(:find, ifnone) unless block_given?
-    each { |element| return element if yield(element) }
-    return nil if ifnone.nil?
-    ifnone.call
+  def find(ifnone = (bare = true; nil))
+    unless block_given?
+      return __sized_enum__(:detect.equal?(__callee__) ? :detect : :find, bare ? [] : [ifnone], nil)
+    end
+    i = 0
+    while i < __size__
+      element = __aref__(i)
+      return element if yield(element)
+      i = i + 1
+    end
+    nil.equal?(ifnone) ? nil : ifnone.call
   end
-
-  def detect(ifnone = nil)
-    return to_enum(:detect, ifnone) unless block_given?
-    each { |element| return element if yield(element) }
-    return nil if ifnone.nil?
-    ifnone.call
-  end
+  alias detect find
 
   def include?(wanted)
-    each { |element| return true if element == wanted }
+    same = __same_asked__(wanted)
+    i = 0
+    while (element = __aref__(i)) || i < __size__
+      return true if (same && element.__identical__(wanted)) || element == wanted
+      i = i + 1
+    end
     false
+  end
+
+  # `rb_equal` takes an object as equal to itself without its `==`. Whether
+  # that has to be looked at for `wanted`: not when its `==` says so anyway.
+  def __same_asked__(wanted)
+    Float === wanted || !__reflect_class_in__(wanted, EXACT)
   end
 
   def index(*wanted)
     if wanted.size > 1
       raise ArgumentError, "wrong number of arguments (given #{wanted.size}, expected 0..1)"
     end
-    return to_enum(:index) if wanted.empty? && !block_given?
-    __warning__("given block not used") if !wanted.empty? && block_given?
     i = 0
-    while i < size
-      if wanted.empty?
-        return i if yield(self[i])
-      elsif self[i] == wanted[0]
-        return i
+    if wanted.empty?
+      return __sized_enum__(:find_index.equal?(__callee__) ? :find_index : :index, [], nil) unless block_given?
+      while (element = __aref__(i)) || i < __size__
+        return i if yield(element)
+        i = i + 1
       end
+      return nil
+    end
+    __warning__("given block not used") if block_given?
+    wanted = wanted[0]
+    same = __same_asked__(wanted)
+    while (element = __aref__(i)) || i < __size__
+      return i if (same && element.__identical__(wanted)) || element == wanted
       i = i + 1
     end
     nil
@@ -494,14 +508,17 @@ class Array
 
   alias find_index index
 
-
-
-
-  # The bare count is the length, which Array knows without walking. Anything
-  # else — an item to match, or a block — is Enumerable's.
-  def count(*item)
-    return size if item.empty? && !block_given?
-    super
+  def count(item = (bare = true; nil))
+    return __size__ if bare && !block_given?
+    __warning__("given block not used") if !bare && block_given?
+    same = !bare && __same_asked__(item)
+    n = 0
+    i = 0
+    while (element = __aref__(i)) || i < __size__
+      n = n + 1 if bare ? yield(element) : (same && element.__identical__(item)) || element == item
+      i = i + 1
+    end
+    n
   end
 
   # Kahan-Babuska compensated summation once a Float enters the sum, which is
@@ -511,11 +528,14 @@ class Array
   def sum(initial = 0)
     total = initial
     compensation = 0.0
-    floating = total.is_a?(Float)
-    each do |element|
-      value = block_given? ? yield(element) : element
+    floating = Float === total
+    i = 0
+    while i < __size__
+      value = __aref__(i)
+      value = yield(value) if block_given?
+      i = i + 1
       unless floating
-        unless value.is_a?(Float)
+        unless Float === value
           total = total + value
           next
         end
@@ -526,7 +546,7 @@ class Array
       end
       # An infinity or a NaN has no rounding error to carry, and compensating
       # for one turns Infinity into NaN.
-      if (value.is_a?(Float) && !value.finite?) || !total.finite?
+      if (Float === value && !value.finite?) || !total.finite?
         total = total + value
         next
       end
@@ -541,37 +561,111 @@ class Array
     floating ? total + compensation : total
   end
 
+  # These are Array's own in CRuby too, and read it without `each`.
+  def all?(pattern = (bare = true; nil))
+    __warning__("given block not used") if !bare && block_given?
+    i = 0
+    while i < __size__
+      element = __aref__(i)
+      return false unless bare ? (block_given? ? yield(element) : element) : pattern === element
+      i = i + 1
+    end
+    true
+  end
 
+  def any?(pattern = (bare = true; nil))
+    __warning__("given block not used") if !bare && block_given?
+    i = 0
+    while i < __size__
+      element = __aref__(i)
+      return true if bare ? (block_given? ? yield(element) : element) : pattern === element
+      i = i + 1
+    end
+    false
+  end
+
+  def none?(pattern = (bare = true; nil))
+    __warning__("given block not used") if !bare && block_given?
+    i = 0
+    while i < __size__
+      element = __aref__(i)
+      return false if bare ? (block_given? ? yield(element) : element) : pattern === element
+      i = i + 1
+    end
+    true
+  end
+
+  def one?(pattern = (bare = true; nil))
+    __warning__("given block not used") if !bare && block_given?
+    seen = false
+    i = 0
+    while i < __size__
+      element = __aref__(i)
+      if bare ? (block_given? ? yield(element) : element) : pattern === element
+        return false if seen
+        seen = true
+      end
+      i = i + 1
+    end
+    seen
+  end
+
+  def take(count)
+    count = Array.__long__(count)
+    raise ArgumentError, "attempt to take negative size" if count < 0
+    __take__(0, count)
+  end
+
+  def drop(count)
+    count = Array.__long__(count)
+    raise ArgumentError, "attempt to drop negative size" if count < 0
+    __take__(count, __size__)
+  end
+
+  def take_while
+    return __sized_enum__(:take_while, [], nil) unless block_given?
+    i = 0
+    i = i + 1 while i < __size__ && yield(__aref__(i))
+    __take__(0, i)
+  end
+
+  def drop_while
+    return __sized_enum__(:drop_while, [], nil) unless block_given?
+    i = 0
+    i = i + 1 while i < __size__ && yield(__aref__(i))
+    __take__(i, __size__)
+  end
+
+  def cycle(count = (bare = true; nil))
+    unless block_given?
+      return __sized_enum__(:cycle, bare ? [] : [count], lambda do
+        next 0 if __size__ == 0
+        next Float::INFINITY if nil.equal?(count)
+        times = Array.__long__(count)
+        times <= 0 ? 0 : __size__ * times
+      end)
+    end
+    left = nil.equal?(count) ? nil : Array.__long__(count)
+    while __size__ > 0 && (left.nil? || left > 0)
+      i = 0
+      while i < __size__
+        yield __aref__(i)
+        i = i + 1
+      end
+      left = left - 1 unless left.nil?
+    end
+    nil
+  end
 
   def reverse
     out = []
-    i = size - 1
+    i = __size__ - 1
     while i >= 0
-      out.push(self[i])
+      out.push(__aref__(i))
       i = i - 1
     end
     out
   end
-
-
-  # What `dup` and `clone` call on the copy, which arrives empty: `Kernel#dup`
-  # copies the cell, and an Array's cell holds a *pointer* to its storage, so
-  # the primitive hands over a copy with storage of its own and this fills
-  # it. Element by element rather than through `replace`, which takes a `dup`
-  # of its argument and would come straight back here.
-  def initialize_copy(other)
-    return self if equal?(other)
-    __check_frozen__
-    other = Array.__coerce__(other)
-    clear
-    i = 0
-    while i < other.size
-      __append__(other[i])
-      i = i + 1
-    end
-    self
-  end
-  private :initialize_copy
 
   # Element by element, then by length: the first pair that disagrees decides,
   # and two arrays that agree as far as the shorter one goes are ordered by size.
@@ -580,34 +674,35 @@ class Array
   # rather than raising. Measured on ruby 4.0.6. An operand that is not an
   # Array is converted as `rb_check_array_type` converts it.
   def <=>(other)
-    unless other.is_a?(Array)
+    unless Array === other
       other = Array.__check_array__(other)
-      return nil if other.nil?
+      return nil if nil.equal?(other)
     end
-    return 0 if equal?(other)
-    shorter = size < other.size ? size : other.size
+    return 0 if __identical__(other)
+    shorter = __size__ < other.__size__ ? __size__ : other.__size__
     i = 0
     while i < shorter
-      cmp = (self[i] <=> other[i])
-      return nil if cmp.nil?
+      cmp = (__aref__(i) <=> other.__aref__(i))
       return cmp unless cmp == 0
       i = i + 1
     end
-    size <=> other.size
+    __size__ <=> other.__size__
   end
 
   # Element by element with each element's own `eql?`, so `[1].eql?([1.0])` is
   # false where `==` is true. Same recursion rule as `==`.
   def eql?(other)
-    return true if equal?(other)
-    return false unless other.is_a?(Array) && size == other.size
+    return true if __identical__(other)
+    return false unless Array === other && __size__ == other.__size__
     comparing = Array.__comparing__
-    return true if comparing.any? { |a, b| a.equal?(self) && b.equal?(other) }
+    return true if comparing.any? { |a, b| a.__identical__(self) && b.__identical__(other) }
     comparing.push([self, other])
     begin
       i = 0
-      while i < size
-        return false unless self[i].eql?(other[i])
+      while i < __size__
+        element = __aref__(i)
+        against = other.__aref__(i)
+        return false unless element.__identical__(against) || element.eql?(against)
         i = i + 1
       end
     ensure
@@ -620,49 +715,88 @@ class Array
   # key class with a custom `hash`, digests by content the way `eql?` compares.
   # The class is not in it: measured, a subclass hashes like a plain Array.
   def hash
-    __recursive_hash__(__hash_combine__(:__spinel_recursive_array__, size)) do
-      digest = __hash_combine__(:__spinel_array__, size)
+    __recursive_hash__(__hash_combine__(:__spinel_recursive_array__, __size__)) do
+      digest = __hash_combine__(:__spinel_array__, __size__)
       i = 0
-      while i < size
-        digest = __hash_combine__(digest, __element_hash__(self[i]))
+      while i < __size__
+        digest = __hash_combine__(digest, __element_hash__(__aref__(i)))
         i = i + 1
       end
       digest
     end
   end
 
+  # `min`, `max` and `minmax` are Array's own in Ruby, not Enumerable's:
+  # `Array.instance_method(:min).owner` is Array.
+  def min(count = nil, &block)
+    __extremum__(count, block, -1)
+  end
+
+  def max(count = nil, &block)
+    __extremum__(count, block, 1)
+  end
+
+  # Without a block the best so far is asked `<=>` the next; with one, the
+  # block is given the next and then the best.
+  def __extremum__(count, block, want)
+    unless nil.equal?(count)
+      count = Array.__long__(count)
+      raise ArgumentError, "negative size (#{count})" if count < 0
+      sorted = __merge_sort__(__copy__, block)
+      sorted = sorted.reverse if want > 0
+      return sorted.__take__(0, count)
+    end
+    best = __aref__(0)
+    i = 1
+    while i < __size__
+      item = __aref__(i)
+      if block.nil?
+        cmp = best <=> item
+        cmp = __cmpint__(cmp, best, item) unless Integer === cmp
+        best = item if want > 0 ? cmp < 0 : cmp > 0
+      else
+        cmp = __cmpint__(block.call(item, best), item, best)
+        best = item if want > 0 ? cmp > 0 : cmp < 0
+      end
+      i = i + 1
+    end
+    best
+  end
+
+  # `rb_cmpint`: the sign of what a `<=>` answered, which for anything but an
+  # Integer is asked `> 0` and then `< 0`.
+  def __cmpint__(cmp, a, b)
+    return cmp if Integer === cmp
+    __sort_failed__(a, b) if nil.equal?(cmp)
+    cmp > 0 ? 1 : (cmp < 0 ? -1 : 0)
+  end
+
+  # With a block it is Enumerable's, which calls `each`.
+  def minmax
+    return super if block_given?
+    [__extremum__(nil, nil, -1), __extremum__(nil, nil, 1)]
+  end
+
   # Element by element, each compared with its own `==` — which is what lets an
   # Array of Hashes compare, now that `Hash#==` is Ruby (#22). Measured on ruby
   # 4.0.7: a non-Array that has `to_ary` is asked `other == self`, and two
   # Arrays that contain themselves compare equal rather than recursing forever.
-  # `min`, `max` and `minmax` are Array's own in Ruby, not Enumerable's:
-  # `Array.instance_method(:min).owner` is Array. The work is the same.
-  def min(*count, &block)
-    super
-  end
-
-  def max(*count, &block)
-    super
-  end
-
-  def minmax(&block)
-    super
-  end
-
   def ==(other)
-    return true if equal?(other)
-    unless other.is_a?(Array)
-      return false unless other.respond_to?(:to_ary)
+    return true if __identical__(other)
+    unless Array === other
+      return false unless Hash.__responds__(other, :to_ary)
       return other == self ? true : false
     end
-    return false unless size == other.size
+    return false unless __size__ == other.__size__
     comparing = Array.__comparing__
-    return true if comparing.any? { |a, b| a.equal?(self) && b.equal?(other) }
+    return true if comparing.any? { |a, b| a.__identical__(self) && b.__identical__(other) }
     comparing.push([self, other])
     begin
       i = 0
-      while i < size
-        return false unless self[i] == other[i]
+      while i < __size__
+        element = __aref__(i)
+        against = other.__aref__(i)
+        return false unless element.__identical__(against) || element == against
         i = i + 1
       end
     ensure
@@ -678,7 +812,12 @@ class Array
 
   # A subclass's instance answers a plain Array copy. Measured.
   def to_a
-    instance_of?(Array) ? self : Array.new(self)
+    Array.equal?(__reflect_class_of__(self)) ? self : __copy__
+  end
+
+  # `ary_make_shared_copy`: a plain Array of the same elements.
+  def __copy__
+    __aref__(0, __size__)
   end
 
   # An Array is its own array pattern subject (#165).
@@ -695,13 +834,14 @@ class Array
   # array from the front is linear overall (#733). It hands a count that is
   # not an Integer here, to be converted with `to_int`.
   def __shift_other__(count)
+    __check_frozen__
     wanted = __count__(count)
-    __shift__(wanted > size ? size : wanted)
+    __shift__(wanted > __size__ ? __size__ : wanted)
   end
 
   def clear
-    pop until empty?
-    self
+    __check_frozen__
+    __refill__([])
   end
 
   # `[a, *b, c]` (#157). Appends the elements of `other` to this array and
@@ -731,8 +871,8 @@ class Array
       end
     end
     i = 0
-    while i < spread.size
-      push(spread[i])
+    while i < spread.__size__
+      push(spread.__aref__(i))
       i = i + 1
     end
     self
@@ -741,7 +881,7 @@ class Array
   # A frozen Array refuses every mutator, including one that would not have
   # changed anything: `[1].freeze.concat([])` is a FrozenError. Measured.
   def __check_frozen__
-    raise FrozenError.new("can't modify frozen Array: " + inspect, receiver: self) if frozen?
+    Kernel.__check_frozen__(self) if __frozen__
   end
 
   # `rb_ary_to_h`, which is not Enumerable's: each pair through `to_ary`, and
@@ -749,18 +889,18 @@ class Array
   def to_h
     out = {}
     i = 0
-    while i < size
-      element = self[i]
+    while i < __size__
+      element = __aref__(i)
       element = yield(element) if block_given?
       pair = Array.__check_array__(element)
       if pair.nil?
         raise TypeError, "wrong element type " + Kernel.__class_of__(element).to_s + " at " + i.to_s +
                          " (expected array)"
       end
-      unless pair.size == 2
-        raise ArgumentError, "wrong array length at " + i.to_s + " (expected 2, was " + pair.size.to_s + ")"
+      unless pair.__size__ == 2
+        raise ArgumentError, "wrong array length at " + i.to_s + " (expected 2, was " + pair.__size__.to_s + ")"
       end
-      out[pair[0]] = pair[1]
+      out[pair.__aref__(0)] = pair.__aref__(1)
       i += 1
     end
     out
@@ -776,7 +916,7 @@ class Array
       added = []
       others.each { |other| added.__aset__(added.size, 0, Array.__to_ary__(other)) }
     end
-    __aset__(size, 0, added)
+    __aset__(__size__, 0, added)
     self
   end
 
@@ -792,43 +932,46 @@ class Array
     end
     # An empty Array answers before the separator is converted, as
     # `rb_ary_join` does.
-    return "".b.__force_encoding__(2) if empty?
+    return "".b.__force_encoding__(2) if __size__ == 0
     separator = String.__coerce__(separator) unless separator.nil?
     out = "".b.__force_encoding__(2)
     __join_into__(out, separator, [], [true])
     out
   end
 
-  # `first` is a one-element flag: CRuby copies the first part's encoding
-  # onto the result before appending, so an ASCII-only UTF-8 first part
-  # makes the whole join UTF-8.
+  # Nested Arrays join flat, with the same separator; an Array that holds
+  # itself is an ArgumentError. The result starts US-ASCII and takes each
+  # part's encoding as `<<` negotiates it, so incompatible parts raise
+  # `Encoding::CompatibilityError`. Measured.
+  # `$,` is the default separator, nil for none. Measured.
   def __join_into__(out, separator, seen, first)
-    raise ArgumentError, "recursive array join" if seen.any? { |outer| outer.equal?(self) }
+    raise ArgumentError, "recursive array join" if seen.any? { |outer| outer.__identical__(self) }
     seen.push(self)
+    asked = seen.size > 1
     i = 0
-    while i < size
+    while i < __size__
       out << separator if separator && i > 0
       # `ary_join_1`'s order: a String, an Array, then `to_str`, `to_ary`
       # and `to_s`, where a conversion that answers nil declines and the
-      # next one is tried. Each test is a send, so an Integer takes no more
-      # of them than it must.
-      part = self[i]
-      unless part.is_a?(String)
+      # next one is tried.
+      part = __aref__(i)
+      unless String === part
         item = part
         part = nil
-        if item.is_a?(Array)
-          item.__join_into__(out, separator, seen, first)
-        else
-          part = Array.__join_str__(item) if item.respond_to?(:to_str)
-          unless part
-            nested = item.respond_to?(:to_ary) ? Array.__join_ary__(item) : nil
-            if nested
-              nested.__join_into__(out, separator, seen, first)
-            else
-              part = item.to_s
-              part = Array.__as_string__(part, item) unless part.is_a?(String)
-            end
-          end
+        # `rb_ary_join` asks the first that is not a String for `to_str`, an
+        # Array too, before `ary_join_1` begins again with it.
+        String.try_convert(item) unless asked || __reflect_class_in__(item, EXACT) || __reflect_class_in__(item, ONLY_ARRAY)
+        asked = true
+        nested = Array === item ? item : nil
+        # A number, a Symbol or nil converts to neither.
+        unless nested || Integer === item || Symbol === item || Float === item || nil.equal?(item)
+          part = String.try_convert(item)
+          nested = Array.__check_array__(item) if part.nil?
+        end
+        if nested
+          nested.__join_into__(out, separator, seen, first)
+        elsif part.nil?
+          part = Array.__as_string__(item.to_s, item)
         end
       end
       if part
@@ -843,20 +986,6 @@ class Array
     seen.pop
   end
 
-  # `join`'s `rb_check_string_type` and `rb_check_array_type` on an element
-  # that has the method: the String or Array it answers, or nil to decline.
-  def self.__join_str__(item)
-    part = item.to_str
-    return part if nil.equal?(part) || part.is_a?(String)
-    raise TypeError, "can't convert #{item.class} to String (#{item.class}#to_str gives #{part.class})"
-  end
-
-  def self.__join_ary__(item)
-    nested = item.to_ary
-    return nested if nil.equal?(nested) || nested.is_a?(Array)
-    __to_ary_failed__(item, nested)
-  end
-
   # `rb_obj_as_string_result`: what a `to_s` answered if it is a String, and
   # `Kernel#to_s` if it is not.
   def self.__as_string__(answer, object)
@@ -868,7 +997,7 @@ class Array
   # empty Array is US-ASCII, and one that holds itself shows `[...]` there.
   # Measured.
   def inspect
-    return "[]".b.__force_encoding__(2) if empty?
+    return "[]".b.__force_encoding__(2) if __size__ == 0
     Kernel.__inspect_guard__(self, "[...]") do
       # `rb_inspect`'s `rb_obj_as_string`: an `inspect` that answers
       # something else is sent `to_s`. The first element is taken out of the
@@ -877,15 +1006,15 @@ class Array
       # encoding nor ASCII (`String.__inspect_target__`); the test is inline, so
       # the common element pays for no send.
       target = String.__inspect_target__
-      part = self[0].inspect
+      part = __aref__(0).inspect
       part = Array.__as_string__(part.to_s, part) unless String === part
       part = String.__escape__(part) unless part.__encoding_index__ == target || part.ascii_only?
       out = "[".b.__force_encoding__(part.__encoding_index__)
       out << part
       i = 1
-      while i < size
+      while i < __size__
         out << ", "
-        part = self[i].inspect
+        part = __aref__(i).inspect
         if String === part
           part = String.__escape__(part) if part.__encoding_index__ != target && !part.ascii_only?
         else
@@ -911,9 +1040,7 @@ class Array
   # `Array[1, 2]`, and `MyArray[1, 2]`, which answers an instance of the
   # subclass.
   def self.[](*items)
-    made = allocate
-    items.each { |item| made.push(item) }
-    made
+    allocate.__refill__(items)
   end
 
   # `rb_check_array_type`, which is all CRuby's `try_convert` is.
@@ -923,69 +1050,148 @@ class Array
 
   # An operand that has to be an Array: itself, or its `to_ary`.
   def self.__coerce__(value)
-    return value if value.is_a?(Array)
-    unless value.respond_to?(:to_ary)
-      raise TypeError, "no implicit conversion of #{value.nil? ? "nil" : value.class} into Array"
-    end
-    value.to_ary
+    __to_ary__(value)
   end
 
   # --- set arithmetic -------------------------------------------------------
   # Membership is `hash` and `eql?`, a Hash's rule, which is what keeps `1` and
   # `1.0` apart here as they are as keys.
+  #
+  # Up to `SMALL_ARRAY_LEN` elements are compared one by one with `eql?`, and
+  # more through a Hash, which asks for `hash` first. A Hash is the quicker here
+  # for few too, so it serves wherever the elements cannot tell (`EXACT`).
+  SMALL_ARRAY_LEN = 16
+  private_constant :SMALL_ARRAY_LEN
 
-  def __member_table__(arrays)
+  # `ary_make_hash`: the elements as keys. Nil if `few` and one can tell.
+  def __member_table__(few)
     table = {}
-    arrays.each { |array| array.each { |element| table[element] = true } }
+    i = 0
+    while (element = __aref__(i)) || i < __size__
+      return nil if few && !__reflect_class_in__(element, EXACT)
+      table[element] = true
+      i = i + 1
+    end
     table
   end
 
+  # `rb_ary_includes_by_eql`.
+  def __include_eql__(item)
+    i = 0
+    while (element = __aref__(i)) || i < __size__
+      return true if item.__identical__(element) || item.eql?(element)
+      i = i + 1
+    end
+    false
+  end
+
   def -(other)
-    exclude = __member_table__([Array.__coerce__(other)])
-    reject { |element| exclude.key?(element) }
-  end
-
-  def difference(*others)
-    exclude = __member_table__(others.map { |other| Array.__coerce__(other) })
-    reject { |element| exclude.key?(element) }
-  end
-
-  def &(other)
-    intersection(other)
-  end
-
-  def intersection(*others)
-    others = others.map { |other| Array.__coerce__(other) }
-    tables = others.map { |other| __member_table__([other]) }
-    seen = {}
+    other = Array.__to_ary__(other)
+    few = __size__ <= SMALL_ARRAY_LEN || other.__size__ <= SMALL_ARRAY_LEN
+    table = other.__member_table__(few)
     out = []
-    each do |element|
-      next if seen.key?(element)
-      next unless tables.all? { |table| table.key?(element) }
-      seen[element] = true
+    i = 0
+    while (element = __aref__(i)) || i < __size__
+      i = i + 1
+      next if table && (!few || __reflect_class_in__(element, EXACT)) ? table.key?(element) : other.__include_eql__(element)
       out.push(element)
     end
     out
   end
 
+  def difference(*others)
+    others = others.map { |other| Array.__to_ary__(other) }
+    out = __copy__
+    others.each { |other| out = out - other }
+    out
+  end
+
+  def &(other)
+    other = Array.__to_ary__(other)
+    few = __size__ <= SMALL_ARRAY_LEN && other.__size__ <= SMALL_ARRAY_LEN
+    table = other.__member_table__(few)
+    out = []
+    i = 0
+    while (element = __aref__(i)) || i < __size__
+      i = i + 1
+      if table && (!few || __reflect_class_in__(element, EXACT))
+        next unless table[element]
+        table[element] = false
+      else
+        next unless other.__include_eql__(element) && !out.__include_eql__(element)
+      end
+      out.push(element)
+    end
+    out
+  end
+
+  def intersection(*others)
+    out = __copy__
+    others.each { |other| out = out & other }
+    out
+  end
+
   def intersect?(other)
-    table = __member_table__([Array.__coerce__(other)])
-    any? { |element| table.key?(element) }
+    longer = self
+    shorter = Array.__to_ary__(other)
+    few = __size__ <= SMALL_ARRAY_LEN && shorter.__size__ <= SMALL_ARRAY_LEN
+    longer, shorter = shorter, longer if !few && __size__ <= shorter.__size__
+    table = shorter.__member_table__(few)
+    i = 0
+    while (element = longer.__aref__(i)) || i < longer.__size__
+      i = i + 1
+      if table && (!few || __reflect_class_in__(element, EXACT)) ? table.key?(element) : shorter.__include_eql__(element)
+        return true
+      end
+    end
+    false
   end
 
   def |(other)
-    union(other)
+    __union__([self, Array.__to_ary__(other)])
   end
 
   def union(*others)
+    __union__([self] + others.map { |other| Array.__to_ary__(other) })
+  end
+
+  def __union__(arrays)
+    total = 0
+    arrays.each { |array| total = total + array.__size__ }
+    few = total <= SMALL_ARRAY_LEN
     seen = {}
     out = []
-    ([self] + others.map { |other| Array.__coerce__(other) }).each do |array|
-      array.each do |element|
-        next if seen.key?(element)
-        seen[element] = true
+    arrays.each do |array|
+      i = 0
+      while (element = array.__aref__(i)) || i < array.__size__
+        i = i + 1
+        # From the first that can tell on, one by one against all so far.
+        seen = nil if few && seen && !__reflect_class_in__(element, EXACT)
+        if seen
+          next if seen.key?(element)
+          seen[element] = true
+        elsif out.__include_eql__(element)
+          next
+        end
         out.push(element)
       end
+    end
+    out
+  end
+
+  # Through a Hash, whatever the size, so `eql?`/`hash` decide sameness.
+  def uniq
+    return __copy__ if __size__ <= 1
+    out = []
+    seen = {}
+    i = 0
+    while i < __size__
+      element = __aref__(i)
+      i = i + 1
+      key = block_given? ? yield(element) : element
+      next if seen.key?(key)
+      seen[key] = true
+      out.push(element)
     end
     out
   end
@@ -993,18 +1199,13 @@ class Array
   # A String joins, an Integer repeats; nothing else, and a negative count is
   # an ArgumentError. Either way the answer is a plain Array.
   def *(operand)
-    return join(operand) if operand.is_a?(String)
-    return join(operand.to_str) if operand.respond_to?(:to_str)
-    count = operand
-    unless count.is_a?(Integer)
-      unless count.respond_to?(:to_int)
-        raise TypeError, "no implicit conversion of #{count.nil? ? "nil" : count.class} into Integer"
-      end
-      count = count.to_int
-    end
+    text = Integer === operand ? nil : String.try_convert(operand)
+    return __join__(text) unless text.nil?
+    count = Array.__long__(operand)
     raise ArgumentError, "negative argument" if count < 0
+    raise ArgumentError, "argument too big" if count > 0 && ARY_MAX_SIZE / count < __size__
     out = []
-    count.times { each { |element| out.push(element) } }
+    count.times { out.__aset__(out.size, 0, self) }
     out
   end
 
@@ -1012,33 +1213,33 @@ class Array
 
   # Put `elements` where this array's contents were, keeping the object.
   def __refill__(elements)
-    clear
-    elements.each { |element| push(element) }
+    __aset__(0, __size__, elements)
     self
   end
 
   def replace(other)
     __check_frozen__
-    other = Array.__coerce__(other)
-    return self if other.equal?(self)
-    __refill__(other.dup)
+    other = Array.__to_ary__(other)
+    __identical__(other) ? self : __refill__(other)
   end
 
+  # What `dup` and `clone` call on the copy, which arrives empty: `Kernel#dup`
+  # copies the cell, and an Array's cell holds a *pointer* to its storage, so
+  # the primitive hands over a copy with storage of its own and this fills it.
+  alias initialize_copy replace
+  private :initialize_copy
+
   def map!
-    return to_enum(:map!) { size } unless block_given?
+    return __sized_enum__(:collect!.equal?(__callee__) ? :collect! : :map!) unless block_given?
     __check_frozen__
     i = 0
-    while i < size
-      self[i] = yield(self[i])
+    while i < __size__
+      __aset__(i, yield(__aref__(i)))
       i = i + 1
     end
     self
   end
-
-  def collect!(&block)
-    return to_enum(:collect!) { size } if block.nil?
-    map!(&block)
-  end
+  alias collect! map!
 
   # Keep what the block says to keep. `select!`/`filter!` and `reject!` answer
   # nil when nothing changed; `keep_if` and `delete_if` always answer self.
@@ -1047,51 +1248,47 @@ class Array
   # raises part-way, what was already dropped stays dropped and the rest —
   # the element that raised included — stays. Measured.
   def __keep__(keep)
-    before = size
+    before = __size__
     read = 0
     write = 0
     begin
-      while read < size
-        element = self[read]
+      while read < __size__
+        element = __aref__(read)
         verdict = yield(element) ? true : false
         read = read + 1
         if verdict == keep
-          self[write] = element
+          __aset__(write, element)
           write = write + 1
         end
       end
     ensure
-      self[write, size - write] = __take__(read, size - read)
+      __aset__(write, __size__ - write, __take__(read, __size__ - read))
     end
-    size != before
+    __size__ != before
   end
 
   def select!(&block)
-    return to_enum(:select!) { size } if block.nil?
+    return __sized_enum__(:filter!.equal?(__callee__) ? :filter! : :select!) if block.nil?
     __check_frozen__
     __keep__(true, &block) ? self : nil
   end
-
-  def filter!(&block)
-    return to_enum(:filter!) { size } if block.nil?
-    select!(&block)
-  end
+  alias filter! select!
 
   def keep_if(&block)
-    return to_enum(:keep_if) { size } if block.nil?
+    return __sized_enum__(:keep_if) if block.nil?
     __check_frozen__
     __keep__(true, &block)
     self
   end
 
   def reject!(&block)
-    return to_enum(:reject!) { size } if block.nil?
+    return __sized_enum__(:reject!) if block.nil?
     __check_frozen__
     __keep__(false, &block) ? self : nil
   end
 
   def delete_if(&block)
-    return to_enum(:delete_if) { size } if block.nil?
+    return __sized_enum__(:delete_if) if block.nil?
     __check_frozen__
     __keep__(false, &block)
     self
@@ -1103,13 +1300,16 @@ class Array
     found = nil
     hit = false
     kept = []
-    each do |element|
-      if element == value
+    same = __same_asked__(value)
+    i = 0
+    while (element = __aref__(i)) || i < __size__
+      if (same && element.__identical__(value)) || element == value
         found = element
         hit = true
       else
         kept.push(element)
       end
+      i = i + 1
     end
     unless hit
       return yield(value) if block_given?
@@ -1121,75 +1321,90 @@ class Array
   end
 
   def delete_at(index)
+    index = Array.__long__(index)
+    index = index + __size__ if index < 0
+    return nil if index < 0 || index >= __size__
     __check_frozen__
-    index = __count_like__(index)
-    index = index + size if index < 0
-    return nil if index < 0 || index >= size
-    found = self[index]
-    self[index, 1] = []
+    found = __aref__(index)
+    __aset__(index, 1, [])
     found
   end
 
   def compact
-    reject { |element| element.nil? }
+    out = []
+    i = 0
+    while i < __size__
+      element = __aref__(i)
+      out.push(element) unless nil.equal?(element)
+      i = i + 1
+    end
+    out
   end
 
   def compact!
     __check_frozen__
-    __keep__(false) { |element| element.nil? } ? self : nil
+    __keep__(false) { |element| nil.equal?(element) } ? self : nil
   end
 
   def uniq!(&block)
     __check_frozen__
-    kept = uniq(&block)
-    return nil if kept.size == size
+    kept = __uniq__(&block)
+    return nil if kept.size == __size__
     __refill__(kept)
   end
 
   def reverse!
     __check_frozen__
-    __refill__(reverse)
+    __refill__(__reverse__)
+  end
+
+  def sort(&block)
+    if block.nil?
+      # All fixnums, or all plain Strings: a primitive sorts those.
+      plain = __sort_plain__
+      return plain unless plain.nil?
+    end
+    __merge_sort__(__copy__, block)
   end
 
   def sort!(&block)
     __check_frozen__
-    __refill__(sort(&block))
+    __refill__(__sort__(&block))
   end
 
+  # `sort_by` is sent, as CRuby's `rb_ary_sort_by_bang` sends it.
   def sort_by!(&block)
-    return to_enum(:sort_by!) { size } if block.nil?
+    return __sized_enum__(:sort_by!) if block.nil?
     __check_frozen__
-    __refill__(sort_by(&block))
+    __size__ > 1 ? __replace__(sort_by(&block)) : self
   end
 
   def rotate(count = 1)
-    count = __count_like__(count)
-    return [] if empty?
-    shift = count % size
-    __take__(shift, size) + __take__(0, shift)
+    count = Array.__long__(count)
+    return [] if __size__ == 0
+    shift = count % __size__
+    __take__(shift, __size__) + __take__(0, shift)
   end
 
   def rotate!(count = 1)
     __check_frozen__
-    count = __count_like__(count)
-    return self if empty?
-    __refill__(rotate(count))
+    __refill__(__rotate__(count))
   end
 
   # `-1` is after the last element and a negative index counts from there, so
   # the smallest allowed is `-(size + 1)`. Past the end pads with nil.
   def insert(index, *items)
     __check_frozen__
-    index = __count_like__(index)
+    index = Array.__long__(index)
     return self if items.empty?
     if index < 0
-      at = index + size + 1
+      at = index + __size__ + 1
       if at < 0
-        raise IndexError, "index #{index} too small for array; minimum: -#{size + 1}"
+        raise IndexError, "index #{index} too small for array; minimum: -#{__size__ + 1}"
       end
       index = at
     end
-    self[index, 0] = items
+    __aset__(index, 0, items)
     self
   end
 
@@ -1197,7 +1412,6 @@ class Array
   # same three with a block taking the index instead of a value. A start before
   # the front clamps to 0; a range starting before it is a RangeError.
   def fill(*given)
-    __check_frozen__
     if block_given?
       raise ArgumentError, "wrong number of arguments (given #{given.size}, expected 0..2)" if given.size > 2
       value = nil
@@ -1208,70 +1422,51 @@ class Array
       value = given[0]
       bounds = given.__take__(1, 2)
     end
-    start = 0
-    count = nil
-    if bounds.size == 1 && bounds[0].is_a?(Range)
-      range = bounds[0]
-      start = range.begin.nil? ? 0 : __count_like__(range.begin)
-      start = start + size if start < 0
-      raise RangeError, "#{range.inspect} out of range" if start < 0
-      if range.end.nil?
-        count = size - start
-      else
-        stop = __count_like__(range.end)
-        stop = stop + size if stop < 0
-        stop = stop + 1 unless range.exclude_end?
-        count = stop - start
-      end
+    if bounds.size == 1 && Range === bounds[0]
+      start, count = __strict_span__(bounds[0])
     else
-      unless bounds.empty? || bounds[0].nil?
-        start = Array.__long__(bounds[0])
-        start = start + size if start < 0
-        start = 0 if start < 0
-      end
-      count = Array.__long__(bounds[1]) if bounds.size > 1 && !bounds[1].nil?
-      count = size - start if count.nil?
+      start = bounds.empty? || bounds[0].nil? ? 0 : Array.__long__(bounds[0])
+      start = start + __size__ if start < 0
+      start = 0 if start < 0
+      count = bounds.size > 1 && !bounds[1].nil? ? Array.__long__(bounds[1]) : __size__ - start
     end
+    __check_frozen__
     return self if count < 0
     # `rb_ary_fill`'s guard: the end has to be addressable.
     raise ArgumentError, "argument too big" if start >= ARY_MAX_SIZE || count > ARY_MAX_SIZE - start
     i = start
     stop = start + count
     while i < stop
-      self[i] = block_given? ? yield(i) : value
+      __aset__(i, block_given? ? yield(i) : value)
       i = i + 1
     end
     self
   end
 
-  # An index argument: an Integer, or anything with `to_int`.
-  def __count_like__(value)
-    return value if value.is_a?(Integer)
-    unless value.respond_to?(:to_int)
-      raise TypeError, "no implicit conversion of #{value.nil? ? "nil" : value.class} into Integer"
-    end
-    value.to_int
+  # The span of a Range that is written through or padded: one that starts
+  # before the front is a RangeError.
+  def __strict_span__(range)
+    __range_span__(range.begin, range.end, range.exclude_end?, true) ||
+      raise(RangeError, "#{range.inspect} out of range")
   end
 
   # --- reading --------------------------------------------------------------
 
   def values_at(*selectors)
     out = []
-    selectors.each do |selector|
-      if selector.is_a?(Range)
-        first = selector.begin.nil? ? 0 : __count_like__(selector.begin)
-        first = first + size if first < 0
-        raise RangeError, "#{selector.inspect} out of range" if first < 0
-        last = selector.end.nil? ? size - 1 : __count_like__(selector.end)
-        last = last + size if last < 0
-        last = last - 1 if selector.exclude_end? && !selector.end.nil?
-        i = first
-        while i <= last
-          out.push(self[i])
+    n = 0
+    while n < selectors.size
+      selector = selectors[n]
+      n = n + 1
+      if Range === selector
+        i, count = __strict_span__(selector)
+        stop = i + count
+        while i < stop
+          out.push(__aref__(i))
           i = i + 1
         end
       else
-        out.push(self[__count_like__(selector)])
+        out.push(__at__(selector))
       end
     end
     out
@@ -1282,58 +1477,73 @@ class Array
       raise ArgumentError, "wrong number of arguments (given #{given.size}, expected 1..2)"
     end
     __warning__("block supersedes default value argument") if given.size == 2 && block_given?
-    index = __count_like__(given[0])
-    at = index < 0 ? index + size : index
-    return self[at] if at >= 0 && at < size
+    index = Array.__long__(given[0])
+    at = index < 0 ? index + __size__ : index
+    return __aref__(at) if at >= 0 && at < __size__
     # The block gets the argument as given, not its `to_int`.
     return yield(given[0]) if block_given?
     return given[1] if given.size == 2
-    raise IndexError, "index #{index} outside of array bounds: #{-size}...#{size}"
+    raise IndexError, "index #{index} outside of array bounds: #{-__size__}...#{__size__}"
   end
 
   def fetch_values(*indexes, &block)
     indexes.map { |index| block.nil? ? fetch(index) : fetch(index, &block) }
   end
 
+  # The rest of the path goes to the element in one call, as `rb_obj_dig` makes it.
   def dig(index, *rest)
-    value = self[index]
-    return value if rest.empty? || value.nil?
-    unless value.respond_to?(:dig)
-      raise TypeError, "#{value.class} does not have #dig method"
+    value = __at__(index)
+    return value if rest.empty?
+    return value.dig(*rest) if __reflect_class_in__(value, ONLY_ARRAY) || Hash.equal?(__reflect_class_of__(value))
+    return nil if nil.equal?(value)
+    Kernel.__check_funcall__(value, :dig, *rest) do
+      raise TypeError, "#{__reflect_class_of__(value)} does not have #dig method"
     end
-    value.dig(*rest)
   end
 
   def assoc(key)
-    each do |element|
-      next unless element.is_a?(Array) || element.respond_to?(:to_ary)
-      element = Array.__coerce__(element)
-      return element if !element.empty? && element[0] == key
-    end
-    nil
+    __pair_with__(0, key)
   end
 
   def rassoc(value)
-    each do |element|
-      next unless element.is_a?(Array) || element.respond_to?(:to_ary)
-      element = Array.__coerce__(element)
-      return element if element.size > 1 && element[1] == value
+    __pair_with__(1, value)
+  end
+
+  def __pair_with__(at, wanted)
+    i = 0
+    while i < __size__
+      pair = Array.__check_array__(__aref__(i))
+      if !nil.equal?(pair) && pair.__size__ > at
+        element = pair.__aref__(at)
+        return pair if element.__identical__(wanted) || element == wanted
+      end
+      i = i + 1
     end
     nil
   end
 
   def rindex(*wanted)
-    __warning__("given block not used") if !wanted.empty? && block_given?
-    i = size - 1
-    while i >= 0
-      if wanted.empty?
-        return to_enum(:rindex) unless block_given?
-        return i if yield(self[i])
-      elsif self[i] == wanted[0]
-        return i
+    if wanted.size > 1
+      raise ArgumentError, "wrong number of arguments (given #{wanted.size}, expected 0..1)"
+    end
+    i = __size__ - 1
+    if wanted.empty?
+      return __sized_enum__(:rindex, [], nil) unless block_given?
+      while i >= 0
+        return i if yield(__aref__(i))
+        i = i - 1
+        i = __size__ - 1 if i >= __size__
       end
+      return nil
+    end
+    __warning__("given block not used") if block_given?
+    wanted = wanted[0]
+    same = __same_asked__(wanted)
+    while i >= 0
+      element = __aref__(i)
+      return i if (same && element.__identical__(wanted)) || element == wanted
       i = i - 1
-      i = size - 1 if i >= size
+      i = __size__ - 1 if i >= __size__
     end
     nil
   end
@@ -1342,27 +1552,28 @@ class Array
   #
   # The index is clamped to the array after every yield, so a block that
   # shrinks the array ends the walk rather than reading past it. Measured.
-  def rfind(ifnone = nil)
-    return to_enum(:rfind, ifnone) unless block_given?
-    i = size - 1
+  def rfind(ifnone = (bare = true; nil))
+    return __sized_enum__(:rfind, bare ? [] : [ifnone], nil) unless block_given?
+    i = __size__ - 1
     while i >= 0
-      return self[i] if yield(self[i])
+      element = __aref__(i)
+      return element if yield(element)
       i = i - 1
-      i = size - 1 if i >= size
+      i = __size__ - 1 if i >= __size__
     end
-    ifnone.nil? ? nil : ifnone.call
+    nil.equal?(ifnone) ? nil : ifnone.call
   end
 
   # From the end, CRuby's way: the position counts down and is clamped to the
   # array after each yield, so one that grows keeps its place and one that
   # shrinks is not read past.
   def reverse_each
-    return to_enum(:reverse_each) { size } unless block_given?
-    i = size
+    return __sized_enum__(:reverse_each) unless block_given?
+    i = __size__
     while i > 0
       i = i - 1
-      yield self[i]
-      i = size if size < i
+      yield __aref__(i)
+      i = __size__ if __size__ < i
     end
     self
   end
@@ -1372,12 +1583,12 @@ class Array
   # ponytail: an empty receiver takes nothing, where `take_items` counts down
   # past zero and reads the argument to its end, endlessly for an endless one.
   def zip(*others)
-    wanted = size
+    wanted = __size__
     lists = others.map do |other|
-      list = Array.try_convert(other)
-      next list.first(wanted) unless list.nil?
-      unless other.respond_to?(:each)
-        raise TypeError, "wrong argument type #{other.class} (must respond to :each)"
+      list = Array.__check_array__(other)
+      next list.__take__(0, wanted) unless list.nil?
+      unless Hash.__responds__(other, :each)
+        raise TypeError, "wrong argument type #{Kernel.__class_of__(other)} (must respond to :each)"
       end
       taken = []
       if wanted > 0
@@ -1389,29 +1600,31 @@ class Array
       taken
     end
     rows = []
-    each_with_index do |item, i|
-      row = [item]
+    i = 0
+    while i < __size__
+      row = [__aref__(i)]
       lists.each { |list| row.push(list[i]) }
       if block_given?
         yield row
       else
         rows.push(row)
       end
+      i = i + 1
     end
     block_given? ? nil : rows
   end
 
   def transpose
-    return [] if empty?
-    rows = map { |row| Array.__coerce__(row) }
-    width = rows[0].size
+    rows = __map__ { |row| Array.__to_ary__(row) }
+    return [] if rows.empty?
+    width = rows[0].__size__
     rows.each do |row|
-      unless row.size == width
-        raise IndexError, "element size differs (#{row.size} should be #{width})"
+      unless row.__size__ == width
+        raise IndexError, "element size differs (#{row.__size__} should be #{width})"
       end
     end
     out = []
-    width.times { |column| out.push(rows.map { |row| row[column] }) }
+    width.times { |column| out.push(rows.map { |row| row.__aref__(column) }) }
     out
   end
 
@@ -1419,19 +1632,16 @@ class Array
   # contains itself cannot be flattened all the way: ArgumentError, measured.
   # With a level it can, as deep as the level says: `a = [1]; a << a;
   # a.flatten(2)` is `[1, 1, 1, [1, [...]]]`, measured.
-  def flatten(level = -1)
-    level = __count_like__(level) unless level.nil?
-    level = -1 if level.nil?
+  def flatten(level = nil)
     out = []
-    __flatten_into__(out, self, level)
+    __flatten_into__(out, self, nil.equal?(level) ? -1 : Array.__long__(level))
     out
   end
 
-  def flatten!(level = -1)
+  def flatten!(level = nil)
     __check_frozen__
-    level = __count_like__(level) unless level.nil?
-    return nil if level == 0 || none? { |element| element.is_a?(Array) || element.respond_to?(:to_ary) }
-    __refill__(flatten(level))
+    out = []
+    __flatten_into__(out, self, nil.equal?(level) ? -1 : Array.__long__(level)) ? __refill__(out) : nil
   end
 
   # CRuby's `flatten()`, a loop over an explicit stack rather than a call per
@@ -1450,6 +1660,8 @@ class Array
   # an array since closed points at a slot that is gone or holds another
   # array, so nothing is ever deleted, and the check costs one lookup however
   # deep the walk is.
+  #
+  # Answers whether it met an Array, which is what `flatten!` answers nil for.
   def __flatten_into__(out, array, level)
     plain = []
     path = [array]
@@ -1458,9 +1670,10 @@ class Array
     open = nil
     indices = []
     index = 0
+    met = false
     while true
-      while index < array.size
-        element = array[index]
+      while index < array.__size__
+        element = array.__aref__(index)
         index += 1
         nested = nil
         if level < 0 || indices.size < level
@@ -1484,12 +1697,12 @@ class Array
           scanned = depth < scan ? depth : scan
           at = 0
           while at < scanned
-            raise ArgumentError, "tried to flatten recursive array" if path[at].equal?(nested)
+            raise ArgumentError, "tried to flatten recursive array" if path[at].__identical__(nested)
             at += 1
           end
           if depth > scan
             at = open[nested]
-            if !at.nil? && at < depth && path[at].equal?(nested)
+            if !at.nil? && at < depth && path[at].__identical__(nested)
               raise ArgumentError, "tried to flatten recursive array"
             end
           end
@@ -1498,6 +1711,7 @@ class Array
             open[nested] = depth
           end
         end
+        met = true
         path.push(nested)
         indices.push(index)
         array = nested
@@ -1508,21 +1722,27 @@ class Array
       array = path[-1]
       index = indices.pop
     end
+    met
   end
 
   # `slice!` is `slice`, and the part it answers is removed.
   def slice!(*given)
     __check_frozen__
-    part = self[*given]
-    return nil if part.nil?
-    if given.size == 1 && !given[0].is_a?(Range)
-      delete_at(given[0])
-      return part
+    if given.size == 2
+      start = Array.__long__(given[0])
+      count = Array.__long__(given[1])
+    elsif given.size != 1
+      raise ArgumentError, "wrong number of arguments (given #{given.size}, expected 1..2)"
+    elsif Range === given[0]
+      range = given[0]
+      start, count = __range_span__(range.begin, range.end, range.exclude_end?, false)
+      return nil if start.nil?
+    else
+      return __delete_at__(given[0])
     end
-    start = given[0].is_a?(Range) ? (given[0].begin || 0) : given[0]
-    start = __count_like__(start)
-    start = start + size if start < 0
-    self[start, part.size] = []
+    part = __subseq__(start, count)
+    return nil if part.nil?
+    __aset__(start < 0 ? start + __size__ : start, part.size, [])
     part
   end
 
@@ -1531,33 +1751,35 @@ class Array
   # Find-minimum mode when the block answers true/false/nil, find-any mode
   # when it answers a number; anything else is a TypeError. Measured wording.
   def bsearch(&block)
-    return to_enum(:bsearch) if block.nil?
-    at = bsearch_index(&block)
-    at.nil? ? nil : self[at]
+    return __sized_enum__(:bsearch, [], nil) if block.nil?
+    at = __bsearch_index__(&block)
+    at.nil? ? nil : __aref__(at)
   end
 
   def bsearch_index
-    return to_enum(:bsearch_index) unless block_given?
+    return __sized_enum__(:bsearch_index, [], nil) unless block_given?
     low = 0
-    high = size
+    high = __size__
     found = nil
     while low < high
       mid = low + (high - low) / 2
-      verdict = yield(self[mid])
-      if verdict == true
+      verdict = yield(__aref__(mid))
+      if true == verdict
         found = mid
         high = mid
-      elsif verdict.nil? || verdict == false
-        low = mid + 1
-      elsif verdict.is_a?(Integer) || verdict.is_a?(Float)
-        return mid if verdict == 0
-        if verdict < 0
+      elsif verdict
+        unless Numeric === verdict
+          raise TypeError, "wrong argument type #{Kernel.__class_of__(verdict)} (must be numeric, true, false or nil)"
+        end
+        order = Integer === verdict ? verdict : __cmpint__(verdict <=> 0, verdict, 0)
+        return mid if order == 0
+        if order < 0
           high = mid
         else
           low = mid + 1
         end
       else
-        raise TypeError, "wrong argument type #{verdict.class} (must be numeric, true, false or nil)"
+        low = mid + 1
       end
     end
     found
@@ -1602,24 +1824,24 @@ class Array
   # Fisher-Yates from the end, as `rb_ary_shuffle_bang`.
   def shuffle!(random: Random)
     __check_frozen__
-    length = size
+    length = __size__
     # A Random's draws are taken at once; anything else's one at a time, so
     # a `rand` that changes the array is caught at the next draw.
     draws = __generator_for__(random).nil? ? nil : __random_draws__(random, length - 1, length)
     i = length
     while i > 0
       j = draws.nil? ? __random_upto__(random, i - 1) : draws[length - i]
-      raise RuntimeError, "modified during shuffle" unless size == length
+      raise RuntimeError, "modified during shuffle" unless __size__ == length
       i = i - 1
-      swap = self[i]
-      self[i] = self[j]
-      self[j] = swap
+      swap = __aref__(i)
+      __aset__(i, __aref__(j))
+      __aset__(j, swap)
     end
     self
   end
 
   def shuffle(random: Random)
-    Array.new(self).shuffle!(random: random)
+    __copy__.shuffle!(random: random)
   end
 
   # `sample` answers one element, `sample(n)` an Array of up to n distinct
@@ -1632,17 +1854,17 @@ class Array
     if count.size > 1
       raise ArgumentError, "wrong number of arguments (given #{count.size}, expected 0..1)"
     end
-    length = size
+    length = __size__
     if count.empty?
-      return self[0] if length < 2
-      return self[__random_upto__(random, length - 1)]
+      return __aref__(0) if length < 2
+      return __aref__(__random_upto__(random, length - 1))
     end
     n = Integer.__index__(count[0])
     raise ArgumentError, "negative sample number" if n < 0
     n = length if n > length
     draws = n <= 10 ? __random_draws__(random, length - 1, n) : nil
     drawn_from = length
-    length = size
+    length = __size__
     if length < drawn_from && !draws.nil?
       draws.each { |draw| return [] if draw >= length }
     end
@@ -1651,11 +1873,11 @@ class Array
     when 0
       return []
     when 1
-      return [self[draws[0]]]
+      return [__aref__(draws[0])]
     when 2
       first, second = draws
       second = second + 1 if second >= first
-      return [self[first], self[second]]
+      return [__aref__(first), __aref__(second)]
     when 3
       first, second, third = draws
       low = second
@@ -1669,7 +1891,7 @@ class Array
         third = third + 1
         third = third + 1 if third >= high
       end
-      return [self[first], self[second], self[third]]
+      return [__aref__(first), __aref__(second), __aref__(third)]
     end
     unless draws.nil?
       # Each draw counts among the positions not yet taken: step past every
@@ -1685,7 +1907,7 @@ class Array
         sorted.insert(j, draw)
         picked.push(draw)
       end
-      return picked.map { |at| self[at] }
+      return picked.map { |at| __aref__(at) }
     end
     threshold =
       if length < 2560 then length / 128
@@ -1698,7 +1920,7 @@ class Array
       # a copy of the whole array.
       draws = __random_draws__(random, length - 1, n)
       picks = Array.new(n) { |i| draws[i] + i }
-      length = size
+      length = __size__
       if length <= picks.max
         n = 0
       elsif n > length
@@ -1709,12 +1931,10 @@ class Array
         j = picks[i]
         from = moved.fetch(j, j)
         moved[j] = moved.fetch(i, i)
-        self[from]
+        __aref__(from)
       end
     end
-    # `+` and `[start, length]` copy natively; `Array.new(self)` and
-    # `__take__` would push one element at a time (#697).
-    out = [] + self
+    out = __copy__
     draws = __random_draws__(random, length - 1, n)
     i = 0
     while i < n
@@ -1733,19 +1953,27 @@ class Array
   # what is yielded.
 
   def permutation(*given, &block)
-    count = given.empty? ? size : __count_like__(given[0])
-    return to_enum(:permutation, *given) { __permutation_size__(count) } if block.nil?
-    items = dup
+    if given.size > 1
+      raise ArgumentError, "wrong number of arguments (given #{given.size}, expected 0..1)"
+    end
+    # Measured: `size` converts a nil count, and the walk reads it as none.
+    if block.nil?
+      return __sized_enum__(:permutation, given, lambda do
+        __permutation_size__(given.empty? ? __size__ : Array.__long__(given[0]))
+      end)
+    end
+    count = given.empty? || nil.equal?(given[0]) ? __size__ : Array.__long__(given[0])
+    items = __copy__
     __permute__(items, count, [], Array.new(items.size, false), block) if count >= 0 && count <= items.size
     self
   end
 
   def __permutation_size__(count)
-    return 0 if count < 0 || count > size
+    return 0 if count < 0 || count > __size__
     total = 1
     i = 0
     while i < count
-      total = total * (size - i)
+      total = total * (__size__ - i)
       i = i + 1
     end
     total
@@ -1770,10 +1998,10 @@ class Array
   end
 
   def combination(count, &block)
-    count = __count_like__(count)
-    return to_enum(:combination, count) { __choose__(size, count) } if block.nil?
-    items = dup
-    __combine__(items, count, 0, [], block) if count >= 0 && count <= items.size
+    chosen = Array.__long__(count)
+    return __sized_enum__(:combination, [count], -> { __choose__(__size__, chosen) }) if block.nil?
+    items = __copy__
+    __combine__(items, chosen, 0, [], block) if chosen >= 0 && chosen <= items.size
     self
   end
 
@@ -1803,17 +2031,17 @@ class Array
   end
 
   def repeated_combination(count, &block)
-    count = __count_like__(count)
+    chosen = Array.__long__(count)
     if block.nil?
-      return to_enum(:repeated_combination, count) do
-        count < 0 ? 0 : (count == 0 ? 1 : __choose__(size + count - 1, count))
-      end
+      return __sized_enum__(:repeated_combination, [count], lambda do
+        chosen < 0 ? 0 : (chosen == 0 ? 1 : __choose__(__size__ + chosen - 1, chosen))
+      end)
     end
-    items = dup
-    if count == 0
+    items = __copy__
+    if chosen == 0
       block.call([])
-    elsif count > 0 && !items.empty?
-      __combine_again__(items, count, 0, [], block)
+    elsif chosen > 0 && !items.empty?
+      __combine_again__(items, chosen, 0, [], block)
     end
     self
   end
@@ -1833,13 +2061,18 @@ class Array
   end
 
   def repeated_permutation(count, &block)
-    count = __count_like__(count)
-    return to_enum(:repeated_permutation, count) { count < 0 ? 0 : size**count } if block.nil?
-    items = dup
-    if count == 0
+    if block.nil?
+      return __sized_enum__(:repeated_permutation, [count], lambda do
+        chosen = Array.__long__(count)
+        chosen < 0 ? 0 : __size__**chosen
+      end)
+    end
+    chosen = Array.__long__(count)
+    items = __copy__
+    if chosen == 0
       block.call([])
-    elsif count > 0 && !items.empty?
-      __permute_again__(items, count, [], block)
+    elsif chosen > 0 && !items.empty?
+      __permute_again__(items, chosen, [], block)
     end
     self
   end
@@ -1859,7 +2092,7 @@ class Array
   # With a block, each combination is yielded and the receiver answered;
   # without one, all of them as an Array.
   def product(*others, &block)
-    lists = [dup] + others.map { |other| Array.__to_ary__(other).dup }
+    lists = [__copy__] + others.map { |other| Array.__to_ary__(other).__copy__ }
     # `rb_ary_product`'s guard on the result it would build: its length has
     # to fit in a C long, unless a list met on the way there is empty. With
     # a block there is no result, and CRuby yields however many there are.
@@ -1887,4 +2120,24 @@ class Array
       chosen.pop
     end
   end
+
+  # `to_enum` for a method given no block, with the length for its size unless
+  # it has another or none. CRuby's `RETURN_SIZED_ENUMERATOR` calls neither
+  # `to_enum` nor `size`.
+  def __sized_enum__(method, arguments = [], size = -> { __size__ })
+    Enumerator.allocate.__init_for__(self, method, arguments, size)
+  end
+
+  # The public methods the ones above call on an Array, under names a subclass
+  # does not override.
+  alias __bsearch_index__ bsearch_index
+  alias __delete_at__ delete_at
+  alias __join__ join
+  alias __map__ map
+  alias __replace__ replace
+  alias __reverse__ reverse
+  alias __rotate__ rotate
+  alias __sort__ sort
+  alias __uniq__ uniq
+  alias prepend unshift
 end

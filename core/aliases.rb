@@ -13,18 +13,9 @@
 # are one method either way.
 #
 # ponytail: the second definitions are still in their files, shadowed, except
-# Hash's, whose aliases are in `hash.rb`. Each
+# Array's and Hash's, whose aliases are in `array.rb` and `hash.rb`. Each
 # should become an `alias` where it is written, and this file should shrink
 # to nothing.
-
-class Array
-  alias collect map
-  alias collect! map!
-  alias detect find
-  alias filter select
-  alias filter! select!
-  alias prepend unshift
-end
 
 class BasicObject
   alias equal? ==
