@@ -21,14 +21,14 @@
 #
 # Puma's test suite is not in its gem, so `test/` comes from the source
 # archive GitHub serves for the release's tag, checked against the SHA-256
-# below, into `crates/spinel-cli/tests/fixtures/puma/app/test/`, verbatim,
+# below, into `crates/rosicler-cli/tests/fixtures/puma/app/test/`, verbatim,
 # where `tests/puma.rs` runs it, with the archive's `puma.gemspec` beside it:
 # the suite's Bundler fixtures name Puma by its path, `gem "puma", path:`.
 
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-app="$here/../../crates/spinel-cli/tests/fixtures/puma/app"
+app="$here/../../crates/rosicler-cli/tests/fixtures/puma/app"
 tests="$app/test"
 ragel="$here/ext/puma_spinel/ragel"
 version="8.1.2"
@@ -80,7 +80,7 @@ if [[ "${1:-}" == "--check" ]]; then
   compare "gems/puma-spinel/lib" "$tmp/data/lib" "$here/lib" "${ours#lib/}"
   compare "gems/puma-spinel/bin" "$tmp/data/bin" "$here/bin"
   compare "gems/puma-spinel/ext/puma_spinel/ragel" "$tmp/source/ext/puma_http11" "$ragel"
-  compare "crates/spinel-cli/tests/fixtures/puma/app/test" "$tmp/source/test" "$tests"
+  compare "crates/rosicler-cli/tests/fixtures/puma/app/test" "$tmp/source/test" "$tests"
   if ! cmp -s "$tmp/source/puma.gemspec" "$app/puma.gemspec"; then
     echo "vendor.sh: the puma fixture's puma.gemspec differs from upstream puma $version's" >&2
     status=1

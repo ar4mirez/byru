@@ -21,11 +21,11 @@
 # `PG::TypeMapAllStrings`; the other type maps and the coders, which turn
 # them into Integers, Times and the rest, are not here yet: their classes
 # exist, and making one raises NotImplementedError. Nor is what calls back
-# into Ruby from inside libpq, as `spinel-ext` cannot call a Ruby method: a
+# into Ruby from inside libpq, as `rosicler-ext` cannot call a Ruby method: a
 # block given to `set_notice_receiver` or `set_notice_processor` raises
 # NotImplementedError. Upgrade: the type maps and coders in Ruby over the
 # Strings, which needs nothing of the extension; then a call-a-method entry in
-# `spinel-ext`'s API for the notice callbacks.
+# `rosicler-ext`'s API for the notice callbacks.
 
 unless RUBY_ENGINE == "spinel"
   raise LoadError, "pg-spinel is the pg gem for Spinel and loads only there; " \

@@ -98,7 +98,7 @@ fi
 
 # Built quietly so the report is the only thing on stdout, but not silently: a
 # compile error still has to reach the terminal.
-cargo build --release -p spinel-cli --quiet
+cargo build --release -p rosicler-cli --quiet
 spinel="$repo_root/target/release/spinel"
 
 scratch="$(mktemp -d)"

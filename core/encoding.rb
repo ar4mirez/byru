@@ -1,6 +1,6 @@
 # Encoding (#19).
 #
-# The list is CRuby's, generated into `crates/spinel-vm/src/encoding_table.rs`
+# The list is CRuby's, generated into `crates/rosicler-vm/src/encoding_table.rs`
 # by `scripts/encoding-table.rb`: every name, alias, constant and flag is a
 # measurement. A String carries an index into it. The VM walks characters for
 # the encodings `crate::strings::char_len` knows (docs/engine.md lists them)

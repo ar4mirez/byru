@@ -6,7 +6,7 @@
 #
 # Any double is a Float: one that does not fit an immediate — the infinities,
 # NaN, `-0.0`, anything past about 1e77 either way — is a boxed one, and
-# nothing here has to know which it holds (#18, `crates/spinel-vm/src/float.rs`).
+# nothing here has to know which it holds (#18, `crates/rosicler-vm/src/float.rs`).
 class Float
   INFINITY = 1.0 / 0.0
   NAN = 0.0 / 0.0

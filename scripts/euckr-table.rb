@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# The oracle behind `crates/spinel-vm/src/euckr_table.rs` (#725): how CRuby
+# The oracle behind `crates/rosicler-vm/src/euckr_table.rs` (#725): how CRuby
 # maps EUC-KR to Unicode and back. As with the JIS encodings
 # (`scripts/jis-table.rb`, #378), the mapping is a table, not arithmetic, so
 # it is measured through `String#encode` on a real Ruby rather than copied
@@ -19,7 +19,7 @@
 # bytes lead, which follow, and what an invalid sequence reports — is checked
 # against CRuby here too, so a Ruby that changes any of it fails CI.
 
-TABLE = File.expand_path("../crates/spinel-vm/src/euckr_table.rs", __dir__)
+TABLE = File.expand_path("../crates/rosicler-vm/src/euckr_table.rs", __dir__)
 ENCODING = "EUC-KR"
 CELLS = 94 * 94
 

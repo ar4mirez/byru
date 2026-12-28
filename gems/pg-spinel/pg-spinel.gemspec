@@ -1,7 +1,7 @@
 # The pg gem for Spinel (#114, docs/package-manager.md, section 6, step 2):
 # upstream pg 1.7.0's Ruby API, its `lib/` unchanged, its C half in Ruby
 # (`lib/pg_ext.rb` and `lib/pg_ext/`) over a `.spinel` extension built with
-# `spinel-ext` (`ext/pg_spinel`), linked with the system's libpq.
+# `rosicler-ext` (`ext/pg_spinel`), linked with the system's libpq.
 #
 # `spinel install` installs it in place of a locked `pg 1.7.0`; its version
 # is that version and a revision. Like a precompiled gem it ships its
@@ -11,7 +11,7 @@
 Gem::Specification.new do |s|
   s.name = "pg-spinel"
   s.version = "1.7.0.1"
-  s.summary = "The pg gem's Ruby API for Spinel, on a spinel-ext extension over libpq"
+  s.summary = "The pg gem's Ruby API for Spinel, on a rosicler-ext extension over libpq"
   s.description = "Spinel's substitute for pg 1.7.0: `spinel install` installs it in place " \
                   "of a locked pg 1.7.0, and `require \"pg\"` loads it. It runs only on Spinel, " \
                   "and needs the system's libpq."

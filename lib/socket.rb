@@ -1,7 +1,7 @@
 # `socket` (#61), as CRuby 4.0.6 ships it. CRuby's is `ext/socket`: a C
 # half (`socket.c`, `basicsocket.c`, `ipsocket.c`, `raddrinfo.c`, `option.c`,
 # `ancdata.c`, `ifaddr.c` and the rest) and a Ruby half, `lib/socket.rb`.
-# Here both are Ruby, over the system calls in `spinel-vm/src/socket.rs`;
+# Here both are Ruby, over the system calls in `rosicler-vm/src/socket.rs`;
 # the methods of upstream's Ruby half are its own code, kept close to it, except
 # where it starts a thread, which waits on #45.
 #

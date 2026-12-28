@@ -1,7 +1,7 @@
 # `prism/prism` (#837): the prism gem's C extension, which `prism.rb` loads
 # on CRuby. Its Ruby half is the gem's own `lib/`, vendored in `stdlib/` at
 # the release Spinel parses with (ruby-prism 1.9.0), and its C half is the
-# copy of Prism Spinel's parser already links: `spinel-parse/src/serialize.rs`
+# copy of Prism Spinel's parser already links: `rosicler-parse/src/serialize.rs`
 # behind four primitives.
 #
 # - `__prism_dump__(kind, source, options)`: Prism's serialization of a

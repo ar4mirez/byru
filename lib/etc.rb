@@ -1,6 +1,6 @@
 # `etc` (#111), as CRuby 4.0 ships it. CRuby's is `ext/etc/etc.c`, a C
 # extension with no Ruby half; here it is Ruby over the C library calls in
-# `spinel-vm/src/etc.rs`, the `__etc_*__` primitives. What each method
+# `rosicler-vm/src/etc.rs`, the `__etc_*__` primitives. What each method
 # answers, raises and how it converts its argument follows `etc.c`, measured
 # against CRuby 4.0.9 on Linux.
 #

@@ -1,6 +1,6 @@
 # Ractors (#117). Each runs on a heap and an OS thread of its own; what goes
 # between two goes as a copy, made by the sender and built again by the
-# receiver (`crates/spinel-vm/src/ractor.rs`). The objects here hold ids into
+# receiver (`crates/rosicler-vm/src/ractor.rs`). The objects here hold ids into
 # the program's registry of Ractors and ports, so two `Ractor` objects for one
 # Ractor are `==`.
 #

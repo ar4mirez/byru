@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# The oracle behind `crates/spinel-vm/src/encoding_table.rs` (#19): CRuby's
+# The oracle behind `crates/rosicler-vm/src/encoding_table.rs` (#19): CRuby's
 # encodings, and the Unicode character classes `String#succ` steps within.
 #
 # Spinel's `Encoding` objects are CRuby's list: every name, in CRuby's index
@@ -16,7 +16,7 @@
 # resolves them from the process's environment at boot, so they are not
 # properties of an encoding and `core/encoding.rb` answers them itself.
 
-TABLE = File.expand_path("../crates/spinel-vm/src/encoding_table.rs", __dir__)
+TABLE = File.expand_path("../crates/rosicler-vm/src/encoding_table.rs", __dir__)
 RUNTIME_ALIASES = %w[locale external filesystem internal].freeze
 
 # Codepoint ranges Onigmo's `[[:alpha:]]` or `[[:digit:]]` matches in UTF-8:

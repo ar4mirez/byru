@@ -14,14 +14,14 @@
 //! is undefined behavior, which a tag in each box only catches when the
 //! address still holds a box. Only `sqlite3_native.rb` passes them, from
 //! instance variables a finalizer frees after. Upgrade: an object with
-//! native data and a free function in `spinel-ext`, as CRuby's typed data.
+//! native data and a free function in `rosicler-ext`, as CRuby's typed data.
 
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
 
 use libsqlite3_sys as ffi;
-use spinel_ext::{Context, Error, Result, Value};
+use rosicler_ext::{Context, Error, Result, Value};
 
-spinel_ext::extension!(init);
+rosicler_ext::extension!(init);
 
 // Two functions the amalgamation exports that libsqlite3-sys's bundled
 // bindings leave out.
@@ -79,7 +79,7 @@ fn init(cx: &mut Context<'_>) -> Result<()> {
     unsafe { ffi::sqlite3_initialize() };
     let sqlite3 = cx.define_module("SQLite3")?;
     let spinel = cx.define_module_under(sqlite3, "Spinel")?;
-    let table: &[(&str, i32, spinel_ext::Method)] = &[
+    let table: &[(&str, i32, rosicler_ext::Method)] = &[
         ("libversion", 0, libversion),
         ("libversion_number", 0, libversion_number),
         ("threadsafe", 0, threadsafe),
