@@ -612,7 +612,7 @@ class Range
   end
 
   def self.__fixnum__?(value)
-    value.is_a?(Integer) && value >= -4611686018427387904 && value <= 4611686018427387903
+    Integer === value && value >= -4611686018427387904 && value <= 4611686018427387903
   end
 
   # `double_as_int64`: a Float's bits as a signed integer, negated for a

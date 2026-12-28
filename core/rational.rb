@@ -78,7 +78,11 @@ class Rational < Numeric
       return value if Integer === value || Rational === value
       return value.to_r if Float === value
       if String === value
-        parsed = __parse__(value, true)
+        parsed = begin
+          __parse__(value, true)
+        rescue ZeroDivisionError
+          raise if strict
+        end
         return parsed unless parsed.nil? && strict
         raise ArgumentError, "invalid value for convert(): " + value.inspect
       end

@@ -240,12 +240,13 @@ class Numeric
     raise ArgumentError, "step can't be 0" if stride.__equal__(0)
     # Asked for its sign first, which is where what is not a number says so.
     descending = __step_down__?(stride)
-    if nil.equal?(limit) && Integer === self && Integer === stride
-      Enumerator::ArithmeticSequence.__walk__(self, nil, stride, false, &block)
-      return self
-    end
-    limit = descending ? -Float::INFINITY : Float::INFINITY if nil.equal?(limit)
+    endless = descending ? -Float::INFINITY : Float::INFINITY
+    limit = endless if nil.equal?(limit)
     if Float === self || Float === limit || Float === stride
+      if Float === limit && limit == endless && Range.__fixnum__?(self) && Range.__fixnum__?(stride)
+        Enumerator::ArithmeticSequence.__walk__(self, nil, stride, false, &block)
+        return self
+      end
       Enumerator::ArithmeticSequence.__walk__(Float.__num2dbl__(self), Float.__num2dbl__(limit),
                                               Float.__num2dbl__(stride), false, &block)
       return self

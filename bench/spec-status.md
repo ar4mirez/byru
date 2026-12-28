@@ -32,7 +32,7 @@ Guards are answered for the platform the run is on. CI generates this file on Li
 | `core/hash` | 69 | 562 | 546 | 0 | 14 | 2 | 97% |
 | `core/integer` | 70 | 598 | 598 | 0 | 0 | 0 | 100% |
 | `core/io` | 104 | 1650 | 1650 | 0 | 0 | 0 | 100% |
-| `core/kernel` | 118 | 2241 | 2186 | 0 | 32 | 23 | 98% |
+| `core/kernel` | 118 | 2241 | 2194 | 0 | 32 | 15 | 98% |
 | `core/main` | 7 | 27 | 27 | 0 | 0 | 0 | 100% |
 | `core/marshal` | 6 | 502 | 502 | 0 | 0 | 0 | 100% |
 | `core/matchdata` | 30 | 186 | 186 | 0 | 0 | 0 | 100% |
@@ -41,7 +41,7 @@ Guards are answered for the platform the run is on. CI generates this file on Li
 | `core/module` | 86 | 1052 | 1043 | 0 | 0 | 9 | 99% |
 | `core/mutex` | 7 | 35 | 35 | 0 | 0 | 0 | 100% |
 | `core/nil` | 18 | 27 | 25 | 0 | 2 | 0 | 93% |
-| `core/numeric` | 46 | 326 | 324 | 0 | 0 | 2 | 99% |
+| `core/numeric` | 46 | 326 | 325 | 0 | 0 | 1 | 100% |
 | `core/objectspace` | 29 | 108 | 108 | 0 | 0 | 0 | 100% |
 | `core/proc` | 26 | 247 | 246 | 0 | 1 | 0 | 100% |
 | `core/process` | 92 | 439 | 418 | 0 | 20 | 1 | 95% |
@@ -131,4 +131,4 @@ Guards are answered for the platform the run is on. CI generates this file on Li
 | `optional/capi` | 47 | 0 | 0 | 0 | 0 | 0 | — |
 | `optional/thread_safety` | 1 | 5 | 4 | 0 | 0 | 1 | 80% |
 | `security` | 13 | 34 | 32 | 0 | 2 | 0 | 94% |
-| **total** | 3841 | 33013 | 31267 | 0 | 1630 | 116 | 95% |
+| **total** | 3841 | 33013 | 31276 | 0 | 1630 | 107 | 95% |
