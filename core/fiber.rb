@@ -42,6 +42,10 @@ class Fiber
     __fiber_current__
   end
 
+  # The pairs `Comparable#==` is part-way through comparing in this fiber, one
+  # after the other.
+  def __comparing__ = @__comparing__ ||= []
+
   def alive?
     __fiber_alive__(self)
   end

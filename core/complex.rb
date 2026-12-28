@@ -33,9 +33,9 @@ class Complex < Numeric
       length = __check_real__(length)
       angle = __check_real__(angle)
       if angle == 0
-        return __make__(length, angle.is_a?(Float) ? angle * length : 0.0) unless length.is_a?(Float) && angle.is_a?(Float)
+        return __make__(length, Float === angle ? angle * length : 0.0) unless Float === length && Float === angle
       end
-      if angle.is_a?(Float)
+      if Float === angle
         return __make__(-length, 0.0) if angle == Math::PI
         return __make__(0.0, length) if angle == Math::PI / 2
       end
@@ -44,29 +44,67 @@ class Complex < Numeric
 
     # A real number, or a Complex that is one: its imaginary part is zero.
     def __check_real__(value)
-      return value.real if value.is_a?(Complex) && value.imaginary == 0
-      unless value.is_a?(Numeric) && value.real?
+      return value.real if Complex === value && value.imaginary == 0
+      unless Numeric === value && value.real?
         raise TypeError, "not a real"
       end
       value
     end
 
-    # One argument of `Kernel#Complex`, as a number.
-    def __convert__(value)
-      return value if Numeric === value
-      if NilClass === value
+    # `nucomp_convert`, all of `Kernel#Complex`. `second` is `:__none__` when
+    # there was none. Not `strict`, what cannot be converted is nil.
+    def __from__(first, second, strict)
+      alone = :__none__.equal?(second)
+      return first if alone && Complex === first
+      if nil.equal?(first) || nil.equal?(second)
+        return nil unless strict
         raise TypeError, "can't convert nil into Complex"
       end
+      first = __part__(first, strict)
+      second = __part__(second, strict)
+      return nil if nil.equal?(first) || nil.equal?(second)
+      if Complex === first && (alone || (!(Float === second) && second.__equal__(0)))
+        return first
+      end
+      if alone
+        return first.real? ? __make__(first, 0) : first if Numeric === first
+        return __to_complex__(first) if strict
+        return Kernel.__dropping_errors__ { __to_complex__(first) }
+      end
+      if Numeric === first && Numeric === second && !(first.real? && second.real?)
+        # `first + second * i`, which is what two Complexes mean here.
+        return first + second * I
+      end
+      return nil unless strict || Integer === second || Float === second || Rational === second
+      rect(first, second)
+    end
+
+    # One argument of it: a String is read, and a Complex that is exactly on
+    # the real line is its real part.
+    def __part__(value, strict)
       if String === value
         parsed = __parse__(value, true)
-        return parsed unless parsed.nil?
-        raise ArgumentError, "invalid value for convert(): " + value.inspect
+        if parsed.nil?
+          return nil unless strict
+          raise ArgumentError, "invalid value for convert(): " + value.inspect
+        end
+        value = parsed
       end
-      if value.respond_to?(:to_c)
-        converted = value.to_c
-        return converted if Numeric === converted
+      if Complex === value && !(Float === value.imaginary) && value.imaginary == 0
+        return value.real
       end
-      raise TypeError, "can't convert " + value.class.to_s + " into Complex"
+      value
+    end
+
+    # `rb_convert_type` to Complex by `to_c`: there has to be an answer.
+    def __to_complex__(value)
+      converted = Kernel.__check_funcall__(value, :to_c) do
+        raise TypeError, "can't convert #{Hash.__shown_class__(value)} into Complex"
+      end
+      return converted if Complex === converted
+      klass = Kernel.__class_of__(value)
+      raise TypeError,
+            "can't convert #{klass} to Complex (#{klass}#to_c gives #{Kernel.__class_of__(converted)})"
     end
 
     NUMBER = '(?:\d+(?:_\d+)*(?:\.\d+(?:_\d+)*)?(?:[eE][+-]?\d+(?:_\d+)*)?(?:\/\d+(?:_\d+)*)?)'
@@ -81,7 +119,7 @@ class Complex < Numeric
       value = if text.include?("/")
                 top, bottom = text.split("/")
                 top = top.include?(".") || top.include?("e") || top.include?("E") ? top.to_f : top.to_i
-                top.is_a?(Float) ? top / bottom.to_i : Rational(top, bottom.to_i)
+                Float === top ? top / bottom.to_i : Rational(top, bottom.to_i)
               elsif text.include?(".") || text.include?("e") || text.include?("E")
                 text.to_f
               else
@@ -117,7 +155,7 @@ class Complex < Numeric
     # A Rational that is a whole number, as the Integer it is: what makes
     # `Complex(3, 4) / Complex(3, 4)` print as `(1+0i)`.
     def __whole__(value)
-      value.is_a?(Rational) && value.denominator == 1 ? value.numerator : value
+      Rational === value && value.denominator == 1 ? value.numerator : value
     end
   end
 
@@ -169,9 +207,9 @@ class Complex < Numeric
   # -- arithmetic -----------------------------------------------------------
 
   def +(other)
-    if other.is_a?(Complex)
+    if Complex === other
       Complex.__make__(@__real__ + other.real, @__imaginary__ + other.imaginary)
-    elsif other.is_a?(Numeric) && other.real?
+    elsif Numeric === other && other.real?
       Complex.__make__(@__real__ + other, @__imaginary__)
     else
       pair = __coerce_pair__(other, true)
@@ -180,9 +218,9 @@ class Complex < Numeric
   end
 
   def -(other)
-    if other.is_a?(Complex)
+    if Complex === other
       Complex.__make__(@__real__ - other.real, @__imaginary__ - other.imaginary)
-    elsif other.is_a?(Numeric) && other.real?
+    elsif Numeric === other && other.real?
       Complex.__make__(@__real__ - other, @__imaginary__)
     else
       pair = __coerce_pair__(other, true)
@@ -191,10 +229,10 @@ class Complex < Numeric
   end
 
   def *(other)
-    if other.is_a?(Complex)
+    if Complex === other
       Complex.__make__(@__real__ * other.real - @__imaginary__ * other.imaginary,
                        @__real__ * other.imaginary + @__imaginary__ * other.real)
-    elsif other.is_a?(Numeric) && other.real?
+    elsif Numeric === other && other.real?
       Complex.__make__(@__real__ * other, @__imaginary__ * other)
     else
       pair = __coerce_pair__(other, true)
@@ -205,9 +243,9 @@ class Complex < Numeric
   # Exact parts divide exactly, to Rationals; with a Float anywhere the
   # division is the scaled one that does not overflow on the way.
   def /(other)
-    if other.is_a?(Complex)
-      floats = @__real__.is_a?(Float) || @__imaginary__.is_a?(Float) ||
-               other.real.is_a?(Float) || other.imaginary.is_a?(Float)
+    if Complex === other
+      floats = Float === @__real__ || Float === @__imaginary__ ||
+               Float === other.real || Float === other.imaginary
       unless floats
         scale = other.abs2
         raise ZeroDivisionError, "divided by 0" if scale == 0
@@ -225,12 +263,12 @@ class Complex < Numeric
         bottom = i * (1 + ratio * ratio)
         Complex.__make__((@__real__ * ratio + @__imaginary__) / bottom, (@__imaginary__ * ratio - @__real__) / bottom)
       end
-    elsif other.is_a?(Numeric) && other.real?
-      if other.is_a?(Float) || @__real__.is_a?(Float) || @__imaginary__.is_a?(Float)
-        return Complex.__make__(@__real__ / other.to_f, @__imaginary__ / other.to_f) if other.is_a?(Float)
-        raise ZeroDivisionError, "divided by 0" if other == 0 && !(@__real__.is_a?(Float) && @__imaginary__.is_a?(Float))
+    elsif Numeric === other && other.real?
+      if Float === other || Float === @__real__ || Float === @__imaginary__
+        return Complex.__make__(@__real__ / other.to_f, @__imaginary__ / other.to_f) if Float === other
+        raise ZeroDivisionError, "divided by 0" if other == 0 && !(Float === @__real__ && Float === @__imaginary__)
       end
-      raise ZeroDivisionError, "divided by 0" if other == 0 && !@__real__.is_a?(Float) && !@__imaginary__.is_a?(Float)
+      raise ZeroDivisionError, "divided by 0" if other == 0 && !(Float === @__real__) && !(Float === @__imaginary__)
       Complex.__make__(Complex.__whole__(@__real__.quo(other)), Complex.__whole__(@__imaginary__.quo(other)))
     else
       pair = __coerce_pair__(other, true)
@@ -240,20 +278,24 @@ class Complex < Numeric
   alias quo /
 
   def fdiv(other)
+    unless Numeric === other
+      pair = __coerce_pair__(other, true)
+      return pair[0].fdiv(pair[1])
+    end
     Complex.__make__(@__real__.fdiv(other), @__imaginary__.fdiv(other))
   end
 
   # A whole power is repeated multiplication and stays exact. Any other goes
   # round through the length and the angle.
   def **(other)
-    if other.is_a?(Rational) && other.denominator == 1
+    if Rational === other && other.denominator == 1
       other = other.numerator
     end
-    if other.is_a?(Complex) && other.imaginary == 0 && !other.imaginary.is_a?(Float)
+    if Complex === other && other.imaginary == 0 && !(Float === other.imaginary)
       other = other.real
     end
-    return Complex.__make__(1, 0) if other == 0 && !other.is_a?(Float)
-    if other.is_a?(Integer)
+    return Complex.__make__(1, 0) if Numeric === other && !(Float === other) && other == 0
+    if Integer === other
       if other < 0
         return Complex.__make__(1, 0) / (self**-other)
       end
@@ -266,13 +308,13 @@ class Complex < Numeric
       end
       return answer
     end
-    if other.is_a?(Complex)
+    if Complex === other
       length, angle = polar
       log = Math.log(length)
       return Complex.polar(Math.exp(other.real * log - other.imaginary * angle),
                            angle * other.real + other.imaginary * log)
     end
-    if other.is_a?(Numeric) && other.real?
+    if Numeric === other && other.real?
       length, angle = polar
       return Complex.polar(length**other, angle * other)
     end
@@ -294,16 +336,19 @@ class Complex < Numeric
 
   # There is an order only along the real line.
   def <=>(other)
-    if other.is_a?(Complex)
+    if Complex === other
       return nil unless @__imaginary__ == 0 && other.imaginary == 0
       @__real__ <=> other.real
-    elsif other.is_a?(Numeric) && other.real?
+    elsif Numeric === other && other.real?
       @__imaginary__ == 0 ? @__real__ <=> other : nil
+    elsif !(Numeric === other)
+      pair = __coerce_pair__(other, false)
+      nil.equal?(pair) ? nil : pair[0] <=> pair[1]
     end
   end
 
   def eql?(other)
-    other.is_a?(Complex) && @__real__.class.equal?(other.real.class) &&
+    Complex === other && @__real__.class.equal?(other.real.class) &&
       @__imaginary__.class.equal?(other.imaginary.class) && self == other
   end
 
@@ -312,12 +357,12 @@ class Complex < Numeric
   end
 
   def coerce(other)
-    if other.is_a?(Complex)
+    if Complex === other
       [other, self]
-    elsif other.is_a?(Numeric) && other.real?
+    elsif Numeric === other && other.real?
       [Complex.__make__(other, 0), self]
     else
-      raise TypeError, other.class.to_s + " can't be coerced into Complex"
+      raise TypeError, "#{Kernel.__class_of__(other)} can't be coerced into Complex"
     end
   end
 
@@ -337,7 +382,7 @@ class Complex < Numeric
 
   # Only a Complex that is exactly on the real line is a real number.
   def __real_only__(what)
-    unless !@__imaginary__.is_a?(Float) && @__imaginary__ == 0
+    unless !(Float === @__imaginary__) && @__imaginary__ == 0
       raise RangeError, "can't convert " + to_s + " into " + what
     end
     @__real__
@@ -347,7 +392,7 @@ class Complex < Numeric
   def to_f = __real_only__("Float").to_f
   # `to_r` alone lets a Float zero pass. Measured.
   def to_r
-    return @__real__.to_r if @__imaginary__.is_a?(Float) && @__imaginary__ == 0
+    return @__real__.to_r if Float === @__imaginary__ && @__imaginary__ == 0
     __real_only__("Rational").to_r
   end
   def to_c = self
@@ -369,7 +414,7 @@ class Complex < Numeric
   # `real±imag i`, with a `*` before the `i` when what precedes it does not
   # end in a digit: `1+Infinity*i`, `((1/2)+(3/4)*i)`.
   def __format__(real, imaginary)
-    negative = if @__imaginary__.is_a?(Float)
+    negative = if Float === @__imaginary__
                  @__imaginary__ < 0 || (@__imaginary__ == 0 && 1.0 / @__imaginary__ < 0)
                else
                  @__imaginary__ < 0
@@ -381,11 +426,11 @@ class Complex < Numeric
   end
 
   def to_s
-    __format__(@__real__.to_s, (@__imaginary__.is_a?(Float) && @__imaginary__.nan? ? @__imaginary__ : @__imaginary__.abs).to_s)
+    __format__(@__real__.to_s, (Float === @__imaginary__ && @__imaginary__.nan? ? @__imaginary__ : @__imaginary__.abs).to_s)
   end
 
   def inspect
-    "(" + __format__(@__real__.inspect, (@__imaginary__.is_a?(Float) && @__imaginary__.nan? ? @__imaginary__ : @__imaginary__.abs).inspect) + ")"
+    "(" + __format__(@__real__.inspect, (Float === @__imaginary__ && @__imaginary__.nan? ? @__imaginary__ : @__imaginary__.abs).inspect) + ")"
   end
 
   def marshal_dump
@@ -403,22 +448,12 @@ end
 module Kernel
   # `Complex(real)`, `Complex(real, imaginary)`: the number, from numbers or
   # from a String. `exception: false` answers nil where it would raise.
-  def Complex(first, second = :__none__, exception: true)
-    begin
-      first = Complex.__convert__(first)
-      # What is not real is taken as it is: a Complex, or a program's own.
-      return first.real? ? Complex.__make__(first, 0) : first if :__none__.equal?(second)
-      second = Complex.__convert__(second)
-      if first.real? && second.real?
-        Complex.__make__(first, second)
-      else
-        # `first + second * i`, which is what two Complexes mean here.
-        first + second * Complex::I
-      end
-    rescue TypeError, ArgumentError
-      raise if exception
-      nil
+  def Complex(first, second = (alone = :__none__), exception: true)
+    if true.equal?(exception) && (Integer === first || Float === first)
+      return Complex.__make__(first, 0) if alone
+      return Complex.__make__(first, second) if Integer === second || Float === second
     end
+    Complex.__from__(first, second, Kernel.__strict__(exception))
   end
 end
 

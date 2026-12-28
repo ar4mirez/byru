@@ -87,10 +87,12 @@ class B
   def hash = 1
 end
 class C; include Comparable; def <=>(o) = C.new == C.new ? 0 : 1; end
+class D; def <=>(o) = Time.at(0) <=> D.new; end
 class M; def f = Thread::Mutex.new.synchronize { f }; end
 def at(depth, &block) = depth == 0 ? block.call : at(depth - 1, &block)
 runs = [-> { A.new.inspect }, -> { A.new == 1 }, -> { A.new.eql?(1) }, -> { A.new.hash },
-        -> { B.new.inspect }, -> { B.new == 1 }, -> { C.new == 1 }, -> { M.new.f }]
+        -> { B.new.inspect }, -> { B.new == 1 }, -> { C.new == 1 }, -> { M.new.f },
+        -> { D.new <=> 1 }]
 wrong = []
 at(99_800) do
   runs.each_with_index do |run, which|
@@ -98,7 +100,7 @@ at(99_800) do
       raised = begin; at(phase, &run); rescue SystemStackError; true; end
       held = [Kernel.__inspecting__, Array.__comparing__, Kernel.__hashing__,
               Set.__inspecting__, Struct.instance_variable_get(:@__open__) || [],
-              Thread.current.__recursive__[:comparable] || [],
+              Fiber.current.__comparing__, Thread.current.__recursive__[:<=>] || [],
               Thread.current.__mutexes__].map(&:size)
       wrong << [which, phase, raised, held] unless raised == true && held.sum == 0
     end

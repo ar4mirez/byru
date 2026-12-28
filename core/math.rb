@@ -21,15 +21,11 @@ module Math
   def self.__float__(value)
     return value if __reflect_kind_of__(value, Float)
     return value.to_f if Integer === value
-    if value.nil? || true.equal?(value) || false.equal?(value)
+    if nil.equal?(value) || true.equal?(value) || false.equal?(value)
       raise TypeError, "can't convert #{value.inspect} into Float"
     end
-    raise TypeError, "can't convert #{value.class} into Float" unless Numeric === value
-    converted = value.to_f
-    unless Float === converted
-      raise TypeError, "can't convert #{value.class} into Float (#{value.class}#to_f gives #{converted.class})"
-    end
-    converted
+    raise TypeError, "can't convert #{Kernel.__class_of__(value)} into Float" unless Numeric === value
+    Kernel.__to_float__(value)
   end
 
   def self.__domain__(name)
@@ -147,12 +143,13 @@ module Math
   end
 
   def ldexp(fraction, exponent)
-    fraction = Math.__float__(fraction) unless __reflect_kind_of__(fraction, Float)
     if Float === exponent
       raise RangeError, "float #{exponent} out of range of integer" unless exponent.finite?
       exponent = exponent.to_i
     end
-    __math__(:ldexp, fraction, Integer.__index__(exponent))
+    exponent = Integer.__index__(exponent)
+    fraction = Math.__float__(fraction) unless __reflect_kind_of__(fraction, Float)
+    __math__(:ldexp, fraction, exponent)
   end
 
   # (n - 1)! exactly for the whole numbers a Float holds one for, and libm

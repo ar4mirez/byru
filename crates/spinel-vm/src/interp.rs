@@ -1771,6 +1771,26 @@ fn reflect_native(
                 None => Value::FALSE,
             }
         }
+        ReflectOp::Funcall => {
+            let object = arg(0);
+            let class = class_of(scope, object).ok_or_else(|| no_class(object))?;
+            let own = |scope: &mut HandleScope<'_>, name| {
+                let name = crate::shared::symbols::intern(name);
+                scope.lookup_method(class, name).is_some_and(|method| {
+                    method.owner != Builtin::Kernel.id()
+                        && method.owner != Builtin::BasicObject.id()
+                })
+            };
+            if own(scope, "respond_to?") {
+                Value::NIL
+            } else if scope.lookup_method(class, symbol_arg(1)?).is_some() {
+                Value::TRUE
+            } else if own(scope, "respond_to_missing?") || own(scope, "method_missing") {
+                Value::NIL
+            } else {
+                Value::FALSE
+            }
+        }
         ReflectOp::MethodArity => {
             let found = match (class_of(scope, arg(0)), arg(1).as_symbol()) {
                 (Some(class), Some(name)) => scope.lookup_method(class, name),
@@ -13918,6 +13938,27 @@ fn forward_to_ruby<'h>(
     dispatch(scope, stack, frames, forwarded, proc_class, ids)
 }
 
+/// [`forward_to_ruby`] for `to`, a helper of the class it names, which a
+/// backtrace shows under the name the program called: CRuby has the C method's
+/// frame there.
+fn forward_shown<'h>(
+    scope: &mut HandleScope<'h>,
+    stack: &mut Stack,
+    frames: &mut Vec<Call>,
+    call: Pending,
+    to: (&'static str, &str),
+    proc_class: Handle<'h>,
+    ids: &mut u64,
+) -> Result<Option<Unwind>, Error> {
+    let (depth, name) = (frames.len(), call.name);
+    let (owner, helper) = to;
+    let unwind = forward_to_ruby(scope, stack, frames, call, helper, proc_class, ids)?;
+    if let Some(frame) = frames.get_mut(depth) {
+        frame.set_shown(Shown::As(owner, name));
+    }
+    Ok(unwind)
+}
+
 /// The `NameError` for a method `id` does not have, which a primitive that
 /// takes names raises: `Module#__undefined_method__` raises it, because CRuby
 /// names the module by its `to_s`, and that is a send. `undef` is whether
@@ -14809,11 +14850,18 @@ fn native_call<'h>(
                     operands: "a receiver that is not a String",
                 });
             };
+            // Anything but a String is converted with `to_str`, a send, in
+            // `String#__plus_other__`.
             let Some(right) = call.args.first().and_then(|&v| string_bytes(scope, v)) else {
-                return Err(Error::raise(
-                    "TypeError",
-                    "no implicit conversion of nil into String",
-                ));
+                return forward_shown(
+                    scope,
+                    stack,
+                    frames,
+                    call,
+                    ("String", "__plus_other__"),
+                    proc_class,
+                    ids,
+                );
             };
             let left_enc = string_encoding(scope, call.receiver).unwrap_or(crate::strings::UTF_8);
             let right_enc = call
@@ -14838,11 +14886,18 @@ fn native_call<'h>(
                     operands: "a receiver that is not a String",
                 });
             };
+            // Anything but an Integer is converted with `to_int`, a send, in
+            // `String#__times_other__`.
             let Some(count) = call.args.first().and_then(|v| v.as_fixnum()) else {
-                return Err(Error::raise(
-                    "TypeError",
-                    "no implicit conversion into Integer",
-                ));
+                return forward_shown(
+                    scope,
+                    stack,
+                    frames,
+                    call,
+                    ("String", "__times_other__"),
+                    proc_class,
+                    ids,
+                );
             };
             if count < 0 {
                 return Err(Error::raise("ArgumentError", "negative argument"));
@@ -15295,12 +15350,24 @@ fn native_call<'h>(
         Native::IntToSRadix => {
             let n = crate::bignum::read(scope, call.receiver)
                 .or_else(|| call.receiver.as_fixnum().map(num_bigint::BigInt::from));
-            let base = call.args.first().and_then(|v| v.as_fixnum());
-            let (Some(n), Some(base @ 2..=36)) = (n, base) else {
+            let Some(n) = n else {
                 return Err(Error::NoDispatch {
                     op: "Integer#to_s",
-                    operands: "a receiver that is not an Integer, or a radix outside 2..36",
+                    operands: "a receiver that is not an Integer",
                 });
+            };
+            // A radix that is not an Integer is converted with `to_int`, a
+            // send, and `Integer#__to_s_other__` raises for one outside these.
+            let Some(base @ 2..=36) = call.args.first().and_then(|v| v.as_fixnum()) else {
+                return forward_to_ruby(
+                    scope,
+                    stack,
+                    frames,
+                    call,
+                    "__to_s_other__",
+                    proc_class,
+                    ids,
+                );
             };
             let digits = n.to_str_radix(base as u32);
             let class = class_handle(scope, Builtin::String);
@@ -19725,6 +19792,11 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
         ),
         (Builtin::Kernel, &["__method_call__"], Native::MethodCall),
         (Builtin::Kernel, &["__math__"], Native::Math),
+        (
+            Builtin::Kernel,
+            &["__reflect_funcall__"],
+            Native::Reflect(ReflectOp::Funcall),
+        ),
         (
             Builtin::Kernel,
             &["__reflect_method_arity__"],

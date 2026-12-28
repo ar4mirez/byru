@@ -10,6 +10,10 @@
 # the one through the other; one that calls one fewer ignores the override. No
 # reference page says which are called, so each row is CRuby's answer, measured.
 #
+# What a core method asks of an argument that forwards its methods to another
+# object is the same question from the other side: CRuby's C reads the argument's
+# class and calls none of its methods to do it. Those rows are `== Forwarding`.
+#
 #   ruby scripts/overrides-oracle.rb --check      # CI: agree, or fail
 #   ruby scripts/overrides-oracle.rb --generate   # rewrite the `#=>` results
 #

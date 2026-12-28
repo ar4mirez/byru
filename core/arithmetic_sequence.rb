@@ -227,27 +227,56 @@ class Numeric
                1
              end
     if block.nil?
-      stride = 1 if stride.nil?
-      # A step that is not a number makes no sequence. It is an ordinary
-      # Enumerator, which says so when it is asked for its size or run.
-      unless stride.is_a?(Numeric)
-        arguments = keywords.empty? ? positional : positional + [keywords]
-        return Enumerator.__for__(self, :step, arguments, -> { stride < 0 })
+      stride = 1 if nil.equal?(stride)
+      raise ArgumentError, "step can't be 0" if stride.__equal__(0)
+      # A limit or a step that is not a number makes no sequence. It is an
+      # ordinary Enumerator, which says so when it is asked for its size or run.
+      unless Numeric === stride && (nil.equal?(limit) || Numeric === limit)
+        return Enumerator.__for__(self, :step, [limit, stride], -> { __step_size__(limit, stride) })
       end
       return Enumerator::ArithmeticSequence.__make__(self, limit, stride, false, [self, positional, keywords])
     end
-    raise TypeError, "step must be numeric" if stride.nil?
-    raise ArgumentError, "step can't be 0" if stride == 0
+    raise TypeError, "step must be numeric" if nil.equal?(stride)
+    raise ArgumentError, "step can't be 0" if stride.__equal__(0)
     # Asked for its sign first, which is where what is not a number says so.
-    descending = stride < 0
-    if limit.nil?
-      Enumerator::ArithmeticSequence.__walk__(self, nil, stride, false, &block)
-    else
-      # And the limit for its order, for the same reason.
-      descending ? self >= limit : self <= limit
-      Enumerator::ArithmeticSequence.__walk__(self, limit, stride, false, &block)
+    descending = __step_down__?(stride)
+    endless = descending ? -Float::INFINITY : Float::INFINITY
+    limit = endless if nil.equal?(limit)
+    if Float === self || Float === limit || Float === stride
+      if Float === limit && limit == endless && Range.__fixnum__?(self) && Range.__fixnum__?(stride)
+        Enumerator::ArithmeticSequence.__walk__(self, nil, stride, false, &block)
+        return self
+      end
+      Enumerator::ArithmeticSequence.__walk__(Float.__num2dbl__(self), Float.__num2dbl__(limit),
+                                              Float.__num2dbl__(stride), false, &block)
+      return self
+    end
+    term = self
+    until descending ? term < limit : term > limit
+      yield term
+      term = term + stride
     end
     self
+  end
+
+  # `num_step_negative_p`: which way a step goes, asked of it as `> 0`.
+  def __step_down__?(stride)
+    return stride < 0 if Integer === stride || Float === stride
+    !Kernel.__check_funcall__(stride, :>, 0) do
+      raise TypeError, "0 can't be coerced into #{Kernel.__class_of__(stride)}"
+    end
+  end
+
+  # `num_step_size`, for a limit or a step that is not a number.
+  def __step_size__(limit, stride)
+    descending = __step_down__?(stride)
+    limit = descending ? -Float::INFINITY : Float::INFINITY if nil.equal?(limit)
+    if Float === self || Float === limit || Float === stride
+      return Enumerator::ArithmeticSequence.__count__(Float.__num2dbl__(self), Float.__num2dbl__(limit),
+                                                      Float.__num2dbl__(stride), false)
+    end
+    return 0 if descending ? self < limit : self > limit
+    (limit - self).div(stride) + 1
   end
 end
 

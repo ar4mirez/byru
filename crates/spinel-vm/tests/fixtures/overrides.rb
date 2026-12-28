@@ -7,6 +7,10 @@
 # writes its name down and calls `super`. `rs`, `rh` and `ra` make another such
 # String, Hash or Array. `s`, `h` and `a` make one that writes `a.` for an
 # argument, a key or a value, where `r.` is the receiver.
+#
+# The `Forwarding` section has no `r`. Its arguments answer what they lack through
+# `method_missing`: `f` makes one that is only a BasicObject, and `d` an Object
+# that says it is what it holds. They write `f.` and `d.`.
 module Overrides
   SHARED = %i[
     ! != == === =~ <=> eql? equal? hash dup clone freeze frozen? nil? is_a? kind_of?
@@ -101,9 +105,44 @@ module Overrides
     klass
   end
 
+  # Its class is never the class of what it holds, and only a test that asks the
+  # object itself can take it for one.
+  class Forwarder < BasicObject
+    def initialize(held) = @held = held
+    def ==(other) = (::Overrides.note("f.=="); @held == other)
+
+    def respond_to?(name, all = false)
+      ::Overrides.note("f.respond_to?")
+      @held.respond_to?(name, all)
+    end
+
+    def method_missing(name, ...)
+      ::Overrides.note("f.#{name}")
+      @held.__send__(name, ...)
+    end
+  end
+
+  class Disguised
+    def initialize(held) = @held = held
+    def respond_to_missing?(name, all) = @held.respond_to?(name, all)
+
+    %i[is_a? kind_of? instance_of? class nil? == === != eql? <=> to_s].each do |name|
+      define_method(name) do |*args|
+        Overrides.note("d.#{name}")
+        @held.__send__(name, *args)
+      end
+    end
+
+    def method_missing(name, ...)
+      Overrides.note("d.#{name}")
+      @held.__send__(name, ...)
+    end
+  end
+
   # `calls | result`: each method called, once, in the order first reached.
   def self.measure(section, source)
-    r = {"String" => :rs, "Hash" => :rh, "Array" => :ra}.fetch(section).then { send(_1) }
+    r = {"String" => :rs, "Hash" => :rh, "Array" => :ra, "Forwarding" => :itself}
+        .fetch(section).then { send(_1) }
     @calls = []
     result = begin
       code = eval("proc { #{source} }", binding, "row", 1)
@@ -153,3 +192,23 @@ def ra(value = [3, 1, 2, 1]) = Overrides.quiet { RA[*value] }
 def s(value) = Overrides.quiet { AS.new(value) }
 def h(value) = Overrides.quiet { AH[value] }
 def a(*values) = Overrides.quiet { AA[*values] }
+def f(value) = Overrides::Forwarder.new(value)
+def d(value) = Overrides::Disguised.new(value)
+
+# A number of a program's own, and something that only compares.
+class Num < Numeric
+  def initialize(held = 5) = @held = held
+  attr_reader :held
+  def <=>(other) = Num === other ? held <=> other.held : nil
+  def coerce(other) = [Num.new(other), self]
+  def +(other) = Num.new(held + other.held)
+  def -(other) = [:minus, other.class]
+  def inspect = "Num"
+end
+
+class Cmp
+  include Comparable
+  def initialize(held = 5) = @held = held
+  def <=>(other) = Integer === other ? @held <=> other : 0
+  def inspect = "Cmp"
+end

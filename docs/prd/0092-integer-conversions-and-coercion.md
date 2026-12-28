@@ -52,9 +52,8 @@ non-Integer raises with CRuby 4.1's wording, `can't convert X into Integer`
 that wording on every engine except CRuby before 4.1, and #336 made the same
 choice for `Data`.
 
-**A private `coerce` is called.** `Numeric#__coerce_pair__` uses
-`respond_to?(:coerce, true)` and `__send__`, as CRuby's `rb_check_funcall`
-does. `**`, `div`, `fdiv` and `remainder` coerce through it.
+**A private `coerce` is called**, as CRuby's `rb_check_funcall` does
+(`Comparable#__coerce_pair__`). `**`, `div`, `fdiv` and `remainder` coerce through it.
 
 **`fdiv` follows `rb_int_fdiv_double`.** Both Integers are first divided by
 their gcd. A fixnum over a fixnum below 2^53 in magnitude is `to_f / to_f`,

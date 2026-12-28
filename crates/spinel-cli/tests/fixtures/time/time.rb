@@ -48,3 +48,34 @@ show("zone_offset") { [Time.zone_offset("EST"), Time.zone_offset("+05:30"), Time
 show("to_date") { Time.parse("2024-01-01").to_date }
 show("to_datetime") { Time.utc(2024, 1, 1).to_datetime }
 show("to_time") { t.to_time.equal?(t) }
+
+# A date is compared by whatever `<=>` its class has now, a plain one has a time
+# of day only `DateTime` makes public, and a frozen one answers all it did.
+class DateTime
+  def <=>(other) = super(other.respond_to?(:to_datetime) ? other.to_datetime : other)
+end
+
+moment = DateTime.new(2005, 2, 21, 16, 11, 12)
+show("datetime == time") { [moment == Time.utc(2005, 2, 21, 16, 11, 12), moment == Time.utc(2005)] }
+show("date == object") { [Date.new(2005) == Object.new, Date.new(2005) <=> "x"] }
+show("date === number") { [Date.new(2005) === 2453372, Date.new(2005) == 2453371.5r] }
+hours = %i[hour min minute sec second]
+show("date hours") { hours.map { |name| Date.new(2005).send(name) } }
+show("date hour") { Date.new(2005).hour }
+show("datetime hours") { hours.map { |name| moment.public_send(name) } }
+show("datetime fractions") { [10.000001, 10 + 3/10_000_000_000r].map { |s| DateTime.new(2005, 2, 1, 15, 15, s).sec_fraction } }
+show("frozen date") { Date.new(2005, 2, 21).freeze.then { |d| [d.year, d.yday, d.cweek, d.strftime("%F".freeze)] } }
+show("frozen datetime") { moment.dup.freeze.strftime }
+
+# What is neither a date nor a number is asked to `coerce`.
+class Holder < BasicObject
+  def initialize(held) = @held = held
+  def coerce(other) = [other, @held]
+end
+show("date and a holder") { Date.new(2005).then { |d| [d == Holder.new(d), d < Holder.new(d + 1)] } }
+
+class Time
+  alias plain_order <=>
+  def <=>(other) = Time === other ? plain_order(other) : 0
+end
+show("time == anything") { [Time.at(0) == :epoch, Time.at(0) == Time.at(1)] }

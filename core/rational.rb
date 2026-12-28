@@ -30,40 +30,94 @@ class Rational < Numeric
       __make__(numerator, denominator)
     end
 
-    # One argument of `Kernel#Rational`, as a Rational or a Float.
-    # The tests are `Class === value` because the value may be a
-    # BasicObject, which has no `is_a?` to ask.
-    def __convert__(value, strict)
-      return value if Rational === value || Float === value
-      return __make__(value, 1) if Integer === value
-      if NilClass === value
+    # `nurat_convert`, all of `Kernel#Rational` but the plain pair of Integers.
+    # `second` is `:__none__` when there was none. Not `strict`, what cannot be
+    # converted is nil.
+    def __from__(first, second, strict)
+      alone = :__none__.equal?(second)
+      if nil.equal?(first) || nil.equal?(second)
+        return nil unless strict
         raise TypeError, "can't convert nil into Rational"
       end
+      first = __part__(first, strict)
+      return nil if nil.equal?(first)
+      unless alone
+        second = __part__(second, strict)
+        return nil if nil.equal?(second)
+      end
+      return first if Rational === first && (alone || second.__equal__(1))
+      if alone
+        return __make__(first, 1) if Integer === first
+        return strict ? __to_rational__(first) : __try_rational__(first) { nil }
+      end
+      unless Numeric === first
+        first = strict ? __check_rational__(first) : __try_rational__(first) { return nil }
+      end
+      unless Numeric === second
+        second = strict ? __check_rational__(second) : __try_rational__(second) { return nil }
+      end
+      if Numeric === first && Numeric === second && !(first.integer? && second.integer?)
+        first = __try_rational__(first) { first }
+        return second.equal?(1) ? first : first / second
+      end
+      first = Integer.__whole__(first)
+      return nil unless strict || Integer === second
+      second = Integer.__whole__(second)
+      raise ZeroDivisionError, "divided by 0" if second == 0
+      __make__(first, second)
+    end
+
+    # One argument of it: a Complex on the real line is its real part, a Float
+    # is the fraction it exactly is, a String is read, and what has no `to_r`
+    # is asked for its `to_int`. The tests are `Class === value` because the
+    # value may be a BasicObject, which has no `is_a?` to ask.
+    def __part__(value, strict)
+      if Complex === value && !(Float === value.imaginary) && value.imaginary == 0
+        value = value.real
+      end
+      return value if Integer === value || Rational === value
+      return value.to_r if Float === value
       if String === value
-        parsed = __parse__(value, true)
-        return parsed unless parsed.nil?
+        parsed = begin
+          __parse__(value, true)
+        rescue ZeroDivisionError
+          raise if strict
+        end
+        return parsed unless parsed.nil? && strict
         raise ArgumentError, "invalid value for convert(): " + value.inspect
       end
-      return value if Numeric === value
-      unless Object === value
-        # No `respond_to?` either: it is asked, and not having `to_r` is the
-        # answer.
-        converted = begin
-          value.to_r
-        rescue NoMethodError
-          raise TypeError, "can't convert BasicObject into Rational"
-        end
-        return converted if Rational === converted
-        raise TypeError, "can't convert BasicObject to Rational (BasicObject#to_r gives " + converted.class.to_s + ")"
+      return value if Hash.__responds__(value, :to_r)
+      whole = Kernel.__dropping_errors__ { Integer.try_convert(value) }
+      nil.equal?(whole) ? value : whole
+    end
+
+    # `rb_convert_type` to Rational by `to_r`: there has to be an answer.
+    def __to_rational__(value)
+      return value if Rational === value
+      converted = Kernel.__check_funcall__(value, :to_r) do
+        raise TypeError, "can't convert #{Hash.__shown_class__(value)} into Rational"
       end
-      if value.respond_to?(:to_r)
-        converted = value.to_r
-        return converted if Rational === converted
-        raise TypeError, "can't convert " + value.class.to_s + " to Rational (" +
-                         value.class.to_s + "#to_r gives " + converted.class.to_s + ")"
-      end
-      return __make__(Integer.__index__(value), 1) if value.respond_to?(:to_int)
-      raise TypeError, "can't convert " + value.class.to_s + " into Rational"
+      __checked_rational__(value, converted)
+    end
+
+    # `rb_check_convert_type`: no `to_r`, or a nil from it, is nil.
+    def __check_rational__(value)
+      converted = Kernel.__check_funcall__(value, :to_r) { nil }
+      nil.equal?(converted) ? nil : __checked_rational__(value, converted)
+    end
+
+    def __checked_rational__(value, converted)
+      return converted if Rational === converted
+      klass = Kernel.__class_of__(value)
+      raise TypeError,
+            "can't convert #{klass} to Rational (#{klass}#to_r gives #{Kernel.__class_of__(converted)})"
+    end
+
+    # The conversion, or the block's answer when it raises.
+    def __try_rational__(value)
+      __to_rational__(value)
+    rescue StandardError
+      yield
     end
 
     # A String as a Rational: `sign digits [. digits] [e exponent] [/ digits]`.
@@ -135,12 +189,12 @@ class Rational < Numeric
   # -- arithmetic -----------------------------------------------------------
 
   def +(other)
-    if other.is_a?(Rational)
+    if Rational === other
       Rational.__make__(@numerator * other.denominator + other.numerator * @denominator,
                         @denominator * other.denominator)
-    elsif other.is_a?(Integer)
+    elsif Integer === other
       Rational.__make__(@numerator + other * @denominator, @denominator)
-    elsif other.is_a?(Float)
+    elsif Float === other
       to_f + other
     else
       pair = __coerce_pair__(other, true)
@@ -149,12 +203,12 @@ class Rational < Numeric
   end
 
   def -(other)
-    if other.is_a?(Rational)
+    if Rational === other
       Rational.__make__(@numerator * other.denominator - other.numerator * @denominator,
                         @denominator * other.denominator)
-    elsif other.is_a?(Integer)
+    elsif Integer === other
       Rational.__make__(@numerator - other * @denominator, @denominator)
-    elsif other.is_a?(Float)
+    elsif Float === other
       to_f - other
     else
       pair = __coerce_pair__(other, true)
@@ -163,11 +217,11 @@ class Rational < Numeric
   end
 
   def *(other)
-    if other.is_a?(Rational)
+    if Rational === other
       Rational.__make__(@numerator * other.numerator, @denominator * other.denominator)
-    elsif other.is_a?(Integer)
+    elsif Integer === other
       Rational.__make__(@numerator * other, @denominator)
-    elsif other.is_a?(Float)
+    elsif Float === other
       to_f * other
     else
       pair = __coerce_pair__(other, true)
@@ -176,13 +230,13 @@ class Rational < Numeric
   end
 
   def /(other)
-    if other.is_a?(Rational)
+    if Rational === other
       raise ZeroDivisionError, "divided by 0" if other.numerator == 0
       Rational.__make__(@numerator * other.denominator, @denominator * other.numerator)
-    elsif other.is_a?(Integer)
+    elsif Integer === other
       raise ZeroDivisionError, "divided by 0" if other == 0
       Rational.__make__(@numerator, @denominator * other)
-    elsif other.is_a?(Float)
+    elsif Float === other
       to_f / other
     else
       pair = __coerce_pair__(other, true)
@@ -192,23 +246,26 @@ class Rational < Numeric
   alias quo /
 
   def fdiv(other)
-    to_f / other
+    return to_f / other if Integer === other || Float === other
+    return self / 0.0 if other.__equal__(0)
+    quotient = self / other
+    Float === quotient ? quotient : quotient.to_f
   end
 
   # A whole exponent keeps the answer exact; any other is a Float's.
   def **(other)
-    if other.is_a?(Rational) && other.denominator == 1
+    if Rational === other && other.denominator == 1
       other = other.numerator
     end
-    if other.is_a?(Integer)
+    if Integer === other
       if other >= 0
         return Rational.__make__(@numerator**other, @denominator**other)
       end
       raise ZeroDivisionError, "divided by 0" if @numerator == 0
       return Rational.__make__(@denominator**-other, @numerator**-other)
     end
-    return Complex.__make__(self, 0)**other if other.is_a?(Complex)
-    if other.is_a?(Float) || other.is_a?(Rational)
+    return Complex.__make__(self, 0)**other if Complex === other
+    if Float === other || Rational === other
       return Rational.__make__(1, 1) if self == 1
       return to_f**other.to_f
     end
@@ -225,40 +282,18 @@ class Rational < Numeric
   end
   alias magnitude abs
 
-  def div(other)
-    raise ZeroDivisionError, "divided by 0" if other == 0
-    (self / other).floor
-  end
-
-  def %(other)
-    raise ZeroDivisionError, "divided by 0" if other == 0 && !other.is_a?(Float)
-    return to_f % other if other.is_a?(Float)
-    self - other * (self / other).floor
-  end
-  alias modulo %
-
-  def divmod(other)
-    raise ZeroDivisionError, "divided by 0" if other == 0
-    quotient = (self / other).floor
-    [quotient, self - other * quotient]
-  end
-
-  def remainder(other)
-    self - other * (self / other).truncate
-  end
-
   # -- comparison -----------------------------------------------------------
 
   def <=>(other)
-    if other.is_a?(Rational)
+    if Rational === other
       (@numerator * other.denominator) <=> (other.numerator * @denominator)
-    elsif other.is_a?(Integer)
+    elsif Integer === other
       @numerator <=> other * @denominator
-    elsif other.is_a?(Float)
+    elsif Float === other
       to_f <=> other
     else
       pair = __coerce_pair__(other, false)
-      pair.nil? ? nil : pair[0] <=> pair[1]
+      nil.equal?(pair) ? nil : pair[0] <=> pair[1]
     end
   end
 
@@ -280,7 +315,7 @@ class Rational < Numeric
   end
 
   def eql?(other)
-    other.is_a?(Rational) && self == other
+    Rational === other && self == other
   end
 
   def hash
@@ -289,20 +324,20 @@ class Rational < Numeric
 
   # An Integer joins as a Rational, a Float is joined as a Float.
   def coerce(other)
-    if other.is_a?(Integer)
+    if Integer === other
       [Rational.__make__(other, 1), self]
-    elsif other.is_a?(Float)
+    elsif Float === other
       [other, to_f]
-    elsif other.is_a?(Rational)
+    elsif Rational === other
       [other, self]
-    elsif other.is_a?(Complex)
+    elsif Complex === other
       # nurat_coerce: a Complex whose imaginary part is an exact zero is its
       # real part as a Rational; any other meets self as a Complex.
       imaginary = other.imaginary
-      return [other, Complex(self, 0)] if imaginary.is_a?(Float) || imaginary != 0
+      return [other, Complex(self, 0)] if Float === imaginary || imaginary != 0
       [other.real.to_r, self]
     else
-      raise TypeError, other.class.to_s + " can't be coerced into Rational"
+      raise TypeError, "#{Kernel.__class_of__(other)} can't be coerced into Rational"
     end
   end
 
@@ -336,11 +371,7 @@ class Rational < Numeric
   # To the nearest, a half going away from zero unless `half:` says to the
   # even neighbour or toward zero.
   def round(digits = :__none__, half: :up)
-    half = :up if half.nil?
-    half = half.to_sym if half.is_a?(String)
-    unless half == :up || half == :even || half == :down
-      raise ArgumentError, "invalid rounding mode: " + half.to_s
-    end
+    half = Numeric.__rounding__(half)
     __round_with__(digits) do |value|
       numerator = value.numerator
       denominator = value.denominator
@@ -359,9 +390,9 @@ class Rational < Numeric
 
   # An Integer with no digits asked for, a Rational to that many otherwise.
   def __round_with__(digits)
-    return yield(self) if digits == :__none__
+    return yield(self) if :__none__.equal?(digits)
     # An Integer and nothing that merely converts to one. Measured.
-    raise TypeError, "not an integer" unless digits.is_a?(Integer)
+    raise TypeError, "not an integer" unless Integer === digits
     scale = Rational.__make__(10, 1)**digits
     scaled = Rational.__make__(yield(self * scale), 1) / scale
     digits < 1 ? scaled.to_i : scaled
@@ -379,7 +410,7 @@ class Rational < Numeric
 
   # The simplest fraction within `tolerance` of this one; itself with none.
   def rationalize(tolerance = nil)
-    return self if tolerance.nil?
+    return self if nil.equal?(tolerance)
     tolerance = tolerance.abs
     return self if tolerance == 0
     low = self - tolerance
@@ -409,31 +440,13 @@ module Kernel
   # `Rational(a)`, `Rational(a, b)`: the fraction, from Integers, Floats,
   # Strings or other Rationals. `exception: false` answers nil where it would
   # raise.
-  def Rational(first, second = 1, exception: true)
-    begin
-      if Integer === first && Integer === second
-        raise ZeroDivisionError, "divided by 0" if second == 0
-        return Rational.__make__(first, second)
-      end
-      first = Rational.__convert__(first, true)
-      second = Rational.__convert__(second, true)
-      # A Float is the fraction it exactly is.
-      first = first.to_r if Float === first
-      second = second.to_r if Float === second
-      # A number of another class (a BigDecimal) is what its `to_r` answers,
-      # nurat_convert's to_rational: `Rational(BigDecimal("1.5"))` is (3/2),
-      # and `Rational(x, y)` divides that by `y`.
-      if Numeric === first && !(Integer === first || Rational === first || Complex === first) &&
-         first.respond_to?(:to_r)
-        first = first.to_r
-      end
-      return first if second == 1 && Rational === first
-      answer = first / second
-      answer.is_a?(Integer) ? Rational.__make__(answer, 1) : answer
-    rescue TypeError, ArgumentError
-      raise if exception
-      nil
+  def Rational(first, second = :__none__, exception: true)
+    exception = Kernel.__strict__(exception) unless true.equal?(exception)
+    if Integer === first && Integer === second
+      raise ZeroDivisionError, "divided by 0" if second == 0
+      return Rational.__make__(first, second)
     end
+    Rational.__from__(first, second, exception)
   end
 end
 
@@ -445,7 +458,7 @@ class Integer
 
   # `quo` is the division that does not truncate.
   def quo(other)
-    return fdiv(other) if other.is_a?(Float)
+    return fdiv(other) if Float === other
     Rational.__make__(self, 1) / other
   end
 end
@@ -464,7 +477,7 @@ class Float
   # or, with a tolerance, the simplest within it.
   def rationalize(tolerance = nil)
     raise FloatDomainError, to_s if nan? || infinite?
-    unless tolerance.nil?
+    unless nil.equal?(tolerance)
       return to_r.rationalize(tolerance)
     end
     return Rational.__make__(0, 1) if self == 0.0

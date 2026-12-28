@@ -343,14 +343,21 @@ class Date
   # --- what it is -----------------------------------------------------------------
 
   # The local day and second, the offset applied.
+  # Worked out once and kept, except by a frozen date, which can keep nothing.
   def __local__
-    @__local__ ||= begin
-      seconds = @df + @of
-      [@jd + seconds.div(DAY_IN_SECONDS), seconds % DAY_IN_SECONDS]
-    end
+    return @__local__ if @__local__
+    seconds = @df + @of
+    local = [@jd + seconds.div(DAY_IN_SECONDS), seconds % DAY_IN_SECONDS]
+    @__local__ = local unless frozen?
+    local
   end
 
-  def __civil__ = (@__civil__ ||= Date.__jd_to_civil__(__local__[0], @sg))
+  def __civil__
+    return @__civil__ if @__civil__
+    civil = Date.__jd_to_civil__(__local__[0], @sg)
+    @__civil__ = civil unless frozen?
+    civil
+  end
 
   def jd = __local__[0]
   def year = __civil__[0]
@@ -367,10 +374,23 @@ class Date
     jd - Date.__find_fdoy__(year, @sg) + 1
   end
 
-  def __commercial__ = (@__commercial__ ||= Date.__jd_to_commercial__(jd, @sg))
+  def __commercial__
+    return @__commercial__ if @__commercial__
+    commercial = Date.__jd_to_commercial__(jd, @sg)
+    @__commercial__ = commercial unless frozen?
+    commercial
+  end
   def cwyear = __commercial__[0]
   def cweek = __commercial__[1]
   def cwday = __commercial__[2]
+
+  # A plain date's time of day, which only `DateTime` makes public.
+  def hour = 0
+  def min = 0
+  def minute = 0
+  def sec = 0
+  def second = 0
+  private :hour, :min, :minute, :sec, :second
 
   def mjd = jd - 2400001
   def ld = jd - 2299160
@@ -506,35 +526,32 @@ class Date
 
   # --- comparing --------------------------------------------------------------------
 
+  # `==` is Comparable's, by whatever `<=>` the class has now. What is neither
+  # a date nor a number is asked to `coerce`, as a number asks.
   def <=>(other)
-    case other
-    when Date
+    if Date === other
       ajd <=> other.ajd
-    when Numeric
+    elsif Numeric === other
       ajd <=> other
     else
-      nil
+      pair = __coerce_pair__(other, false)
+      nil.equal?(pair) ? nil : pair[0] <=> pair[1]
     end
   end
 
-  def ==(other)
-    return false unless Date === other || Numeric === other
-    (self <=> other) == 0
-  end
-
   def ===(other)
-    case other
-    when Date
+    if Date === other
       jd == other.jd
-    when Numeric
-      jd == other.to_i
+    elsif Numeric === other
+      jd == other
     else
-      false
+      pair = __coerce_pair__(other, false)
+      nil.equal?(pair) ? nil : pair[0] == pair[1]
     end
   end
 
   def eql?(other)
-    Date === other && ajd == other.ajd && ((is_a?(DateTime) == other.is_a?(DateTime)) || true)
+    Date === other && ajd == other.ajd
   end
 
   def hash = ajd.hash
@@ -697,6 +714,8 @@ class DateTime < Date
       raise Date::Error, "invalid fraction" if fraction != 0 && index < last
     end
     nanos = (day_fraction.to_r * 86400 + hf.to_r * 3600 + mf.to_r * 60 + sf.to_r) * 1_000_000_000
+    # A Float names a whole number of nanoseconds; anything else is exact.
+    nanos = nanos.round if [day_fraction, hf, mf, sf].any?(Float)
     local = (h * 3600 + mi * 60 + s) * 1_000_000_000 + nanos
     utc = jd * 86400 * 1_000_000_000 + local - of * 1_000_000_000
     day, rest = utc.divmod(86400 * 1_000_000_000)
@@ -808,7 +827,7 @@ class Date
   private_constant :STRFTIME_COMPOSITES
 
   def strftime(format = "%F")
-    format = IO.__str__(format)
+    format = String.__coerce__(format)
     out = __strftime__(format)
     out.force_encoding(format.ascii_only? ? Encoding::US_ASCII : format.encoding)
   end

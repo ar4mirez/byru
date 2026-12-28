@@ -601,6 +601,7 @@ class Time
 
   # The nanoseconds as they are kept, whole or not.
   def __nanoseconds__ = @__nanoseconds__
+  def __seconds__ = @__seconds__
   alias tv_nsec nsec
 
   def usec = @__nanoseconds__.floor / 1000
@@ -686,16 +687,9 @@ class Time
   # Against what is not a Time, the other side is asked and its answer is
   # turned round: CRuby's `rb_invcmp`. Measured.
   def <=>(other)
-    unless Time === other
-      order = other <=> self
-      return nil if order.nil?
-      return order > 0 ? -1 : (order < 0 ? 1 : 0)
-    end
-    [@__seconds__, @__nanoseconds__] <=> [other.to_i, other.__nanoseconds__]
-  end
-
-  def ==(other)
-    Time === other && @__seconds__ == other.to_i && @__nanoseconds__ == other.__nanoseconds__
+    return __inverse_cmp__(other) unless Time === other
+    order = @__seconds__ <=> other.__seconds__
+    order == 0 ? @__nanoseconds__ <=> other.__nanoseconds__ : order
   end
 
   def eql?(other)
