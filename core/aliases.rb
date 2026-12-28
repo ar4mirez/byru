@@ -7,12 +7,13 @@
 # The core library wrote many of them as two definitions. This file, loaded
 # last, makes each the alias it is in CRuby.
 #
-# Which name is the alias is CRuby's choice, except where the definition
-# here was written the other way round — `Hash#include?` calls `key?` — and
-# aliasing it as CRuby does would point each at the other. Those are aliased
-# from the name that has the body; the two are one method either way.
+# Which name is the alias is CRuby's choice, except where the definition here
+# was written the other way round and aliasing it as CRuby does would point
+# each at the other. Those are aliased from the name that has the body; the two
+# are one method either way.
 #
-# ponytail: the second definitions are still in their files, shadowed. Each
+# ponytail: the second definitions are still in their files, shadowed, except
+# Hash's, whose aliases are in `hash.rb`. Each
 # should become an `alias` where it is written, and this file should shrink
 # to nothing.
 
@@ -81,18 +82,6 @@ end
 
 class Float
   alias inspect to_s
-end
-
-class Hash
-  alias each each_pair
-  alias filter select
-  alias filter! select!
-  alias include? key?
-  alias has_key? key?
-  alias length size
-  alias member? key?
-  alias store []=
-  alias update merge!
 end
 
 class Integer

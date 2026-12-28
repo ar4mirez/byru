@@ -113,6 +113,7 @@ class Array
   alias __aref__ []
   alias __aset__ []=
   alias __pop__ pop
+  alias __size__ size
   alias __plus__ +
 
   # `rb_ary_aref1` and `rb_ary_aref2`.
