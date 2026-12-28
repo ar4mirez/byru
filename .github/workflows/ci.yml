@@ -349,6 +349,9 @@ jobs:
 
       - run: cargo fmt --all --check
 
+      # The rename script, on a small made-up tree. The image has a Ruby.
+      - run: ruby scripts/rename.rb --self-test
+
       - run: cargo clippy --workspace --all-targets -- -D warnings
 
   # The collector in #7 is the only unsafe code in the tree, and its bugs are the kind

@@ -188,7 +188,7 @@ fn ok(out: &Output, what: &str) -> String {
 /// answers once the extension is loaded.
 const DEMO: &str = r#"require "native_gem"
 p NativeGem::VERSION
-p NativeGem.reverse("spinel")
+p NativeGem.reverse("garnet")
 p NativeGem.reverse("wörld")
 p NativeGem.mirror("ab")
 p NativeGem.sum(1, 2, 39)
@@ -224,12 +224,12 @@ p NativeGem.method(:reverse).arity
 p NativeGem.method(:sum).arity
 p require("native_gem/native_gem")
 p require("native_gem/native_gem.so")
-p $LOADED_FEATURES.select { |f| f.include?("/lib/native_gem") }.map { |f| File.basename(f) }.sort
+p $LOADED_FEATURES.select { |f| f.include?("/lib/native_gem") }.map { |f| File.basename(f) }.sort_by { |f| [File.extname(f) == ".rb" ? 0 : 1, f] }
 p $LOADED_FEATURES.find { |f| f.end_with?(".spinel") } == $LOAD_PATH.resolve_feature_path("native_gem/native_gem")[1]
 "#;
 
 const DEMO_OUTPUT: &str = r#""0.1.0"
-"lenips"
+"tenrag"
 "dlröw"
 "abba"
 42
@@ -249,7 +249,7 @@ TypeError
 -1
 false
 false
-["native_gem.rb", "native_gem.spinel", "version.rb"]
+["native_gem.rb", "version.rb", "native_gem.spinel"]
 true
 "#;
 

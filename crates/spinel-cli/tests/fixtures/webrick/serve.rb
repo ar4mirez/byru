@@ -34,7 +34,7 @@ puts "listening: #{server.listeners.map { |s| s.local_address.ip_address }.inspe
 thread = Thread.new { server.start }
 begin
   Net::HTTP.start("127.0.0.1", port, open_timeout: 10, read_timeout: 10) do |http|
-    res = http.get("/hello?name=spinel")
+    res = http.get("/hello?name=garnet")
     puts [res.code, res["content-type"], res["content-length"], res["connection"], res.body].inspect
     puts res["server"].split(" ").first
     form = { "Content-Type" => "application/x-www-form-urlencoded", "X-Custom" => "yes" }

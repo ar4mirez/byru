@@ -61,6 +61,8 @@ static RESERVED: [u8; 16] = [0; 16];
 
 /// The segment and section `RESERVED` is in.
 pub const SEGMENT: &str = "__SPINEL";
+/// The field a load command holds a segment's name in.
+const _: () = assert!(SEGMENT.len() <= 16);
 pub const SECTION: &str = "__payload";
 const LINKEDIT: &str = "__LINKEDIT";
 
@@ -681,12 +683,12 @@ pub(crate) mod tests {
     #[test]
     fn a_macho_without_the_segment_has_no_section() {
         let mut file = fake_spinel();
-        // Rename `__SPINEL` to `__SPINEX`.
+        // Rename the segment.
         let at = file
-            .windows(8)
-            .position(|w| w == b"__SPINEL")
+            .windows(SEGMENT.len())
+            .position(|w| w == SEGMENT.as_bytes())
             .expect("segname");
-        file[at + 7] = b'X';
+        file[at] = b'X';
         assert_eq!(
             place(&mut Cursor::new(&file)).expect("reads"),
             Place::NoSection
@@ -772,10 +774,10 @@ pub(crate) mod tests {
     fn a_binary_without_the_segment_is_refused() {
         let mut file = fake_spinel();
         let at = file
-            .windows(8)
-            .position(|w| w == b"__SPINEL")
+            .windows(SEGMENT.len())
+            .position(|w| w == SEGMENT.as_bytes())
             .expect("segname");
-        file[at + 7] = b'X';
+        file[at] = b'X';
         let dir = std::env::temp_dir().join(format!("spinel-macho-refuse-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("dir");
         let input = dir.join("spinel");

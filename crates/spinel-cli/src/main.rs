@@ -1555,9 +1555,6 @@ fn ruby_command(words: &[String], raw: &[Vec<u8>], setup: bool) -> ExitCode {
     // for its engine's name, `ruby`; Spinel's is `spinel`, the name its bin
     // stubs start with (`#!/usr/bin/env spinel`), and it runs scripts
     // written for `ruby` too, so either name marks a Ruby line.
-    let names_ruby = |line: &[u8]| {
-        line.windows(4).any(|w| w == b"ruby") || line.windows(6).any(|w| w == b"spinel")
-    };
     if args.skip_to_ruby.is_none()
         && args.code.is_none()
         && source.starts_with(b"#!")
@@ -2279,6 +2276,13 @@ fn line_and_column(source: &[u8], offset: usize) -> (usize, usize) {
     (line, offset - line_start + 1)
 }
 
+/// Whether a `#!` line names a Ruby: `ruby`, or this engine's own name.
+fn names_ruby(line: &[u8]) -> bool {
+    ["ruby", spinel_vm::ENGINE]
+        .iter()
+        .any(|name| line.windows(name.len()).any(|w| w == name.as_bytes()))
+}
+
 /// `path:line:col: message`, then the source line with a caret under it. The
 /// caret is why this is worth rendering rather than printing offsets: an offset
 /// tells you where to look, a caret shows you.
@@ -2330,4 +2334,38 @@ fn render_diagnostic(
         path.display(),
         diagnostic.message,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::names_ruby;
+
+    #[test]
+    fn a_shebang_names_ruby_by_either_name() {
+        let engine = spinel_vm::ENGINE;
+        for name in ["ruby", engine] {
+            for line in [
+                format!("#!/usr/bin/env {name}"),
+                format!("#!/opt/{name}/bin/{name} -w\n"),
+                format!("#!{name}"),
+            ] {
+                assert!(names_ruby(line.as_bytes()), "{line}");
+            }
+        }
+        let (start, end) = engine.split_at(engine.len() / 2);
+        // One letter short at either end, in two pieces, or in capitals.
+        for near in [
+            &engine[1..],
+            &engine[..engine.len() - 1],
+            &format!("{start} {end}"),
+            &engine.to_uppercase(),
+            "rub",
+            "Ruby",
+            "sh",
+            "",
+        ] {
+            let line = format!("#!/usr/bin/env {near}");
+            assert!(!names_ruby(line.as_bytes()), "{line}");
+        }
+    }
 }

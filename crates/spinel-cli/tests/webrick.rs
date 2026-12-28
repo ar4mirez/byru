@@ -15,14 +15,14 @@ use std::time::{Duration, Instant};
 const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
 
 const EXPECTED: &str = r#"listening: ["127.0.0.1"] true
-["200", "text/plain", "20", "Keep-Alive", "hello spinel via GET"]
+["200", "text/plain", "20", "Keep-Alive", "hello garnet via GET"]
 WEBrick/1.9.2
 ["201", "application/json", "yes", "k=v", "application/x-www-form-urlencoded|a=1&b=two|[[\"a\", \"1\"], [\"b\", \"two\"]]"]
 ["200", "text/plain", "12", "static file\n"]
 ["200", "12", nil]
 ["404", "text/html; charset=ISO-8859-1", "Not Found"]
 ["403", "Forbidden"]
-GET /hello?name=spinel 200 20
+GET /hello?name=garnet 200 20
 POST /echo 201 70
 GET /index.txt 200 12
 HEAD /index.txt 200 0

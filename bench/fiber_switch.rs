@@ -74,7 +74,10 @@ fn main() {
     let per_trip = with_fiber.saturating_sub(with_call) / ROUND_TRIPS;
 
     println!("fiber round trip (resume + yield), {ROUND_TRIPS} of them");
-    println!("  spinel      {per_trip:>9.1?} per round trip, net of a block call");
+    println!(
+        "  {:<12}{per_trip:>9.1?} per round trip, net of a block call",
+        spinel_vm::ENGINE
+    );
 
     // The same measurement on system Ruby with YJIT, as `CLAUDE.md` asks.
     let script = format!(
