@@ -441,11 +441,12 @@ module Kernel
   # Strings or other Rationals. `exception: false` answers nil where it would
   # raise.
   def Rational(first, second = :__none__, exception: true)
+    exception = Kernel.__strict__(exception) unless true.equal?(exception)
     if Integer === first && Integer === second
       raise ZeroDivisionError, "divided by 0" if second == 0
       return Rational.__make__(first, second)
     end
-    Rational.__from__(first, second, Kernel.__strict__(exception))
+    Rational.__from__(first, second, exception)
   end
 end
 
