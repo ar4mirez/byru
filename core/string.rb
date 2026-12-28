@@ -52,8 +52,12 @@ class String
   # the String's ASCII-compatible encoding: `sym_check_asciionly`'s error,
   # which shows the name as `inspect` does. The primitive decides; this only
   # words it (#333).
-  def __invalid_symbol__
-    raise EncodingError, "invalid symbol in encoding #{encoding} :#{inspect}"
+  def __invalid_symbol__(shown = __inspect__)
+    raise EncodingError, "invalid symbol in encoding #{__encoding__} :#{shown}"
+  end
+
+  def __invalid_name__
+    __invalid_symbol__(inspect)
   end
 
   def eql?(other)
@@ -2219,6 +2223,7 @@ class String
     def initialize(format, args)
       @format = String.__coerce__(format)
       @args = args
+      @hash = nil
       @next = 0
       @numbered = false
       @unnumbered = false
@@ -2267,9 +2272,9 @@ class String
 
     def hash_argument
       @named = true
-      hash = @args.__size__ == 1 ? Hash.try_convert(@args.__aref__(0)) : nil
-      raise ArgumentError, "one hash required" if hash.nil?
-      hash
+      @hash ||= @args.__size__ == 1 ? Hash.try_convert(@args.__aref__(0)) : nil
+      raise ArgumentError, "one hash required" if @hash.nil?
+      @hash
     end
 
     # `brace` is `%{name}`'s spelling, which its KeyError names the key in:

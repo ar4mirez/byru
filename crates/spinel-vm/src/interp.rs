@@ -12488,7 +12488,7 @@ fn name_symbol(scope: &mut HandleScope<'_>, value: Value) -> Result<Option<Symbo
     }
 }
 
-/// `String#__invalid_symbol__` on a name argument [`name_symbol`] refused: the
+/// `String#__invalid_name__` on a name argument [`name_symbol`] refused: the
 /// `EncodingError` `to_sym` raises, in its words.
 fn invalid_symbol<'h>(
     scope: &mut HandleScope<'h>,
@@ -12501,7 +12501,7 @@ fn invalid_symbol<'h>(
 ) -> Result<Option<Unwind>, Error> {
     let forwarded = Pending {
         cache: None,
-        name: crate::shared::symbols::intern("__invalid_symbol__"),
+        name: crate::shared::symbols::intern("__invalid_name__"),
         receiver: name,
         args: Vec::new(),
         keywords: Vec::new(),

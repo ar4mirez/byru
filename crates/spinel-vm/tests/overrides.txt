@@ -625,6 +625,7 @@ rs("1/2").to_r  #=> r.to_r | Rational (1/2)
 r.to_s  #=> r.to_s | String "hello world"
 r.to_str  #=> r.to_str | String "hello world"
 r.to_sym  #=> r.to_sym | Symbol :"hello world"
+rs("\xff").to_sym  #=> r.to_sym | !EncodingError invalid symbol in encoding UTF-8 :"\xFF"
 r.tr(s("l"), s("L"))  #=> r.tr | String "heLLo worLd"
 rs("héllo").tr(s("é"), s("e"))  #=> r.tr | String "hello"
 r.tr!(s("l"), s("L"))  #=> r.tr! | RS "heLLo worLd"
@@ -784,6 +785,7 @@ rs("abc").freeze.-@  #=> r.freeze r.-@ | RS "abc"
 rs("%{z}") % h(a: 1)  #=> r.% a.respond_to? a.respond_to_missing? a.default | !KeyError key{z} not found
 rs("%<a>5s|") % h(a: s("x"))  #=> r.% a.respond_to? a.respond_to_missing? | String "    x|"
 rs("%{a}") % Object.new.tap { |o| def o.to_hash = {a: 3} }  #=> r.% | String "3"
+"%{a}%{b}" % Object.new.tap { |o| def o.to_hash = (@n = @n.to_i + 1) == 1 ? {a: 1} : {a: 1, b: 2} }  #=> | !KeyError key{b} not found
 "%5s|" % r  #=> r.respond_to? r.respond_to_missing? | String "hello world|"
 "%-15s|" % r  #=> r.respond_to? r.respond_to_missing? | String "hello world    |"
 "%.2s" % r  #=> r.respond_to? r.respond_to_missing? | String "he"
