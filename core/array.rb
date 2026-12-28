@@ -752,10 +752,10 @@ class Array
       item = __aref__(i)
       if block.nil?
         cmp = best <=> item
-        cmp = __cmpint__(cmp, best, item) unless Integer === cmp
+        cmp = __compared__(cmp, best, item) unless Integer === cmp
         best = item if want > 0 ? cmp < 0 : cmp > 0
       else
-        cmp = __cmpint__(block.call(item, best), item, best)
+        cmp = __compared__(block.call(item, best), item, best)
         best = item if want > 0 ? cmp > 0 : cmp < 0
       end
       i = i + 1
@@ -765,7 +765,7 @@ class Array
 
   # `rb_cmpint`: the sign of what a `<=>` answered, which for anything but an
   # Integer is asked `> 0` and then `< 0`.
-  def __cmpint__(cmp, a, b)
+  def __compared__(cmp, a, b)
     return cmp if Integer === cmp
     __sort_failed__(a, b) if nil.equal?(cmp)
     cmp > 0 ? 1 : (cmp < 0 ? -1 : 0)
@@ -1777,7 +1777,7 @@ class Array
         unless Numeric === verdict
           raise TypeError, "wrong argument type #{Kernel.__class_of__(verdict)} (must be numeric, true, false or nil)"
         end
-        order = Integer === verdict ? verdict : __cmpint__(verdict <=> 0, verdict, 0)
+        order = Integer === verdict ? verdict : __compared__(verdict <=> 0, verdict, 0)
         return mid if order == 0
         if order < 0
           high = mid
