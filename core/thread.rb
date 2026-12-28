@@ -458,7 +458,7 @@ class Thread
 
   def join(limit = nil)
     unless limit.nil?
-      limit = Float === limit || Integer === limit ? limit : Float(limit)
+      limit = Float === limit || Integer === limit ? limit : Float.__num2dbl__(limit)
     end
     Kernel.raise ThreadError, "Target thread must not be current thread" if equal?(Thread.current)
     Kernel.raise ThreadError, "Target thread must not be main thread" if @index == __thread_main__

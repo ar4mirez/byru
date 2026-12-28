@@ -8,12 +8,18 @@ module Comparable
   # a pair meets itself, the outermost comparison of it answers false.
   def ==(other)
     return true if __identical__(other)
-    comparing = (Thread.current.__recursive__[:comparable] ||= [])
-    throw :__spinel_comparable_recursion__ if comparing.__holds__?(self, other)
-    outermost = comparing.empty?
+    comparing = Fiber.current.__comparing__
+    unless comparing.empty?
+      throw :__spinel_comparable_recursion__ if comparing.__holds__?(self, other)
+      comparing.push(self, other)
+      begin
+        return __equal_cmp__(other)
+      ensure
+        comparing.pop(2)
+      end
+    end
     comparing.push(self, other)
     begin
-      return __equal_cmp__(other) unless outermost
       finished = false
       equal = catch(:__spinel_comparable_recursion__) do
         answer = __equal_cmp__(other)
@@ -22,8 +28,7 @@ module Comparable
       end
       finished && equal
     ensure
-      comparing.pop(2)
-      Thread.current.__recursive_done__(:comparable) if outermost
+      comparing.clear
     end
   end
 
@@ -43,8 +48,9 @@ module Comparable
     __cmp__(other) >= 0
   end
 
-  def between?(low, high)
-    self >= low && self <= high
+  # `between?` for what the primitive does not compare itself.
+  def __between_other__(low, high)
+    __cmp__(low) >= 0 && __cmp__(high) <= 0
   end
 
   # CRuby's `cmp_clamp`: two bounds or one Range (or, as `rb_range_values`
@@ -54,31 +60,33 @@ module Comparable
   # `1.clamp(3, 1)` raises whatever `self` is.
   def clamp(*args)
     if args.size == 1
-      range = args[0]
-      unless range.is_a?(Range) ||
-             (!range.is_a?(Enumerator::ArithmeticSequence) && range.respond_to?(:begin) &&
-              range.respond_to?(:end) && range.respond_to?(:exclude_end?))
-        raise TypeError, "wrong argument type " + __builtin_class_name__(range) + " (expected Range)"
+      ends = Range === args[0] ? args[0].__values__ : Range.__values__(args[0])
+      if ends.nil?
+        raise TypeError, "wrong argument type #{Hash.__shown_class__(args[0])} (expected Range)"
       end
-      low = range.begin
-      high = range.end
-      if !high.nil? && range.exclude_end?
+      low = ends[0]
+      high = ends[1]
+      if ends[2] && !nil.equal?(high)
         raise ArgumentError, "cannot clamp with an exclusive range"
       end
     elsif args.size == 2
-      low, high = args
+      low = args[0]
+      high = args[1]
     else
       raise ArgumentError, "wrong number of arguments (given " + args.size.to_s + ", expected 1..2)"
     end
-    if !low.nil? && !high.nil? && __cmpint__(low <=> high, high, low) > 0
+    # Only nil leaves a side open; `false` is a bound, one that does not compare.
+    lower = low || !nil.equal?(low)
+    upper = high || !nil.equal?(high)
+    if lower && upper && __cmpint__(low <=> high, high, low) > 0
       raise ArgumentError, "min argument must be less than or equal to max argument"
     end
-    unless low.nil?
+    if lower
       c = __cmp__(low)
       return self if c == 0
       return low if c < 0
     end
-    return high if !high.nil? && __cmp__(high) > 0
+    return high if upper && __cmp__(high) > 0
     self
   end
 
@@ -92,7 +100,8 @@ module Comparable
   # reads it, so an answer that is not a number raises.
   def __equal_cmp__(other)
     cmp = (self <=> other)
-    !cmp.nil? && __cmpint__(cmp, other) == 0
+    return cmp == 0 if Integer === cmp
+    !nil.equal?(cmp) && __cmpint__(cmp, other) == 0
   end
 
   # CRuby's `rb_cmpint`: what `<=>` answered, as -1, 0 or 1. An Integer is
@@ -100,25 +109,17 @@ module Comparable
   # is where a String answer raises. `receiver` is whoever answered, which
   # `clamp` needs when it compares its bounds with each other.
   def __cmpint__(cmp, other, receiver = self)
-    __cmp_failed__(other, receiver) if cmp.nil?
-    return cmp if cmp.is_a?(Integer)
+    __cmp_failed__(other, receiver) if nil.equal?(cmp)
+    return cmp if Integer === cmp
     return 1 if cmp > 0
     return -1 if cmp < 0
     0
   end
 
-  # How `rb_builtin_class_name` names an argument of the wrong type.
-  def __builtin_class_name__(value)
-    return "nil" if value.nil?
-    return "true" if true.equal?(value)
-    return "false" if false.equal?(value)
-    value.class.to_s
-  end
-
   # CRuby's `rb_cmperr`, which `Numeric`'s relational operators raise too.
   def __cmp_failed__(other, receiver = self)
     raise ArgumentError,
-          "comparison of " + receiver.class.to_s + " with " + __operand_name__(other) + " failed"
+          "comparison of " + Kernel.__class_of__(receiver).to_s + " with " + __operand_name__(other) + " failed"
   end
 
   # How Ruby names the other operand when it complains about it.
@@ -129,11 +130,40 @@ module Comparable
   # `SPECIAL_CONST_P` test, and the same rule names the operand `Float()`
   # refuses to convert.
   def __operand_name__(other)
-    if other.nil? || true.equal?(other) || false.equal?(other) ||
-       other.is_a?(Symbol) || other.is_a?(Integer) || other.is_a?(Float)
+    if nil.equal?(other) || true.equal?(other) || false.equal?(other) ||
+       Symbol === other || Integer === other || Float === other
       other.inspect
     else
-      other.class.to_s
+      Kernel.__class_of__(other).to_s
     end
+  end
+
+  # `other.coerce(self)`, checked.
+  #
+  # `strict` is CRuby's `err` flag, and it decides only what an *absent* or nil
+  # answer means: an error for the arithmetic operators, "no opinion" for `<=>`
+  # and the relational ones. A `coerce` that answers the wrong *shape* is a
+  # TypeError either way — that is a broken object, not a refusal to compare.
+  #
+  # It is asked as `rb_check_funcall` asks, so a private `coerce` is called too,
+  # and nothing else is sent to an object that may forward what it is sent.
+  def __coerce_pair__(other, strict)
+    found = __reflect_funcall__(other, :coerce)
+    if found
+      pair = other.__send__(:coerce, self)
+    else
+      # Nothing to call and nobody to ask, as for nil and most objects.
+      return strict ? __coerce_failed__(other) : nil if false.equal?(found)
+      pair = Kernel.__check_funcall__(other, :coerce, self) { return strict ? __coerce_failed__(other) : nil }
+    end
+    return nil if !strict && nil.equal?(pair)
+    unless Array === pair && pair.__size__ == 2
+      raise TypeError, "coerce must return [x, y]"
+    end
+    pair
+  end
+
+  def __coerce_failed__(other)
+    raise TypeError, __operand_name__(other) + " can't be coerced into " + Kernel.__class_of__(self).to_s
   end
 end

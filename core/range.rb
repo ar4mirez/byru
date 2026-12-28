@@ -39,6 +39,19 @@ class Range
     self
   end
 
+  # `rb_range_values`: `[begin, end, exclude_end?]` of a Range, or of anything
+  # that answers those three, and nil for the rest and for an
+  # `Enumerator::ArithmeticSequence`.
+  def self.__values__(value)
+    return value.__values__ if Range === value
+    return nil if Enumerator::ArithmeticSequence === value
+    first = Kernel.__check_funcall__(value, :begin) { return nil }
+    last = Kernel.__check_funcall__(value, :end) { return nil }
+    [first, last, Kernel.__check_funcall__(value, :exclude_end?) { return nil }]
+  end
+
+  def __values__ = [@__begin__, @__end__, @__exclude_end__]
+
   def begin
     @__begin__
   end

@@ -1771,6 +1771,26 @@ fn reflect_native(
                 None => Value::FALSE,
             }
         }
+        ReflectOp::Funcall => {
+            let object = arg(0);
+            let class = class_of(scope, object).ok_or_else(|| no_class(object))?;
+            let own = |scope: &mut HandleScope<'_>, name| {
+                let name = crate::shared::symbols::intern(name);
+                scope.lookup_method(class, name).is_some_and(|method| {
+                    method.owner != Builtin::Kernel.id()
+                        && method.owner != Builtin::BasicObject.id()
+                })
+            };
+            if own(scope, "respond_to?") {
+                Value::NIL
+            } else if scope.lookup_method(class, symbol_arg(1)?).is_some() {
+                Value::TRUE
+            } else if own(scope, "respond_to_missing?") || own(scope, "method_missing") {
+                Value::NIL
+            } else {
+                Value::FALSE
+            }
+        }
         ReflectOp::MethodArity => {
             let found = match (class_of(scope, arg(0)), arg(1).as_symbol()) {
                 (Some(class), Some(name)) => scope.lookup_method(class, name),
@@ -1910,6 +1930,7 @@ fn reflect_native(
                             | Native::ArrayPlus
                             | Native::ProcEq,
                         )) => (1, None, 0),
+                        Some(Definition::Native(Native::Between)) => (2, None, 0),
                         // CRuby's not-implemented entry reports no
                         // parameters, though it takes any.
                         Some(Definition::Native(
@@ -6713,6 +6734,7 @@ fn native_light(
         Native::Math => light_math(args),
         Native::Reflect(ReflectOp::KindOf) => light_kind_of(scope, args),
         Native::ArrayIndex => light_array_index(scope, receiver, args),
+        Native::Between => light_between(scope, receiver, args),
         Native::StringAppend(rest) => {
             let &[other] = args else { return None };
             if !is_string(scope, plan.class) {
@@ -6855,6 +6877,18 @@ fn light_kind_of(scope: &mut HandleScope<'_>, args: &[Value]) -> Option<Value> {
         Some(module) => bool_value(scope.classes().reaches(class, module)),
         None => Value::FALSE,
     })
+}
+
+/// [`Native::Between`], for the three numbers it answers without a send.
+#[inline(never)]
+fn light_between(scope: &mut HandleScope<'_>, receiver: Value, args: &[Value]) -> Option<Value> {
+    let &[low, high] = args else { return None };
+    let value = num(scope, receiver)?;
+    let (low, high) = (num(scope, low)?, num(scope, high)?);
+    let (low, high) = (num_order(value, low)?, num_order(value, high)?);
+    let which = usize::from(matches!(value, Num::Float(_)));
+    (native_mask(scope, which) & (1 << COMPARE_GUARD) != 0)
+        .then(|| bool_value(low.is_ge() && high.is_le()))
 }
 
 /// `a[i]` for an index `index_arg` reads, as the primitive's own arm
@@ -10795,11 +10829,14 @@ pub fn watch_optimised(scope: &mut HandleScope<'_>) {
             .classes_mut()
             .seal_operator(NIL_P_GUARD, nil_class, 0, nil_p, nil_class, method.body);
     }
-    let [eq, neq, case_eq] = ["==", "!=", "==="].map(crate::shared::symbols::intern);
+    let [eq, neq, case_eq, compare] =
+        ["==", "!=", "===", "<=>"].map(crate::shared::symbols::intern);
     let (string, array) = (Builtin::String.id(), Builtin::Array.id());
     for (which, class, op, name) in [
         (0, Builtin::Integer.id(), BinOp::Neq as usize, neq),
         (1, Builtin::Float.id(), BinOp::Neq as usize, neq),
+        (0, Builtin::Integer.id(), COMPARE_GUARD, compare),
+        (1, Builtin::Float.id(), COMPARE_GUARD, compare),
         (STRING_GUARD, string, BinOp::Eq as usize, eq),
         (STRING_GUARD, string, BinOp::Neq as usize, neq),
         (STRING_GUARD, string, CASE_GUARD, case_eq),
@@ -13918,6 +13955,27 @@ fn forward_to_ruby<'h>(
     dispatch(scope, stack, frames, forwarded, proc_class, ids)
 }
 
+/// [`forward_to_ruby`] for `to`, a helper of the class it names, which a
+/// backtrace shows under the name the program called: CRuby has the C method's
+/// frame there.
+fn forward_shown<'h>(
+    scope: &mut HandleScope<'h>,
+    stack: &mut Stack,
+    frames: &mut Vec<Call>,
+    call: Pending,
+    to: (&'static str, &str),
+    proc_class: Handle<'h>,
+    ids: &mut u64,
+) -> Result<Option<Unwind>, Error> {
+    let (depth, name) = (frames.len(), call.name);
+    let (owner, helper) = to;
+    let unwind = forward_to_ruby(scope, stack, frames, call, helper, proc_class, ids)?;
+    if let Some(frame) = frames.get_mut(depth) {
+        frame.set_shown(Shown::As(owner, name));
+    }
+    Ok(unwind)
+}
+
 /// The `NameError` for a method `id` does not have, which a primitive that
 /// takes names raises: `Module#__undefined_method__` raises it, because CRuby
 /// names the module by its `to_s`, and that is a send. `undef` is whether
@@ -14809,11 +14867,18 @@ fn native_call<'h>(
                     operands: "a receiver that is not a String",
                 });
             };
+            // Anything but a String is converted with `to_str`, a send, in
+            // `String#__plus_other__`.
             let Some(right) = call.args.first().and_then(|&v| string_bytes(scope, v)) else {
-                return Err(Error::raise(
-                    "TypeError",
-                    "no implicit conversion of nil into String",
-                ));
+                return forward_shown(
+                    scope,
+                    stack,
+                    frames,
+                    call,
+                    ("String", "__plus_other__"),
+                    proc_class,
+                    ids,
+                );
             };
             let left_enc = string_encoding(scope, call.receiver).unwrap_or(crate::strings::UTF_8);
             let right_enc = call
@@ -14838,11 +14903,18 @@ fn native_call<'h>(
                     operands: "a receiver that is not a String",
                 });
             };
+            // Anything but an Integer is converted with `to_int`, a send, in
+            // `String#__times_other__`.
             let Some(count) = call.args.first().and_then(|v| v.as_fixnum()) else {
-                return Err(Error::raise(
-                    "TypeError",
-                    "no implicit conversion into Integer",
-                ));
+                return forward_shown(
+                    scope,
+                    stack,
+                    frames,
+                    call,
+                    ("String", "__times_other__"),
+                    proc_class,
+                    ids,
+                );
             };
             if count < 0 {
                 return Err(Error::raise("ArgumentError", "negative argument"));
@@ -15295,12 +15367,24 @@ fn native_call<'h>(
         Native::IntToSRadix => {
             let n = crate::bignum::read(scope, call.receiver)
                 .or_else(|| call.receiver.as_fixnum().map(num_bigint::BigInt::from));
-            let base = call.args.first().and_then(|v| v.as_fixnum());
-            let (Some(n), Some(base @ 2..=36)) = (n, base) else {
+            let Some(n) = n else {
                 return Err(Error::NoDispatch {
                     op: "Integer#to_s",
-                    operands: "a receiver that is not an Integer, or a radix outside 2..36",
+                    operands: "a receiver that is not an Integer",
                 });
+            };
+            // A radix that is not an Integer is converted with `to_int`, a
+            // send, and `Integer#__to_s_other__` raises for one outside these.
+            let Some(base @ 2..=36) = call.args.first().and_then(|v| v.as_fixnum()) else {
+                return forward_to_ruby(
+                    scope,
+                    stack,
+                    frames,
+                    call,
+                    "__to_s_other__",
+                    proc_class,
+                    ids,
+                );
             };
             let digits = n.to_str_radix(base as u32);
             let class = class_handle(scope, Builtin::String);
@@ -15751,15 +15835,7 @@ fn native_call<'h>(
                 };
                 return dispatch(scope, stack, frames, forwarded, proc_class, ids);
             };
-            let order = match (a, b) {
-                (Num::Int(x), Num::Int(y)) => Some(x.cmp(&y)),
-                (Num::Int(i), Num::Float(f)) => int_cmp_float(i, f),
-                (Num::Float(f), Num::Int(i)) => {
-                    int_cmp_float(i, f).map(std::cmp::Ordering::reverse)
-                }
-                (Num::Float(x), Num::Float(y)) => x.partial_cmp(&y),
-            };
-            stack.push(match order {
+            stack.push(match num_order(a, b) {
                 Some(std::cmp::Ordering::Less) => Value::fixnum(-1).expect("a fixnum"),
                 Some(std::cmp::Ordering::Equal) => Value::fixnum(0).expect("a fixnum"),
                 Some(std::cmp::Ordering::Greater) => Value::fixnum(1).expect("a fixnum"),
@@ -15767,6 +15843,21 @@ fn native_call<'h>(
                 None => Value::NIL,
             });
             Ok(None)
+        }
+        Native::Between => {
+            if let Some(answer) = light_between(scope, call.receiver, &call.args) {
+                stack.push(answer);
+                return Ok(None);
+            }
+            forward_shown(
+                scope,
+                stack,
+                frames,
+                call,
+                ("Comparable", "__between_other__"),
+                proc_class,
+                ids,
+            )
         }
         Native::SortPlain => {
             // With an argument, that Array is the keys and the receiver is
@@ -19727,6 +19818,11 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
         (Builtin::Kernel, &["__math__"], Native::Math),
         (
             Builtin::Kernel,
+            &["__reflect_funcall__"],
+            Native::Reflect(ReflectOp::Funcall),
+        ),
+        (
+            Builtin::Kernel,
             &["__reflect_method_arity__"],
             Native::Reflect(ReflectOp::MethodArity),
         ),
@@ -20644,6 +20740,7 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
         ),
         (Builtin::Integer, &["<=>"], Native::NumCompare),
         (Builtin::Array, &["__sort_plain__"], Native::SortPlain),
+        (Builtin::Comparable, &["between?"], Native::Between),
         (
             Builtin::String,
             &["__byte_index__"],
@@ -23107,6 +23204,9 @@ const NEG_GUARD: usize = BinOp::Ge as usize + 1;
 /// The same for the `===` of a String or an Array.
 const CASE_GUARD: usize = NEG_GUARD + 1;
 
+/// The same for the `<=>` of an Integer or a Float.
+const COMPARE_GUARD: usize = CASE_GUARD + 1;
+
 /// Whether `left == right` is the object's to answer: a number against an
 /// object that is not one, which CRuby's `num_equal` asks as `right == left`.
 /// A String or an Array answers `false`, unless its class has a `==` of its
@@ -23359,6 +23459,16 @@ fn still_native(scope: &mut HandleScope<'_>, builtin: Builtin, name: &str, wante
         scope.definitions().get(method.body),
         Some(Definition::Native(native)) if *native == wanted
     )
+}
+
+/// How two numbers compare; nothing does with NaN.
+fn num_order(left: Num, right: Num) -> Option<std::cmp::Ordering> {
+    match (left, right) {
+        (Num::Int(x), Num::Int(y)) => Some(x.cmp(&y)),
+        (Num::Int(i), Num::Float(f)) => int_cmp_float(i, f),
+        (Num::Float(f), Num::Int(i)) => int_cmp_float(i, f).map(std::cmp::Ordering::reverse),
+        (Num::Float(x), Num::Float(y)) => x.partial_cmp(&y),
+    }
 }
 
 /// [`Native::SortPlain`]: a new, sorted Array for the two shapes worth a

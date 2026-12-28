@@ -17,7 +17,8 @@ class Integer
   def upto(last)
     return to_enum(:upto, last) { __span__(last, 1) } unless block_given?
     i = self
-    while i <= last
+    # Asked `>` until it says yes, as `int_upto` asks.
+    until i > last
       yield i
       i = i + 1
     end
@@ -27,7 +28,7 @@ class Integer
   def downto(first)
     return to_enum(:downto, first) { __span__(first, -1) } unless block_given?
     i = self
-    while i >= first
+    until i < first
       yield i
       i = i - 1
     end
@@ -81,7 +82,7 @@ class Integer
 
   # `1.eql?(1.0)` is false: `eql?` does not convert, and `hash` must agree.
   def eql?(other)
-    other.is_a?(Integer) && self == other
+    Integer === other && self == other
   end
 
   def to_int
@@ -108,34 +109,30 @@ class Integer
       raise ArgumentError, "wrong number of arguments (given #{length.size + 1}, expected 1..2)"
     end
     return __bit_field__(index, length[0]) unless length.empty?
-    if index.is_a?(Range)
+    # A Range, or anything with a Range's three methods.
+    ends = Integer === index ? nil : Range.__values__(index)
+    unless ends.nil?
+      first, last, exclusive = ends
       # Every bit below the end, out to minus infinity: zero is the only answer
       # that has a value, and any set bit in the range makes it infinite. An
       # end below zero holds no bits at all. Measured.
-      if index.begin.nil?
-        last = index.end
-        return 0 if last.nil? ? self == 0 : last < 0
-        unless last.nil?
-          width = last + (index.exclude_end? ? 0 : 1)
-          return 0 if (self & ((1 << width) - 1)) == 0
-        end
+      if nil.equal?(first)
+        __cmp_failed__(0, last) if nil.equal?(last)
+        return 0 if last < 0
+        width = last + (exclusive ? 0 : 1)
+        return 0 if (self & ((1 << width) - 1)) == 0
         raise ArgumentError, "The beginless range for Integer#[] results in infinity"
       end
-      last = index.end
-      if last.nil?
-        width = -1
-      else
-        if last < index.begin
-          # An upper bound below the lower one is ignored rather than empty:
-          # `0b101001101[4..1]` is every bit from 4 up, and `[-4..-5]` is the
-          # whole number shifted up by 4. Measured — the arithmetic width would
-          # be 0 for `-4..-5`, which is a different answer.
-          width = -1
-        else
-          width = last - index.begin + (index.exclude_end? ? 0 : 1)
-        end
-      end
-      return __bit_field__(index.begin, width)
+      # An upper bound below the lower one is ignored rather than empty:
+      # `0b101001101[4..1]` is every bit from 4 up, and `[-4..-5]` is the whole
+      # number shifted up by 4. Measured — the arithmetic width would be 0 for
+      # `-4..-5`, which is a different answer. So is one that is not there, or
+      # does not compare.
+      order = first <=> last
+      return self >> Integer.__to_int__(first) if nil.equal?(last) || nil.equal?(order) || order > 0
+      return __bit_field__(first, last - first + (exclusive ? 0 : 1)) if order < 0
+      return 0 if exclusive
+      index = first
     end
     index = __to_index__(index)
     return 0 if index < 0
@@ -170,10 +167,7 @@ class Integer
   def __bits_other__(other, op)
     return __send__(op, Integer.__to_int__(other)) if op == :<< || op == :>>
     pair = __coerce_pair__(other, true)
-    unless pair[0].respond_to?(op, true)
-      raise TypeError, __operand_name__(other) + " can't be coerced into Integer"
-    end
-    pair[0].__send__(op, pair[1])
+    Kernel.__check_funcall__(pair[0], op, pair[1]) { __coerce_failed__(other) }
   end
 
   def allbits?(mask)
@@ -209,7 +203,7 @@ class Integer
   # subnormal holds.
   # Anything that is not a number is asked to `coerce`.
   def fdiv(other)
-    if other.is_a?(Integer)
+    if Integer === other
       return to_f / other if other == 0
       g = gcd(other)
       n = self / g
@@ -220,9 +214,9 @@ class Integer
       end
       return Integer.__exact_fdiv__(n, d)
     end
-    return to_f / other if other.is_a?(Float)
+    return to_f / other if Float === other
     pair = __coerce_bin__(other, :fdiv)
-    pair[0].fdiv(pair[1])
+    Float.__num2dbl__(pair[0].fdiv(pair[1]))
   end
 
   # `n / d` rounded to the nearest Float, ties to even, for Integers with `d`
@@ -256,9 +250,7 @@ class Integer
   # Euclid. `gcd` is always positive, and `gcd(0)` is the other operand's
   # magnitude — `0.gcd(0)` is 0.
   def gcd(other)
-    unless other.is_a?(Integer)
-      raise TypeError, "not an integer"
-    end
+    other = Integer.__whole__(other) unless Integer === other
     a = abs
     b = other.abs
     while b != 0
@@ -268,23 +260,28 @@ class Integer
   end
 
   def lcm(other)
-    unless other.is_a?(Integer)
-      raise TypeError, "not an integer"
-    end
+    other = Integer.__whole__(other) unless Integer === other
     return 0 if self == 0 || other == 0
     (self * other).abs / gcd(other)
   end
 
   def gcdlcm(other)
+    other = Integer.__whole__(other) unless Integer === other
     [gcd(other), lcm(other)]
+  end
+
+  # `nurat_int_value`: a number that says it is an integer, as one.
+  def self.__whole__(value)
+    raise TypeError, "not an integer" unless Numeric === value && value.integer?
+    Integer === value ? value : value.to_i
   end
 
   # Least significant digit first. `0.digits` is `[0]`, not `[]`.
   def digits(base = 10)
+    raise Math::DomainError, "out of domain" if self < 0
     base = Integer.__to_int__(base)
     raise ArgumentError, "negative radix" if base < 0
     raise ArgumentError, "invalid radix #{base}" if base < 2
-    raise Math::DomainError, "out of domain" if self < 0
     return [0] if self == 0
     out = []
     n = self
@@ -322,18 +319,21 @@ class Integer
   # Integer case, which is every case ruby/spec reaches without a Float, is
   # right.
   def div(other)
-    if other == 0
-      raise ZeroDivisionError, "divided by 0"
+    return self / other if Integer === other
+    if Float === other
+      raise ZeroDivisionError, "divided by 0" if other == 0
+      return (self / other).floor
     end
-    return self / other if other.is_a?(Integer)
-    return (self / other).floor if other.is_a?(Float)
     # Anything else is asked to `coerce`, and the pair's own `div` answers.
     pair = __coerce_bin__(other, :div)
     pair[0].div(pair[1])
   end
 
   def divmod(other)
-    [div(other), self % other]
+    return [self / other, self % other] if Integer === other
+    return [div(other), self % other] if Float === other
+    pair = __coerce_bin__(other, :divmod)
+    pair[0].divmod(pair[1])
   end
 
   def modulo(other)
@@ -342,7 +342,9 @@ class Integer
 
   # Sign of the receiver, unlike `%`, which takes the sign of the divisor.
   def remainder(other)
-    unless other.is_a?(Numeric)
+    unless Integer === other
+      # `Numeric`'s, which is `num_remainder`; a bignum asks the pair instead.
+      return super if self <= 4_611_686_018_427_387_903 && self >= -4_611_686_018_427_387_904
       pair = __coerce_pair__(other, true)
       return pair[0].remainder(pair[1])
     end
@@ -382,14 +384,18 @@ class Integer
     end
     return self ** exponent if rest.empty?
     modulus = rest[0]
-    unless modulus.is_a?(Integer)
+    unless Integer === exponent
+      raise TypeError,
+            "Integer#pow() 2nd argument not allowed unless a 1st argument is integer"
+    end
+    if exponent < 0
+      raise RangeError, "Integer#pow() 1st argument cannot be negative when 2nd argument specified"
+    end
+    unless Integer === modulus
       raise TypeError,
             "Integer#pow() 2nd argument not allowed unless all arguments are integers"
     end
     raise ZeroDivisionError, "divided by 0" if modulus == 0
-    if exponent < 0
-      raise RangeError, "Integer#pow() 1st argument cannot be negative when 2nd argument specified"
-    end
     result = 1
     base = self % modulus
     e = exponent
@@ -417,13 +423,10 @@ class Integer
     end
     return self if digits.empty?
     digits = __round_digits__(digits[0])
-    half = half.to_sym if half.is_a?(String)
-    unless half.nil? || half == :up || half == :even || half == :down
-      raise ArgumentError, "invalid rounding mode: " + half.to_s
-    end
+    half = Numeric.__rounding__(half)
     return self if digits >= 0
     step = 10 ** (-digits)
-    unless half.nil? || half == :up
+    unless half == :up
       magnitude = abs
       quotient = magnitude / step
       twice = (magnitude - quotient * step) * 2
@@ -464,16 +467,7 @@ class Integer
   # The digit count `round` and friends take: an Integer, and one that would fit
   # in the C int CRuby converts it to.
   def __round_digits__(digits)
-    unless digits.is_a?(Integer)
-      raise TypeError, "no implicit conversion from nil to integer" if digits.nil?
-      if digits == true || digits == false
-        raise TypeError, "no implicit conversion of #{digits} into Integer"
-      end
-      if digits.is_a?(String)
-        raise TypeError, "no implicit conversion of #{digits.class} into Integer"
-      end
-      digits = Integer.__to_int__(digits)
-    end
+    digits = Integer.__index__(digits)
     # Past a machine word it is a bignum, and CRuby says so; past a C int and
     # short of that, it says the other thing. Measured.
     if digits >= 4611686018427387904 || digits < -4611686018427387904
@@ -503,10 +497,14 @@ class Integer
   DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz"
 
   def to_s(base = 10)
-    if base < 2 || base > 36
-      raise ArgumentError, "invalid radix " + base.to_s
-    end
     # US-ASCII, measured.
+    __to_s_radix__(base)
+  end
+
+  # What the primitive does not read: a base to convert, or one out of range.
+  def __to_s_other__(base)
+    base = __round_digits__(base)
+    raise ArgumentError, "invalid radix " + base.to_s if base < 2 || base > 36
     __to_s_radix__(base)
   end
 
@@ -540,19 +538,12 @@ end
 # Byte- and codepoint-level helpers for `core/string.rb` (#19), built on the
 # String primitives alone so they do not depend on the methods they serve.
 class Integer
-  # An index argument: an Integer, or anything with `to_int`.
+  # An index argument: an Integer, or what `to_int` answers. `NUM2LONG` before
+  # its range check, which words nil's refusal its own way. Measured.
   def self.__index__(value)
-    return value if value.is_a?(Integer)
-    # CRuby words nil's refusal its own way. Measured.
-    raise TypeError, "no implicit conversion from nil to integer" if value.nil?
-    unless value.respond_to?(:to_int)
-      raise TypeError, "no implicit conversion of #{true.equal?(value) || false.equal?(value) ? value : value.class} into Integer"
-    end
-    converted = value.to_int
-    unless converted.is_a?(Integer)
-      raise TypeError, "can't convert #{value.class} to Integer (#{value.class}#to_int gives #{converted.class})"
-    end
-    converted
+    return value if Integer === value
+    raise TypeError, "no implicit conversion from nil to integer" if nil.equal?(value)
+    __to_int__(value)
   end
 
   # `NUM2LONG`: an index argument that fits in a C long, as CRuby converts one
@@ -566,32 +557,31 @@ class Integer
   end
 
   # `rb_to_int`: an Integer, or what the object's `to_int` answers when that is
-  # one. The message for a `to_int` that answers something else is CRuby 4.1's,
-  # `into` where 4.0 said `to` (bugs.ruby-lang.org/issues/21864), which
-  # ruby/spec checks on every engine but CRuby before 4.1.
+  # one, asked as `rb_check_funcall` asks. The message for a `to_int` that
+  # answers something else is CRuby 4.1's, `into` where 4.0 said `to`
+  # (bugs.ruby-lang.org/issues/21864), which ruby/spec checks on every engine
+  # but CRuby before 4.1.
   def self.__to_int__(value, to = "into")
-    return value if value.is_a?(Integer)
-    unless value.respond_to?(:to_int, true)
-      shown = value.nil? || true.equal?(value) || false.equal?(value) ? value.inspect : value.class.to_s
-      raise TypeError, "no implicit conversion of #{shown} into Integer"
+    return value if Integer === value
+    converted = Kernel.__check_funcall__(value, :to_int) do
+      raise TypeError, "no implicit conversion of #{Hash.__shown_class__(value)} into Integer"
     end
-    converted = value.__send__(:to_int)
-    return converted if converted.is_a?(Integer)
+    return converted if Integer === converted
     __to_int_failed__(value, converted, to)
   end
 
   def self.__to_int_failed__(value, converted, to = "into")
+    klass = Kernel.__class_of__(value)
     raise TypeError,
-          "can't convert #{value.class} #{to} Integer (#{value.class}#to_int gives #{converted.class})"
+          "can't convert #{klass} #{to} Integer (#{klass}#to_int gives #{Kernel.__class_of__(converted)})"
   end
 
   # Like `__to_int__`, but an object with no `to_int`, or one answering nil, is
   # nil rather than an error.
   def self.try_convert(value)
-    return value if value.is_a?(Integer)
-    return nil unless value.respond_to?(:to_int, true)
-    converted = value.__send__(:to_int)
-    return converted if converted.nil? || converted.is_a?(Integer)
+    return value if Integer === value
+    converted = Kernel.__check_funcall__(value, :to_int) { nil }
+    return converted if nil.equal?(converted) || Integer === converted
     __to_int_failed__(value, converted)
   end
 
@@ -667,7 +657,7 @@ class Integer
       raise Integer.__out_of_char_range__(self) if self < 0 || self > 255
       return Integer.__byte_string__(self).__force_encoding__(self < 128 ? 2 : 0)
     end
-    encoding = Encoding.find(encoding)
+    encoding = Encoding.find(Encoding === encoding ? encoding : String.__coerce__(encoding))
     raise Integer.__out_of_char_range__(self) if self < 0 || self > 0xffff_ffff
     index = encoding.__index__
     if encoding.__single_byte__

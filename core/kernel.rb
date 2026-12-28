@@ -135,6 +135,10 @@ module Kernel
   # yes; a yes from `respond_to_missing?` alone no longer counts once `name` has
   # been defined publicly along the way.
   def self.__check_funcall__(object, name, *given)
+    # What nearly every object is: nothing of its own to ask on the way.
+    found = __reflect_funcall__(object, name)
+    return object.__send__(name, *given) if found
+    return yield if false.equal?(found)
     klass = __reflect_class_of__(object)
     asked = missing = false
     if __overrides__?(klass, :respond_to?, Kernel)
@@ -168,8 +172,8 @@ module Kernel
 
   # Whether `klass` has a `name`, whatever its visibility, other than `basic`'s.
   def self.__overrides__?(klass, name, basic)
-    return false unless klass.method_defined?(name) || klass.private_method_defined?(name)
-    !klass.instance_method(name).owner.equal?(basic)
+    found = __reflect_method_lookup__(nil, klass, name, false)
+    !nil.equal?(found) && !found[0].equal?(basic)
   end
 
   # The objects `inspect` is part-way through, innermost last: what stops an
@@ -557,45 +561,79 @@ module Kernel
     raise TypeError, "can't convert #{object.class} into Hash"
   end
 
-  def Integer(object, base = nil, exception: true)
-    unless exception == true || exception == false
-      raise ArgumentError, "expected true or false as exception: #{exception.inspect}"
+  def Integer(object, base = 0, exception: true)
+    if 0.equal?(base) && true.equal?(exception)
+      return object if Integer === object
+      return Kernel.__string_integer__(object, 0, true) if String === object
     end
-    return Kernel.__integer__(object, base) if exception
-    begin
-      Kernel.__integer__(object, base)
-    rescue ArgumentError, TypeError, FloatDomainError
-      nil
-    end
+    exception = Kernel.__strict__(exception) unless true.equal?(exception)
+    Kernel.__integer__(object, base, exception)
   end
 
-  def self.__integer__(object, base)
-    unless base.nil?
-      raise ArgumentError, "base specified for non string value" unless String === object
-      base = Integer.__index__(base)
-      raise ArgumentError, "invalid radix #{base}" if base < 0 || base == 1 || base > 36
-    end
-    case object
-    when Integer then object
-    when String
-      value = object.__strict_integer__(base || 0)
-      raise ArgumentError, "invalid value for Integer(): #{object.inspect}" if value.nil?
-      value
-    when Float then __float_to_i__(object)
-    when nil then raise TypeError, "can't convert nil into Integer"
-    else
-      if object.respond_to?(:to_int, true)
-        converted = object.__send__(:to_int)
-        return converted if Integer === converted
+  # The `exception:` of a conversion. It is checked, and the conversion made,
+  # with Kernel as the receiver: a Thread has a `raise` of its own.
+  def self.__strict__(exception)
+    return exception if true.equal?(exception) || false.equal?(exception)
+    raise ArgumentError, "expected true or false as exception: #{exception.inspect}"
+  end
+
+  # `rb_convert_to_integer`. `to_int` is tried first and whatever it raises is
+  # dropped, then `to_str`, and `to_i` last. Not `strict`, what is no number is
+  # nil; an error from `to_str`, or a bad base, is still raised.
+  def self.__integer__(object, base, strict)
+    base = Integer.__index__(base) unless Integer === base
+    unless base == 0
+      string = String.try_convert(object)
+      if nil.equal?(string)
+        return nil unless strict
+        raise ArgumentError, "base specified for non string value"
       end
-      if object.respond_to?(:to_i, true)
-        converted = object.__send__(:to_i)
-        return converted if Integer === converted
-        raise TypeError,
-              "can't convert #{object.class} to Integer (#{object.class}#to_i gives #{converted.class})"
-      end
-      raise TypeError, "can't convert #{object.class} into Integer"
+      object = string
+      raise ArgumentError, "invalid radix #{base}" if base < 2 || base > 36
     end
+    return object if Integer === object
+    return __string_integer__(object, base, strict) if String === object
+    if Float === object
+      return nil unless strict || object.finite?
+      return __float_to_i__(object)
+    end
+    if nil.equal?(object)
+      return nil unless strict
+      raise TypeError, "can't convert nil into Integer"
+    end
+    converted = __dropping_errors__ { Integer.try_convert(object) }
+    return converted if Integer === converted
+    string = String.try_convert(object)
+    return __string_integer__(string, 0, strict) unless nil.equal?(string)
+    return __dropping_errors__ { __to_i__(object) } unless strict
+    __to_i__(object)
+  end
+
+  def self.__string_integer__(string, base, strict)
+    value = begin
+      string.__strict_integer__(base)
+    rescue ArgumentError
+      raise if strict
+    end
+    return value if value || !strict
+    raise ArgumentError, "invalid value for Integer(): #{string.inspect}"
+  end
+
+  # `rb_protect` around a conversion: nil if it raises.
+  def self.__dropping_errors__
+    yield
+  rescue StandardError
+    nil
+  end
+
+  def self.__to_i__(object)
+    converted = Kernel.__check_funcall__(object, :to_i) do
+      raise TypeError, "can't convert #{Hash.__shown_class__(object)} into Integer"
+    end
+    return converted if Integer === converted
+    klass = Kernel.__class_of__(object)
+    raise TypeError,
+          "can't convert #{klass} to Integer (#{klass}#to_i gives #{Kernel.__class_of__(converted)})"
   end
 
   def String(object)
@@ -764,32 +802,29 @@ module Kernel
   # `Float(value)`: the Float it is, or — unlike `to_f` — an error when it is
   # not one. A String must be a number from end to end.
   def Float(value, exception: true)
-    unless exception == true || exception == false
-      raise ArgumentError, "expected true or false as exception: #{exception.inspect}"
+    exception = Kernel.__strict__(exception) unless true.equal?(exception)
+    Kernel.__float__(value, exception)
+  end
+
+  def self.__float__(value, strict)
+    return value if Float === value
+    return value.to_f if Integer === value || Rational === value
+    return String === value ? __strict_float__(value) : __to_float__(value) if strict
+    __dropping_errors__ { __float__(value, true) }
+  end
+
+  # What `to_f` answers, which has to be a Float: `rb_convert_type` to one.
+  def self.__to_float__(value)
+    if nil.equal?(value) || true.equal?(value) || false.equal?(value)
+      raise TypeError, "can't convert #{value.inspect} into Float"
     end
-    begin
-      case value
-      when Float then value
-      when Integer, Rational then value.to_f
-      when String then Kernel.__strict_float__(value)
-      when nil then raise TypeError, "can't convert nil into Float"
-      else
-        unless value.respond_to?(:to_f)
-          # `true` and `false` are named by themselves, as nil is.
-          name = true.equal?(value) || false.equal?(value) ? value.inspect : value.class.to_s
-          raise TypeError, "can't convert " + name + " into Float"
-        end
-        converted = value.to_f
-        unless converted.is_a?(Float)
-          raise TypeError, "can't convert " + value.class.to_s + " to Float (" +
-                           value.class.to_s + "#to_f gives " + converted.class.to_s + ")"
-        end
-        converted
-      end
-    rescue TypeError, ArgumentError
-      raise if exception
-      nil
+    converted = Kernel.__check_funcall__(value, :to_f) do
+      raise TypeError, "can't convert #{Kernel.__class_of__(value)} into Float"
     end
+    return converted if Float === converted
+    klass = Kernel.__class_of__(value)
+    raise TypeError,
+          "can't convert #{klass} to Float (#{klass}#to_f gives #{Kernel.__class_of__(converted)})"
   end
 
   module_function :Float

@@ -2632,7 +2632,7 @@ module Kernel
   # `rb_str_to_inum`'s check, so `"5x"` is an ArgumentError, and anything
   # else through `rb_Integer`. Both are `Kernel#Integer` without a base.
   def self.__format_integer__(value)
-    __integer__(value, nil)
+    __integer__(value, 0, true)
   end
 
   # Truncation toward zero, as `%d` reads a Float: the digits at a precision
@@ -2838,6 +2838,27 @@ class String
   # calls neither it nor `size`.
   def __sized_enum__(method, size, arguments = [], keywords = nil)
     Enumerator.allocate.__init_for__(self, method, arguments, size, keywords)
+  end
+
+  # The primitives `+` and `*` read a String and an Integer. Anything else is
+  # converted with a send, which a native cannot make, so they hand the call to
+  # these, which convert and call the primitive again under its own name.
+  alias __plus__ +
+  alias __times__ *
+
+  def __plus_other__(other)
+    __plus__(String.__coerce__(other))
+  end
+
+  def __times_other__(count)
+    count = Integer.__c_long__(count)
+    # In a long and still too wide for the primitive to read.
+    if count > 4_611_686_018_427_387_903 || count < -4_611_686_018_427_387_904
+      raise ArgumentError, "negative argument" if count < 0
+      raise ArgumentError, "argument too big" unless __empty__
+      count = 0
+    end
+    __times__(count)
   end
 
   # The public methods the ones above call on a String, under names a subclass

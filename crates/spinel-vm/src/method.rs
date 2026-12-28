@@ -339,6 +339,10 @@ pub enum Native {
     /// US-ASCII String. A primitive because building them in Ruby divides the
     /// whole number once per digit, which is quadratic on a bignum.
     IntToSRadix,
+    /// `Comparable#between?` for an Integer or a Float between two others,
+    /// while its class has the `<=>` Ruby gave it. The rest is
+    /// `Comparable#__between_other__`, in Ruby, which sends `<=>`.
+    Between,
     /// `Symbol#to_s`, `#name`, `#length` — reads the shared symbol table.
     SymbolName {
         length: bool,
@@ -1440,6 +1444,12 @@ pub enum ReflectOp {
     /// line]` for the method a lookup finds, or nil. What `Kernel#method` and
     /// `Module#instance_method` are made from.
     MethodLookup,
+    /// `(object, name)` → what `rb_check_funcall` would do with the call: true
+    /// when a method is there to call, false when there is nothing to call or
+    /// to ask, and nil when the object has a `respond_to?`, a
+    /// `respond_to_missing?` or a `method_missing` of its own to go through.
+    /// `Kernel.__check_funcall__`, which goes through them.
+    Funcall,
     /// `(object, name)` → the `Method#arity` of the method a send would find,
     /// -1 for a primitive, or nil when there is none. What `Kernel#warn` asks
     /// of `Warning.warn` before passing it a keyword, as CRuby's

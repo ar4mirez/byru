@@ -84,10 +84,8 @@ class Float
 
   # Half away from zero, unless `half:` says `:even` or `:down`.
   def round(ndigits = 0, half: :up)
-    unless half.nil? || half == :up || half == :even || half == :down
-      raise ArgumentError, "invalid rounding mode: #{half}"
-    end
     ndigits = Integer.__index__(ndigits)
+    half = Numeric.__rounding__(half)
     if ndigits > 0
       # Zero keeps its sign, which arithmetic on it would lose.
       return self if !finite? || self == 0.0
@@ -132,11 +130,12 @@ class Float
   # user-defined number sits beside Infinity. CRuby's `flo_cmp`, measured.
   def <=>(other)
     return super if Integer === other || Float === other
-    if !infinite?.nil? && other.respond_to?(:infinite?)
-      sign = other.infinite?
+    return nil if nan?
+    unless infinite?.nil?
+      sign = Kernel.__check_funcall__(other, :infinite?) { return __cmp_slow__(other) }
       positive = self > 0.0
       return positive ? 1 : -1 unless sign
-      order = sign <=> 0
+      order = __cmpint__(sign, other)
       return positive ? (order > 0 ? 0 : 1) : (order < 0 ? 0 : -1)
     end
     super
@@ -147,34 +146,35 @@ class Float
   end
   alias quo fdiv
 
-  def div(other)
-    raise ZeroDivisionError, "divided by 0" if other == 0
-    (self / other).floor
-  end
-
   alias modulo %
 
   def divmod(other)
+    unless Integer === other || Float === other
+      pair = __coerce_bin__(other, :divmod)
+      return pair[0].divmod(pair[1])
+    end
     raise ZeroDivisionError, "divided by 0" if other == 0
     [(self / other).floor, self % other]
   end
 
   def **(other)
-    return Complex.__make__(self, 0)**other if Complex === other
-    power = Math.__float__(other)
+    unless Float === other || Integer === other
+      pair = __coerce_bin__(other, :**)
+      return pair[0]**pair[1]
+    end
+    power = other.to_f
     # A negative number to a power that is not whole leaves the real line.
     if self < 0 && power.finite? && power != power.floor
       return Complex.__make__(self, 0)**power
     end
     __math__(:pow, self, power)
   end
-  alias pow **
   def inspect
     to_s
   end
 
   def eql?(other)
-    other.is_a?(Float) && self == other
+    Float === other && self == other
   end
 
   def to_f
@@ -213,6 +213,17 @@ class Float
 
   def prev_float
     __math__(:nextafter, self, -INFINITY)
+  end
+
+  # `NUM2DBL`: a number as a Float, and anything else by its `to_f`, which a
+  # String, nil, true and false are refused before they are asked for.
+  def self.__num2dbl__(value)
+    return value if Float === value
+    return value.to_f if Integer === value || Rational === value
+    if String === value || nil.equal?(value) || true.equal?(value) || false.equal?(value)
+      raise TypeError, "no implicit conversion to float from #{String === value ? "string" : value.inspect}"
+    end
+    Kernel.__to_float__(value)
   end
 
   # A Float exists only as a value: `Float.allocate` raises and `Float.new`

@@ -22,8 +22,9 @@ class Numeric
   # the pair is handed back untouched. That exception is what keeps
   # `1.coerce(2)` a pair of Integers rather than a pair of Floats.
   def coerce(other)
-    return [other, self] if other.class.equal?(self.class)
-    [Float(other), Float(self)]
+    return [other, self] if __reflect_class_of__(other).equal?(__reflect_class_of__(self))
+    mine = Float(self)
+    [Float(other), mine]
   end
 
   # The ten operators, written out rather than routed through one `send`.
@@ -70,25 +71,25 @@ class Numeric
   def <(other)
     return super unless Integer === self || Float === self
     pair = __coerce_relop__(other, :<)
-    __relop_answer__(pair.nil? ? nil : pair[0] < pair[1], other)
+    __relop_answer__(nil.equal?(pair) ? nil : pair[0] < pair[1], other)
   end
 
   def <=(other)
     return super unless Integer === self || Float === self
     pair = __coerce_relop__(other, :<=)
-    __relop_answer__(pair.nil? ? nil : pair[0] <= pair[1], other)
+    __relop_answer__(nil.equal?(pair) ? nil : pair[0] <= pair[1], other)
   end
 
   def >(other)
     return super unless Integer === self || Float === self
     pair = __coerce_relop__(other, :>)
-    __relop_answer__(pair.nil? ? nil : pair[0] > pair[1], other)
+    __relop_answer__(nil.equal?(pair) ? nil : pair[0] > pair[1], other)
   end
 
   def >=(other)
     return super unless Integer === self || Float === self
     pair = __coerce_relop__(other, :>=)
-    __relop_answer__(pair.nil? ? nil : pair[0] >= pair[1], other)
+    __relop_answer__(nil.equal?(pair) ? nil : pair[0] >= pair[1], other)
   end
 
   # The one operator that swallows the failure. An operand with no `coerce`, or
@@ -100,39 +101,14 @@ class Numeric
     # A number that is neither Integer nor Float has no order of its own:
     # it is itself, and comparable with nothing else. Measured.
     return equal?(other) ? 0 : nil unless Integer === self || Float === self
-    # A Complex has an order only on the real line.
-    return other.imaginary == 0 ? self <=> other.real : nil if Complex === other
-    if other.is_a?(Numeric)
+    if Integer === other || Float === other
       return -1 if self < other
       return 1 if self > other
       # Neither less, greater nor equal is NaN, which is not comparable.
       return self == other ? 0 : nil
     end
     pair = __coerce_pair__(other, false)
-    return nil if pair.nil?
-    pair[0] <=> pair[1]
-  end
-
-  # `other.coerce(self)`, checked.
-  #
-  # `strict` is CRuby's `err` flag, and it decides only what an *absent* or nil
-  # answer means: an error for the arithmetic operators, "no opinion" for `<=>`
-  # and the relational ones. A `coerce` that answers the wrong *shape* is a
-  # TypeError either way — that is a broken object, not a refusal to compare.
-  #
-  # A private `coerce` is called too: CRuby reaches it the way it reaches a
-  # conversion method, not as a public send. Measured.
-  def __coerce_pair__(other, strict)
-    unless other.respond_to?(:coerce, true)
-      return nil unless strict
-      raise TypeError, __operand_name__(other) + " can't be coerced into " + self.class.to_s
-    end
-    pair = other.__send__(:coerce, self)
-    return nil if pair.nil? && !strict
-    unless pair.is_a?(Array) && pair.size == 2
-      raise TypeError, "coerce must return [x, y]"
-    end
-    pair
+    pair && (pair[0] <=> pair[1])
   end
 
   def __coerce_bin__(other, op)
@@ -156,7 +132,7 @@ class Numeric
   # A relational operator that cannot answer raises rather than answering false,
   # and so does one whose retry answered nil.
   def __relop_answer__(answer, other)
-    __cmp_failed__(other) if answer.nil?
+    __cmp_failed__(other) if nil.equal?(answer)
     answer
   end
 
@@ -166,7 +142,7 @@ class Numeric
   # a class a program wrote — is not the fast path's to answer, and goes on to
   # `coerce`.
   def __refuse_unrepresentable__(other, op)
-    if other.is_a?(Integer) || other.is_a?(Float)
+    if Integer === other || Float === other
       raise NoMethodError,
             "undefined method '" + op.to_s + "' for an instance of " + self.class.to_s
     end
@@ -204,7 +180,7 @@ class Numeric
   end
 
   def eql?(other)
-    other.class.equal?(self.class) && self == other
+    Kernel.__class_of__(other).equal?(self.class) && self == other
   end
 
   def integer? = false
@@ -249,28 +225,30 @@ class Numeric
   end
 
   def div(other)
-    raise ZeroDivisionError, "divided by 0" if other == 0
+    raise ZeroDivisionError, "divided by 0" if 0 == other
     (self / other).floor
   end
 
   alias modulo %
 
+  # The remainder first, which is the order CRuby's compiler makes the two.
   def divmod(other)
-    [div(other), self % other]
+    mod = self % other
+    [div(other), mod]
   end
 
   # `%`, moved back across zero when the two signs differ. What is not a
   # number is asked to `coerce` first. CRuby's `num_remainder`.
   def remainder(other)
     left = self
-    unless other.is_a?(Numeric)
+    unless Numeric === other
       pair = __coerce_pair__(other, true)
       left = pair[0]
       other = pair[1]
     end
     mod = left % other
     if !(mod == 0) && ((left < 0 && other > 0) || (left > 0 && other < 0))
-      return left if other.is_a?(Float) && !other.infinite?.nil?
+      return left if Float === other && !other.infinite?.nil?
       mod - other
     else
       mod
@@ -283,13 +261,21 @@ class Numeric
 
   # The division that does not truncate: as a Rational, unless by a Float.
   def quo(other)
-    return fdiv(other) if other.is_a?(Float)
-    exact = self.to_r
-    unless exact.is_a?(Rational)
-      raise TypeError, "can't convert " + self.class.to_s + " to Rational (" +
-                       self.class.to_s + "#to_r gives " + exact.class.to_s + ")"
+    return fdiv(other) if Float === other
+    Rational.__to_rational__(self) / other
+  end
+
+  # What `round`'s `half:` says: `:up`, which nil is too, `:even` or `:down`, by
+  # a Symbol or a String in either case. CRuby's `rb_num_get_rounding_option`.
+  def self.__rounding__(half)
+    return :up if nil.equal?(half) || :up.equal?(half)
+    name = Symbol === half ? half.name : String.try_convert(half)
+    case name && name.downcase
+    when "up" then :up
+    when "even" then :even
+    when "down" then :down
+    else raise ArgumentError, "invalid rounding mode: #{half}"
     end
-    exact / other
   end
 
   def numerator = self.to_r.numerator

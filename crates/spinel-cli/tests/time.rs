@@ -2,7 +2,8 @@
 //! `rfc2822` and `httpdate`, and `Time.parse`, `strptime`, `rfc2822`,
 //! `httpdate`, `xmlschema` and `zone_offset`, with their errors.
 //! ruby/spec's `library/time` has only seven examples, so this covers the
-//! rest. Expected output is what ruby 4.0.9 prints for the same script under
+//! rest, and what `Date` and `DateTime` answer that ruby/spec does not ask.
+//! Expected output is what ruby 4.0.9 prints for the same script under
 //! `TZ=Asia/Kolkata`, a zone with a half-hour offset and no DST.
 
 use std::path::PathBuf;
@@ -49,6 +50,17 @@ zone_offset: [-18000, 19800, nil]
 to_date: #<Date: 2024-01-01 ((2460311j,0s,0n),+0s,2299161j)>
 to_datetime: #<DateTime: 2024-01-01T00:00:00+00:00 ((2460311j,0s,0n),+0s,2299161j)>
 to_time: true
+datetime == time: [true, false]
+date == object: [false, nil]
+date === number: [true, true]
+date hours: [0, 0, 0, 0, 0]
+date hour: NoMethodError: private method 'hour' called for an instance of Date
+datetime hours: [16, 11, 11, 12, 12]
+datetime fractions: [(1/1000000), (3/10000000000)]
+frozen date: [2005, 52, 8, "2005-02-21"]
+frozen datetime: "2005-02-21T16:11:12+00:00"
+date and a holder: [true, true]
+time == anything: [true, false]
 "#;
 
 #[test]
