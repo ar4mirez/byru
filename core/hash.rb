@@ -487,6 +487,8 @@ class Hash
     values.include?(value)
   end
 
+  alias has_value? value?
+
   # The implicit conversion: the receiver, a subclass's included. Measured.
   def to_hash = self
 

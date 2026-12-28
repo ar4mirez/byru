@@ -10,8 +10,9 @@
 //! moment it is forked, and one forked from another thread handles them as
 //! its main thread; SIGINT cuts a blocked read short; a `join`, a lock or a
 //! queue a signal interrupts sees the thread it waits on end, unlock or push
-//! while the handler runs, and a handled signal ends a `Mutex#sleep`; and
-//! `ENV` is the environment a child inherits. Each fixture's output was
+//! while the handler runs, and a handled signal ends a `Mutex#sleep`; `ENV`
+//! is the environment a child inherits; and a process's title is what `ps`
+//! shows, with that environment intact (#130). Each fixture's output was
 //! measured against ruby 4.0.9.
 
 use std::io::Read;
@@ -32,6 +33,7 @@ fn run(fixture: &str) -> (ExitStatus, String, String) {
     let mut child = Command::new(SPINEL)
         .arg("run")
         .arg(&script)
+        .env("SPINEL_TITLE_PROBE", "probe")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -179,5 +181,28 @@ fn env_is_the_environment_a_child_inherits() {
     assert_eq!(
         stdout,
         "set\n[unset]\nab\n{\"SPINEL_SIGNALS_A\" => \"a\", \"SPINEL_SIGNALS_B\" => \"b\"}\n"
+    );
+}
+
+/// CRuby 4.0.9's output for the same file.
+#[test]
+fn a_process_title_is_what_ps_shows() {
+    let (status, stdout, stderr) = run("title.rb");
+    assert!(status.success(), "stderr: {stderr}");
+    assert_eq!(
+        stdout,
+        "true\n\
+         true\n\
+         true\n\
+         \"short\"\n\
+         true\n\
+         \"probe\\n\"\n\
+         \"changed\\n\"\n\
+         true\n\
+         true\n\
+         \"the child\"\n\
+         true\n\
+         TypeError: no implicit conversion of nil into String\n\
+         ArgumentError: string contains null byte\n"
     );
 }

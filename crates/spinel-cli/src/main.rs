@@ -1920,8 +1920,12 @@ fn run_program(
     }
     // The `at_exit` blocks run before the error is reported, as CRuby runs
     // them: one may `exit!`, and then nothing is printed.
-    let failed = outcome.is_err() || syntax_error;
-    let status = spinel_core::exit_status(&mut scope, failed);
+    let status = spinel_core::exit_status(
+        &mut scope,
+        outcome.is_err() || syntax_error,
+        matches!(&outcome, Err(err) if err.is_refusal()),
+        |err| report_error(path, err),
+    );
     // `exit` is a `SystemExit` that nothing rescued: not an error to report,
     // and its status is the process's. A `SignalException` ends the process
     // by its signal, below, and CRuby prints nothing for one.
@@ -1954,15 +1958,7 @@ fn run_program(
                 );
             }
         } else {
-            // A report the standard error cannot take is dropped, as CRuby
-            // drops it, so a broken STDERR still ends with status 1 rather
-            // than `eprintln!`'s panic.
-            let _ = writeln!(
-                std::io::stderr(),
-                "{}: {}",
-                path.display(),
-                describe_error(err)
-            );
+            report_error(path, err);
         }
     }
     // Threads, finalizers and IOs are finished after the report, so an IO's
@@ -1985,14 +1981,7 @@ fn run_program(
     {
         spinel_vm::signal::die_by(name);
     }
-    let fallback = if syntax_error {
-        EXIT_SYNTAX
-    } else if outcome.is_ok() {
-        0
-    } else {
-        EXIT_RAISED
-    };
-    ExitCode::from(status.unwrap_or(fallback))
+    ExitCode::from(status)
 }
 
 /// Put a program's statements in the `-n`/`-p` loop `template` holds, its
@@ -2066,6 +2055,19 @@ fn cannot_run(path: &Path, unsupported: &impl std::fmt::Display) -> ExitCode {
     eprintln!("spinel: cannot run `{}` yet: {unsupported}", path.display());
     eprintln!("        Progress: {MILESTONES}");
     ExitCode::from(EXIT_USAGE)
+}
+
+/// Say on stderr that the program at `path`, or an `at_exit` block of it, met
+/// `err`. A report the standard error cannot take is dropped, as CRuby drops
+/// it, so a broken STDERR still ends with status 1 rather than `eprintln!`'s
+/// panic.
+fn report_error(path: &Path, err: &spinel_vm::Error) {
+    let _ = writeln!(
+        std::io::stderr(),
+        "{}: {}",
+        path.display(),
+        describe_error(err)
+    );
 }
 
 /// One line for an error that ended the program.

@@ -26,6 +26,135 @@ class Random
       value
     end
     alias rand random_number
+
+    # What a generator that is only `bytes` draws with, `SecureRandom` one of
+    # them: each request, and what is made of it, is CRuby's `random.c`'s for
+    # an object that is no `Random`, so both draw the same numbers from the
+    # same bytes. `Random` has its own three, over its Mersenne Twister.
+
+    # CRuby's `obj_random_bytes`.
+    def __random_bytes__(size)
+      data = public_send(:bytes, size)
+      raise TypeError, "wrong argument type #{data.nil? ? "nil" : data.class} (expected String)" unless String === data
+      unless data.bytesize == size
+        raise RangeError, "random data too #{data.bytesize < size ? "short" : "long"} #{data.bytesize}"
+      end
+      data
+    end
+
+    # [0, 1), from 53 of the 64 bits.
+    def __real__
+      a, b = __random_bytes__(8).unpack("L2")
+      ((a >> 5 << 26) + (b >> 6)).to_f / (1 << 53)
+    end
+
+    # [0, 1], for an inclusive Float range: `int_pair_to_real_inclusive`.
+    def __real_inclusive__
+      a, b = __random_bytes__(8).unpack("L2")
+      (((a << 32 | b) * (1 << 53 | 1)) >> 64).to_f / (1 << 53)
+    end
+
+    # A uniform Integer in 0..limit: as many bits as `limit` has, drawn again
+    # while they are past it, which favours no value. `random_ulong_limited`,
+    # and `random_ulong_limited_big` for a limit past CRuby's fixnums.
+    def __limited__(limit)
+      return 0 if limit == 0
+      width = limit.bit_length
+      mask = (1 << width) - 1
+      if width > 62
+        while true
+          words = __random_bytes__((width + 31) / 32 * 4).unpack("L*")
+          value = words.inject { |high, word| high << 32 | word } & mask
+          return value if value <= limit
+        end
+      end
+      size = width > 32 ? 8 : 4
+      left = 0
+      while true
+        if left < width
+          bits = __random_bytes__(size).unpack1(size == 8 ? "Q" : "L")
+          left = size * 8
+        end
+        value = bits & mask
+        return value if value <= limit
+        bits >>= width
+        left -= width
+      end
+    end
+
+    # CRuby's `rand_int`: below `max`, nil for zero, and for a negative one nil
+    # when `restrictive` (Random#rand) or its absolute value (Kernel#rand).
+    def __rand_int__(max, restrictive)
+      return nil if max == 0
+      if max < 0
+        return nil if restrictive
+        max = -max
+      end
+      __limited__(max - 1)
+    end
+
+    # CRuby's `rand_range`: false when `range` is no range, nil when it is
+    # empty, and EDOM for an open end.
+    def __rand_range__(range)
+      return false unless Range === range
+      first = range.begin
+      last = range.end
+      raise Errno::EDOM if first.nil? || last.nil?
+      return false unless last.respond_to?(:-, true)
+      excl = range.exclude_end?
+      span = last - first
+      value = nil
+      if !(Float === span) && (Integer === span || span.respond_to?(:to_int))
+        span = Integer === span ? span : span.to_int
+        top = excl ? span - 1 : span
+        value = __limited__(top) if top >= 0
+      elsif span.respond_to?(:to_f) && Numeric === span
+        max = span.to_f
+        scale = 1
+        mid = 0.5
+        if max.infinite?
+          min = first.to_f / 2.0
+          max = last.to_f / 2.0
+          raise Errno::EDOM unless min.finite? && max.finite?
+          scale = 2
+          mid = max + min
+          max -= min
+        elsif max.nan?
+          raise Errno::EDOM
+        end
+        if max > 0.0
+          r = excl ? __real__ : __real_inclusive__
+          return (((r - 0.5) * max) * scale) + mid if scale > 1
+          value = r * max
+        elsif max == 0.0 && !excl
+          value = 0.0
+        end
+      end
+      return nil if value.nil?
+      return value + first.to_f if Float === value && first.respond_to?(:to_f) && Numeric === first
+      first + value
+    end
+
+    # CRuby's `rand_random`: what `Random#rand` answers before it checks.
+    def __rand__(args)
+      if args.size > 1
+        raise ArgumentError, "wrong number of arguments (given #{args.size}, expected 0..1)"
+      end
+      return __real__ if args.empty?
+      max = args[0]
+      return nil if max.nil?
+      if !(Float === max) && (Integer === max || max.respond_to?(:to_int))
+        return __rand_int__(Integer === max ? max : max.to_int, true)
+      end
+      if Numeric === max && max.respond_to?(:to_f)
+        limit = max.to_f
+        raise Errno::EDOM unless limit.finite?
+        return nil if limit < 0.0
+        r = __real__
+        return limit > 0.0 ? r * limit : r
+      end
+      __rand_range__(max)
+    end
   end
 
   Base.include(Formatter)
@@ -193,78 +322,6 @@ class Random
   def __limited_down__(top, count)
     return __mt_limited_down__(@state, top, count) if top <= 0xffffffff
     Array.new(count) { |k| __limited__(top - k) }
-  end
-
-  # CRuby's `rand_int`: below `max`, nil for zero, and for a negative one nil
-  # when `restrictive` (Random#rand) or its absolute value (Kernel#rand).
-  def __rand_int__(max, restrictive)
-    return nil if max == 0
-    if max < 0
-      return nil if restrictive
-      max = -max
-    end
-    __limited__(max - 1)
-  end
-
-  # CRuby's `rand_range`: false when `range` is no range, nil when it is
-  # empty, and EDOM for an open end.
-  def __rand_range__(range)
-    return false unless Range === range
-    first = range.begin
-    last = range.end
-    raise Errno::EDOM if first.nil? || last.nil?
-    excl = range.exclude_end?
-    span = last - first
-    value = nil
-    if !(Float === span) && (Integer === span || span.respond_to?(:to_int))
-      span = Integer === span ? span : span.to_int
-      top = excl ? span - 1 : span
-      value = __limited__(top) if top >= 0
-    elsif span.respond_to?(:to_f) && Numeric === span
-      max = span.to_f
-      scale = 1
-      mid = 0.5
-      if max.infinite?
-        min = first.to_f / 2.0
-        max = last.to_f / 2.0
-        scale = 2
-        mid = max + min
-        max -= min
-      elsif max.nan?
-        raise Errno::EDOM
-      end
-      if max > 0.0
-        r = excl ? __real__ : __real_inclusive__
-        return (((r - 0.5) * max) * scale) + mid if scale > 1
-        value = r * max
-      elsif max == 0.0 && !excl
-        value = 0.0
-      end
-    end
-    return nil if value.nil?
-    return value + first.to_f if Float === value && first.respond_to?(:to_f) && Numeric === first
-    first + value
-  end
-
-  # CRuby's `rand_random`: what `Random#rand` answers before it checks.
-  def __rand__(args)
-    if args.size > 1
-      raise ArgumentError, "wrong number of arguments (given #{args.size}, expected 0..1)"
-    end
-    return __real__ if args.empty?
-    max = args[0]
-    return nil if max.nil?
-    if !(Float === max) && (Integer === max || max.respond_to?(:to_int))
-      return __rand_int__(Integer === max ? max : max.to_int, true)
-    end
-    if Numeric === max && max.respond_to?(:to_f)
-      limit = max.to_f
-      raise Errno::EDOM unless limit.finite?
-      return nil if limit < 0.0
-      r = __real__
-      return limit > 0.0 ? r * limit : r
-    end
-    __rand_range__(max)
   end
 
   def rand(*args)

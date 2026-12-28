@@ -239,20 +239,21 @@ class Time
     month = month.to_str if !month.is_a?(String) && !month.is_a?(Integer) && month.respond_to?(:to_str)
     if month.is_a?(String)
       named = MONTH_ABBREVIATIONS.index(month.downcase)
-      month = named.nil? ? __civil_int__(month, "mon") : named + 1
+      month = named.nil? ? __civil_bits__(month, "mon", 4) : named + 1
     else
-      month = month.nil? ? 1 : __civil_int__(month, "mon")
+      month = month.nil? ? 1 : __civil_bits__(month, "mon", 4)
     end
-    day = args[2].nil? ? 1 : __civil_int__(args[2], "mday")
-    hour = args[3].nil? ? 0 : __civil_int__(args[3], "hour")
-    minute = args[4].nil? ? 0 : __civil_int__(args[4], "min")
+    day = args[2].nil? ? 1 : __civil_bits__(args[2], "mday", 5)
+    hour = args[3].nil? ? 0 : __civil_bits__(args[3], "hour", 5)
+    minute = args[4].nil? ? 0 : __civil_bits__(args[4], "min", 6)
     second = 0
     nanoseconds = 0
     unless args[5].nil?
       if args[5].is_a?(String)
-        second = __civil_int__(args[5], "sec")
+        second = __civil_bits__(args[5], "sec", 6)
       else
         second, nanoseconds = __split__(args[5])
+        __check_bits__(second, 6)
       end
     end
     fields = [year, month, day, hour, minute, second, nanoseconds]
@@ -275,16 +276,29 @@ class Time
     value.to_int
   end
 
+  # A month, day, hour, minute or second is read into a few bits, as CRuby's
+  # `obj2ubits` reads it, and one that does not fit them is refused there and
+  # then, unnamed: `Time.utc(1970, 24, 36)` never gets to its month's range.
+  def self.__civil_bits__(value, what, bits)
+    __check_bits__(__civil_int__(value, what), bits)
+  end
+
+  def self.__check_bits__(value, bits)
+    raise RangeError, "bignum too big to convert into 'long'" if value.bit_length > 63
+    raise RangeError, "integer #{value} too #{value < 0 ? "small" : "big"} to convert to 'int'" unless value.bit_length < 32
+    raise ArgumentError, "argument out of range" if value < 0 || value >> bits != 0
+    value
+  end
+
+  # CRuby's `validate_vtm`, once every field is read: the first one outside
+  # its range, by name.
   def self.__check_civil__(fields)
-    raise ArgumentError, "mon out of range" if fields[1] < 1 || fields[1] > 12
-    raise ArgumentError, "argument out of range" if fields[2] < 1 || fields[2] > 31
-    hour = fields[3]
-    if hour < 0 || hour > 24 || (hour == 24 && (fields[4] > 0 || fields[5] > 0))
-      raise ArgumentError, hour == 24 ? "argument out of range" : "hour out of range"
-    end
-    raise ArgumentError, "min out of range" if fields[4] < 0 || fields[4] > 59
-    raise ArgumentError, "argument out of range" if fields[5] < 0
-    raise ArgumentError, "sec out of range" if fields[5] > 60
+    _, month, day, hour, minute, second = fields
+    raise ArgumentError, "mon out of range" if month < 1 || month > 12
+    raise ArgumentError, "mday out of range" if day < 1 || day > 31
+    raise ArgumentError, "hour out of range" if hour > 24
+    raise ArgumentError, "min out of range" if minute > (hour == 24 ? 0 : 59)
+    raise ArgumentError, "sec out of range" if second > (hour == 24 ? 0 : 60)
   end
 
   # A zone argument as seconds east of UTC, or nil for UTC itself.

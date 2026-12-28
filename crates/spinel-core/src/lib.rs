@@ -346,19 +346,64 @@ const EXIT_PATH: &str = "<internal:exit>";
 
 /// End the program: run its `at_exit` blocks and answer its exit status —
 /// `SystemExit#status` when `exit` ended it, 1 for another uncaught
-/// exception (left in `$!` by the VM), 0 otherwise. `None` when the status
-/// cannot be worked out, which is a refusal inside an `at_exit` block.
-pub fn exit_status(scope: &mut HandleScope<'_>, raised: bool) -> Option<u8> {
-    let source: &[u8] = if raised {
+/// exception (left in `$!` by the VM), 0 otherwise.
+///
+/// An error Ruby cannot rescue ends only the block it happens in: it goes to
+/// `report` at once, and the blocks left still run, as they do after an
+/// exception in CRuby and after the same error in the program itself. They
+/// may choose the status, but not 0: the engine could not run the program,
+/// and a suite that Minitest runs in an `at_exit` block must not end as if it
+/// had passed. `refused` is whether the program itself ended by such an error.
+///
+/// Any other error is the code that ends the program failing: it is reported
+/// and the status is 1, as it is after an error met before a block was taken
+/// to run, which would only be met again.
+pub fn exit_status(
+    scope: &mut HandleScope<'_>,
+    raised: bool,
+    mut refused: bool,
+    mut report: impl FnMut(&spinel_vm::Error),
+) -> u8 {
+    let mut source: &[u8] = if raised {
         b"Kernel.__exit__($! || RuntimeError.new)"
     } else {
         b"Kernel.__exit__(nil)"
     };
+    let mut taken = 0;
+    loop {
+        match eval_exit(scope, source) {
+            Ok(status) => {
+                let status = status.as_fixnum().map_or(1, |status| (status & 0xff) as u8);
+                return if refused { status.max(1) } else { status };
+            }
+            Err(err) => {
+                report(&err);
+                if !err.is_refusal() {
+                    return 1;
+                }
+                let now = eval_exit(scope, b"Kernel.__exit_state__[:taken]")
+                    .ok()
+                    .and_then(|count| count.as_fixnum())
+                    .unwrap_or(taken);
+                if now == taken {
+                    return 1;
+                }
+                taken = now;
+                refused = true;
+                source = b"Kernel.__exit_rest__(1)";
+            }
+        }
+    }
+}
+
+fn eval_exit(
+    scope: &mut HandleScope<'_>,
+    source: &[u8],
+) -> Result<spinel_vm::Value, spinel_vm::Error> {
     let parsed = spinel_parse::parse_file(EXIT_PATH, source);
-    let iseq = compile::program(&parsed.program).ok()?;
+    let iseq = compile::program(&parsed.program).expect("the exit path compiles");
     let mut frame = interp::Frame::new(0);
-    let status = interp::eval_in(scope, &mut frame, &iseq).ok()?;
-    status.as_fixnum().map(|status| (status & 0xff) as u8)
+    interp::eval_in(scope, &mut frame, &iseq)
 }
 
 /// Print the exception that ended the program as CRuby's top level prints

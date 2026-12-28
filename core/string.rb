@@ -511,7 +511,9 @@ class String
     out
   end
 
-  def reverse
+  def reverse = __reverse__
+
+  def __reverse__
     offsets = __char_offsets__
     out = String.new(encoding: encoding)
     i = offsets.size - 1
@@ -520,6 +522,12 @@ class String
       i -= 1
     end
     out
+  end
+
+  # Self, changed or not, and refused when frozen either way.
+  def reverse!
+    __modify__
+    __splice__(0, bytesize, __reverse__)
   end
 
   def ord

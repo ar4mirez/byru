@@ -139,7 +139,8 @@ impl std::fmt::Display for Error {
 impl Error {
     /// Whether this says the VM cannot run the program, rather than anything
     /// Ruby would raise: see `refuse`.
-    fn is_refusal(&self) -> bool {
+    #[must_use]
+    pub fn is_refusal(&self) -> bool {
         matches!(
             self,
             Error::NoDispatch { .. }
@@ -12005,7 +12006,7 @@ const RACTOR_OWN_IVARS: [&str; 11] = [
     "@__inspecting__",
     "@__hashing__",
     "@__comparing__",
-    "@__at_exit__",
+    "@__exit_state__",
     "@__handlers__",
     "@__ending__",
     "@__default__",
@@ -23164,8 +23165,16 @@ fn unlike_eq(scope: &mut HandleScope<'_>, right: Value) -> Result<bool, Error> {
 /// assumed to be for the ones it does not.
 fn case_eq(scope: &mut HandleScope<'_>, condition: Value, subject: Value) -> Result<bool, Error> {
     // `when /re/` is `Regexp#===`, which matches and sets `$~` rather than
-    // comparing. The first `when` condition in this VM that is not `==`.
+    // comparing. The first `when` condition in this VM that is not `==`. What
+    // it answers for anything but a String or a Symbol, `Regexp#===` decides:
+    // no match, or a match against what `to_str` answers.
     if is_regexp(scope, condition) {
+        if subject.as_symbol().is_none() && !is_string(scope, subject) {
+            return Err(Error::NoDispatch {
+                op: "===",
+                operands: "a regexp and an object that may convert",
+            });
+        }
         let found = regexp_match_value(scope, condition, subject);
         if found.is_err() {
             scope.take_pending_warning();
@@ -26733,52 +26742,6 @@ fn path_arg(scope: &mut HandleScope<'_>, call: &Pending, index: usize) -> Result
     Ok(PathBuf::from(std::ffi::OsString::from_vec(bytes)))
 }
 
-/// Write `title` over the process's argument area, which is what
-/// `/proc/<pid>/cmdline`, and so `ps`, reads: the bytes from `arg_start` to
-/// `arg_end` that `/proc/self/stat` names, the rest of the area zeroed.
-///
-/// ponytail: a title is cut to the area the arguments had, where CRuby's
-/// `setproctitle` moves the environment out of the way for a longer one;
-/// and only on Linux, where the area's bounds can be read.
-#[cfg(target_os = "linux")]
-fn set_proctitle(title: &[u8]) {
-    let Ok(stat) = std::fs::read("/proc/self/stat") else {
-        return;
-    };
-    // The command name is in parentheses and may hold anything: the fields
-    // count from the last `)`, which ends it. `arg_start` and `arg_end` are
-    // fields 48 and 49 (proc(5)); the one after the `)` is field 3.
-    let Some(close) = stat.iter().rposition(|&b| b == b')') else {
-        return;
-    };
-    let fields: Vec<&[u8]> = stat[close + 1..]
-        .split(|b| b.is_ascii_whitespace())
-        .filter(|f| !f.is_empty())
-        .collect();
-    let field =
-        |n: usize| -> Option<usize> { std::str::from_utf8(fields.get(n - 3)?).ok()?.parse().ok() };
-    let (Some(start), Some(end)) = (field(48), field(49)) else {
-        return;
-    };
-    if end <= start || end - start > 1 << 20 {
-        return;
-    }
-    let area = end - start;
-    let keep = title.len().min(area - 1);
-    // SAFETY: `start..end` is this process's own argument area, mapped and
-    // writable for as long as the process lives: the kernel put `argv`'s
-    // strings there at `execve`. Nothing in the VM reads them again; the
-    // command line was read into Rust's own strings at start-up.
-    unsafe {
-        let base = start as *mut u8;
-        std::ptr::copy_nonoverlapping(title.as_ptr(), base, keep);
-        std::ptr::write_bytes(base.add(keep), 0, area - keep);
-    }
-}
-
-#[cfg(not(target_os = "linux"))]
-fn set_proctitle(_title: &[u8]) {}
-
 /// Wait for the child `pid` to have a status to collect, or for a signal to
 /// arrive: `poll(2)` on a `pidfd` for it and on the signals' wake pipe, so
 /// `Process.wait` returns the moment the child ends, and a signal is handled
@@ -29554,7 +29517,7 @@ fn sys_native(
         }
         SysOp::Proctitle => {
             if let Some(title) = call.args.first().and_then(|&v| string_bytes(scope, v)) {
-                set_proctitle(&title);
+                crate::shared::proctitle::set(&title);
             }
             Value::NIL
         }
