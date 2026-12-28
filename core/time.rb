@@ -687,11 +687,7 @@ class Time
   # Against what is not a Time, the other side is asked and its answer is
   # turned round: CRuby's `rb_invcmp`. Measured.
   def <=>(other)
-    unless Time === other
-      order = other <=> self
-      return nil if nil.equal?(order)
-      return order > 0 ? -1 : (order < 0 ? 1 : 0)
-    end
+    return __inverse_cmp__(other) unless Time === other
     order = @__seconds__ <=> other.__seconds__
     order == 0 ? @__nanoseconds__ <=> other.__nanoseconds__ : order
   end

@@ -1930,7 +1930,6 @@ fn reflect_native(
                             | Native::ArrayPlus
                             | Native::ProcEq,
                         )) => (1, None, 0),
-                        Some(Definition::Native(Native::Between)) => (2, None, 0),
                         // CRuby's not-implemented entry reports no
                         // parameters, though it takes any.
                         Some(Definition::Native(
@@ -6734,7 +6733,6 @@ fn native_light(
         Native::Math => light_math(args),
         Native::Reflect(ReflectOp::KindOf) => light_kind_of(scope, args),
         Native::ArrayIndex => light_array_index(scope, receiver, args),
-        Native::Between => light_between(scope, receiver, args),
         Native::StringAppend(rest) => {
             let &[other] = args else { return None };
             if !is_string(scope, plan.class) {
@@ -6877,18 +6875,6 @@ fn light_kind_of(scope: &mut HandleScope<'_>, args: &[Value]) -> Option<Value> {
         Some(module) => bool_value(scope.classes().reaches(class, module)),
         None => Value::FALSE,
     })
-}
-
-/// [`Native::Between`], for the three numbers it answers without a send.
-#[inline(never)]
-fn light_between(scope: &mut HandleScope<'_>, receiver: Value, args: &[Value]) -> Option<Value> {
-    let &[low, high] = args else { return None };
-    let value = num(scope, receiver)?;
-    let (low, high) = (num(scope, low)?, num(scope, high)?);
-    let (low, high) = (num_order(value, low)?, num_order(value, high)?);
-    let which = usize::from(matches!(value, Num::Float(_)));
-    (native_mask(scope, which) & (1 << COMPARE_GUARD) != 0)
-        .then(|| bool_value(low.is_ge() && high.is_le()))
 }
 
 /// `a[i]` for an index `index_arg` reads, as the primitive's own arm
@@ -10829,14 +10815,11 @@ pub fn watch_optimised(scope: &mut HandleScope<'_>) {
             .classes_mut()
             .seal_operator(NIL_P_GUARD, nil_class, 0, nil_p, nil_class, method.body);
     }
-    let [eq, neq, case_eq, compare] =
-        ["==", "!=", "===", "<=>"].map(crate::shared::symbols::intern);
+    let [eq, neq, case_eq] = ["==", "!=", "==="].map(crate::shared::symbols::intern);
     let (string, array) = (Builtin::String.id(), Builtin::Array.id());
     for (which, class, op, name) in [
         (0, Builtin::Integer.id(), BinOp::Neq as usize, neq),
         (1, Builtin::Float.id(), BinOp::Neq as usize, neq),
-        (0, Builtin::Integer.id(), COMPARE_GUARD, compare),
-        (1, Builtin::Float.id(), COMPARE_GUARD, compare),
         (STRING_GUARD, string, BinOp::Eq as usize, eq),
         (STRING_GUARD, string, BinOp::Neq as usize, neq),
         (STRING_GUARD, string, CASE_GUARD, case_eq),
@@ -15835,7 +15818,15 @@ fn native_call<'h>(
                 };
                 return dispatch(scope, stack, frames, forwarded, proc_class, ids);
             };
-            stack.push(match num_order(a, b) {
+            let order = match (a, b) {
+                (Num::Int(x), Num::Int(y)) => Some(x.cmp(&y)),
+                (Num::Int(i), Num::Float(f)) => int_cmp_float(i, f),
+                (Num::Float(f), Num::Int(i)) => {
+                    int_cmp_float(i, f).map(std::cmp::Ordering::reverse)
+                }
+                (Num::Float(x), Num::Float(y)) => x.partial_cmp(&y),
+            };
+            stack.push(match order {
                 Some(std::cmp::Ordering::Less) => Value::fixnum(-1).expect("a fixnum"),
                 Some(std::cmp::Ordering::Equal) => Value::fixnum(0).expect("a fixnum"),
                 Some(std::cmp::Ordering::Greater) => Value::fixnum(1).expect("a fixnum"),
@@ -15843,21 +15834,6 @@ fn native_call<'h>(
                 None => Value::NIL,
             });
             Ok(None)
-        }
-        Native::Between => {
-            if let Some(answer) = light_between(scope, call.receiver, &call.args) {
-                stack.push(answer);
-                return Ok(None);
-            }
-            forward_shown(
-                scope,
-                stack,
-                frames,
-                call,
-                ("Comparable", "__between_other__"),
-                proc_class,
-                ids,
-            )
         }
         Native::SortPlain => {
             // With an argument, that Array is the keys and the receiver is
@@ -20740,7 +20716,6 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
         ),
         (Builtin::Integer, &["<=>"], Native::NumCompare),
         (Builtin::Array, &["__sort_plain__"], Native::SortPlain),
-        (Builtin::Comparable, &["between?"], Native::Between),
         (
             Builtin::String,
             &["__byte_index__"],
@@ -23204,9 +23179,6 @@ const NEG_GUARD: usize = BinOp::Ge as usize + 1;
 /// The same for the `===` of a String or an Array.
 const CASE_GUARD: usize = NEG_GUARD + 1;
 
-/// The same for the `<=>` of an Integer or a Float.
-const COMPARE_GUARD: usize = CASE_GUARD + 1;
-
 /// Whether `left == right` is the object's to answer: a number against an
 /// object that is not one, which CRuby's `num_equal` asks as `right == left`.
 /// A String or an Array answers `false`, unless its class has a `==` of its
@@ -23459,16 +23431,6 @@ fn still_native(scope: &mut HandleScope<'_>, builtin: Builtin, name: &str, wante
         scope.definitions().get(method.body),
         Some(Definition::Native(native)) if *native == wanted
     )
-}
-
-/// How two numbers compare; nothing does with NaN.
-fn num_order(left: Num, right: Num) -> Option<std::cmp::Ordering> {
-    match (left, right) {
-        (Num::Int(x), Num::Int(y)) => Some(x.cmp(&y)),
-        (Num::Int(i), Num::Float(f)) => int_cmp_float(i, f),
-        (Num::Float(f), Num::Int(i)) => int_cmp_float(i, f).map(std::cmp::Ordering::reverse),
-        (Num::Float(x), Num::Float(y)) => x.partial_cmp(&y),
-    }
 }
 
 /// [`Native::SortPlain`]: a new, sorted Array for the two shapes worth a

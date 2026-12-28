@@ -3220,7 +3220,7 @@ begin; raise "q"; rescue => e; a = e.backtrace; a << "x"; f = begin; raise "z"; 
 
 # `Comparable#between?` sends `<=>`, so one a program puts on Integer or Float is
 # heard; `==` answers false for a pair that meets itself, per fiber, and leaves
-# nothing behind when `<=>` raises. What the primitive hands to Ruby keeps the
+# nothing behind when `<=>` raises. What a primitive hands to Ruby keeps the
 # method's own name in a backtrace, and `between?` its arity (#130).
 class Integer; alias_method :cmp130a, :<=>; def <=>(o) = -1; end; r = [5.between?(1, 9), 5.0.between?(1, 9)]; Integer.alias_method(:<=>, :cmp130a); r << 5.between?(1, 9)  #=> [false, true, true]
 class Float; alias_method :cmp130b, :<=>; def <=>(o) = 1; end; r = [5.0.between?(1, 9), 5.between?(1.0, 9.0)]; Float.alias_method(:<=>, :cmp130b); r << 5.0.between?(1, 9)  #=> [false, true, true]
@@ -3228,3 +3228,13 @@ class Float; alias_method :cmp130b, :<=>; def <=>(o) = 1; end; r = [5.0.between?
 [-> { "a" + nil }, -> { "a" * nil }, -> { 1.between?(nil, 2) }].map { |q| begin; q.(); rescue => e; [e.message, e.backtrace_locations.first.label]; end }  #=> [["no implicit conversion of nil into String", "String#+"], ["no implicit conversion from nil to integer", "String#*"], ["comparison of Integer with nil failed", "Comparable#between?"]]
 class C130c; include Comparable; def initialize(n) = @n = n; def <=>(o) = self == o ? 0 : 1; end; a, b = C130c.new(1), C130c.new(2); class D130c; include Comparable; def <=>(o) = raise("no"); end; r = [a == b, a == a]; 2.times { r << (begin; D130c.new == D130c.new; rescue => e; e.message; end) }; r << (a == b)  #=> [false, true, "no", "no", false]
 class C130d; include Comparable; def <=>(o) = Fiber.yield(:in) || 0; end; class D130d; include Comparable; def <=>(o) = self == o ? 0 : 1; end; f = Fiber.new { C130d.new == C130d.new }; [f.resume, D130d.new == D130d.new, f.resume(0), D130d.new == D130d.new]  #=> [:in, false, true, false]
+
+# A Time and a String each ask the other when they are compared, and the one that
+# meets itself again answers nil: per fiber, and with nothing left behind when a
+# `<=>` raises. An answer that is not -1, 0 or 1 is turned round as one (#130).
+t = Time.at(0); [t == "x", "x" == t, t != "x", t <=> "x", "x" <=> t, [t, "x"].include?("x"), ["x", t].index(t), {k: t} == {k: "x"}, {k: "x"} == {k: t}]  #=> [false, false, true, nil, nil, true, 1, false, false]
+s = Struct.new(:v); t = Time.at(0); [s.new(t) == s.new("x"), s.new("x") == s.new(t), [t] == ["x"], [t] <=> ["x"], ["x"] <=> [t]]  #=> [false, false, false, nil, nil]
+t = Time.at(0); [-> { t < "x" }, -> { "x" < t }, -> { t >= "x" }, -> { t.between?("x", t) }, -> { t.clamp("x", "y") }, -> { ["x", t].sort }].map { |c| begin; c.(); rescue ArgumentError => e; e.message; end }  #=> ["comparison of Time with String failed", "comparison of String with Time failed", "comparison of Time with String failed", "comparison of Time with String failed", "comparison of Time with String failed", "comparison of String with Time failed"]
+class Inv130a; def initialize(v) = @v = v; def <=>(o) = @v; end; [7, 0, -2.5, 2**70, nil].map { |v| x = Inv130a.new(v); [Time.at(0) <=> x, "a" <=> x] }  #=> [[-1, -1], [0, 0], [1, 1], [-1, -1], [nil, nil]]
+class Inv130b; attr_reader :seen; def <=>(o) = (@seen = [o <=> self]; 1); end; [Time.at(0), "a"].map { |v| x = Inv130b.new; [v <=> x, x.seen, v < x] }  #=> [[-1, [nil], true], [-1, [nil], true]]
+class Inv130c; def <=>(o) = Fiber.yield(:in); end; class Inv130d; def <=>(o) = raise("no"); end; t = Time.at(0); f = Fiber.new { t <=> Inv130c.new }; r = [f.resume, t <=> "x", f.resume(1)]; 2.times { r << (begin; t <=> Inv130d.new; rescue => e; e.message; end) }; r << (t <=> "x")  #=> [:in, nil, -1, "no", "no", nil]

@@ -2752,10 +2752,7 @@ class String
   # `other <=> self` — with its answer turned round. Measured.
   def __cmp_other__(other)
     converted = String.try_convert(other)
-    return __compare__(converted) unless converted.nil?
-    order = other <=> self
-    return nil if order.nil?
-    order > 0 ? -1 : (order < 0 ? 1 : 0)
+    converted.nil? ? __inverse_cmp__(other) : __compare__(converted)
   end
 end
 

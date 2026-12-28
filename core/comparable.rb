@@ -48,9 +48,13 @@ module Comparable
     __cmp__(other) >= 0
   end
 
-  # `between?` for what the primitive does not compare itself.
-  def __between_other__(low, high)
-    __cmp__(low) >= 0 && __cmp__(high) <= 0
+  def between?(low, high)
+    cmp = self <=> low
+    cmp = __cmpint__(cmp, low) unless Integer === cmp
+    return false if cmp < 0
+    cmp = self <=> high
+    cmp = __cmpint__(cmp, high) unless Integer === cmp
+    cmp <= 0
   end
 
   # CRuby's `cmp_clamp`: two bounds or one Range (or, as `rb_range_values`
@@ -114,6 +118,23 @@ module Comparable
     return 1 if cmp > 0
     return -1 if cmp < 0
     0
+  end
+
+  # CRuby's `rb_invcmp`, for a `<=>` that does not know the other side: that
+  # side is asked and its answer turned round. An object that meets itself
+  # here again, as when each side asks the other, answers nil.
+  def __inverse_cmp__(other)
+    asking = (Thread.current.__recursive__[:<=>] ||= [])
+    return nil if asking.__holds__?(self)
+    asking.push(self)
+    begin
+      order = other <=> self
+    ensure
+      asking.pop
+      Thread.current.__recursive_done__(:<=>) if asking.empty?
+    end
+    return nil if nil.equal?(order)
+    order > 0 ? -1 : (order < 0 ? 1 : 0)
   end
 
   # CRuby's `rb_cmperr`, which `Numeric`'s relational operators raise too.
