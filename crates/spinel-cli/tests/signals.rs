@@ -10,10 +10,12 @@
 //! moment it is forked, and one forked from another thread handles them as
 //! its main thread; SIGINT cuts a blocked read short; a `join`, a lock or a
 //! queue a signal interrupts sees the thread it waits on end, unlock or push
-//! while the handler runs, and a handled signal ends a `Mutex#sleep`; `ENV`
+//! while the handler runs, and a handled signal ends a `Mutex#sleep`; a
+//! handler runs however full the stack is; `ENV`
 //! is the environment a child inherits; and a process's title is what `ps`
 //! shows, with that environment intact (#130). Each fixture's output was
-//! measured against ruby 4.0.9.
+//! measured against ruby 4.0.9, but for `past_the_stack_limit.rb`, which goes
+//! deeper than CRuby's stack does.
 
 use std::io::Read;
 use std::os::unix::process::ExitStatusExt;
@@ -158,6 +160,13 @@ fn a_handler_does_not_run_inside_another() {
     let (status, stdout, stderr) = run("one_at_a_time.rb");
     assert!(status.success(), "stderr: {stderr}");
     assert_eq!(stdout, "[\"a1\", \"a2\", \"b\"]\n");
+}
+
+#[test]
+fn a_handler_runs_past_the_stack_limit() {
+    let (status, stdout, stderr) = run("past_the_stack_limit.rb");
+    assert!(status.success(), "stderr: {stderr}");
+    assert_eq!(stdout, ":back\n1\n");
 }
 
 #[test]
