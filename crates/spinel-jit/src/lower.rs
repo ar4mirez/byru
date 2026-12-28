@@ -181,6 +181,9 @@ pub fn lower(insn: Insn, pc: usize, iseq: &Iseq) -> Option<Op> {
         // Jumps unless the value *is* the marker: the default is skipped.
         Insn::JumpUnlessUndef(d) => branch(d, Test::Undef, false, false),
         Insn::BinOp(op) => Some(Op::BinOp(op)),
+        // `==` for the two numbers a `BinOp` is lowered for, and the
+        // interpreter's for the rest.
+        Insn::Equal => Some(Op::BinOp(BinOp::Eq)),
         Insn::Neg => Some(Op::Neg),
         Insn::Not => Some(Op::Not),
         // A read from a lexical scope, which its site's cache answers for
@@ -208,6 +211,7 @@ pub fn lower(insn: Insn, pc: usize, iseq: &Iseq) -> Option<Op> {
         | Insn::BlockToProc
         | Insn::NewArray(_)
         | Insn::CaseEq
+        | Insn::CaseEqLiteral
         | Insn::Send(_)
         | Insn::Super(_)
         | Insn::Yield(_)
@@ -331,7 +335,9 @@ pub const COVERAGE: &[(&str, Coverage, &str)] = {
         ),
         ("BlockToProc", Bails, CALLS),
         ("NewArray", Bails, "allocates"),
+        ("Equal", Lowered, "as `BinOp`'s `==`"),
         ("CaseEq", Bails, CALLS),
+        ("CaseEqLiteral", Bails, CALLS),
         (
             "Send",
             Bails,
@@ -720,7 +726,9 @@ mod tests {
             (Insn::Not, true),
             (Insn::BlockToProc, false),
             (Insn::NewArray(2), false),
+            (Insn::Equal, true),
             (Insn::CaseEq, false),
+            (Insn::CaseEqLiteral, false),
             (Insn::Send(0), false),
             (Insn::Super(0), false),
             (Insn::Yield(0), false),
@@ -838,7 +846,9 @@ mod tests {
             Insn::Not => "Not",
             Insn::BlockToProc => "BlockToProc",
             Insn::NewArray(..) => "NewArray",
+            Insn::Equal => "Equal",
             Insn::CaseEq => "CaseEq",
+            Insn::CaseEqLiteral => "CaseEqLiteral",
             Insn::Send(..) => "Send",
             Insn::Super(..) => "Super",
             Insn::Yield(..) => "Yield",

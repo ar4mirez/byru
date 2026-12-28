@@ -8,7 +8,7 @@ module Kernel
   # The same object first, whatever `==` and `equal?` say — CRuby's
   # `rb_equal` — and `==` otherwise. Measured with both overridden to false.
   def ===(other)
-    __id__ == other.__id__ || self == other ? true : false
+    self.__equal__(other)
   end
 
   # The negation of the receiver's own `=~`, as a method of its own (#239):
@@ -222,7 +222,9 @@ module Kernel
   end
 
   # An element's `hash`, through `to_int` when it answers something else — the
-  # conversion CRuby's `Array#hash` makes, and `array/hash_spec.rb` pins.
+  # conversion CRuby's `Array#hash` makes, and `array/hash_spec.rb` pins. After
+  # `__any_hash__`: a String, a number, a Symbol, nil, true and false are hashed
+  # without being asked, whatever their class says. Measured.
   def __element_hash__(value)
     code = value.hash
     code.is_a?(Integer) ? code : code.to_int
@@ -754,7 +756,7 @@ module Kernel
   # nothing else. It is what a class with no ordering answers, and what the
   # reversed comparisons in `String#<=>` and `Time#<=>` find to ask.
   def <=>(other)
-    equal?(other) || self == other ? 0 : nil
+    self.__equal__(other) ? 0 : nil
   end
 end
 

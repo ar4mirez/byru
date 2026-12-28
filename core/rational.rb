@@ -268,14 +268,14 @@ class Rational < Numeric
   def >=(other) = __relop_answer__(self <=> other, other) >= 0
 
   def ==(other)
-    if other.is_a?(Rational)
+    if Rational === other
       @numerator == other.numerator && @denominator == other.denominator
-    elsif other.is_a?(Integer)
+    elsif Integer === other
       @denominator == 1 && @numerator == other
-    elsif other.is_a?(Float)
+    elsif Float === other
       to_f == other
     else
-      other == self ? true : false
+      other.__equal__(self)
     end
   end
 

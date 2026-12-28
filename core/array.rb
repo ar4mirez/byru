@@ -468,19 +468,12 @@ class Array
   alias detect find
 
   def include?(wanted)
-    same = __same_asked__(wanted)
     i = 0
     while (element = __aref__(i)) || i < __size__
-      return true if (same && element.__identical__(wanted)) || element == wanted
+      return true if element.__equal__(wanted)
       i = i + 1
     end
     false
-  end
-
-  # `rb_equal` takes an object as equal to itself without its `==`. Whether
-  # that has to be looked at for `wanted`: not when its `==` says so anyway.
-  def __same_asked__(wanted)
-    Float === wanted || !__reflect_class_in__(wanted, EXACT)
   end
 
   def index(*wanted)
@@ -498,9 +491,8 @@ class Array
     end
     __warning__("given block not used") if block_given?
     wanted = wanted[0]
-    same = __same_asked__(wanted)
     while (element = __aref__(i)) || i < __size__
-      return i if (same && element.__identical__(wanted)) || element == wanted
+      return i if element.__equal__(wanted)
       i = i + 1
     end
     nil
@@ -511,11 +503,10 @@ class Array
   def count(item = (bare = true; nil))
     return __size__ if bare && !block_given?
     __warning__("given block not used") if !bare && block_given?
-    same = !bare && __same_asked__(item)
     n = 0
     i = 0
     while (element = __aref__(i)) || i < __size__
-      n = n + 1 if bare ? yield(element) : (same && element.__identical__(item)) || element == item
+      n = n + 1 if bare ? yield(element) : element.__equal__(item)
       i = i + 1
     end
     n
@@ -719,7 +710,8 @@ class Array
       digest = __hash_combine__(:__spinel_array__, __size__)
       i = 0
       while i < __size__
-        digest = __hash_combine__(digest, __element_hash__(__aref__(i)))
+        element = __aref__(i)
+        digest = __hash_combine__(digest, __any_hash__(element) || __element_hash__(element))
         i = i + 1
       end
       digest
@@ -785,7 +777,7 @@ class Array
     return true if __identical__(other)
     unless Array === other
       return false unless Hash.__responds__(other, :to_ary)
-      return other == self ? true : false
+      return other.__equal__(self)
     end
     return false unless __size__ == other.__size__
     comparing = Array.__comparing__
@@ -796,7 +788,9 @@ class Array
       while i < __size__
         element = __aref__(i)
         against = other.__aref__(i)
-        return false unless element.__identical__(against) || element == against
+        return false unless element.__equal__(against)
+        # An element's `==` may have changed either one. Measured.
+        return false unless __size__ == other.__size__
         i = i + 1
       end
     ensure
@@ -1307,10 +1301,9 @@ class Array
     found = nil
     hit = false
     kept = []
-    same = __same_asked__(value)
     i = 0
     while (element = __aref__(i)) || i < __size__
-      if (same && element.__identical__(value)) || element == value
+      if element.__equal__(value)
         found = element
         hit = true
       else
@@ -1522,7 +1515,7 @@ class Array
       pair = Array.__check_array__(__aref__(i))
       if !nil.equal?(pair) && pair.__size__ > at
         element = pair.__aref__(at)
-        return pair if element.__identical__(wanted) || element == wanted
+        return pair if element.__equal__(wanted)
       end
       i = i + 1
     end
@@ -1545,10 +1538,9 @@ class Array
     end
     __warning__("given block not used") if block_given?
     wanted = wanted[0]
-    same = __same_asked__(wanted)
     while i >= 0
       element = __aref__(i)
-      return i if (same && element.__identical__(wanted)) || element == wanted
+      return i if element.__equal__(wanted)
       i = i - 1
       i = __size__ - 1 if i >= __size__
     end

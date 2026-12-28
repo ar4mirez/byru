@@ -40,7 +40,8 @@ the call's, because `alias_method :old_plus, :+` makes them differ.
 
 `==` and `!=` are left as they were: `BasicObject`'s and `Comparable`'s
 already answer a send, and the instruction compares every type the VM can
-without asking.
+without asking. (Since then: a number asks since #345, and a String or an Array
+since #130.)
 
 **The instruction asks before it answers.** The issue's first question was
 whether redefining `Integer#+` changes `1 + 1`. It does — 42, measured, and

@@ -7,9 +7,9 @@ module Comparable
   # recurse forever. CRuby's `rb_exec_recursive_paired_outer` stops that: once
   # a pair meets itself, the outermost comparison of it answers false.
   def ==(other)
-    return true if equal?(other)
+    return true if __identical__(other)
     comparing = (Thread.current.__recursive__[:comparable] ||= [])
-    throw :__spinel_comparable_recursion__ if comparing.any? { |a, b| a.equal?(self) && b.equal?(other) }
+    throw :__spinel_comparable_recursion__ if comparing.any? { |a, b| a.__identical__(self) && b.__identical__(other) }
     outermost = comparing.empty?
     comparing.push([self, other])
     begin
