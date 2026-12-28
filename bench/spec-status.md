@@ -32,7 +32,7 @@ Guards are answered for the platform the run is on. CI generates this file on Li
 | `core/hash` | 69 | 562 | 546 | 0 | 14 | 2 | 97% |
 | `core/integer` | 70 | 598 | 598 | 0 | 0 | 0 | 100% |
 | `core/io` | 104 | 1650 | 1650 | 0 | 0 | 0 | 100% |
-| `core/kernel` | 118 | 2241 | 2178 | 0 | 40 | 23 | 97% |
+| `core/kernel` | 118 | 2241 | 2186 | 0 | 32 | 23 | 98% |
 | `core/main` | 7 | 27 | 27 | 0 | 0 | 0 | 100% |
 | `core/marshal` | 6 | 502 | 502 | 0 | 0 | 0 | 100% |
 | `core/matchdata` | 30 | 186 | 186 | 0 | 0 | 0 | 100% |
@@ -44,7 +44,7 @@ Guards are answered for the platform the run is on. CI generates this file on Li
 | `core/numeric` | 46 | 326 | 324 | 0 | 0 | 2 | 99% |
 | `core/objectspace` | 29 | 108 | 108 | 0 | 0 | 0 | 100% |
 | `core/proc` | 26 | 247 | 246 | 0 | 1 | 0 | 100% |
-| `core/process` | 92 | 439 | 417 | 0 | 21 | 1 | 95% |
+| `core/process` | 92 | 439 | 418 | 0 | 20 | 1 | 95% |
 | `core/queue` | 15 | 46 | 46 | 0 | 0 | 0 | 100% |
 | `core/random` | 10 | 87 | 87 | 0 | 0 | 0 | 100% |
 | `core/range` | 35 | 606 | 606 | 0 | 0 | 0 | 100% |
@@ -55,11 +55,11 @@ Guards are answered for the platform the run is on. CI generates this file on Li
 | `core/set` | 57 | 170 | 166 | 0 | 1 | 3 | 98% |
 | `core/signal` | 3 | 53 | 53 | 0 | 0 | 0 | 100% |
 | `core/sizedqueue` | 16 | 61 | 61 | 0 | 0 | 0 | 100% |
-| `core/string` | 151 | 3964 | 3763 | 0 | 188 | 13 | 95% |
-| `core/struct` | 30 | 170 | 169 | 0 | 1 | 0 | 99% |
+| `core/string` | 151 | 3964 | 3772 | 0 | 179 | 13 | 95% |
+| `core/struct` | 30 | 170 | 170 | 0 | 0 | 0 | 100% |
 | `core/symbol` | 29 | 270 | 269 | 0 | 0 | 1 | 100% |
 | `core/systemexit` | 2 | 6 | 6 | 0 | 0 | 0 | 100% |
-| `core/thread` | 55 | 398 | 390 | 0 | 5 | 3 | 98% |
+| `core/thread` | 55 | 398 | 391 | 0 | 4 | 3 | 98% |
 | `core/threadgroup` | 5 | 8 | 8 | 0 | 0 | 0 | 100% |
 | `core/time` | 66 | 652 | 634 | 0 | 5 | 13 | 97% |
 | `core/tracepoint` | 19 | 76 | 55 | 0 | 21 | 0 | 72% |
@@ -131,4 +131,4 @@ Guards are answered for the platform the run is on. CI generates this file on Li
 | `optional/capi` | 47 | 0 | 0 | 0 | 0 | 0 | — |
 | `optional/thread_safety` | 1 | 5 | 4 | 0 | 0 | 1 | 80% |
 | `security` | 13 | 34 | 32 | 0 | 2 | 0 | 94% |
-| **total** | 3841 | 33013 | 31247 | 0 | 1650 | 116 | 95% |
+| **total** | 3841 | 33013 | 31267 | 0 | 1630 | 116 | 95% |
