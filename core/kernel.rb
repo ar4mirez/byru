@@ -400,11 +400,11 @@ module Kernel
   # String an `IO::Buffer.for` block holds is refused (#797), before it is
   # found frozen, as CRuby's `str_modifiable` checks the lock first.
   def self.__check_frozen__(object)
-    if object.frozen?
+    if object.__frozen__
       if String === object && object.__locktmp__(nil)
         raise RuntimeError, "can't modify string; temporarily locked"
       end
-      raise FrozenError.new("can't modify frozen #{object.class}: #{object.inspect}", receiver: object)
+      raise FrozenError.new("can't modify frozen #{__class_of__(object)}: #{object.inspect}", receiver: object)
     end
     __thaw__(object, true)
   end
