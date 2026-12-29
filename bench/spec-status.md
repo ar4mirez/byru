@@ -43,7 +43,7 @@ Guards are answered for the platform the run is on. CI generates this file on Li
 | `core/nil` | 18 | 27 | 25 | 0 | 2 | 0 | 93% |
 | `core/numeric` | 46 | 326 | 325 | 0 | 0 | 1 | 100% |
 | `core/objectspace` | 29 | 108 | 108 | 0 | 0 | 0 | 100% |
-| `core/proc` | 26 | 247 | 246 | 0 | 1 | 0 | 100% |
+| `core/proc` | 26 | 247 | 247 | 0 | 0 | 0 | 100% |
 | `core/process` | 92 | 439 | 418 | 0 | 20 | 1 | 95% |
 | `core/queue` | 15 | 46 | 46 | 0 | 0 | 0 | 100% |
 | `core/random` | 10 | 87 | 87 | 0 | 0 | 0 | 100% |
@@ -66,7 +66,7 @@ Guards are answered for the platform the run is on. CI generates this file on Li
 | `core/true` | 9 | 13 | 11 | 0 | 2 | 0 | 85% |
 | `core/unboundmethod` | 21 | 109 | 109 | 0 | 0 | 0 | 100% |
 | `core/warning` | 5 | 31 | 31 | 0 | 0 | 0 | 100% |
-| `language` | 67 | 2669 | 2601 | 0 | 52 | 16 | 97% |
+| `language` | 67 | 2669 | 2617 | 0 | 36 | 16 | 98% |
 | `language/predefined` | 2 | 14 | 14 | 0 | 0 | 0 | 100% |
 | `language/regexp` | 11 | 258 | 258 | 0 | 0 | 0 | 100% |
 | `library/English` | 2 | 27 | 27 | 0 | 0 | 0 | 100% |
@@ -131,4 +131,4 @@ Guards are answered for the platform the run is on. CI generates this file on Li
 | `optional/capi` | 47 | 0 | 0 | 0 | 0 | 0 | — |
 | `optional/thread_safety` | 1 | 5 | 4 | 0 | 0 | 1 | 80% |
 | `security` | 13 | 34 | 32 | 0 | 2 | 0 | 94% |
-| **total** | 3841 | 33013 | 31434 | 0 | 1473 | 106 | 95% |
+| **total** | 3841 | 33013 | 31451 | 0 | 1456 | 106 | 95% |
