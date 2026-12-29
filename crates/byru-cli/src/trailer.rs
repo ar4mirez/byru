@@ -1,19 +1,19 @@
 //! The compiled-app trailer (docs/build.md, "Format"; #98).
 //!
-//! A compiled app is a copy of the `rosicler` binary with a payload after it,
+//! A compiled app is a copy of the `byru` binary with a payload after it,
 //! then 48 bytes that say where the payload is and what it hashes to:
 //!
 //! ```text
-//! [ rosicler ][ payload ][ sha256 of payload: 32 ][ payload length: 8, u64 LE ][ "ROSICL01": 8 ]
+//! [ byru ][ payload ][ sha256 of payload: 32 ][ payload length: 8, u64 LE ][ "BYRU0001": 8 ]
 //! ```
 //!
 //! On Linux the payload is a plain append: the ELF loader maps what the
 //! program headers name and ignores anything past them. Reading a plain
-//! `rosicler` costs one seek and one 48-byte read; a compiled app's payload is
+//! `byru` costs one seek and one 48-byte read; a compiled app's payload is
 //! hashed only when it is extracted (`app.rs`, #101).
 //!
 //! On macOS the same bytes, payload then trailer, are the contents of a
-//! `__ROSICLER,__payload` section instead, since appending to a signed Mach-O
+//! `__BYRU,__payload` section instead, since appending to a signed Mach-O
 //! breaks its signature (`macho.rs`, #99). `find` locates them without hashing
 //! the payload, and `locate` and `read` also check its hash; one parser serves
 //! both.
@@ -28,9 +28,9 @@ use sha2::{Digest, Sha256};
 use crate::macho;
 
 /// The last 8 bytes of every compiled app. The `01` is the trailer version: a
-/// change to this layout is a new magic, so an old `rosicler` reading a new app
+/// change to this layout is a new magic, so an old `byru` reading a new app
 /// sees no app rather than misreading one.
-pub const MAGIC: [u8; 8] = *b"ROSICL01";
+pub const MAGIC: [u8; 8] = *b"BYRU0001";
 
 /// Bytes in the trailer: the sha256, the length, the magic.
 pub const LEN: usize = 48;
@@ -64,7 +64,7 @@ impl Trailer {
     }
 
     /// The trailer these 48 bytes hold, or `None` when they do not end in the
-    /// magic, which is every `rosicler` that is not a compiled app.
+    /// magic, which is every `byru` that is not a compiled app.
     pub fn from_bytes(bytes: &[u8; LEN]) -> Option<Trailer> {
         if bytes[40..] != MAGIC {
             return None;
@@ -203,7 +203,7 @@ fn read_with<F: Read + Seek>(file: &mut F, verify: bool) -> Result<Option<App>, 
 }
 
 /// The compiled app `file` holds, wherever its kind of executable keeps one:
-/// in the `__ROSICLER,__payload` section of a Mach-O, and at the end of any
+/// in the `__BYRU,__payload` section of a Mach-O, and at the end of any
 /// other file. What `read` answers, with `payload_offset` from the start of
 /// the file either way.
 #[cfg(test)]
@@ -295,7 +295,7 @@ impl<R: Read> Payload<R> {
 /// and nothing of its own behind.
 pub fn write<R: Read>(binary: &Path, payload: &mut Payload<R>, out: &Path) -> io::Result<()> {
     let mut name = out.file_name().unwrap_or_default().to_os_string();
-    name.push(format!(".rosicler-pack-{}", std::process::id()));
+    name.push(format!(".byru-pack-{}", std::process::id()));
     let partial = out.with_file_name(name);
     let written = match macho::place(&mut File::open(binary)?)? {
         macho::Place::NotMachO => append(binary, payload, &partial),
@@ -414,7 +414,7 @@ mod tests {
         assert_eq!(bytes.len(), 48);
         assert_eq!(hex(&bytes[..32]), HELLO_SHA256);
         assert_eq!(bytes[32..40], [5, 0, 0, 0, 0, 0, 0, 0]);
-        assert_eq!(&bytes[40..], b"ROSICL01");
+        assert_eq!(&bytes[40..], b"BYRU0001");
     }
 
     #[test]
@@ -463,7 +463,7 @@ mod tests {
 
     #[test]
     fn a_file_shorter_than_a_trailer_is_no_app() {
-        assert!(matches!(read(&mut Cursor::new(b"ROSICL01")), Ok(None)));
+        assert!(matches!(read(&mut Cursor::new(b"BYRU0001")), Ok(None)));
         assert!(matches!(read(&mut Cursor::new(Vec::new())), Ok(None)));
     }
 
@@ -508,7 +508,7 @@ mod tests {
 
     #[test]
     fn locate_reads_a_macho_payload_from_its_section() {
-        let file = crate::macho::tests::embedded(&crate::macho::tests::fake_rosicler(), b"hello");
+        let file = crate::macho::tests::embedded(&crate::macho::tests::fake_byru(), b"hello");
         let found = locate(&mut Cursor::new(&file))
             .expect("reads")
             .expect("an app");
@@ -519,8 +519,7 @@ mod tests {
 
     #[test]
     fn locate_checks_a_section_payload_as_read_checks_an_appended_one() {
-        let mut file =
-            crate::macho::tests::embedded(&crate::macho::tests::fake_rosicler(), b"hello");
+        let mut file = crate::macho::tests::embedded(&crate::macho::tests::fake_byru(), b"hello");
         let crate::macho::Place::Section { offset, .. } =
             crate::macho::place(&mut Cursor::new(&file)).expect("reads")
         else {
@@ -532,10 +531,10 @@ mod tests {
     }
 
     #[test]
-    fn a_plain_macho_rosicler_is_no_app_even_with_a_trailer_appended() {
+    fn a_plain_macho_byru_is_no_app_even_with_a_trailer_appended() {
         // The section is where a Mach-O keeps its payload; bytes past the end
         // of the file are not looked at.
-        let plain = crate::macho::tests::fake_rosicler();
+        let plain = crate::macho::tests::fake_byru();
         assert!(matches!(locate(&mut Cursor::new(&plain)), Ok(None)));
         let appended = app(&plain, b"hello");
         assert!(matches!(locate(&mut Cursor::new(&appended)), Ok(None)));
@@ -552,9 +551,9 @@ mod tests {
 
     #[test]
     fn write_refuses_a_fat_macho_and_leaves_no_file() {
-        let dir = std::env::temp_dir().join(format!("rosicler-trailer-fat-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("byru-trailer-fat-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("dir");
-        let binary = dir.join("rosicler");
+        let binary = dir.join("byru");
         let out = dir.join("app");
         let mut fat = vec![0xca, 0xfe, 0xba, 0xbe];
         fat.resize(64, 0);
@@ -572,12 +571,11 @@ mod tests {
         // A Mach-O without the reserved section: `embed` refuses it after the
         // place check. The file already at `out` is untouched, and nothing
         // the failed write made is left beside it.
-        let dir =
-            std::env::temp_dir().join(format!("rosicler-trailer-fail-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("byru-trailer-fail-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("dir");
-        let binary = dir.join("rosicler");
+        let binary = dir.join("byru");
         let out = dir.join("app");
-        let mut file = crate::macho::tests::fake_rosicler();
+        let mut file = crate::macho::tests::fake_byru();
         let at = file
             .windows(crate::macho::SEGMENT.len())
             .position(|w| w == crate::macho::SEGMENT.as_bytes())
@@ -595,7 +593,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         assert!(result.is_err());
         assert_eq!(kept.as_deref(), Some(&b"stale"[..]));
-        assert_eq!(left, ["app", "rosicler"]);
+        assert_eq!(left, ["app", "byru"]);
     }
 
     #[test]
@@ -609,10 +607,9 @@ mod tests {
 
     #[test]
     fn append_writes_binary_payload_and_trailer() {
-        let dir =
-            std::env::temp_dir().join(format!("rosicler-trailer-unit-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("byru-trailer-unit-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("dir");
-        let binary = dir.join("rosicler");
+        let binary = dir.join("byru");
         let out = dir.join("app");
         std::fs::write(&binary, b"binary").expect("write");
         append(&binary, &mut Payload::from_slice(b"hello"), &out).expect("append");

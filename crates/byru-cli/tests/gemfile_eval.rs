@@ -1,5 +1,5 @@
 //! The Gemfile evaluator, `shims/gemfile_eval.rb` (#74, docs/package-manager.md,
-//! "1. Gemfile evaluation"): the built `rosicler` evaluates a real Gemfile as
+//! "1. Gemfile evaluation"): the built `byru` evaluates a real Gemfile as
 //! Ruby and prints the dependency JSON documented there. The expected JSON in
 //! `fixtures/gemfile_eval/*.json` spells the fixture directory `@ROOT@`. Each
 //! fixture's dependency list was checked against Bundler 4.0.20's own
@@ -9,7 +9,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 /// The fixture directory, as `Dir.pwd` and `File.expand_path` spell it:
 /// symlinks resolved.
@@ -23,10 +23,10 @@ fn shim() -> PathBuf {
     fs::canonicalize(shim).expect("shims/gemfile_eval.rb exists")
 }
 
-/// The shim, run by `rosicler run` in `dir`, with only the given variables of
+/// The shim, run by `byru run` in `dir`, with only the given variables of
 /// the ones the fixtures read set.
 fn eval_in(dir: &Path, env: &[(&str, &str)]) -> Output {
-    let mut cmd = Command::new(ROSICLER);
+    let mut cmd = Command::new(BYRU);
     cmd.arg("run")
         .arg(shim())
         .current_dir(dir)
@@ -36,7 +36,7 @@ fn eval_in(dir: &Path, env: &[(&str, &str)]) -> Output {
     for (key, value) in env {
         cmd.env(key, value);
     }
-    cmd.output().expect("rosicler runs")
+    cmd.output().expect("byru runs")
 }
 
 fn stdout(out: &Output) -> String {
@@ -103,10 +103,7 @@ fn eval_contents(name: &str, contents: &str) -> (Output, PathBuf) {
 
 /// As `eval_contents`, with `files` (name, contents) beside the Gemfile.
 fn eval_files(name: &str, contents: &str, files: &[(&str, &str)]) -> (Output, PathBuf) {
-    let dir = std::env::temp_dir().join(format!(
-        "rosicler-gemfile-eval-{name}-{}",
-        std::process::id()
-    ));
+    let dir = std::env::temp_dir().join(format!("byru-gemfile-eval-{name}-{}", std::process::id()));
     fs::create_dir_all(&dir).expect("the temporary directory is writable");
     let dir = fs::canonicalize(&dir).expect("the temporary directory exists");
     let gemfile = dir.join("Gemfile");
@@ -157,11 +154,11 @@ fn one_gem_with_two_requirements_is_an_error() {
 
 #[test]
 fn an_unknown_platform_is_an_error() {
-    let (out, _) = eval_contents("platform", "gem \"rack\", platforms: :rosicler\n");
+    let (out, _) = eval_contents("platform", "gem \"rack\", platforms: :byru\n");
     assert_eq!(out.status.code(), Some(1));
     assert!(
         stderr(&out).starts_with(
-            "There was an error parsing `Gemfile`: `rosicler` is not a valid platform. \
+            "There was an error parsing `Gemfile`: `byru` is not a valid platform. \
              The available options are: [:ruby, :ruby_18,"
         ),
         "stderr: {}",

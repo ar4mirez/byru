@@ -1,2 +1,0 @@
-#!/usr/bin/env rosicler
-puts "a rosicler script"

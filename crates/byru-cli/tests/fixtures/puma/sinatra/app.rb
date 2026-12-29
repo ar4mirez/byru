@@ -1,4 +1,4 @@
-# The Sinatra app `crates/byru-cli/tests/puma.rs` serves once `rosicler
+# The Sinatra app `crates/byru-cli/tests/puma.rs` serves once `byru
 # install` has installed this directory's Gemfile.lock: on Puma, on
 # 127.0.0.1 and the port in `PORT`. `../sinatra-lock`'s app, on Puma in
 # WEBrick's place.

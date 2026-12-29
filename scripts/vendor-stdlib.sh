@@ -18,10 +18,10 @@
 # library in Ruby 3.0 but is what the phase 4 milestone serves a Sinatra app
 # on. `json` (#55) is a default gem whose Ruby half lives in ruby/ruby's
 # `ext/json/lib`, not `lib/`, so it comes from ruby/json at the release Ruby
-# bundles; its C half is Rosicler's, in `lib/json/ext/` (docs/engine.md,
+# bundles; its C half is Byru's, in `lib/json/ext/` (docs/engine.md,
 # "Built-in gems"). `io-console` (#110) is the same: its Ruby half,
 # `io/console/size.rb`, is in ruby/ruby's `ext/io/console/lib`, and its C half
-# is Rosicler's `lib/io/console.rb`. Each gem's `lib/` lands beside Ruby's, verbatim, at a
+# is Byru's `lib/io/console.rb`. Each gem's `lib/` lands beside Ruby's, verbatim, at a
 # pinned release, and its license in `LICENSE/<gem>/`. No file of one may
 # shadow a file of another; the script stops if one would.
 #
@@ -32,38 +32,38 @@
 # the drift check below buys everything a subtree would have, for less.
 #
 # `prism` (#837) is laid over differently: it replaces the copy in Ruby's
-# `lib/`. Its C half is the Prism Rosicler's own parser links (the ruby-prism
+# `lib/`. Its C half is the Prism Byru's own parser links (the ruby-prism
 # crate, `crates/byru-parse`), and its Ruby half reads that library's
 # serialized trees, which `Prism::Serialize` accepts only from its own
 # release, byte for byte. So the Ruby half is the gem at the crate's
 # release, from the packaged gem on rubygems.org rather than a git tag,
 # because `node.rb`, `serialize.rb` and the other generated files exist only
 # in the package. Its `prism/ffi.rb`, the backend for engines without the C
-# extension, is left out: Rosicler's C half is `lib/prism/prism.rb`, embedded,
+# extension, is left out: Byru's C half is `lib/prism/prism.rb`, embedded,
 # and `prism.rb` is patched to load it (see `patch_prism` below).
 #
 # `fiddle` (#105) is a bundled gem, so it is in neither Ruby's `lib/` nor its
 # `ext/`; its Ruby half comes from the packaged gem at the release Ruby 4.0
 # bundles, as prism's does, with `fiddle/ffi_backend.rb`, the backend for
-# engines without the C extension, left out. Its C half is Rosicler's
-# `lib/fiddle/rosicler.rb` over `Rosicler::FFI` (`lib/rosicler/ffi.rb`), embedded,
+# engines without the C extension, left out. Its C half is Byru's
+# `lib/fiddle/byru.rb` over `Byru::FFI` (`lib/byru/ffi.rb`), embedded,
 # and `fiddle.rb` is patched to load it (see `patch_fiddle`).
 #
 # `openssl` (#106) is a default gem like json: its Ruby half lives in
 # ruby/ruby's `ext/openssl/lib`, so it comes from ruby/openssl at the release
-# Ruby bundles. Its C half is Rosicler's `lib/openssl/rosicler.rb`, embedded, and
+# Ruby bundles. Its C half is Byru's `lib/openssl/byru.rb`, embedded, and
 # `openssl.rb` is patched to load it, and to load the Ruby half of each part
 # only when that part's C half is there (see `patch_openssl`).
 #
 # `psych` (#108) is a default gem like json: its Ruby half lives in ruby/ruby's
 # `ext/psych/lib`, so it comes from ruby/psych at the release Ruby bundles. Its
-# C half is Rosicler's `lib/psych/rosicler.rb`, embedded, over libyaml 0.2.5 as
+# C half is Byru's `lib/psych/byru.rb`, embedded, over libyaml 0.2.5 as
 # Rust (`byru-vm/src/psych.rs`), and `psych.rb` is patched to load it (see
 # `patch_psych`). `psych_jars.rb`, JRuby's SnakeYAML jars, is left out.
 #
 # `bigdecimal` (#109) is a bundled gem like fiddle: its Ruby half comes from
 # the packaged gem at the release Ruby 4.0 bundles, and its C half is
-# Rosicler's `lib/bigdecimal/rosicler.rb`, embedded, which `bigdecimal.rb` is
+# Byru's `lib/bigdecimal/byru.rb`, embedded, which `bigdecimal.rb` is
 # patched to load (see `patch_bigdecimal`).
 #
 # To bump: edit RUBY_TAG, WEBRICK_TAG, JSON_TAG, IO_CONSOLE_TAG, OPENSSL_TAG,
@@ -74,7 +74,7 @@
 
 set -euo pipefail
 
-# The language version Rosicler targets. README.md: "one Ruby language version at
+# The language version Byru targets. README.md: "one Ruby language version at
 # a time, the latest stable".
 RUBY_TAG="v4.0.6"
 RUBY_REPO="https://github.com/ruby/ruby.git"
@@ -83,7 +83,7 @@ RUBY_REPO="https://github.com/ruby/ruby.git"
 WEBRICK_TAG="v1.9.2"
 WEBRICK_REPO="https://github.com/ruby/webrick.git"
 # The json Ruby 4.0 bundles (ext/json/lib/json/version.rb at RUBY_TAG), so the
-# built-in is the version Rosicler claims to be.
+# built-in is the version Byru claims to be.
 JSON_TAG="v2.18.0"
 JSON_REPO="https://github.com/ruby/json.git"
 # The io-console Ruby 4.0 bundles (its gemspec in ext/io/console at RUBY_TAG).
@@ -97,7 +97,7 @@ OPENSSL_REPO="https://github.com/ruby/openssl.git"
 PSYCH_TAG="v5.3.1"
 PSYCH_REPO="https://github.com/ruby/psych.git"
 
-# The prism gem, at the release of the ruby-prism crate Rosicler parses with,
+# The prism gem, at the release of the ruby-prism crate Byru parses with,
 # and the package's SHA-256 as rubygems.org publishes it.
 PRISM_VERSION="1.9.0"
 PRISM_SHA256="7b530c6a9f92c24300014919c9dcbc055bf4cdf51ec30aed099b06cd6674ef85"
@@ -190,7 +190,7 @@ json_sha="$(git -C "$work/json" rev-parse 'FETCH_HEAD^{commit}')"
 
 # io-console is under Ruby's license or the 2-clause BSDL. Its `lib/ffi/` is
 # JRuby's backend, the C half in Ruby over FFI; ruby/ruby does not ship it and
-# neither does Rosicler, so only `lib/io/` is laid over.
+# neither does Byru, so only `lib/io/` is laid over.
 IO_CONSOLE_LICENSES=(COPYING BSDL)
 echo "fetching ruby/io-console at $IO_CONSOLE_TAG"
 fetch_gem io-console "$IO_CONSOLE_REPO" "$IO_CONSOLE_TAG" "${IO_CONSOLE_LICENSES[@]}"
@@ -204,7 +204,7 @@ fetch_gem openssl "$OPENSSL_REPO" "$OPENSSL_TAG" "${OPENSSL_LICENSES[@]}"
 openssl_sha="$(git -C "$work/openssl" rev-parse 'FETCH_HEAD^{commit}')"
 
 # psych is MIT-licensed. `psych_jars.rb` loads JRuby's SnakeYAML jars, and is
-# required only on JRuby; ruby/ruby does not ship it and neither does Rosicler.
+# required only on JRuby; ruby/ruby does not ship it and neither does Byru.
 PSYCH_LICENSES=(LICENSE)
 echo "fetching ruby/psych at $PSYCH_TAG"
 fetch_gem psych "$PSYCH_REPO" "$PSYCH_TAG" "${PSYCH_LICENSES[@]}"
@@ -257,13 +257,13 @@ patch_line() {
 }
 
 # `prism.rb` loads the C extension only on CRuby (`RUBY_ENGINE == "ruby"`) and
-# the FFI backend everywhere else; on Rosicler the extension is
-# `lib/prism/prism.rb`, embedded, so Rosicler takes the extension's branch.
+# the FFI backend everywhere else; on Byru the extension is
+# `lib/prism/prism.rb`, embedded, so Byru takes the extension's branch.
 # Upstream's own words, an engine added to its condition.
 patch_prism() {
   patch_line "$1" \
     'if RUBY_ENGINE == "ruby" and !ENV["PRISM_FFI_BACKEND"]' \
-    'if (RUBY_ENGINE == "ruby" || RUBY_ENGINE == "rosicler") and !ENV["PRISM_FFI_BACKEND"]'
+    'if (RUBY_ENGINE == "ruby" || RUBY_ENGINE == "byru") and !ENV["PRISM_FFI_BACKEND"]'
 }
 patch_prism "$work/prism/lib/prism.rb"
 
@@ -276,19 +276,19 @@ tar -xzf "$work/fiddle-gem/data.tar.gz" -C "$work/fiddle" lib "${FIDDLE_LICENSES
 rm "$work/fiddle/lib/fiddle/ffi_backend.rb"
 
 # `fiddle.rb` requires `fiddle.so` on CRuby and the FFI backend elsewhere. On
-# Rosicler the C half is `fiddle/rosicler`, embedded, and `last_error` is kept as
-# `fiddle.so` keeps it, so Rosicler takes CRuby's branches.
+# Byru the C half is `fiddle/byru`, embedded, and `last_error` is kept as
+# `fiddle.so` keeps it, so Byru takes CRuby's branches.
 patch_fiddle() {
   local lib="$1"
   patch_line "$lib/fiddle.rb" \
     "if RUBY_ENGINE == 'ruby'" \
-    "if RUBY_ENGINE == 'ruby' || RUBY_ENGINE == 'rosicler'"
+    "if RUBY_ENGINE == 'ruby' || RUBY_ENGINE == 'byru'"
   patch_line "$lib/fiddle.rb" \
     "  require 'fiddle.so'" \
-    "  require RUBY_ENGINE == 'rosicler' ? 'fiddle/rosicler' : 'fiddle.so'"
+    "  require RUBY_ENGINE == 'byru' ? 'fiddle/byru' : 'fiddle.so'"
   patch_line "$lib/fiddle.rb" \
     "  if RUBY_ENGINE != 'ruby' # FFI backend" \
-    "  if RUBY_ENGINE != 'ruby' && RUBY_ENGINE != 'rosicler' # FFI backend"
+    "  if RUBY_ENGINE != 'ruby' && RUBY_ENGINE != 'byru' # FFI backend"
 }
 patch_fiddle "$work/fiddle/lib"
 
@@ -300,16 +300,16 @@ tar -xf "$work/bigdecimal-gem/bigdecimal.gem" -C "$work/bigdecimal-gem" data.tar
 tar -xzf "$work/bigdecimal-gem/data.tar.gz" -C "$work/bigdecimal" lib "${BIGDECIMAL_LICENSES[@]}"
 
 # `bigdecimal.rb` requires `bigdecimal.so`, the C half, on every engine but
-# JRuby. On Rosicler the C half is `bigdecimal/rosicler`, embedded.
+# JRuby. On Byru the C half is `bigdecimal/byru`, embedded.
 patch_bigdecimal() {
   patch_line "$1" \
     "  require 'bigdecimal.so'" \
-    "  require RUBY_ENGINE == 'rosicler' ? 'bigdecimal/rosicler' : 'bigdecimal.so'"
+    "  require RUBY_ENGINE == 'byru' ? 'bigdecimal/byru' : 'bigdecimal.so'"
 }
 patch_bigdecimal "$work/bigdecimal/lib/bigdecimal.rb"
 
 # `openssl.rb` requires `openssl.so`, the whole C half, and then the Ruby
-# half of every part of it. Rosicler's C half is `openssl/rosicler`, embedded,
+# half of every part of it. Byru's C half is `openssl/byru`, embedded,
 # and has the parts of one phase at a time (#106 has digests, HMAC and
 # random bytes; TLS is #107), so each Ruby half that reopens a class only
 # the C half defines is required only when the C half defined it. On CRuby
@@ -319,7 +319,7 @@ patch_openssl() {
   local file="$1" part constant
   patch_line "$file" \
     "require 'openssl.so'" \
-    "require RUBY_ENGINE == 'rosicler' ? 'openssl/rosicler' : 'openssl.so'"
+    "require RUBY_ENGINE == 'byru' ? 'openssl/byru' : 'openssl.so'"
   for part in bn:BN cipher:Cipher pkcs5:KDF pkey:PKey ssl:SSL x509:X509; do
     constant="${part#*:}"
     part="${part%%:*}"
@@ -331,17 +331,17 @@ patch_openssl() {
 patch_openssl "$work/openssl/lib/openssl.rb"
 
 # `psych.rb` requires `psych.so`, the C half, on every engine but JRuby. On
-# Rosicler the C half is `psych/rosicler`, embedded.
+# Byru the C half is `psych/byru`, embedded.
 patch_psych() {
   patch_line "$1" \
     "  require 'psych.so'" \
-    "  require RUBY_ENGINE == 'rosicler' ? 'psych/rosicler' : 'psych.so'"
+    "  require RUBY_ENGINE == 'byru' ? 'psych/byru' : 'psych.so'"
 }
 patch_psych "$work/psych/lib/psych.rb"
 
 # RubyGems puts its own `Kernel#warn` in place of the engine's, for one whose
 # `uplevel:` would count RubyGems' `require` among the callers, and hides that
-# `require` as `<internal:` on an engine that leaves such frames out. Rosicler
+# `require` as `<internal:` on an engine that leaves such frames out. Byru
 # leaves them out, as CRuby does. Upstream's own words, an engine added to its
 # condition: with the replacement, `Kernel.instance_method(:warn).parameters`
 # names no `category:`, and prism's polyfill then makes `warn` a public method
@@ -349,7 +349,7 @@ patch_psych "$work/psych/lib/psych.rb"
 patch_rubygems() {
   patch_line "$1" \
     '   RUBY_ENGINE == "ruby"' \
-    '   RUBY_ENGINE == "ruby" || RUBY_ENGINE == "rosicler"'
+    '   RUBY_ENGINE == "ruby" || RUBY_ENGINE == "byru"'
 }
 patch_rubygems "$work/ruby/lib/rubygems.rb"
 
@@ -413,46 +413,46 @@ Ruby's pure-Ruby standard library, vendored verbatim but for the patches below.
               extracted beside the library rather than in it)
 
 One file of it is patched: rubygems.rb takes CRuby's branch when RUBY_ENGINE
-is "rosicler", which leaves Kernel#warn as the engine has it.
+is "byru", which leaves Kernel#warn as the engine has it.
 
 Laid over it, also verbatim, the lib/ of three gems that are not in Ruby's
 lib/: webrick, which left the standard library, and json and io-console,
 default gems whose Ruby halves ruby/ruby keeps in ext/json/lib and
-ext/io/console/lib. Their C halves are Rosicler's own, in the repository's
+ext/io/console/lib. Their C halves are Byru's own, in the repository's
 lib/json/ext/ and lib/io/console.rb, embedded in the binary.
 
 Also laid over it, the default gem openssl's lib/, which ruby/ruby keeps in
-ext/openssl/lib. Its C half is Rosicler's lib/openssl/rosicler.rb, embedded in
+ext/openssl/lib. Its C half is Byru's lib/openssl/byru.rb, embedded in
 the binary, which has digests, HMAC and random bytes so far. One file is
-patched: openssl.rb requires openssl/rosicler in place of openssl.so when
-RUBY_ENGINE is "rosicler", and requires the Ruby half of BN, Cipher, PKCS5,
+patched: openssl.rb requires openssl/byru in place of openssl.so when
+RUBY_ENGINE is "byru", and requires the Ruby half of BN, Cipher, PKCS5,
 PKey, SSL and X509 only when the C half defined the class it reopens
 (OpenSSL::KDF for PKCS5), which on CRuby it always has.
 
 Also laid over it, the default gem psych's lib/, which ruby/ruby keeps in
-ext/psych/lib. Its C half is Rosicler's lib/psych/rosicler.rb, embedded in the
+ext/psych/lib. Its C half is Byru's lib/psych/byru.rb, embedded in the
 binary, over libyaml 0.2.5 in Rust; psych_jars.rb, JRuby's, is left out. One
-file is patched: psych.rb requires psych/rosicler in place of psych.so when
-RUBY_ENGINE is "rosicler".
+file is patched: psych.rb requires psych/byru in place of psych.so when
+RUBY_ENGINE is "byru".
 
 Also laid over it, the bundled gem fiddle's lib/, from the packaged gem at
-the release Ruby bundles. Its C half is Rosicler's lib/fiddle/rosicler.rb, over
-Rosicler::FFI (lib/rosicler/ffi.rb), embedded in the binary; fiddle/ffi_backend.rb,
+the release Ruby bundles. Its C half is Byru's lib/fiddle/byru.rb, over
+Byru::FFI (lib/byru/ffi.rb), embedded in the binary; fiddle/ffi_backend.rb,
 the FFI backend, is left out. One file is patched: fiddle.rb takes CRuby's
-branches when RUBY_ENGINE is "rosicler", requiring fiddle/rosicler in place of
+branches when RUBY_ENGINE is "byru", requiring fiddle/byru in place of
 fiddle.so.
 
 Also laid over it, the bundled gem bigdecimal's lib/, from the packaged gem
-at the release Ruby bundles. Its C half is Rosicler's lib/bigdecimal/rosicler.rb,
+at the release Ruby bundles. Its C half is Byru's lib/bigdecimal/byru.rb,
 embedded in the binary. One file is patched: bigdecimal.rb requires
-bigdecimal/rosicler in place of bigdecimal.so when RUBY_ENGINE is "rosicler".
+bigdecimal/byru in place of bigdecimal.so when RUBY_ENGINE is "byru".
 
 In place of Ruby's own prism.rb and prism/, the prism gem's lib/ at the
-release of the Prism library Rosicler parses with, which is the C half its
+release of the Prism library Byru parses with, which is the C half its
 Ruby half reads serialized trees from (the repository's lib/prism/prism.rb,
 embedded in the binary). Its prism.gemspec is in prism/, where ruby/ruby
 keeps it. One file is patched: prism.rb loads the C extension when
-RUBY_ENGINE is "rosicler" as well as "ruby", rather than prism/ffi.rb, the
+RUBY_ENGINE is "byru" as well as "ruby", rather than prism/ffi.rb, the
 FFI backend, which is left out.
 
     upstream  $WEBRICK_REPO

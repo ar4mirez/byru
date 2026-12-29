@@ -1,6 +1,6 @@
 # The objects and documents `tests/psych.rs` round-trips through the
 # built-in psych (#108), shared by `make.rb`, which CRuby runs to write what
-# its Psych makes of each, and `roundtrip.rb`, which checks Rosicler's against
+# its Psych makes of each, and `roundtrip.rb`, which checks Byru's against
 # that. Every Time here carries its own offset, so nothing depends on TZ.
 require "yaml"
 require "date"
@@ -88,7 +88,7 @@ module PsychCases
     ["array", [1, "two", :three, nil, 4.5]],
     ["array_empty", []],
     ["array_nested", [[1, [2, [3, []]]], {}]],
-    ["hash", {"name" => "Rosicler", "version" => 1, "tags" => ["ruby", "rust"]}],
+    ["hash", {"name" => "Byru", "version" => 1, "tags" => ["ruby", "rust"]}],
     ["hash_empty", {}],
     ["hash_symbol_keys", {a: 1, b: {c: [2, 3]}}],
     ["hash_odd_keys", {1 => "one", nil => "nil", true => "yes", 2.5 => "float", [1, 2] => "array"}],

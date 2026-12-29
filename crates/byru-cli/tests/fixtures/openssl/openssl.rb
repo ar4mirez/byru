@@ -193,7 +193,7 @@ p OpenSSL.secure_compare("abc", "abc"), OpenSSL.secure_compare("abc", "abcd")
 puts try { OpenSSL.fixed_length_secure_compare("abc", "abcd") }
 puts try { OpenSSL.fixed_length_secure_compare("abc", :abc) }
 
-# Defined on CRuby, whose C half has them all; undefined on Rosicler until
+# Defined on CRuby, whose C half has them all; undefined on Byru until
 # their phase lands, rather than standing in for them. Phase 2 (#107) brought
 # PKey, X509, SSL, BN and, with SSL, Buffering, and #130 Cipher, KDF and PKCS5.
 # Either way the line reads true.

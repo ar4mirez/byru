@@ -4,7 +4,7 @@
 An opt-in tool, never run by CI. For each case directory (as `bundle_case.sh`
 takes: `info/<gem>` and `Gemfile.gems`), the index is served on 127.0.0.1;
 Bundler locks it through `bundler_oracle.rb` with DEBUG_RESOLVER set, and
-`rosicler resolve` resolves it with DEBUG_RESOLVER set.
+`byru resolve` resolves it with DEBUG_RESOLVER set.
 Both print pubgrub-ruby's log, every try of the resolution (each retry after
 `find_names_to_relax` starts again at `fact: (root dependency)`), and the
 lines that record decisions are compared:
@@ -16,11 +16,11 @@ lines that record decisions are compared:
 With --all every line pubgrub-ruby logs is compared (facts, conflicts,
 backtracking, conflict resolution), the source's URL replaced by @SOURCE@
 and Bundler's `or installed locally` after it dropped: `bundle lock` names
-the source as one that may also install locally, which Rosicler's does not
+the source as one that may also install locally, which Byru's does not
 (docs/package-manager.md, "Resolver").
 
   crates/byru-cli/tests/fixtures/resolver/decision_log.py \\
-      --rosicler target/debug/rosicler crates/byru-cli/tests/fixtures/resolver/oracle/*
+      --byru target/debug/byru crates/byru-cli/tests/fixtures/resolver/oracle/*
 
 Prints `same` or the first lines that differ for each case, and exits 1 when
 any differs. With --write, Bundler's log is also written, every line (less a
@@ -104,7 +104,7 @@ def bundler_log(case_dir, source, gemfile):
     return out.stdout + out.stderr
 
 
-def rosicler_log(rosicler, case_dir, source, gemfile):
+def byru_log(byru, case_dir, source, gemfile):
     deps = {
         "gemfiles": [os.path.join(case_dir, "Gemfile")],
         "source": {"type": "rubygems", "remote": source, "cooldown": None},
@@ -118,9 +118,9 @@ def rosicler_log(rosicler, case_dir, source, gemfile):
     with open(path, "w") as f:
         json.dump(deps, f)
     out = subprocess.run(
-        [rosicler, "resolve", path, "--platform", "x86_64-linux",
+        [byru, "resolve", path, "--platform", "x86_64-linux",
          "--ruby-version", "4.0.0", "--rubygems-version", "4.0.16"],
-        env={**os.environ, "ROSICLER_HOME": os.path.join(case_dir, "rosicler-home"), "DEBUG_RESOLVER": "1"},
+        env={**os.environ, "BYRU_HOME": os.path.join(case_dir, "byru-home"), "DEBUG_RESOLVER": "1"},
         capture_output=True, text=True, timeout=300,
     )
     return out.stderr
@@ -128,14 +128,14 @@ def rosicler_log(rosicler, case_dir, source, gemfile):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--rosicler", required=True)
+    parser.add_argument("--byru", required=True)
     parser.add_argument("--all", action="store_true", help="compare every line, not only decisions")
     parser.add_argument("--write", action="store_true",
                         help="write Bundler's log to <case>/resolution.log and its relaxations to <case>/relax.log")
     parser.add_argument("cases", nargs="+", help="case directories: info/<gem> and Gemfile.gems")
     args = parser.parse_args()
-    rosicler = os.path.abspath(args.rosicler)
-    root = tempfile.mkdtemp(prefix="rosicler-decision-log.")
+    byru = os.path.abspath(args.byru)
+    root = tempfile.mkdtemp(prefix="byru-decision-log.")
 
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *a, **k):
@@ -154,7 +154,7 @@ def main():
             case_dir = os.path.join(root, f"case{n}")
             differential.write_index(os.path.join(case_dir, "index"), info)
             source = f"{base}/case{n}/index/"
-            ours = log_lines(rosicler_log(rosicler, case_dir, source, gemfile), source)
+            ours = log_lines(byru_log(byru, case_dir, source, gemfile), source)
             theirs = log_lines(bundler_log(case_dir, source, gemfile), source)
             if args.write:
                 with open(os.path.join(case, "resolution.log"), "w") as f:
@@ -173,7 +173,7 @@ def main():
                 continue
             differing += 1
             print(f"{name}: differs")
-            diff = difflib.unified_diff(theirs, ours, "bundler", "rosicler", lineterm="", n=3)
+            diff = difflib.unified_diff(theirs, ours, "bundler", "byru", lineterm="", n=3)
             for line in list(diff)[:40]:
                 print(f"  {line}")
     finally:

@@ -1,5 +1,5 @@
-//! `rosicler test` (docs/test-runner.md, "Execution"): the embedded
-//! `shims/test_runner.rb` run on the VM as `rosicler run` runs a program, with
+//! `byru test` (docs/test-runner.md, "Execution"): the embedded
+//! `shims/test_runner.rb` run on the VM as `byru run` runs a program, with
 //! the worker count it forks, after `shims/test_worker.rb`, as `-r` loads a
 //! library. What it discovers, loads, forks and reports is the shims'; this
 //! side only chooses how many workers and the reporter, and passes the paths
@@ -15,7 +15,7 @@ const TEST_RUNNER: &str = include_str!("../../../shims/test_runner.rb");
 /// formatter that write them.
 const TEST_WORKER: &str = include_str!("../../../shims/test_worker.rb");
 
-/// How `rosicler test` reports the run on stdout (docs/test-runner.md,
+/// How `byru test` reports the run on stdout (docs/test-runner.md,
 /// "Output").
 #[derive(clap::ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Reporter {

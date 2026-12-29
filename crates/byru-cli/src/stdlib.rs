@@ -1,8 +1,8 @@
 //! The vendored pure-Ruby standard library, at runtime (#47).
 //!
 //! `build.rs` packs `stdlib/` into the binary. The first run extracts it to
-//! `~/.rosicler/stdlib/<version>-<digest>/` (`$ROSICLER_HOME` in place of
-//! `~/.rosicler` when set): the library in its `lib/`, which every run puts on
+//! `~/.byru/stdlib/<version>-<digest>/` (`$BYRU_HOME` in place of
+//! `~/.byru` when set): the library in its `lib/`, which every run puts on
 //! `$LOAD_PATH` after the program's own `-I` and `RUBYLIB` ones, where CRuby
 //! has its `rubylibdir`, and Bundler's executable in its `libexec/`, where
 //! Bundler looks for it (#71). The digest is the archive's, so a binary
@@ -22,7 +22,7 @@ const DIGEST: &str = include_str!(concat!(env!("OUT_DIR"), "/stdlib.digest"));
 /// is there. None when it can be neither found nor written; a program that
 /// requires none of it runs as before.
 pub fn directory() -> Option<PathBuf> {
-    let root = crate::home::rosicler_home()?.join("stdlib");
+    let root = crate::home::byru_home()?.join("stdlib");
     let target = root.join(format!("{}-{DIGEST}", env!("CARGO_PKG_VERSION")));
     if target.is_dir() {
         return Some(target.join("lib"));

@@ -6,7 +6,7 @@
 //! [`HandleScope::set_jit`]), and the per-heap table of what it made. The
 //! loop runs it from `interp::jit_enter`. The backend itself is `byru-jit`,
 //! which this crate does not depend on, as it does not depend on Prism:
-//! `rosicler run` installs it when `ROSICLER_JIT=force` is set (`docs/engine.md`,
+//! `byru run` installs it when `BYRU_JIT=force` is set (`docs/engine.md`,
 //! "JIT").
 //!
 //! # The one way out

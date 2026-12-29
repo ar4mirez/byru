@@ -1,2 +1,2 @@
-#!/usr/bin/env rosicler
+#!/usr/bin/env byru
 p ARGV

@@ -1,6 +1,6 @@
 //! `ripper` and `prism` (#837). `require "prism"` loads the prism gem's Ruby
-//! half (vendored in `stdlib/` at the release Rosicler's parser links) over
-//! Rosicler's C half, `lib/prism/prism.rb`, and `require "ripper"` is the
+//! half (vendored in `stdlib/` at the release Byru's parser links) over
+//! Byru's C half, `lib/prism/prism.rb`, and `require "ripper"` is the
 //! gem's Ripper translation over it (`lib/ripper.rb`).
 //!
 //! `fixtures/ripper/ripper.rb` asks `Ripper.sexp`, `Ripper.lex` and
@@ -14,7 +14,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 fn fixtures(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -25,14 +25,14 @@ fn fixtures(name: &str) -> PathBuf {
 /// Run `<name>/<name>.rb` and compare its output with `<name>/<name>.out`.
 fn matches_ruby(name: &str) {
     let dir = fixtures(name);
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .arg("run")
         .arg(dir.join(format!("{name}.rb")))
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert!(
         output.status.success(),
-        "rosicler failed: {}",
+        "byru failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     let expected =
@@ -47,7 +47,7 @@ fn matches_ruby(name: &str) {
             .position(|(e, a)| e != a)
             .unwrap_or_else(|| expected.lines().count().min(actual.lines().count()));
         panic!(
-            "output differs from ruby 4.0.9's at line {}:\n  ruby:     {:?}\n  rosicler: {:?}",
+            "output differs from ruby 4.0.9's at line {}:\n  ruby:     {:?}\n  byru: {:?}",
             first + 1,
             expected.lines().nth(first),
             actual.lines().nth(first)

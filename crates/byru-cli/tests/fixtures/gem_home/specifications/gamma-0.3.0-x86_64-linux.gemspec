@@ -8,7 +8,7 @@ Gem::Specification.new do |s|
 
   s.required_rubygems_version = Gem::Requirement.new(">= 0".freeze) if s.respond_to? :required_rubygems_version=
   s.require_paths = ["lib".freeze]
-  s.authors = ["Rosicler".freeze]
+  s.authors = ["Byru".freeze]
   s.date = "2023-11-14"
   s.licenses = ["MIT".freeze]
   s.rubygems_version = "4.0.20".freeze

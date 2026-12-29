@@ -3,7 +3,7 @@ Gem::Specification.new do |s|
   s.name = "dsl_fixture"
   s.version = "0.1.0"
   s.summary = "gemfile_eval fixture"
-  s.authors = ["Rosicler"]
+  s.authors = ["Byru"]
   s.files = []
   s.add_development_dependency "minitest", "~> 5.0"
 end

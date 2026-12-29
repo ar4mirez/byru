@@ -135,7 +135,7 @@ pub fn die_by(name: &str) -> bool {
 /// which ends the program by that signal unless something rescues it. One a
 /// parent left ignored (`nohup`'s HUP) stays ignored. VTALRM, which Ruby
 /// reserves, gets the unblocking function's handler, as CRuby's
-/// `Init_native_thread` gives it one. For `rosicler` to call before a program,
+/// `Init_native_thread` gives it one. For `byru` to call before a program,
 /// not for every heap: a test's heaps share a process.
 pub fn install_ruby_defaults() {
     use crate::shared::signals::{Disposition, inherited_ignored, install};

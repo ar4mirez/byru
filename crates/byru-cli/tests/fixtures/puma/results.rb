@@ -1,7 +1,7 @@
 # A minitest reporter that writes how each test of Puma's suite ended, one
 # `<mark> <Class>#<test>` line each (`.` passed, `S` skipped, `F` failed, `E`
 # an error), to the file `PUMA_SUITE_RESULTS` names: what `suite.txt` holds
-# for CRuby's run (`build.rb --suite`) and `tests/puma.rs` compares Rosicler's
+# for CRuby's run (`build.rb --suite`) and `tests/puma.rs` compares Byru's
 # with. Loaded with `-r` before Puma's `test/runner`; minitest finds it as a
 # plugin, as it finds Puma's own `verbose_progress`, so the suite is run as
 # it is and only reported on. Each line is written when its test ends, so

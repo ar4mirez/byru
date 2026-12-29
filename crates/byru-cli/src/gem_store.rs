@@ -1,7 +1,7 @@
 //! The global gem store (#81, docs/package-manager.md, "Global store").
 //!
 //! Every gem any project installs is fetched once, verified, unpacked once,
-//! and kept under `<rosicler home>/store/gems/`, in a directory named by the
+//! and kept under `<byru home>/store/gems/`, in a directory named by the
 //! gem and the SHA-256 of its `.gem`:
 //!
 //! ```text
@@ -210,7 +210,7 @@ pub struct Fetched {
     pub warnings: Vec<String>,
 }
 
-/// The store under one Rosicler home.
+/// The store under one Byru home.
 #[derive(Clone)]
 pub struct Store {
     root: PathBuf,
@@ -347,7 +347,7 @@ impl Store {
             // staging directory before the rename, if that ever shows up.
             match fs::rename(&staging, &path) {
                 Ok(()) => {}
-                // Another `rosicler` stored the same gem first; its entry is as
+                // Another `byru` stored the same gem first; its entry is as
                 // good as this one.
                 Err(_) if path.join("gem").is_dir() => remove(&staging),
                 Err(e) => return Err(Error::Io(path, e)),
@@ -367,7 +367,7 @@ impl Store {
         result
     }
 
-    /// Remove what a `rosicler` that is no longer running left in
+    /// Remove what a `byru` that is no longer running left in
     /// `store/tmp/`: each name starts with the process id that made it.
     fn sweep(&self) {
         let Ok(dir) = fs::read_dir(self.root.join("tmp")) else {

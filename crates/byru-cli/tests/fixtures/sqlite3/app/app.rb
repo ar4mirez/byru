@@ -1,6 +1,6 @@
 # The Sinatra + SQLite app `crates/byru-cli/tests/sqlite3.rs` serves once
-# `rosicler install` has installed this directory's Gemfile.lock, with
-# sqlite3-rosicler in sqlite3's place: on WEBrick, on 127.0.0.1 and the port
+# `byru install` has installed this directory's Gemfile.lock, with
+# sqlite3-byru in sqlite3's place: on WEBrick, on 127.0.0.1 and the port
 # in `PORT`, over the database at `DATABASE`.
 require "bundler/setup"
 require "sinatra/base"

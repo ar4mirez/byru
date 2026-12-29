@@ -3,40 +3,40 @@
 //! One [`Heap`] per Ractor and no process-global mutable VM state. See
 //! `docs/engine.md`; the exceptions live in `src/shared/`.
 //!
-//! [`Heap`]: https://github.com/ar4mirez/rosicler/issues/6
+//! [`Heap`]: https://github.com/ar4mirez/byru/issues/6
 
-/// Rosicler's own version, reported as `RUBY_ENGINE_VERSION`.
+/// Byru's own version, reported as `RUBY_ENGINE_VERSION`.
 pub const ENGINE_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// What Ruby code sees in `RUBY_ENGINE`.
-pub const ENGINE: &str = "rosicler";
+pub const ENGINE: &str = "byru";
 
 /// The Ruby *language* version this build implements, reported as `RUBY_VERSION`.
 ///
-/// Rosicler targets one language version at a time. ruby/spec's `ruby_version_is`
+/// Byru targets one language version at a time. ruby/spec's `ruby_version_is`
 /// guards and gems' version checks read this. See `docs/cli.md`.
 pub const LANGUAGE_VERSION: &str = "4.0.0";
 
 /// The date of this release, reported as `RUBY_RELEASE_DATE`.
 ///
-/// Rosicler's, not CRuby's: the day [`ENGINE_VERSION`] was cut. Set it together
+/// Byru's, not CRuby's: the day [`ENGINE_VERSION`] was cut. Set it together
 /// with the workspace version.
 pub const RELEASE_DATE: &str = "2026-11-24";
 
 /// Reported as `RUBY_COPYRIGHT`, shaped like CRuby's
 /// `ruby - Copyright (C) 1993-2025 Yukihiro Matsumoto`. The holder is `LICENSE`'s.
-pub const COPYRIGHT: &str = "rosicler - Copyright (C) 2026 Angel Ramirez";
+pub const COPYRIGHT: &str = "byru - Copyright (C) 2026 Angel Ramirez";
 
 /// The platform this build is for, as CRuby and RubyGems spell it:
 /// `x86_64-linux`, `aarch64-linux`, `arm64-darwin24`. Reported as `RUBY_PLATFORM`,
 /// and through `RbConfig::CONFIG["arch"]` it is what `Gem::Platform.local` parses.
 /// Decided at build time, as CRuby decides it; `build.rs` says how.
-pub const PLATFORM: &str = env!("ROSICLER_RUBY_PLATFORM");
+pub const PLATFORM: &str = env!("BYRU_RUBY_PLATFORM");
 
-/// The one-line banner printed by `rosicler --version`, and `RUBY_DESCRIPTION`.
+/// The one-line banner printed by `byru --version`, and `RUBY_DESCRIPTION`.
 ///
 /// Shaped like `ruby -v` so a Ruby developer can read it without being told how:
-/// `rosicler 0.1.0 (ruby 4.0.0) [arm64-darwin24]`.
+/// `byru 0.1.0 (ruby 4.0.0) [arm64-darwin24]`.
 pub fn description() -> String {
     format!("{ENGINE} {ENGINE_VERSION} (ruby {LANGUAGE_VERSION}) [{PLATFORM}]")
 }
@@ -48,7 +48,7 @@ mod tests {
     #[test]
     fn description_names_engine_language_and_platform() {
         let d = description();
-        assert!(d.starts_with("rosicler 0."), "{d}");
+        assert!(d.starts_with("byru 0."), "{d}");
         assert!(d.contains("(ruby 4.0.0)"), "{d}");
         assert!(d.ends_with(&format!("[{PLATFORM}]")), "{d}");
     }

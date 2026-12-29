@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 #
-# Rosicler (#326): CRuby's `pathname_builtin.rb` at v4.0.6, the tag `stdlib/`
+# Byru (#326): CRuby's `pathname_builtin.rb` at v4.0.6, the tag `stdlib/`
 # is vendored at. CRuby loads it at boot and `stdlib/pathname.rb` adds the
 # rest. `pathname.c`'s two C methods, `<=>` and `sub`, are not needed: this file
 # defines them in Ruby when they are missing. Changed below this note for `$~`

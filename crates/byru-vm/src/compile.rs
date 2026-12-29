@@ -3,7 +3,7 @@
 //! Literals, local variables, `if`/`unless`, `while`/`until`, `case`/`when`,
 //! `break` and `next` inside a loop, the logical operators, the specialised
 //! arithmetic and comparison operators, and — since
-//! [#11](https://github.com/ar4mirez/rosicler/issues/11) — `def`, calls, blocks,
+//! [#11](https://github.com/ar4mirez/byru/issues/11) — `def`, calls, blocks,
 //! `yield`, and `->`. Everything else is [`Unsupported`].
 //!
 //! # `Unsupported` is the whole safety property
@@ -12,7 +12,7 @@
 //! span. It never compiles to something approximate. A spec run turns that
 //! error into a `blocked` example, so there is no path from an unimplemented
 //! construct to a *passing* spec — which is the reason
-//! [#5](https://github.com/ar4mirez/rosicler/issues/5) shipped a `blocked` column
+//! [#5](https://github.com/ar4mirez/byru/issues/5) shipped a `blocked` column
 //! rather than matchers it could not honour.
 //!
 //! # Locals
@@ -138,12 +138,12 @@ pub fn program(program: &Program) -> Result<Iseq, Unsupported> {
 /// in that.
 ///
 /// Its string literals are plain mutable Strings, never chilled: this is how
-/// Rosicler compiles its own Ruby.
+/// Byru compiles its own Ruby.
 pub fn program_as(program: &Program, name: &str) -> Result<Iseq, Unsupported> {
     file(program, name, false, false)
 }
 
-/// [`program`], for Rosicler's own core library (`core/*.rb`): `x.nil?` with
+/// [`program`], for Byru's own core library (`core/*.rb`): `x.nil?` with
 /// no arguments and no block is the identity test CRuby's C makes with
 /// `NIL_P`, not a send. The core library stands in for CRuby's C, which
 /// never asks a Ruby-level `nil?`, so a program that redefines `nil?`, makes
@@ -469,10 +469,10 @@ struct Compiler {
     frozen_default: bool,
     /// A literal in a file that says nothing about it is chilled (#263). Set
     /// for a program's own files and `eval` strings unless a flag settles
-    /// `frozen_string_literal`, and not for Rosicler's `core/*.rb`, whose
+    /// `frozen_string_literal`, and not for Byru's `core/*.rb`, whose
     /// literals stand in for CRuby's C and never warn.
     chill: bool,
-    /// Compiling Rosicler's `core/*.rb` (see [`core_program`]): `x.nil?` is an
+    /// Compiling Byru's `core/*.rb` (see [`core_program`]): `x.nil?` is an
     /// identity test rather than a send.
     core: bool,
 }
@@ -3187,7 +3187,7 @@ impl Compiler {
 
     /// `break` and `next`, which are ordinary jumps as long as the loop is in
     /// this frame. Out of a *block* they are non-local exits, and those are
-    /// [#12](https://github.com/ar4mirez/rosicler/issues/12)'s.
+    /// [#12](https://github.com/ar4mirez/byru/issues/12)'s.
     fn jump_out(&mut self, value: Option<&Expr>, is_break: bool, span: Span) -> Emit {
         let Some(&Loop {
             base_depth,
@@ -5509,7 +5509,7 @@ impl Compiler {
     /// Inside a method or a lambda that is a local return. Inside a block it is
     /// a non-local exit through the enclosing method, which shares an unwinding
     /// path with exceptions and belongs to
-    /// [#12](https://github.com/ar4mirez/rosicler/issues/12). The compiler knows
+    /// [#12](https://github.com/ar4mirez/byru/issues/12). The compiler knows
     /// which it is — a block body has no scope barrier — so it refuses the one
     /// it cannot mean rather than emitting a local return for it.
     /// `begin ... rescue ... else ... ensure ... end`.

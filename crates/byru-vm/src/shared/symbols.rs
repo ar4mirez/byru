@@ -1,7 +1,7 @@
 //! The symbol table: `SymbolId` ⇄ name, interned once for the process.
 //!
 //! [`Value::symbol`] has carried a `SymbolId` since
-//! [#6](https://github.com/ar4mirez/rosicler/issues/6) with nothing to give it a
+//! [#6](https://github.com/ar4mirez/byru/issues/6) with nothing to give it a
 //! name. Bytecode is what needs one: an `Iseq` stores symbols *by name* so it is
 //! position-independent (see [`crate::bytecode`]), and linking one means turning
 //! those names into ids.
@@ -14,7 +14,7 @@
 //! CRuby's `rb_str_hash_cmp` would call equal.
 //!
 //! Symbols are never garbage collected in Ruby unless they were created
-//! dynamically, and Rosicler does not create them dynamically yet, so the table is
+//! dynamically, and Byru does not create them dynamically yet, so the table is
 //! append-only in the strict sense: an id is an index that is never reused.
 //!
 //! [`Value::symbol`]: crate::Value::symbol

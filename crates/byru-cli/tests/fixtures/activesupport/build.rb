@@ -3,7 +3,7 @@
 #
 #   ruby crates/byru-cli/tests/fixtures/activesupport/build.rb
 #
-# Runs `suite.rb` as `tests/activesupport.rs` runs it on Rosicler: a copy of
+# Runs `suite.rb` as `tests/activesupport.rs` runs it on Byru: a copy of
 # `app/`, which `vendor.sh` vendors, with the gems of `../install/gems/` it
 # needs unpacked beside it, in a `GEM_HOME`, and nothing listening where the
 # suite looks for Redis and Memcached. Here the gems with a C extension are

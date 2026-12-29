@@ -8,7 +8,7 @@
 //! [`parse`] always returns a [`Parsed`]: a tree, plus whatever the parser and
 //! the lowering had to say about it. It never fails and never panics on bad
 //! input, because Prism recovers from syntax errors and hands back a tree with
-//! `MissingNode` holes, and callers want both halves — `rosicler run` wants the
+//! `MissingNode` holes, and callers want both halves — `byru run` wants the
 //! errors, an editor wants the tree anyway.
 //!
 //! # Coverage
@@ -19,7 +19,7 @@
 //! `ArgumentsNode`, a `WhenNode` — are consumed by that parent; reaching one in
 //! expression position means the lowering has a bug, and it is reported as an
 //! error on the node rather than panicking. That is the "unhandled node" the
-//! sweep in `rosicler parse <dir>` looks for.
+//! sweep in `byru parse <dir>` looks for.
 
 // Safe Rust throughout, but for `serialize`, the calls into Prism's C
 // serialization API that `ruby-prism` does not wrap.
@@ -34,12 +34,12 @@ use byru_ast::{Program, Span};
 ///
 /// Worth separating because the two need opposite responses: a `Syntax` error
 /// is reported to the user, a `Lowering` one is a bug in this crate and is what
-/// `rosicler parse <dir>` sweeps a corpus for.
+/// `byru parse <dir>` sweeps a corpus for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Origin {
     /// The source is not valid Ruby.
     Syntax,
-    /// The source is fine and Rosicler could not lower it.
+    /// The source is fine and Byru could not lower it.
     Lowering,
 }
 

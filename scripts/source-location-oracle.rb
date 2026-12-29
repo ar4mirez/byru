@@ -3,7 +3,7 @@
 
 # The oracle behind `core/ruby_written.rb` (#380).
 #
-# Every core method in Rosicler is Ruby, so every one has a location. CRuby has
+# Every core method in Byru is Ruby, so every one has a location. CRuby has
 # one only for the methods it writes in Ruby itself, in its `<internal:…>`
 # files: `Kernel#tap` answers `["<internal:kernel>", 89]`, and `Array#<<`,
 # written in C, answers `nil`. Which methods are which is not something to read

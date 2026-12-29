@@ -1,10 +1,10 @@
 name: Release
 
-# The `rosicler` binaries `rosicler build --target <triple>` writes an app into
+# The `byru` binaries `byru build --target <triple>` writes an app into
 # (#102, #886; docs/build.md, "Cross-compiling"): one per triple, uploaded to
-# the GitHub release of a `v<version>` tag as `rosicler-<triple>`, the binary
+# the GitHub release of a `v<version>` tag as `byru-<triple>`, the binary
 # itself, which `crates/byru-cli/src/target.rs` fetches from
-# `https://github.com/ar4mirez/rosicler/releases/download/v<version>/rosicler-<triple>`.
+# `https://github.com/ar4mirez/byru/releases/download/v<version>/byru-<triple>`.
 #
 # A pull request that changes this file, or a manual run, does everything but
 # publish: the binaries are workflow artifacts, and the cross build reads them
@@ -64,32 +64,32 @@ jobs:
         run: cargo build --release --locked -p byru-cli
 
       # docs/build.md, "Format": an app for macOS is this binary with the
-      # payload in its `__ROSICLER,__payload` section, signed ad hoc again. The
+      # payload in its `__BYRU,__payload` section, signed ad hoc again. The
       # release binary is signed the same way, so it runs as it is and
       # `codesign --verify --strict` holds before a payload is written in.
       - name: Sign ad hoc (macOS)
         if: runner.os == 'macOS'
         run: |
-          codesign --force --sign - target/release/rosicler
-          codesign --verify --strict --verbose=2 target/release/rosicler
+          codesign --force --sign - target/release/byru
+          codesign --verify --strict --verbose=2 target/release/byru
 
-      - name: rosicler-${{ matrix.triple }}
+      - name: byru-${{ matrix.triple }}
         shell: bash
         run: |
           mkdir dist
-          cp target/release/rosicler "dist/rosicler-${{ matrix.triple }}"
-          version=$(dist/rosicler-${{ matrix.triple }} --version | awk '{ print $2 }')
-          echo "rosicler ${version} for ${{ matrix.triple }}"
+          cp target/release/byru "dist/byru-${{ matrix.triple }}"
+          version=$(dist/byru-${{ matrix.triple }} --version | awk '{ print $2 }')
+          echo "byru ${version} for ${{ matrix.triple }}"
           echo "VERSION=${version}" >> "$GITHUB_ENV"
 
-      # `--target` fetches `v<version>` for the running rosicler's version, so
+      # `--target` fetches `v<version>` for the running byru's version, so
       # a binary under a tag for another version is never fetched.
       - name: The tag names this version
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
         run: |
           if [ "${GITHUB_REF_NAME}" != "v${VERSION}" ]; then
-            echo "::error::tag ${GITHUB_REF_NAME} is not v${VERSION}, the version rosicler reports (Cargo.toml's workspace.package.version)"
+            echo "::error::tag ${GITHUB_REF_NAME} is not v${VERSION}, the version byru reports (Cargo.toml's workspace.package.version)"
             exit 1
           fi
 
@@ -97,18 +97,18 @@ jobs:
       # laid out as the release is, checked by its header, and written into,
       # appended on Linux and in the section and signed on macOS; then the
       # app runs. `fixtures/app` is the app `tests/build_target.rs` builds.
-      - name: rosicler build --target ${{ matrix.triple }} from the asset
+      - name: byru build --target ${{ matrix.triple }} from the asset
         shell: bash
         run: |
           work="${RUNNER_TEMP}/selfcheck"
           cp -R crates/byru-cli/tests/fixtures/app "${work}"
           mkdir -p "${work}/releases/v${VERSION}"
-          cp "dist/rosicler-${{ matrix.triple }}" "${work}/releases/v${VERSION}/"
-          export ROSICLER_HOME="${work}/home" XDG_CACHE_HOME="${work}/cache"
-          export ROSICLER_RELEASES_URL="file://${work}/releases"
+          cp "dist/byru-${{ matrix.triple }}" "${work}/releases/v${VERSION}/"
+          export BYRU_HOME="${work}/home" XDG_CACHE_HOME="${work}/cache"
+          export BYRU_RELEASES_URL="file://${work}/releases"
           cd "${work}/project"
-          "${GITHUB_WORKSPACE}/dist/rosicler-${{ matrix.triple }}" install
-          "${GITHUB_WORKSPACE}/dist/rosicler-${{ matrix.triple }}" build --compile bin/mytool \
+          "${GITHUB_WORKSPACE}/dist/byru-${{ matrix.triple }}" install
+          "${GITHUB_WORKSPACE}/dist/byru-${{ matrix.triple }}" build --compile bin/mytool \
             -o "${work}/mytool" --target "${{ matrix.triple }}"
           if [ "${RUNNER_OS}" = macOS ]; then
             codesign --verify --strict "${work}/mytool"
@@ -121,8 +121,8 @@ jobs:
       # on what it fetches.
       - uses: actions/upload-artifact@v7
         with:
-          name: rosicler-${{ matrix.triple }}
-          path: dist/rosicler-${{ matrix.triple }}
+          name: byru-${{ matrix.triple }}
+          path: dist/byru-${{ matrix.triple }}
           if-no-files-found: error
 
   # Only a `v*` tag publishes. The release is made for the tag if there is
@@ -137,7 +137,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          pattern: rosicler-*
+          pattern: byru-*
           merge-multiple: true
           path: dist
 
@@ -148,16 +148,16 @@ jobs:
         run: |
           ls -l dist
           for triple in x86_64-linux aarch64-linux x86_64-macos aarch64-macos; do
-            test -s "dist/rosicler-${triple}" || { echo "::error::no rosicler-${triple}"; exit 1; }
+            test -s "dist/byru-${triple}" || { echo "::error::no byru-${triple}"; exit 1; }
           done
           if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
-            gh release upload "${GITHUB_REF_NAME}" dist/rosicler-* --clobber
+            gh release upload "${GITHUB_REF_NAME}" dist/byru-* --clobber
           else
-            gh release create "${GITHUB_REF_NAME}" dist/rosicler-* --verify-tag \
+            gh release create "${GITHUB_REF_NAME}" dist/byru-* --verify-tag \
               --title "${GITHUB_REF_NAME}" --generate-notes
           fi
 
-  # The published release as `mise use -g github:ar4mirez/rosicler` installs
+  # The published release as `mise use -g github:ar4mirez/byru` installs
   # it on each platform. A release published with this run's token starts no
   # other workflow, so this calls `mise-install.yml` once the assets are up.
   mise-install:
@@ -167,7 +167,7 @@ jobs:
     with:
       version: ${{ github.ref_name }}
 
-  # The end-to-end check #102 deferred to #886: on macOS, `rosicler build
+  # The end-to-end check #102 deferred to #886: on macOS, `byru build
   # --target aarch64-linux` writes an app that the next job runs on Linux
   # arm64. After a tag's publish it fetches from the published release, the
   # default base; otherwise from a `file://` mirror of this run's binaries.
@@ -183,33 +183,33 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          pattern: rosicler-aarch64-*
+          pattern: byru-aarch64-*
           merge-multiple: true
           path: ${{ runner.temp }}/dist
 
-      - name: rosicler build --target aarch64-linux
+      - name: byru build --target aarch64-linux
         env:
           PUBLISHED: ${{ needs.publish.result == 'success' }}
         run: |
           dist="${RUNNER_TEMP}/dist"
-          chmod +x "${dist}"/rosicler-*
-          rosicler="${dist}/rosicler-aarch64-macos"
-          version=$("${rosicler}" --version | awk '{ print $2 }')
+          chmod +x "${dist}"/byru-*
+          byru="${dist}/byru-aarch64-macos"
+          version=$("${byru}" --version | awk '{ print $2 }')
           work="${RUNNER_TEMP}/cross"
           cp -R crates/byru-cli/tests/fixtures/app "${work}"
-          export ROSICLER_HOME="${work}/home"
+          export BYRU_HOME="${work}/home"
           if [ "${PUBLISHED}" = true ]; then
             echo "from the published release v${version}"
-            unset ROSICLER_RELEASES_URL
+            unset BYRU_RELEASES_URL
           else
             echo "from a file:// mirror of this run's binaries"
             mkdir -p "${work}/releases/v${version}"
-            cp "${dist}/rosicler-aarch64-linux" "${work}/releases/v${version}/"
-            export ROSICLER_RELEASES_URL="file://${work}/releases"
+            cp "${dist}/byru-aarch64-linux" "${work}/releases/v${version}/"
+            export BYRU_RELEASES_URL="file://${work}/releases"
           fi
           cd "${work}/project"
-          "${rosicler}" install
-          "${rosicler}" build --compile bin/mytool -o "${RUNNER_TEMP}/out/mytool" --target aarch64-linux
+          "${byru}" install
+          "${byru}" build --compile bin/mytool -o "${RUNNER_TEMP}/out/mytool" --target aarch64-linux
           file "${RUNNER_TEMP}/out/mytool"
 
       - uses: actions/upload-artifact@v7

@@ -113,10 +113,8 @@ fn tar_of(entries: &[(&str, Option<&str>)]) -> Vec<u8> {
 }
 
 fn scratch(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!(
-        "rosicler-gem-store-unit-{name}-{}",
-        std::process::id()
-    ));
+    let dir =
+        std::env::temp_dir().join(format!("byru-gem-store-unit-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(dir.join("gem")).unwrap();
     dir

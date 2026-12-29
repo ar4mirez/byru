@@ -2,7 +2,7 @@
 # one call's answer or the exception it raised, class and message.
 # `surface.txt` is what CRuby 4.0 printed with upstream Puma 8.1.2, its C
 # extension compiled (`build.rb` records it); `crates/byru-cli/tests/puma.rs`
-# runs this on Rosicler with puma-rosicler installed in puma's place and
+# runs this on Byru with puma-byru installed in puma's place and
 # compares, line for line.
 #
 # What depends on the machine is printed as whether it is what it should be:

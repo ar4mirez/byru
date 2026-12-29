@@ -1,6 +1,6 @@
 # Known answers for the built-in bigdecimal (#109). Each line is a label and
 # what the expression gave; cases.out is what ruby 4.0.9 (bigdecimal 4.0.1)
-# printed, written by make.rb, and tests/bigdecimal.rs checks Rosicler prints
+# printed, written by make.rb, and tests/bigdecimal.rs checks Byru prints
 # the same. A BigDecimal is shown as its inspect, its sign and its _dump, so
 # the digits, the sign of a zero and the word count bigdecimal.c keeps are
 # all compared.

@@ -48,7 +48,7 @@ ok       string_binary "\xFF\x00\xFE binary"@ASCII-8BIT
 ok       array [1, "two"@UTF-8, :three, nil, 4.5]
 ok       array_empty []
 ok       array_nested [[1, [2, [3, []]]], {}]
-ok       hash {"name"@UTF-8 => "Rosicler"@UTF-8, "version"@UTF-8 => 1, "tags"@UTF-8 => ["ruby"@UTF-8, "rust"@UTF-8]}
+ok       hash {"name"@UTF-8 => "Byru"@UTF-8, "version"@UTF-8 => 1, "tags"@UTF-8 => ["ruby"@UTF-8, "rust"@UTF-8]}
 ok       hash_empty {}
 ok       hash_symbol_keys {:a => 1, :b => {:c => [2, 3]}}
 ok       hash_odd_keys {1 => "one"@UTF-8, nil => "nil"@UTF-8, true => "yes"@UTF-8, 2.5 => "float"@UTF-8, [1, 2] => "array"@UTF-8}

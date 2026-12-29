@@ -1,9 +1,9 @@
 //! A project's GEM_HOME linked from the global store (#82,
-//! docs/package-manager.md, "Global store"): `rosicler fetch --gem-home`
+//! docs/package-manager.md, "Global store"): `byru fetch --gem-home`
 //! fetches the gem-store fixtures from a local source and links them into
-//! `.rosicler/gem_home/`, which must be laid out as `gem install` lays one out
+//! `.byru/gem_home/`, which must be laid out as `gem install` lays one out
 //! (`tests/fixtures/gem_home/`, made by RubyGems itself), and which RubyGems
-//! and Bundler running on Rosicler must read unchanged: `require`, a bin stub,
+//! and Bundler running on Byru must read unchanged: `require`, a bin stub,
 //! `Bundler.setup` and `bundle exec`. Nothing touches the network beyond
 //! 127.0.0.1.
 
@@ -19,7 +19,7 @@ use std::sync::{Arc, Mutex};
 use md5::Md5;
 use sha2::{Digest as _, Sha256};
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
@@ -100,8 +100,8 @@ fn serve(stream: TcpStream, files: &Mutex<HashMap<String, Vec<u8>>>) {
     let _ = stream.flush();
 }
 
-/// A Rosicler home and a project for one test, under Cargo's scratch directory
-/// for tests, so nothing touches the real `~/.rosicler`.
+/// A Byru home and a project for one test, under Cargo's scratch directory
+/// for tests, so nothing touches the real `~/.byru`.
 struct Sandbox(PathBuf);
 
 impl Sandbox {
@@ -122,25 +122,25 @@ impl Sandbox {
     }
 
     fn gem_home(&self) -> PathBuf {
-        self.project().join(".rosicler/gem_home")
+        self.project().join(".byru/gem_home")
     }
 
     fn store_gems(&self) -> PathBuf {
         self.home().join("store/gems")
     }
 
-    /// `rosicler` with this sandbox's home, run in the project, with the
-    /// binary's directory on `PATH` so a bin stub's `#!/usr/bin/env rosicler`
+    /// `byru` with this sandbox's home, run in the project, with the
+    /// binary's directory on `PATH` so a bin stub's `#!/usr/bin/env byru`
     /// finds it.
-    fn rosicler(&self) -> Command {
-        let mut command = Command::new(ROSICLER);
-        let bin = Path::new(ROSICLER).parent().unwrap();
+    fn byru(&self) -> Command {
+        let mut command = Command::new(BYRU);
+        let bin = Path::new(BYRU).parent().unwrap();
         let path = std::env::var_os("PATH").unwrap_or_default();
         let mut paths = vec![bin.to_owned()];
         paths.extend(std::env::split_paths(&path));
         command
             .current_dir(self.project())
-            .env("ROSICLER_HOME", self.home())
+            .env("BYRU_HOME", self.home())
             .env("PATH", std::env::join_paths(paths).unwrap());
         for var in [
             "http_proxy",
@@ -163,27 +163,27 @@ impl Sandbox {
     }
 
     fn fetch(&self, server: &Server, gems: &[&str]) -> Output {
-        self.rosicler()
+        self.byru()
             .args([
                 "fetch",
                 "--source",
                 &server.url,
                 "--gem-home",
-                ".rosicler/gem_home",
+                ".byru/gem_home",
             ])
             .args(gems)
             .output()
-            .expect("rosicler runs")
+            .expect("byru runs")
     }
 
-    /// Run `rosicler fetch --gem-home`, expecting success, and return its lines
+    /// Run `byru fetch --gem-home`, expecting success, and return its lines
     /// from `gem home:` on.
     fn link(&self, server: &Server, gems: &[&str]) -> Vec<String> {
         let out = self.fetch(server, gems);
         let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
         assert!(
             out.status.success(),
-            "rosicler fetch failed\nstdout: {stdout}\nstderr: {}",
+            "byru fetch failed\nstdout: {stdout}\nstderr: {}",
             String::from_utf8_lossy(&out.stderr)
         );
         let lines: Vec<String> = stdout
@@ -205,16 +205,16 @@ impl Sandbox {
         fs::write(path, text).unwrap();
     }
 
-    /// `rosicler run <file>` in the project: stdout, after checking it
+    /// `byru run <file>` in the project: stdout, after checking it
     /// succeeded.
     fn run(&self, file: &str, args: &[&str]) -> String {
         let out = self
-            .rosicler()
+            .byru()
             .arg("run")
             .arg(file)
             .args(args)
             .output()
-            .expect("rosicler runs");
+            .expect("byru runs");
         ok(&out, file)
     }
 }
@@ -396,23 +396,23 @@ fn linking_again_writes_nothing_and_a_smaller_set_removes_the_rest() {
     );
     assert!(gem_home.join("bin/alpha").is_file());
 
-    // Under another Rosicler home, its store's entries take the links' place,
+    // Under another Byru home, its store's entries take the links' place,
     // and a gem no longer named goes, though it was linked from the first.
     let other = sandbox.0.join("other-home");
     let out = sandbox
-        .rosicler()
-        .env("ROSICLER_HOME", &other)
+        .byru()
+        .env("BYRU_HOME", &other)
         .args([
             "fetch",
             "--source",
             &server.url,
             "--gem-home",
-            ".rosicler/gem_home",
+            ".byru/gem_home",
         ])
         .args(["alpha@1.0.0", "beta@2.1.0"])
         .output()
         .unwrap();
-    let stdout = ok(&out, "rosicler fetch under another home");
+    let stdout = ok(&out, "byru fetch under another home");
     assert!(
         stdout.ends_with(
             "alpha-1.0.0: linked\nbeta-2.1.0: linked\ngamma-0.3.0-x86_64-linux: removed\n"
@@ -444,7 +444,7 @@ fn a_gem_that_fails_to_fetch_leaves_the_gem_home_alone() {
 }
 
 #[test]
-fn rubygems_on_rosicler_activates_gems_and_runs_their_executables() {
+fn rubygems_on_byru_activates_gems_and_runs_their_executables() {
     let server = Server::start();
     let sandbox = Sandbox::new("rubygems");
     sandbox.link(&server, &ALL);
@@ -463,41 +463,36 @@ puts Gem::Specification.map(&:full_name).sort.join(",")
         "2.1.0\nalpha,beta\nalpha-1.0.0\ntrue\n\
          alpha-1.0.0,beta-2.1.0,gamma-0.3.0-x86_64-linux\n"
     );
-    // The stub runs on Rosicler: `#!/usr/bin/env rosicler` finds it on PATH.
+    // The stub runs on Byru: `#!/usr/bin/env byru` finds it on PATH.
     let out = sandbox
-        .rosicler()
+        .byru()
         .arg(sandbox.gem_home().join("bin/alpha"))
         .output()
         .unwrap();
     let stub = Command::new(sandbox.gem_home().join("bin/alpha"))
-        .envs(
-            sandbox
-                .rosicler()
-                .get_envs()
-                .filter_map(|(k, v)| Some((k, v?))),
-        )
+        .envs(sandbox.byru().get_envs().filter_map(|(k, v)| Some((k, v?))))
         .current_dir(sandbox.project())
         .output()
         .unwrap();
     assert_eq!(ok(&stub, "bin/alpha"), "1.0.0\n");
-    assert_eq!(ok(&out, "rosicler bin/alpha"), "1.0.0\n");
+    assert_eq!(ok(&out, "byru bin/alpha"), "1.0.0\n");
 }
 
 /// A Gemfile and the lockfile Bundler 4 writes for it, against `server`.
 ///
-/// And Bundler's `bundle`: the `libexec/bundle` Rosicler extracts beside its
+/// And Bundler's `bundle`: the `libexec/bundle` Byru extracts beside its
 /// stdlib (#71), found as `Bundler.setup` finds it to record in
 /// `BUNDLE_BIN_PATH`. Returns the executable's path.
 fn bundle(sandbox: &Sandbox, server: &Server) -> PathBuf {
     let out = sandbox
-        .rosicler()
+        .byru()
         .args([
             "run",
             "-e",
             "require 'bundler'; print Bundler::SharedHelpers.bundle_bin_path",
         ])
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     let exe = PathBuf::from(ok(&out, "bundle_bin_path"));
     assert!(
         exe.ends_with("libexec/bundle") && exe.is_file(),
@@ -534,7 +529,7 @@ BUNDLED WITH
 }
 
 #[test]
-fn bundler_setup_on_rosicler_reads_the_gem_home() {
+fn bundler_setup_on_byru_reads_the_gem_home() {
     let server = Server::start();
     let sandbox = Sandbox::new("bundler-setup");
     sandbox.link(&server, &ALL);
@@ -563,7 +558,7 @@ end
 }
 
 #[test]
-fn bundle_exec_on_rosicler_accepts_the_gem_home() {
+fn bundle_exec_on_byru_accepts_the_gem_home() {
     let server = Server::start();
     let sandbox = Sandbox::new("bundle-exec");
     sandbox.link(&server, &ALL);
@@ -578,7 +573,7 @@ puts Alpha::VERSION
 "#,
     );
     assert_eq!(
-        sandbox.run(bundle, &["exec", "rosicler", "check.rb"]),
+        sandbox.run(bundle, &["exec", "byru", "check.rb"]),
         "alpha,beta,bundler\ntrue\n1.0.0\n"
     );
     // An executable of the bundle, found on PATH through the GEM_HOME's

@@ -2,7 +2,7 @@
 # 130 KB of the shape an API answers with — an Array of records, each a Hash
 # of Strings, Integers, Floats, booleans, nil and a nested Array and Hash.
 #
-#   target/release/rosicler run bench/json.rb
+#   target/release/byru run bench/json.rb
 #   ruby --yjit bench/json.rb
 #
 # Numbers go in the pull request, not here (`docs/roadmap.md`, rule 7).

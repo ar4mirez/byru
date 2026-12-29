@@ -1,8 +1,8 @@
-//! `rosicler install` (#84, docs/package-manager.md, "Pipeline") against
+//! `byru install` (#84, docs/package-manager.md, "Pipeline") against
 //! rubygems.org's own files served on 127.0.0.1 (`fixtures/install/`, taken
 //! by its `snapshot.sh`): the `plain` fixture resolved afresh and the Sinatra
 //! fixture's lockfile installed as it is, each into a project of its own
-//! with a Rosicler home of its own, and `--frozen`'s answer when the Gemfile
+//! with a Byru home of its own, and `--frozen`'s answer when the Gemfile
 //! and the lockfile agree and when they do not. Each fixture's Gemfile and
 //! lockfile name rubygems.org; the copy the test installs names the local
 //! server instead, and nothing touches the network beyond 127.0.0.1.
@@ -15,7 +15,7 @@ use std::process::{Command, Output};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 const RUBYGEMS: &str = "https://rubygems.org";
 
 fn fixtures() -> PathBuf {
@@ -99,7 +99,7 @@ fn rake_version() -> String {
         .expect("a rake gem in the snapshot")
 }
 
-/// A project and a Rosicler home of its own, under the test's scratch
+/// A project and a Byru home of its own, under the test's scratch
 /// directory.
 struct Sandbox {
     root: PathBuf,
@@ -143,13 +143,13 @@ impl Sandbox {
         fs::read_to_string(self.project().join(name)).unwrap()
     }
 
-    /// `rosicler` with this sandbox's home, run in the project, with nothing
+    /// `byru` with this sandbox's home, run in the project, with nothing
     /// of the environment's gems or Bundler settings.
-    fn rosicler(&self) -> Command {
-        let mut command = Command::new(ROSICLER);
+    fn byru(&self) -> Command {
+        let mut command = Command::new(BYRU);
         command
             .current_dir(self.project())
-            .env("ROSICLER_HOME", self.home());
+            .env("BYRU_HOME", self.home());
         for var in [
             "http_proxy",
             "HTTP_PROXY",
@@ -172,16 +172,16 @@ impl Sandbox {
     }
 
     fn install(&self, args: &[&str]) -> Output {
-        self.rosicler()
+        self.byru()
             .arg("install")
             .args(args)
             .output()
-            .expect("rosicler runs")
+            .expect("byru runs")
     }
 
     /// The gems linked into the project's GEM_HOME, by full name.
     fn linked(&self) -> Vec<String> {
-        let mut names: Vec<String> = fs::read_dir(self.project().join(".rosicler/gem_home/gems"))
+        let mut names: Vec<String> = fs::read_dir(self.project().join(".byru/gem_home/gems"))
             .map(|dir| {
                 dir.flatten()
                     .map(|e| e.file_name().to_string_lossy().into_owned())
@@ -226,7 +226,7 @@ fn plain_installs_rake_and_run_requires_it() {
     let rake = rake_version();
 
     let out = sandbox.install(&[]);
-    assert_eq!(ok(&out, "rosicler install"), format!("+ rake {rake}\n"));
+    assert_eq!(ok(&out, "byru install"), format!("+ rake {rake}\n"));
     assert_eq!(stderr(&out), "");
 
     // The lockfile `bundle lock` writes where there is none.
@@ -261,25 +261,25 @@ fn plain_installs_rake_and_run_requires_it() {
     assert_eq!(sandbox.linked(), [format!("rake-{rake}")]);
     assert_eq!(
         sandbox.read(".bundle/config"),
-        "---\nBUNDLE_PATH: \".rosicler/gem_home\"\n"
+        "---\nBUNDLE_PATH: \".byru/gem_home\"\n"
     );
 
-    // `rosicler run -e` is `ruby -e` with the project's gems visible.
+    // `byru run -e` is `ruby -e` with the project's gems visible.
     let out = sandbox
-        .rosicler()
+        .byru()
         .args(["run", "-e", "require \"rake\"; puts Rake::VERSION"])
         .output()
         .unwrap();
-    assert_eq!(ok(&out, "rosicler run -e"), format!("{rake}\n"));
+    assert_eq!(ok(&out, "byru run -e"), format!("{rake}\n"));
     // A subdirectory of the project sees them too.
     fs::create_dir_all(sandbox.project().join("lib")).unwrap();
     let out = sandbox
-        .rosicler()
+        .byru()
         .current_dir(sandbox.project().join("lib"))
         .args(["run", "-e", "require \"rake\"; puts Rake::VERSION"])
         .output()
         .unwrap();
-    assert_eq!(ok(&out, "rosicler run -e in lib/"), format!("{rake}\n"));
+    assert_eq!(ok(&out, "byru run -e in lib/"), format!("{rake}\n"));
 }
 
 /// Where the require map (#66) answers for each file, once `gem "rake"` has
@@ -302,15 +302,15 @@ fn install_writes_the_require_map_and_programs_use_it() {
     let sandbox = Sandbox::new("require-map");
     sandbox.copy("plain", &server);
     ok(&sandbox.install(&[]), "the first install");
-    let map = sandbox.project().join(".rosicler/require_map.bin");
-    assert!(map.is_file(), "rosicler install writes {}", map.display());
+    let map = sandbox.project().join(".byru/require_map.bin");
+    assert!(map.is_file(), "byru install writes {}", map.display());
     let expected = format!(
         "rake.rb: map\nrake/version.rb: map\noptparse.rb: map\n{}\n",
         rake_version()
     );
     let probe = || {
         let out = sandbox
-            .rosicler()
+            .byru()
             .args(["run", "-e", REQUIRE_MAP_PROBE])
             .output()
             .unwrap();
@@ -356,12 +356,12 @@ fn a_warm_install_fetches_nothing_and_writes_nothing() {
     assert_eq!(sandbox.read("Gemfile.lock"), lock);
     assert_eq!(server.gems_served(), served);
 
-    // A second project with the same Rosicler home links the stored gem.
+    // A second project with the same Byru home links the stored gem.
     let other = sandbox.root.join("other");
     fs::create_dir_all(&other).unwrap();
     fs::write(other.join("Gemfile"), sandbox.read("Gemfile")).unwrap();
     let out = sandbox
-        .rosicler()
+        .byru()
         .current_dir(&other)
         .arg("install")
         .output()
@@ -387,7 +387,7 @@ fn a_gem_taken_out_of_the_gemfile_is_removed() {
     sandbox.write("Gemfile", &gemfile);
 
     let out = sandbox.install(&[]);
-    assert_eq!(ok(&out, "rosicler install"), "- webrick 1.9.2\n");
+    assert_eq!(ok(&out, "byru install"), "- webrick 1.9.2\n");
     assert!(!sandbox.linked().contains(&"webrick-1.9.2".to_owned()));
     let lock = sandbox.read("Gemfile.lock");
     assert!(!lock.contains("webrick"), "{lock}");
@@ -402,15 +402,15 @@ fn frozen_is_silent_when_the_lock_would_not_change() {
     let lock = sandbox.read("Gemfile.lock");
 
     let out = sandbox.install(&["--frozen"]);
-    assert_eq!(ok(&out, "rosicler install --frozen"), "Nothing to change\n");
+    assert_eq!(ok(&out, "byru install --frozen"), "Nothing to change\n");
     assert_eq!(stderr(&out), "");
     assert_eq!(sandbox.read("Gemfile.lock"), lock);
 
     // From the lockfile alone, into an empty GEM_HOME, it installs.
-    fs::remove_dir_all(sandbox.project().join(".rosicler")).unwrap();
+    fs::remove_dir_all(sandbox.project().join(".byru")).unwrap();
     let out = sandbox.install(&["--frozen"]);
     assert_eq!(
-        ok(&out, "rosicler install --frozen"),
+        ok(&out, "byru install --frozen"),
         format!("+ rake {}\n", rake_version())
     );
     assert_eq!(stderr(&out), "");
@@ -428,7 +428,7 @@ fn frozen_errors_when_the_lock_would_change() {
     let linked = sandbox.linked();
 
     // A gem added: Bundler 4.0.20's words, `bundle install` being
-    // `rosicler install`, and its status.
+    // `byru install`, and its status.
     sandbox.write("Gemfile", &format!("{gemfile}gem \"rack\", \"~> 3.0\"\n"));
     let out = sandbox.install(&["--frozen"]);
     assert_eq!(out.status.code(), Some(16), "{}", stderr(&out));
@@ -436,7 +436,7 @@ fn frozen_errors_when_the_lock_would_change() {
         stderr(&out),
         "The dependencies in your gemfile changed, but the lockfile can't be updated \
          because frozen mode is set\n\nYou have added to the Gemfile:\n* rack (~> 3.0)\n\n\
-         Run `rosicler install` elsewhere and add the updated Gemfile.lock to version control.\n"
+         Run `byru install` elsewhere and add the updated Gemfile.lock to version control.\n"
     );
     assert_eq!(String::from_utf8_lossy(&out.stdout), "");
     assert_eq!(sandbox.read("Gemfile.lock"), lock);
@@ -450,7 +450,7 @@ fn frozen_errors_when_the_lock_would_change() {
         stderr(&out),
         "Some dependencies were deleted from your gemfile, but the lockfile can't be updated \
          because frozen mode is set\n\nYou have deleted from the Gemfile:\n* rake\n\n\
-         Run `rosicler install` elsewhere and add the updated Gemfile.lock to version control.\n"
+         Run `byru install` elsewhere and add the updated Gemfile.lock to version control.\n"
     );
     assert_eq!(sandbox.read("Gemfile.lock"), lock);
     assert_eq!(sandbox.linked(), linked);
@@ -467,7 +467,7 @@ fn frozen_errors_when_the_lock_would_change() {
         "The dependencies in your gemfile changed, but the lockfile can't be updated \
          because frozen mode is set\n\nYou have added to the Gemfile:\n* rake (< 13)\n\n\
          You have deleted from the Gemfile:\n* rake\n\n\
-         Run `rosicler install` elsewhere and add the updated Gemfile.lock to version control.\n"
+         Run `byru install` elsewhere and add the updated Gemfile.lock to version control.\n"
     );
     assert_eq!(sandbox.read("Gemfile.lock"), lock);
 
@@ -492,7 +492,7 @@ fn sinatra_lock_installs_from_its_lockfile() {
 
     let out = sandbox.install(&["--frozen"]);
     assert_eq!(
-        ok(&out, "rosicler install --frozen"),
+        ok(&out, "byru install --frozen"),
         "+ base64 0.3.0\n+ logger 1.7.0\n+ mustermann 3.1.1\n+ rack 3.2.8\n\
          + rack-protection 4.2.1\n+ rack-session 2.1.2\n+ rackup 2.3.1\n\
          + sinatra 4.2.1\n+ tilt 2.9.0\n+ webrick 1.9.2\n"
@@ -504,10 +504,10 @@ fn sinatra_lock_installs_from_its_lockfile() {
     assert_eq!(sandbox.linked().len(), 10);
 
     // The gems load through RubyGems from the GEM_HOME. (`webrick` is
-    // left out: Rosicler's standard library has one, which `require` finds
+    // left out: Byru's standard library has one, which `require` finds
     // before it activates the gem.)
     let out = sandbox
-        .rosicler()
+        .byru()
         .args([
             "run",
             "-e",
@@ -517,7 +517,7 @@ fn sinatra_lock_installs_from_its_lockfile() {
         .output()
         .unwrap();
     assert_eq!(
-        ok(&out, "rosicler run -e"),
+        ok(&out, "byru run -e"),
         "3.2.8\nmustermann-3.1.1,rack-3.2.8,rackup-2.3.1,tilt-2.9.0\n"
     );
 }
@@ -537,7 +537,7 @@ fn sinatra_lock_serves_a_request() {
     let server = Server::start();
     let sandbox = Sandbox::new("sinatra-serve");
     sandbox.copy("sinatra-lock", &server);
-    ok(&sandbox.install(&["--frozen"]), "rosicler install --frozen");
+    ok(&sandbox.install(&["--frozen"]), "byru install --frozen");
 
     // A port nothing listens on: the kernel's, given back for the app.
     let port = TcpListener::bind("127.0.0.1:0")
@@ -546,17 +546,17 @@ fn sinatra_lock_serves_a_request() {
         .unwrap()
         .port();
     // rack-session's cookie store requires `openssl` as Sinatra loads it,
-    // and gets Rosicler's built-in (#106).
+    // and gets Byru's built-in (#106).
     let mut child = Child(
         sandbox
-            .rosicler()
+            .byru()
             .arg("run")
             .arg("app.rb")
             .env("PORT", port.to_string())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::piped())
             .spawn()
-            .expect("rosicler runs"),
+            .expect("byru runs"),
     );
 
     // The installed Sinatra, on WEBrick, answers once it has booted.

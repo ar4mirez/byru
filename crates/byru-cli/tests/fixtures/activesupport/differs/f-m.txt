@@ -1,7 +1,7 @@
-# How a test ends on CRuby 4.0.9, how on Rosicler (`-`: it does not run; `L`: the
+# How a test ends on CRuby 4.0.9, how on Byru (`-`: it does not run; `L`: the
 # file does not load), and its name, for each that differs.
 
-# `msgpack` has no Rosicler build yet. The metadata tests load it before they
+# `msgpack` has no Byru build yet. The metadata tests load it before they
 # define anything.
 . - MessageEncryptorMetadataTest#test_:expires_at_overrides_:expires_in
 . - MessageEncryptorMetadataTest#test_:purpose_can_be_a_symbol

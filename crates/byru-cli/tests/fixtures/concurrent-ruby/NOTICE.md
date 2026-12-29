@@ -1,7 +1,7 @@
 # Where this fixture's third-party files come from
 
 `tests/concurrent_ruby.rs` runs concurrent-ruby's own specs of the parts
-`gems/concurrent-ruby-rosicler` patches, on Rosicler (#130) with RSpec, so both
+`gems/concurrent-ruby-byru` patches, on Byru (#130) with RSpec, so both
 are here, unchanged, from upstream.
 
 ## concurrent-ruby's specs: `app/spec/`
@@ -15,11 +15,11 @@ packaged gem does not carry its suite. One is not the release's:
 the pull request the gem's first patch comes from,
 https://github.com/ruby-concurrency/concurrent-ruby/pull/1147, at commit
 `4ad587f9c549df18fa4079eacc68cd96481c9c5b`.
-`gems/concurrent-ruby-rosicler/vendor.sh` vendors them, and `vendor.sh
+`gems/concurrent-ruby-byru/vendor.sh` vendors them, and `vendor.sh
 --check`, which CI's drift job runs, fails when any differs from upstream's.
 
 concurrent-ruby is released under the MIT License; its text, with the copyright
-holders, is `gems/concurrent-ruby-rosicler/LICENSE-concurrent-ruby`, upstream's
+holders, is `gems/concurrent-ruby-byru/LICENSE-concurrent-ruby`, upstream's
 `LICENSE.txt`.
 
 ## The gems: `../install/gems/`

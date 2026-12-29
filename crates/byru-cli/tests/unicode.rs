@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/unicode")
@@ -15,7 +15,7 @@ fn fixtures() -> PathBuf {
 
 /// Run `name.rb`, given a file of `ucd/` if it reads one, and compare.
 fn prints_what_ruby_does(name: &str, data: Option<&str>) {
-    let mut command = Command::new(ROSICLER);
+    let mut command = Command::new(BYRU);
     command
         .arg("run")
         .arg(fixtures().join(format!("{name}.rb")))
@@ -24,7 +24,7 @@ fn prints_what_ruby_does(name: &str, data: Option<&str>) {
     if let Some(data) = data {
         command.arg(fixtures().join("ucd").join(data));
     }
-    let output = command.output().expect("rosicler runs");
+    let output = command.output().expect("byru runs");
     assert!(
         output.status.success(),
         "{name}.rb failed: {}",
@@ -39,9 +39,7 @@ fn prints_what_ruby_does(name: &str, data: Option<&str>) {
         .enumerate()
         .filter(|(_, (ruby, ours))| ruby != ours)
         .take(20)
-        .map(|(at, (ruby, ours))| {
-            format!("line {}:\n  ruby:     {ruby}\n  rosicler: {ours}", at + 1)
-        })
+        .map(|(at, (ruby, ours))| format!("line {}:\n  ruby:     {ruby}\n  byru: {ours}", at + 1))
         .collect();
     assert!(differing.is_empty(), "{name}.rb:\n{}", differing.join("\n"));
     assert_eq!(
@@ -86,7 +84,7 @@ fn grapheme_clusters_conform() {
 /// program that never normalizes pays nothing for them.
 #[test]
 fn normalization_loads_on_first_use() {
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .args(["run", "-e"])
         .arg(
             r#"loaded = -> { $".grep(/unicode_normalize/).size }
@@ -96,7 +94,7 @@ fn normalization_loads_on_first_use() {
                print loaded.call"#,
         )
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
         "0 UnicodeNormalize 2",

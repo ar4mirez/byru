@@ -1,10 +1,10 @@
-//! `rosicler test`'s parent and workers (#92, docs/test-runner.md,
-//! "Execution"), on the built `rosicler`: the helpers are required once, in
+//! `byru test`'s parent and workers (#92, docs/test-runner.md,
+//! "Execution"), on the built `byru`: the helpers are required once, in
 //! the parent, the workers are forked after them, `-j` sets how many, and a
 //! worker that dies is reported with the file it was running.
 //!
 //! Each fixture under `tests/fixtures/test_runner/` logs to the file
-//! `ROSICLER_TEST_LOG` names, one line per helper load and per test file, with
+//! `BYRU_TEST_LOG` names, one line per helper load and per test file, with
 //! the pid that did it. Worker counts stay at 3 or under.
 //!
 //! Spec files run after the Minitest files (#837), each phase in a process
@@ -27,13 +27,13 @@
 //!
 //! The runner prints the report itself (#94): a character per result as it
 //! comes, then each failure and error with its `file:line` and backtrace,
-//! gem frames folded, a summary line, and a `rosicler test file:line` command
+//! gem frames folded, a summary line, and a `byru test file:line` command
 //! per failure, which these tests paste into a shell and run. Each
 //! framework's own report is left out. `--reporter junit` (#95) prints JUnit
 //! XML instead, checked against the schema CI systems read
 //! (`tests/fixtures/test_runner/junit.xsd`).
 //!
-//! A run keeps each file's time in `.rosicler/test_timings.json` where it
+//! A run keeps each file's time in `.byru/test_timings.json` where it
 //! runs and hands the files out longest first next time (#96), so each run
 //! of a fixture here is in a copy of its own, which starts with no times
 //! kept and is removed after it.
@@ -44,7 +44,7 @@ use std::process::{Command, Output};
 
 use serde_json::{Value, json};
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 fn fixtures() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/test_runner")
@@ -75,10 +75,7 @@ fn copy_of(dir: &Path) -> Option<Copy> {
     // can do, so copies made at once by tests on other threads stay apart.
     let root = (0..)
         .map(|n| {
-            std::env::temp_dir().join(format!(
-                "rosicler-test-runner-copy-{}-{n}",
-                std::process::id()
-            ))
+            std::env::temp_dir().join(format!("byru-test-runner-copy-{}-{n}", std::process::id()))
         })
         .find(|root| match std::fs::create_dir(root) {
             Ok(()) => true,
@@ -109,28 +106,25 @@ fn copy_tree(from: &Path, to: &Path) {
 
 /// A log file of its own for one test, in a fresh directory.
 fn scratch(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!(
-        "rosicler-test-runner-{name}-{}",
-        std::process::id()
-    ));
+    let dir = std::env::temp_dir().join(format!("byru-test-runner-{name}-{}", std::process::id()));
     std::fs::remove_dir_all(&dir).ok();
     std::fs::create_dir_all(&dir).expect("a scratch directory");
     dir
 }
 
-/// `rosicler test` with `args` in `dir`, or in a copy of it when it is a
+/// `byru test` with `args` in `dir`, or in a copy of it when it is a
 /// fixture, logging to `log`.
-fn rosicler_test(dir: &Path, args: &[&str], log: &Path, env: &[(&str, &str)]) -> Output {
+fn byru_test(dir: &Path, args: &[&str], log: &Path, env: &[(&str, &str)]) -> Output {
     let copy = copy_of(dir);
     let dir = copy.as_ref().map_or(dir, |copy| copy.dir.as_path());
-    Command::new(ROSICLER)
+    Command::new(BYRU)
         .arg("test")
         .args(args)
         .current_dir(dir)
-        .env("ROSICLER_TEST_LOG", log)
+        .env("BYRU_TEST_LOG", log)
         .envs(env.iter().copied())
         .output()
-        .expect("rosicler runs")
+        .expect("byru runs")
 }
 
 fn lines(log: &Path) -> Vec<Vec<String>> {
@@ -153,11 +147,11 @@ fn boot_on(jobs: usize) -> BTreeSet<String> {
     let dir = scratch(&format!("boot-{jobs}"));
     let log = dir.join("log");
     let jobs_arg = jobs.to_string();
-    let output = rosicler_test(
+    let output = byru_test(
         &fixture("boot"),
         &["-j", &jobs_arg],
         &log,
-        &[("ROSICLER_TEST_BARRIER", &jobs_arg)],
+        &[("BYRU_TEST_BARRIER", &jobs_arg)],
     );
     let lines = lines(&log);
     std::fs::remove_dir_all(&dir).ok();
@@ -214,7 +208,7 @@ fn one_worker_runs_every_file_in_turn() {
 fn a_worker_that_dies_is_reported_with_its_file_and_the_rest_still_run() {
     let dir = scratch("crash");
     let log = dir.join("log");
-    let output = rosicler_test(&fixture("crash"), &["-j", "2"], &log, &[]);
+    let output = byru_test(&fixture("crash"), &["-j", "2"], &log, &[]);
     let lines = lines(&log);
     std::fs::remove_dir_all(&dir).ok();
     let err = stderr(&output);
@@ -240,8 +234,7 @@ fn a_worker_that_dies_is_reported_with_its_file_and_the_rest_still_run() {
         "test/f_raise_test.rb",
     ] {
         assert!(
-            out.lines()
-                .any(|line| line == format!("rosicler test {file}")),
+            out.lines().any(|line| line == format!("byru test {file}")),
             "{out}"
         );
     }
@@ -259,7 +252,7 @@ fn a_worker_that_dies_is_reported_with_its_file_and_the_rest_still_run() {
 fn a_helpers_at_exit_runs_in_each_worker_and_not_in_the_parent() {
     let dir = scratch("at-exit");
     let log = dir.join("log");
-    let output = rosicler_test(&fixture("at_exit"), &["-j", "1"], &log, &[]);
+    let output = byru_test(&fixture("at_exit"), &["-j", "1"], &log, &[]);
     let lines = lines(&log);
     std::fs::remove_dir_all(&dir).ok();
     assert!(output.status.success(), "stderr: {}", stderr(&output));
@@ -283,11 +276,11 @@ fn a_worker_failing_after_its_last_file_fails_the_run() {
     ] {
         let dir = scratch(&format!("at-exit-{mode}"));
         let log = dir.join("log");
-        let output = rosicler_test(
+        let output = byru_test(
             &fixture("at_exit"),
             &["-j", "1"],
             &log,
-            &[("ROSICLER_TEST_AT_EXIT", mode)],
+            &[("BYRU_TEST_AT_EXIT", mode)],
         );
         std::fs::remove_dir_all(&dir).ok();
         let err = stderr(&output);
@@ -314,7 +307,7 @@ fn by_name<'a>(lines: &'a [Vec<String>], kind: &str) -> Vec<(&'a str, &'a str)> 
 fn spec_files_run_through_rspec_in_workers_after_the_tests() {
     let dir = scratch("rspec");
     let log = dir.join("log");
-    let output = rosicler_test(&fixture("rspec"), &["-j", "2"], &log, &[]);
+    let output = byru_test(&fixture("rspec"), &["-j", "2"], &log, &[]);
     let lines = lines(&log);
     std::fs::remove_dir_all(&dir).ok();
     let err = stderr(&output);
@@ -425,7 +418,7 @@ fn spec_files_run_through_rspec_in_workers_after_the_tests() {
 fn a_passing_spec_only_project_passes() {
     let dir = scratch("rspec-only");
     let log = dir.join("log");
-    let output = rosicler_test(&fixture("rspec_only"), &["-j", "1"], &log, &[]);
+    let output = byru_test(&fixture("rspec_only"), &["-j", "1"], &log, &[]);
     let lines = lines(&log);
     std::fs::remove_dir_all(&dir).ok();
     let err = stderr(&output);
@@ -453,7 +446,7 @@ fn spec_files_without_rspec_installed_fail_the_run_unloaded() {
     let gems = dir.join("gems");
     std::fs::create_dir_all(&gems).expect("a gem home");
     let gems = gems.to_str().expect("a UTF-8 path");
-    let output = rosicler_test(
+    let output = byru_test(
         &fixture("rspec_missing"),
         &["-j", "1"],
         &log,
@@ -474,7 +467,7 @@ fn spec_files_without_rspec_installed_fail_the_run_unloaded() {
 #[test]
 fn no_test_files_is_an_error() {
     let dir = scratch("empty");
-    let output = rosicler_test(&dir, &["-j", "1"], &dir.join("log"), &[]);
+    let output = byru_test(&dir, &["-j", "1"], &dir.join("log"), &[]);
     std::fs::remove_dir_all(&dir).ok();
     assert_eq!(output.status.code(), Some(1));
     assert!(
@@ -487,7 +480,7 @@ fn no_test_files_is_an_error() {
 #[test]
 fn dash_j_must_be_at_least_one() {
     let dir = scratch("zero");
-    let output = rosicler_test(&dir, &["-j", "0"], &dir.join("log"), &[]);
+    let output = byru_test(&dir, &["-j", "0"], &dir.join("log"), &[]);
     std::fs::remove_dir_all(&dir).ok();
     assert_eq!(output.status.code(), Some(2), "{}", stderr(&output));
 }
@@ -510,12 +503,12 @@ fn json_lines(output: &Output) -> Vec<Value> {
         .collect()
 }
 
-/// `rosicler test --reporter json` with `args` on the fixture `name`, every
+/// `byru test --reporter json` with `args` on the fixture `name`, every
 /// event it printed but the last, and the last, the `summary`.
 fn events_of(name: &str, args: &[&str]) -> (Output, Vec<Value>, Value) {
     let dir = scratch(&format!("events-{name}"));
     let args: Vec<&str> = ["--reporter", "json"].iter().chain(args).copied().collect();
-    let output = rosicler_test(&fixture(name), &args, &dir.join("log"), &[]);
+    let output = byru_test(&fixture(name), &args, &dir.join("log"), &[]);
     std::fs::remove_dir_all(&dir).ok();
     let mut events = json_lines(&output);
     let summary = events.pop().unwrap_or_default();
@@ -675,7 +668,7 @@ fn minitest_and_rspec_each_report_every_test_as_one_event_line() {
 
     // The runner's report, in place of each framework's own.
     let dir = scratch("events-report");
-    let output = rosicler_test(&fixture("events"), &["-j", "2"], &dir.join("log"), &[]);
+    let output = byru_test(&fixture("events"), &["-j", "2"], &dir.join("log"), &[]);
     std::fs::remove_dir_all(&dir).ok();
     let out = stdout(&output);
     assert!(
@@ -741,7 +734,7 @@ fn many_events_from_several_workers_each_arrive_as_a_whole_line() {
     assert_eq!(done, 9, "a `done` per file");
 }
 
-/// What `rosicler test` printed on stdout.
+/// What `byru test` printed on stdout.
 fn stdout(output: &Output) -> String {
     String::from_utf8_lossy(&output.stdout).into_owned()
 }
@@ -757,7 +750,7 @@ fn reruns(out: &str) -> Vec<String> {
 #[test]
 fn the_report_prints_progress_then_each_failure_then_a_summary() {
     let dir = scratch("report");
-    let output = rosicler_test(&fixture("report"), &["-j", "2"], &dir.join("log"), &[]);
+    let output = byru_test(&fixture("report"), &["-j", "2"], &dir.join("log"), &[]);
     std::fs::remove_dir_all(&dir).ok();
     let out = stdout(&output);
     assert_eq!(output.status.code(), Some(1), "a test failed: {out}");
@@ -815,10 +808,10 @@ fn the_report_prints_progress_then_each_failure_then_a_summary() {
     assert_eq!(
         reruns(&out),
         [
-            "rosicler test test/report_test.rb:8 # ReportTest#test_fails",
-            "rosicler test test/report_test.rb:12 # ReportTest#test_fails_through_a_gem",
-            "rosicler test test/report_test.rb:18 # ReportTest#test_errors",
-            "rosicler test spec/report_spec.rb:6 # report fails",
+            "byru test test/report_test.rb:8 # ReportTest#test_fails",
+            "byru test test/report_test.rb:12 # ReportTest#test_fails_through_a_gem",
+            "byru test test/report_test.rb:18 # ReportTest#test_errors",
+            "byru test spec/report_spec.rb:6 # report fails",
         ],
         "{out}"
     );
@@ -827,7 +820,7 @@ fn the_report_prints_progress_then_each_failure_then_a_summary() {
 #[test]
 fn gem_frames_are_folded_out_of_a_backtrace() {
     let dir = scratch("report-gem");
-    let output = rosicler_test(
+    let output = byru_test(
         &fixture("report"),
         &["-j", "1", "test/report_test.rb:12"],
         &dir.join("log"),
@@ -853,7 +846,7 @@ fn gem_frames_are_folded_out_of_a_backtrace() {
 fn the_exit_status_is_zero_when_nothing_failed() {
     let dir = scratch("report-pass");
     // The skipped test and the passing example only.
-    let output = rosicler_test(
+    let output = byru_test(
         &fixture("report"),
         &["-j", "2", "test/report_test.rb:22", "spec/report_spec.rb:4"],
         &dir.join("log"),
@@ -869,16 +862,14 @@ fn the_exit_status_is_zero_when_nothing_failed() {
     assert!(!out.contains("Re-run"), "nothing to re-run: {out}");
 }
 
-/// `command` pasted into `sh` in a copy of `fixture`, with `rosicler` on the
+/// `command` pasted into `sh` in a copy of `fixture`, with `byru` on the
 /// PATH: its output, and the results it reports, from the same command
-/// pasted again with `rosicler` a shell function that adds `--reporter json`
+/// pasted again with `byru` a shell function that adds `--reporter json`
 /// after `test`.
 fn paste(fixture: &Path, command: &str) -> (Output, Vec<Value>) {
     let copy = copy_of(fixture);
     let fixture = copy.as_ref().map_or(fixture, |copy| copy.dir.as_path());
-    let bin = Path::new(ROSICLER)
-        .parent()
-        .expect("the binary's directory");
+    let bin = Path::new(BYRU).parent().expect("the binary's directory");
     let path = std::env::join_paths(std::iter::once(bin.to_path_buf()).chain(
         std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()),
     ))
@@ -894,7 +885,7 @@ fn paste(fixture: &Path, command: &str) -> (Output, Vec<Value>) {
     };
     let pasted = sh(command);
     let json = sh(&format!(
-        "rosicler() {{ subcommand=\"$1\"; shift; command rosicler \"$subcommand\" --reporter json \"$@\"; }}\n{command}"
+        "byru() {{ subcommand=\"$1\"; shift; command byru \"$subcommand\" --reporter json \"$@\"; }}\n{command}"
     ));
     let results = json_lines(&json).into_iter().filter(is_result).collect();
     (pasted, results)
@@ -903,7 +894,7 @@ fn paste(fixture: &Path, command: &str) -> (Output, Vec<Value>) {
 /// A re-run command's location and the name of the test it is for.
 fn location_and_name(command: &str) -> (&str, &str) {
     command
-        .strip_prefix("rosicler test ")
+        .strip_prefix("byru test ")
         .and_then(|rest| rest.split_once(" # "))
         .expect("a command and the test's name")
 }
@@ -911,7 +902,7 @@ fn location_and_name(command: &str) -> (&str, &str) {
 #[test]
 fn each_printed_re_run_command_runs_its_failure_alone_when_pasted() {
     let dir = scratch("report-rerun");
-    let output = rosicler_test(&fixture("report"), &["-j", "2"], &dir.join("log"), &[]);
+    let output = byru_test(&fixture("report"), &["-j", "2"], &dir.join("log"), &[]);
     let out = stdout(&output);
     assert_eq!(output.status.code(), Some(1), "{out}");
     let commands = reruns(&out);
@@ -948,9 +939,9 @@ fn each_printed_re_run_command_runs_its_failure_alone_when_pasted() {
 fn a_test_defined_outside_the_file_that_runs_it_re_runs_from_that_file() {
     // A Minitest test from a module a test class includes, and an RSpec
     // example from shared examples a group includes, each defined in a file
-    // under `support/` that `rosicler test` cannot run.
+    // under `support/` that `byru test` cannot run.
     let dir = scratch("report-shared");
-    let output = rosicler_test(&fixture("shared"), &["-j", "1"], &dir.join("log"), &[]);
+    let output = byru_test(&fixture("shared"), &["-j", "1"], &dir.join("log"), &[]);
     let out = stdout(&output);
     assert_eq!(output.status.code(), Some(1), "{out}{}", stderr(&output));
     assert!(
@@ -972,8 +963,8 @@ fn a_test_defined_outside_the_file_that_runs_it_re_runs_from_that_file() {
     assert_eq!(
         commands,
         [
-            "rosicler test test/shared_test.rb # SharedTest#test_shared_fails",
-            "rosicler test spec/shared_spec.rb:6 # shared behaves like a sum adds up",
+            "byru test test/shared_test.rb # SharedTest#test_shared_fails",
+            "byru test spec/shared_spec.rb:6 # shared behaves like a sum adds up",
         ],
         "{out}"
     );
@@ -1024,13 +1015,13 @@ fn a_test_in_a_class_reopened_by_a_second_file_re_runs_from_that_file() {
     // Both files on one worker: the class appears with the first, and the
     // failing test is defined in the second.
     let dir = scratch("report-reopened");
-    let output = rosicler_test(&fixture("reopened"), &["-j", "1"], &dir.join("log"), &[]);
+    let output = byru_test(&fixture("reopened"), &["-j", "1"], &dir.join("log"), &[]);
     let out = stdout(&output);
     assert_eq!(output.status.code(), Some(1), "{out}{}", stderr(&output));
     let commands = reruns(&out);
     assert_eq!(
         commands,
-        ["rosicler test test/b_test.rb:5 # SplitTest#test_b"],
+        ["byru test test/b_test.rb:5 # SplitTest#test_b"],
         "{out}"
     );
     let (pasted, results) = paste(&fixture("reopened"), &commands[0]);
@@ -1047,13 +1038,13 @@ fn an_inherited_test_re_runs_from_the_file_of_the_class_that_failed() {
     // `SqliteTest` inherits `test_roundtrip` from `AdapterTest`, defined in
     // another file given, and fails it; both files on one worker.
     let dir = scratch("report-inherited");
-    let output = rosicler_test(&fixture("inherited"), &["-j", "1"], &dir.join("log"), &[]);
+    let output = byru_test(&fixture("inherited"), &["-j", "1"], &dir.join("log"), &[]);
     let out = stdout(&output);
     assert_eq!(output.status.code(), Some(1), "{out}{}", stderr(&output));
     let commands = reruns(&out);
     assert_eq!(
         commands,
-        ["rosicler test test/sqlite_test.rb # SqliteTest#test_roundtrip"],
+        ["byru test test/sqlite_test.rb # SqliteTest#test_roundtrip"],
         "{out}"
     );
     let (pasted, results) = paste(&fixture("inherited"), &commands[0]);
@@ -1099,7 +1090,7 @@ fn a_path_that_is_not_one_file_given_once_is_an_error() {
         ),
     ] {
         let dir = scratch("report-missing");
-        let output = rosicler_test(&fixture("report"), args, &dir.join("log"), &[]);
+        let output = byru_test(&fixture("report"), args, &dir.join("log"), &[]);
         std::fs::remove_dir_all(&dir).ok();
         assert_eq!(output.status.code(), Some(1), "{args:?}");
         assert_eq!(stdout(&output), "", "nothing ran: {args:?}");
@@ -1107,7 +1098,7 @@ fn a_path_that_is_not_one_file_given_once_is_an_error() {
     }
 }
 
-/// `rosicler test` with `args` in the `rspec` fixture, a project with both
+/// `byru test` with `args` in the `rspec` fixture, a project with both
 /// suites, on one worker: what exited, and the test and spec files that
 /// ran, each in the order it ran.
 fn ran_in_rspec_fixture(args: &[&str]) -> (Output, Vec<String>, Vec<String>) {
@@ -1116,7 +1107,7 @@ fn ran_in_rspec_fixture(args: &[&str]) -> (Output, Vec<String>, Vec<String>) {
     let dir = scratch(&format!("directories-{call}"));
     let log = dir.join("log");
     let args: Vec<&str> = ["-j", "1"].iter().chain(args).copied().collect();
-    let output = rosicler_test(&fixture("rspec"), &args, &log, &[]);
+    let output = byru_test(&fixture("rspec"), &args, &log, &[]);
     let lines = lines(&log);
     std::fs::remove_dir_all(&dir).ok();
     let named = |kind: &str| -> Vec<String> {
@@ -1130,8 +1121,8 @@ fn ran_in_rspec_fixture(args: &[&str]) -> (Output, Vec<String>, Vec<String>) {
 
 #[test]
 fn a_directory_given_runs_the_test_and_spec_files_under_it() {
-    // #910: `rosicler test spec` runs only the specs of a project with both,
-    // as `rspec spec` does, and `rosicler test test` only the tests, as
+    // #910: `byru test spec` runs only the specs of a project with both,
+    // as `rspec spec` does, and `byru test test` only the tests, as
     // `rails test test` does; nested directories are searched, in sorted
     // order, with or without a trailing slash.
     for (args, tests, specs) in [
@@ -1220,7 +1211,7 @@ fn the_json_reporter_reports_a_discovery_error_as_a_problem_then_the_summary() {
             .chain(&args)
             .copied()
             .collect();
-        let output = rosicler_test(&dir, &args, &log.join("log"), &[]);
+        let output = byru_test(&dir, &args, &log.join("log"), &[]);
         std::fs::remove_dir_all(&log).ok();
         if args.len() == 2 {
             std::fs::remove_dir_all(&dir).ok();
@@ -1237,7 +1228,7 @@ fn the_json_reporter_reports_a_discovery_error_as_a_problem_then_the_summary() {
             "{args:?}"
         );
         assert_eq!(
-            err.matches(&format!("rosicler test: {message}\n")).count(),
+            err.matches(&format!("byru test: {message}\n")).count(),
             1,
             "told once on stderr: {err}"
         );
@@ -1253,7 +1244,7 @@ fn the_junit_reporter_reports_a_discovery_error_as_an_error() {
             .chain(&args)
             .copied()
             .collect();
-        let output = rosicler_test(&dir, &args, &log.join("log"), &[]);
+        let output = byru_test(&dir, &args, &log.join("log"), &[]);
         std::fs::remove_dir_all(&log).ok();
         if args.len() == 2 {
             std::fs::remove_dir_all(&dir).ok();
@@ -1265,13 +1256,13 @@ fn the_junit_reporter_reports_a_discovery_error_as_an_error() {
         assert_eq!(
             junit_cases(&xml),
             vec![(
-                "rosicler test".to_owned(),
-                vec![case(["rosicler test", message, "", "error", message, ""])],
+                "byru test".to_owned(),
+                vec![case(["byru test", message, "", "error", message, ""])],
             )],
             "{xml}"
         );
         assert_eq!(
-            err.matches(&format!("rosicler test: {message}\n")).count(),
+            err.matches(&format!("byru test: {message}\n")).count(),
             1,
             "told once on stderr: {err}"
         );
@@ -1334,7 +1325,7 @@ fn the_json_reporter_prints_only_events_on_stdout_and_what_tests_print_on_stderr
 #[test]
 fn the_json_reporter_ends_with_each_problem_then_the_summary() {
     let dir = scratch("json-crash");
-    let output = rosicler_test(
+    let output = byru_test(
         &fixture("crash"),
         &["-j", "2", "--reporter", "json"],
         &dir.join("log"),
@@ -1383,7 +1374,7 @@ fn the_json_reporter_ends_with_each_problem_then_the_summary() {
         // Told on stderr too, as with every reporter.
         let message = problem["message"].as_str().expect("a message");
         assert!(
-            err.contains(&format!("rosicler test: {message}\n")),
+            err.contains(&format!("byru test: {message}\n")),
             "{message}: {err}"
         );
     }
@@ -1395,7 +1386,7 @@ fn the_json_reporter_ends_with_each_problem_then_the_summary() {
     );
 }
 
-/// `rosicler test --reporter junit` with `args` on the fixture `name`: its
+/// `byru test --reporter junit` with `args` on the fixture `name`: its
 /// output, and its stdout, checked to be one JUnit XML document as CI
 /// systems read it (`junit_valid`).
 fn junit_of(name: &str, args: &[&str]) -> (Output, String) {
@@ -1405,7 +1396,7 @@ fn junit_of(name: &str, args: &[&str]) -> (Output, String) {
         .chain(args)
         .copied()
         .collect();
-    let output = rosicler_test(&fixture(name), &args, &dir.join("log"), &[]);
+    let output = byru_test(&fixture(name), &args, &dir.join("log"), &[]);
     std::fs::remove_dir_all(&dir).ok();
     let xml = String::from_utf8(output.stdout.clone()).expect("UTF-8, as it says");
     assert!(
@@ -1839,7 +1830,7 @@ fn the_junit_reporter_escapes_what_xml_cannot_hold_and_tests_print_on_stderr() {
 #[test]
 fn the_junit_reporter_reports_each_problem_as_an_error() {
     let dir = scratch("junit-crash");
-    let output = rosicler_test(
+    let output = byru_test(
         &fixture("crash"),
         &["-j", "2", "--reporter", "junit"],
         &dir.join("log"),
@@ -1853,7 +1844,7 @@ fn the_junit_reporter_reports_each_problem_as_an_error() {
     let suites = junit_cases(&xml);
     assert_eq!(suites.len(), 1, "no test ran: {xml}");
     let (name, cases) = &suites[0];
-    assert_eq!(name, "rosicler test", "{xml}");
+    assert_eq!(name, "byru test", "{xml}");
     let files: BTreeSet<&str> = cases.iter().map(|case| case[1].as_str()).collect();
     assert_eq!(
         files,
@@ -1868,7 +1859,7 @@ fn the_junit_reporter_reports_each_problem_as_an_error() {
         assert_eq!(case[3], "error", "{xml}");
         // Told on stderr too.
         assert!(
-            err.contains(&format!("rosicler test: {}\n", case[4])),
+            err.contains(&format!("byru test: {}\n", case[4])),
             "{}: {err}",
             case[4]
         );
@@ -1894,7 +1885,7 @@ fn each_reporter_exits_zero_when_nothing_failed_and_one_otherwise() {
                 .chain(args)
                 .copied()
                 .collect();
-            let output = rosicler_test(&fixture("report"), &args, &dir.join("log"), &[]);
+            let output = byru_test(&fixture("report"), &args, &dir.join("log"), &[]);
             std::fs::remove_dir_all(&dir).ok();
             assert_eq!(
                 output.status.code(),
@@ -1910,7 +1901,7 @@ fn each_reporter_exits_zero_when_nothing_failed_and_one_otherwise() {
 #[test]
 fn an_unknown_reporter_is_an_error() {
     let dir = scratch("reporter-unknown");
-    let output = rosicler_test(
+    let output = byru_test(
         &fixture("report"),
         &["--reporter", "tap"],
         &dir.join("log"),
@@ -1923,13 +1914,13 @@ fn an_unknown_reporter_is_an_error() {
     assert!(err.contains("progress, json, junit"), "{err}");
 }
 
-/// The times a run kept in `dir`, by path, as `.rosicler/test_timings.json`
+/// The times a run kept in `dir`, by path, as `.byru/test_timings.json`
 /// holds them; checks that file's shape, and that nothing else was left
 /// beside it, such as the file it was written to before being renamed.
 fn timings(dir: &Path) -> BTreeMap<String, f64> {
-    let kept = dir.join(".rosicler");
+    let kept = dir.join(".byru");
     let names: Vec<String> = std::fs::read_dir(&kept)
-        .expect(".rosicler/ exists")
+        .expect(".byru/ exists")
         .map(|entry| {
             entry
                 .expect("an entry")
@@ -1941,7 +1932,7 @@ fn timings(dir: &Path) -> BTreeMap<String, f64> {
     assert_eq!(
         names,
         ["test_timings.json"],
-        "nothing else is left in .rosicler/"
+        "nothing else is left in .byru/"
     );
     let text = std::fs::read_to_string(kept.join("test_timings.json")).expect("the timings");
     let json: Value = serde_json::from_str(&text).expect("JSON");
@@ -1994,7 +1985,7 @@ fn each_files_time_is_kept_and_the_next_run_hands_out_the_slowest_first() {
     let dir = scratch("timings");
 
     let started = std::time::Instant::now();
-    let output = rosicler_test(&copy.dir, &["-j", "2"], &dir.join("first"), &[]);
+    let output = byru_test(&copy.dir, &["-j", "2"], &dir.join("first"), &[]);
     let first = started.elapsed();
     assert!(output.status.success(), "stderr: {}", stderr(&output));
     let kept = timings(&copy.dir);
@@ -2016,7 +2007,7 @@ fn each_files_time_is_kept_and_the_next_run_hands_out_the_slowest_first() {
     );
 
     let started = std::time::Instant::now();
-    let output = rosicler_test(&copy.dir, &["-j", "2"], &dir.join("second"), &[]);
+    let output = byru_test(&copy.dir, &["-j", "2"], &dir.join("second"), &[]);
     let second = started.elapsed();
     assert!(output.status.success(), "stderr: {}", stderr(&output));
     let alone = with_the_slow_file(&dir.join("second"));
@@ -2052,10 +2043,10 @@ fn times_missing_unreadable_or_stale_are_left_out_and_every_file_still_runs() {
     ] {
         let copy = copy_of(&fixture("reopened")).expect("a copy");
         if let Some(kept) = kept {
-            std::fs::create_dir_all(copy.dir.join(".rosicler")).expect(".rosicler/");
-            std::fs::write(copy.dir.join(".rosicler/test_timings.json"), kept).expect("written");
+            std::fs::create_dir_all(copy.dir.join(".byru")).expect(".byru/");
+            std::fs::write(copy.dir.join(".byru/test_timings.json"), kept).expect("written");
         }
-        let output = rosicler_test(&copy.dir, &["-j", "2"], &dir.join("log"), &[]);
+        let output = byru_test(&copy.dir, &["-j", "2"], &dir.join("log"), &[]);
         let out = stdout(&output);
         // `reopened` has a test that fails, and its time is still kept.
         assert_eq!(output.status.code(), Some(1), "{case}: {}", stderr(&output));
@@ -2064,7 +2055,7 @@ fn times_missing_unreadable_or_stale_are_left_out_and_every_file_still_runs() {
             "{case}: {out}"
         );
         assert!(
-            !stderr(&output).contains("rosicler test:"),
+            !stderr(&output).contains("byru test:"),
             "{case}: {}",
             stderr(&output)
         );
@@ -2079,13 +2070,13 @@ fn times_missing_unreadable_or_stale_are_left_out_and_every_file_still_runs() {
 
     // A directory where the file goes: told, and nothing else changes.
     let copy = copy_of(&fixture("reopened")).expect("a copy");
-    std::fs::create_dir_all(copy.dir.join(".rosicler/test_timings.json")).expect("a directory");
-    let output = rosicler_test(&copy.dir, &["-j", "2"], &dir.join("log"), &[]);
+    std::fs::create_dir_all(copy.dir.join(".byru/test_timings.json")).expect("a directory");
+    let output = byru_test(&copy.dir, &["-j", "2"], &dir.join("log"), &[]);
     std::fs::remove_dir_all(&dir).ok();
     let err = stderr(&output);
     assert_eq!(output.status.code(), Some(1), "{err}");
     assert!(
-        err.contains("rosicler test: test times not kept in .rosicler/test_timings.json"),
+        err.contains("byru test: test times not kept in .byru/test_timings.json"),
         "{err}"
     );
     assert!(!err.contains("problem"), "{err}");
@@ -2093,8 +2084,8 @@ fn times_missing_unreadable_or_stale_are_left_out_and_every_file_still_runs() {
         stdout(&output).contains("2 tests, 1 failure, 0 errors, 0 skips\n"),
         "{err}"
     );
-    let left: Vec<_> = std::fs::read_dir(copy.dir.join(".rosicler"))
-        .expect(".rosicler/")
+    let left: Vec<_> = std::fs::read_dir(copy.dir.join(".byru"))
+        .expect(".byru/")
         .map(|entry| entry.expect("an entry").file_name())
         .collect();
     assert_eq!(
@@ -2109,25 +2100,22 @@ fn a_file_run_in_part_or_ending_in_a_problem_keeps_the_time_it_had() {
     let dir = scratch("timings-partial");
     let copy = copy_of(&fixture("reopened")).expect("a copy");
     let kept_at = |a: f64, b: f64| {
-        std::fs::create_dir_all(copy.dir.join(".rosicler")).expect(".rosicler/");
+        std::fs::create_dir_all(copy.dir.join(".byru")).expect(".byru/");
         let json = json!({"version": 1, "files": {"test/a_test.rb": a, "test/b_test.rb": b}});
-        std::fs::write(
-            copy.dir.join(".rosicler/test_timings.json"),
-            json.to_string(),
-        )
-        .expect("written");
+        std::fs::write(copy.dir.join(".byru/test_timings.json"), json.to_string())
+            .expect("written");
     };
 
     // One test of a file, by its line: not the file's time.
     kept_at(55555.0, 66666.0);
-    let output = rosicler_test(&copy.dir, &["test/a_test.rb:5"], &dir.join("log"), &[]);
+    let output = byru_test(&copy.dir, &["test/a_test.rb:5"], &dir.join("log"), &[]);
     assert!(output.status.success(), "{}", stderr(&output));
     let kept = timings(&copy.dir);
     assert_eq!(kept["test/a_test.rb"], 55555.0, "{kept:?}");
     assert_eq!(kept["test/b_test.rb"], 66666.0, "{kept:?}");
 
     // A file given whole is timed again; the others keep theirs.
-    let output = rosicler_test(&copy.dir, &["test/b_test.rb"], &dir.join("log"), &[]);
+    let output = byru_test(&copy.dir, &["test/b_test.rb"], &dir.join("log"), &[]);
     assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
     let kept = timings(&copy.dir);
     assert_eq!(kept["test/a_test.rb"], 55555.0, "{kept:?}");
@@ -2136,7 +2124,7 @@ fn a_file_run_in_part_or_ending_in_a_problem_keeps_the_time_it_had() {
     // A file whose worker died, exited or whose loading raised keeps no new
     // time; one whose worker ended well is timed.
     let copy = copy_of(&fixture("crash")).expect("a copy");
-    let output = rosicler_test(&copy.dir, &["-j", "2"], &dir.join("log"), &[]);
+    let output = byru_test(&copy.dir, &["-j", "2"], &dir.join("log"), &[]);
     std::fs::remove_dir_all(&dir).ok();
     assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
     let kept = timings(&copy.dir);

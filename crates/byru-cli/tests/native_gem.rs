@@ -1,9 +1,9 @@
 //! The native-extension loader (#104), end to end: the example gem in
 //! `tests/fixtures/native-gem`, its extension built from
-//! `ext/native_gem/` with cargo, installed by `rosicler install` as a path gem
-//! and required by a program, run by `rosicler run` and as an app
-//! `rosicler build --compile` wrote. And `require` refusing a `.rosicler` this
-//! `rosicler` will not load, with a `LoadError` rather than a crash.
+//! `ext/native_gem/` with cargo, installed by `byru install` as a path gem
+//! and required by a program, run by `byru run` and as an app
+//! `byru build --compile` wrote. And `require` refusing a `.byru` this
+//! `byru` will not load, with a `LoadError` rather than a crash.
 //!
 //! Nothing here touches the network: the gem comes from a path, and cargo
 //! builds `byru-ext`, which depends on nothing, `--offline`. Every build
@@ -13,7 +13,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 /// What a run must not inherit from the shell that runs the tests.
 const SCRUBBED: [&str; 9] = [
@@ -54,7 +54,7 @@ fn copy_dir(from: &Path, to: &Path) {
 /// against this checkout's `byru-ext`, from a copy under `root` so that no
 /// lockfile or target is written in the source tree and no two tests share a
 /// build; answer the library's path.
-fn cargo_build(root: &Path, source: &Path, name: &str, rosicler_ext_path: &str) -> PathBuf {
+fn cargo_build(root: &Path, source: &Path, name: &str, byru_ext_path: &str) -> PathBuf {
     let root = root.join("build");
     let crate_dir = root.join(name);
     let _ = fs::remove_dir_all(&crate_dir);
@@ -63,7 +63,7 @@ fn cargo_build(root: &Path, source: &Path, name: &str, rosicler_ext_path: &str) 
     let manifest = fs::read_to_string(crate_dir.join("Cargo.toml"))
         .expect("the crate's manifest")
         .replace(
-            &format!("path = {rosicler_ext_path:?}"),
+            &format!("path = {byru_ext_path:?}"),
             &format!("path = {:?}", byru_ext.display().to_string()),
         );
     fs::write(crate_dir.join("Cargo.toml"), manifest).expect("the manifest is rewritten");
@@ -96,7 +96,7 @@ fn native_gem_library(root: &Path) -> PathBuf {
 }
 
 /// `byru-vm`'s `stale` fixture (#103): an extension whose header says ABI
-/// 0, which no `rosicler` loads, and whose init aborts the process.
+/// 0, which no `byru` loads, and whose init aborts the process.
 fn stale_library(root: &Path) -> PathBuf {
     cargo_build(
         root,
@@ -118,14 +118,14 @@ impl Sandbox {
     }
 
     /// The example gem, beside the project, with its extension built into
-    /// `lib/native_gem/native_gem.rosicler` as a precompiled gem ships it.
+    /// `lib/native_gem/native_gem.byru` as a precompiled gem ships it.
     fn with_gem(name: &str) -> Sandbox {
         let sandbox = Sandbox::new(name);
         let gem = sandbox.0.join("native_gem");
         copy_dir(&manifest_dir().join("tests/fixtures/native-gem"), &gem);
         fs::copy(
             native_gem_library(&sandbox.0),
-            gem.join("lib/native_gem/native_gem.rosicler"),
+            gem.join("lib/native_gem/native_gem.byru"),
         )
         .expect("the extension is put in the gem");
         sandbox.write("Gemfile", "gem \"native_gem\", path: \"../native_gem\"\n");
@@ -146,7 +146,7 @@ impl Sandbox {
         let mut command = Command::new(program);
         command
             .current_dir(self.project())
-            .env("ROSICLER_HOME", self.0.join("home"))
+            .env("BYRU_HOME", self.0.join("home"))
             .env("HOME", self.0.join("user"))
             .env("XDG_CACHE_HOME", self.0.join("cache"));
         for var in SCRUBBED {
@@ -157,11 +157,11 @@ impl Sandbox {
         command
     }
 
-    fn rosicler(&self, args: &[&str]) -> Output {
-        self.command(Path::new(ROSICLER))
+    fn byru(&self, args: &[&str]) -> Output {
+        self.command(Path::new(BYRU))
             .args(args)
             .output()
-            .expect("rosicler runs")
+            .expect("byru runs")
     }
 }
 
@@ -225,7 +225,7 @@ p NativeGem.method(:sum).arity
 p require("native_gem/native_gem")
 p require("native_gem/native_gem.so")
 p $LOADED_FEATURES.select { |f| f.include?("/lib/native_gem") }.map { |f| File.basename(f) }.sort_by { |f| [File.extname(f) == ".rb" ? 0 : 1, f] }
-p $LOADED_FEATURES.find { |f| f.end_with?(".rosicler") } == $LOAD_PATH.resolve_feature_path("native_gem/native_gem")[1]
+p $LOADED_FEATURES.find { |f| f.end_with?(".byru") } == $LOAD_PATH.resolve_feature_path("native_gem/native_gem")[1]
 "#;
 
 const DEMO_OUTPUT: &str = r#""0.1.0"
@@ -249,7 +249,7 @@ TypeError
 -1
 false
 false
-["native_gem.rb", "version.rb", "native_gem.rosicler"]
+["native_gem.rb", "version.rb", "native_gem.byru"]
 true
 "#;
 
@@ -258,11 +258,11 @@ fn the_example_gem_installs_and_its_extension_loads() {
     let sandbox = Sandbox::with_gem("run");
     sandbox.write("demo.rb", DEMO);
     assert_eq!(
-        ok(&sandbox.rosicler(&["install"]), "rosicler install"),
+        ok(&sandbox.byru(&["install"]), "byru install"),
         "+ native_gem 0.1.0\n"
     );
     assert_eq!(
-        ok(&sandbox.rosicler(&["run", "demo.rb"]), "rosicler run"),
+        ok(&sandbox.byru(&["run", "demo.rb"]), "byru run"),
         DEMO_OUTPUT
     );
 }
@@ -271,10 +271,10 @@ fn the_example_gem_installs_and_its_extension_loads() {
 fn a_compiled_app_carries_the_extension() {
     let sandbox = Sandbox::with_gem("app");
     sandbox.write("bin/demo", DEMO);
-    ok(&sandbox.rosicler(&["install"]), "rosicler install");
+    ok(&sandbox.byru(&["install"]), "byru install");
     ok(
-        &sandbox.rosicler(&["build", "--compile", "bin/demo", "-o", "out/demo"]),
-        "rosicler build --compile",
+        &sandbox.byru(&["build", "--compile", "bin/demo", "-o", "out/demo"]),
+        "byru build --compile",
     );
     // Run from outside the project, with the gem the project installed gone,
     // so the extension can only come from the app's own extracted payload.
@@ -288,36 +288,36 @@ fn a_compiled_app_carries_the_extension() {
 }
 
 #[test]
-fn an_extension_rosicler_will_not_load_is_a_load_error() {
+fn an_extension_byru_will_not_load_is_a_load_error() {
     let sandbox = Sandbox::new("refused");
     // Its init aborts the process, so getting an answer at all is the proof
     // that a refused extension runs none of its code.
     fs::create_dir_all(sandbox.project().join("lib")).expect("lib/ is made");
     fs::copy(
         stale_library(&sandbox.0),
-        sandbox.project().join("lib/stale.rosicler"),
+        sandbox.project().join("lib/stale.byru"),
     )
     .expect("the stale extension is copied");
-    sandbox.write("lib/garbage.rosicler", "not a shared object\n");
+    sandbox.write("lib/garbage.byru", "not a shared object\n");
     let program = r#"
 %w[stale garbage].each do |name|
   2.times do
     require name
   rescue LoadError => e
-    puts e.message.include?("lib/#{name}.rosicler")
+    puts e.message.include?("lib/#{name}.byru")
     puts e.path.inspect
   end
 end
-p $LOADED_FEATURES.grep(/\.rosicler\z/)
+p $LOADED_FEATURES.grep(/\.byru\z/)
 "#;
-    let out = sandbox.rosicler(&["run", "-I", "lib", "-e", program]);
-    let stdout = ok(&out, "rosicler run");
+    let out = sandbox.byru(&["run", "-I", "lib", "-e", program]);
+    let stdout = ok(&out, "byru run");
     assert_eq!(
         stdout, "true\nnil\ntrue\nnil\ntrue\nnil\ntrue\nnil\n[]\n",
         "{stdout}"
     );
     // The ABI refusal says what to do about it.
-    let out = sandbox.rosicler(&["run", "-I", "lib", "-e", "require 'stale'"]);
+    let out = sandbox.byru(&["run", "-I", "lib", "-e", "require 'stale'"]);
     assert_eq!(out.status.code(), Some(1), "{out:?}");
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(stderr.contains("ABI 0"), "{stderr}");
@@ -330,7 +330,7 @@ fn an_extensions_definitions_run_their_hooks_and_a_rerequire_runs_its_init_again
     fs::create_dir_all(sandbox.project().join("lib/native_gem")).expect("lib/ is made");
     fs::copy(
         native_gem_library(&sandbox.0),
-        sandbox.project().join("lib/native_gem/native_gem.rosicler"),
+        sandbox.project().join("lib/native_gem/native_gem.byru"),
     )
     .expect("the extension is copied");
     // A Ruby-defined superclass hook and a Ruby-defined `const_added` on the
@@ -353,14 +353,14 @@ p require("native_gem/native_gem")
 p $log
 p NativeGem::Error.superclass
 $log.clear
-$LOADED_FEATURES.reject! { |f| f.end_with?("native_gem.rosicler") }
+$LOADED_FEATURES.reject! { |f| f.end_with?("native_gem.byru") }
 p require("native_gem/native_gem")
 p $log
 p NativeGem.reverse("ab")
 "#;
-    let out = sandbox.rosicler(&["run", "-I", "lib", "-e", program]);
+    let out = sandbox.byru(&["run", "-I", "lib", "-e", program]);
     assert_eq!(
-        ok(&out, "rosicler run"),
+        ok(&out, "byru run"),
         "true\n\
          [[:const_added, :Error], [:inherited, StandardError, NativeGem::Error], [:const_added, :Words]]\n\
          StandardError\n\

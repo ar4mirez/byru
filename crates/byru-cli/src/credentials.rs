@@ -259,13 +259,13 @@ mod tests {
 
     #[test]
     fn local_then_env_then_global_by_url_then_host() {
-        let dir = std::env::temp_dir().join(format!("rosicler-credentials-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("byru-credentials-{}", std::process::id()));
         let project = dir.join("project");
         std::fs::create_dir_all(project.join(".bundle")).unwrap();
         std::fs::create_dir_all(dir.join("user")).unwrap();
         std::fs::write(
             project.join(".bundle/config"),
-            "---\nBUNDLE_PATH: \".rosicler/gem_home\"\nBUNDLE_LOCAL__EXAMPLE: \"local:one\"\n",
+            "---\nBUNDLE_PATH: \".byru/gem_home\"\nBUNDLE_LOCAL__EXAMPLE: \"local:one\"\n",
         )
         .unwrap();
         std::fs::write(

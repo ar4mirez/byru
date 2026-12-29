@@ -1,5 +1,5 @@
 # The Sinatra app `crates/byru-cli/tests/install.rs` serves once
-# `rosicler install` has installed this directory's Gemfile.lock: on WEBrick,
+# `byru install` has installed this directory's Gemfile.lock: on WEBrick,
 # on 127.0.0.1 and the port in `PORT`.
 require "sinatra/base"
 

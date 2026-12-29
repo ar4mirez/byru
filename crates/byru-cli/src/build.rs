@@ -1,26 +1,26 @@
-//! `rosicler build --compile` (#100, docs/build.md): assemble a project's
-//! payload and write it, with its trailer, into a copy of this `rosicler`.
+//! `byru build --compile` (#100, docs/build.md): assemble a project's
+//! payload and write it, with its trailer, into a copy of this `byru`.
 //!
 //! The payload is one `tar` stream compressed with zstd, written straight to
 //! a file beside the output and hashed as it is written, so a payload of any
 //! size is never held in memory. It holds, in this order:
 //!
 //! ```text
-//! manifest.json   entry point, Rosicler version, byru-ext ABI, argv, env
+//! manifest.json   entry point, Byru version, byru-ext ABI, argv, env
 //! app/            the project's files: what .gitignore keeps, as git decides
 //!                 it, plus --include, minus --exclude
-//! gem_home/       the gems the app needs from .rosicler/gem_home, every symlink
+//! gem_home/       the gems the app needs from .byru/gem_home, every symlink
 //!                 resolved into a real copy
 //! bytecode/       the bytecode cache for every .rb file above, warmed
 //! ```
 //!
-//! The core image and the standard library are inside the `rosicler` binary the
-//! payload is packed into, so neither is copied. A gem's own `.rosicler`
+//! The core image and the standard library are inside the `byru` binary the
+//! payload is packed into, so neither is copied. A gem's own `.byru`
 //! extension (#104) is one of its files and is copied with the rest; `ext/`,
-//! the extensions for the target chosen from `.rosicler/substitutions.json`,
-//! comes with Rosicler-native gems (#105), so a payload has none.
+//! the extensions for the target chosen from `.byru/substitutions.json`,
+//! comes with Byru-native gems (#105), so a payload has none.
 //!
-//! The binary is this `rosicler`, or with `--target` (#102) the release binary
+//! The binary is this `byru`, or with `--target` (#102) the release binary
 //! of this version for that platform (`target.rs`). A gem carrying a native
 //! extension's file then stops the build, naming the gem, since what was
 //! built for this machine does not load on the target.
@@ -48,7 +48,7 @@ use crate::watch::Ignored;
 
 /// The GEM_HOME's subdirectories as `gem install` lays one out, each made in
 /// the payload's `gem_home/` (`gem_home.rs`, `SUBDIRECTORIES`). `ruby/<ver>/`
-/// and `rosicler/<ver>/`, the views Bundler reads through `BUNDLE_PATH`, are
+/// and `byru/<ver>/`, the views Bundler reads through `BUNDLE_PATH`, are
 /// symlinks to these and are not copied.
 const GEM_HOME_DIRS: [&str; 8] = [
     "bin",
@@ -61,7 +61,7 @@ const GEM_HOME_DIRS: [&str; 8] = [
     "specifications",
 ];
 
-/// What `rosicler build` was asked for.
+/// What `byru build` was asked for.
 pub struct Request<'a> {
     /// The program the app runs, as given: relative to the current directory.
     pub entry: &'a Path,
@@ -86,11 +86,11 @@ pub struct Request<'a> {
 struct Manifest<'a> {
     /// The program to run, relative to `app/`, `/`-separated.
     entry: String,
-    /// The Rosicler version that wrote the payload, whose binary it is packed
+    /// The Byru version that wrote the payload, whose binary it is packed
     /// into.
-    rosicler_version: &'static str,
+    byru_version: &'static str,
     /// The `byru-ext` ABI that binary loads extensions for.
-    rosicler_ext_abi: u32,
+    byru_ext_abi: u32,
     /// The arguments `ARGV` starts with, before those the app is run with.
     argv: &'a [String],
     /// The variables set in the app's environment before it runs.
@@ -137,7 +137,7 @@ fn build(request: &Request<'_>) -> Result<(), Stop> {
     let cwd = std::env::current_dir()
         .and_then(fs::canonicalize)
         .map_err(|err| fail(format!("cannot read the current directory: {err}")))?;
-    // The project is the Gemfile's directory, found as `rosicler install`
+    // The project is the Gemfile's directory, found as `byru install`
     // finds it; a program with no Gemfile is a project of the current
     // directory with no gems.
     let gemfile = if std::env::var_os("BUNDLE_GEMFILE").is_some() || find_gemfile(&cwd) {
@@ -173,7 +173,7 @@ fn build(request: &Request<'_>) -> Result<(), Stop> {
         fs::canonicalize(parent).map_err(|err| fail(format!("{}: {err}", parent.display())))?;
     let output = parent.join(name);
     let mut staging_name = name.to_os_string();
-    staging_name.push(format!(".rosicler-build-{}", std::process::id()));
+    staging_name.push(format!(".byru-build-{}", std::process::id()));
     let staging = Staging::new(parent.join(staging_name))
         .map_err(|err| fail(format!("{}: {err}", parent.display())))?;
 
@@ -203,7 +203,7 @@ fn build(request: &Request<'_>) -> Result<(), Stop> {
                 None if gemfile.dependencies.is_empty() => None,
                 None => {
                     return Err(fail(format!(
-                        "{} is missing; run `rosicler install` first",
+                        "{} is missing; run `byru install` first",
                         lock_path.display()
                     )));
                 }
@@ -217,8 +217,8 @@ fn build(request: &Request<'_>) -> Result<(), Stop> {
     // the build before the work.
     let binary = match target {
         Some(target) => {
-            let home = crate::home::rosicler_home()
-                .ok_or_else(|| fail("neither ROSICLER_HOME nor HOME is set"))?;
+            let home = crate::home::byru_home()
+                .ok_or_else(|| fail("neither BYRU_HOME nor HOME is set"))?;
             target
                 .binary(env!("CARGO_PKG_VERSION"), &platform::base(), &home)
                 .map_err(fail)?
@@ -229,8 +229,8 @@ fn build(request: &Request<'_>) -> Result<(), Stop> {
 
     let manifest = Manifest {
         entry,
-        rosicler_version: env!("CARGO_PKG_VERSION"),
-        rosicler_ext_abi: byru_ext::ABI,
+        byru_version: env!("CARGO_PKG_VERSION"),
+        byru_ext_abi: byru_ext::ABI,
         argv: request.argv,
         env,
     };
@@ -446,7 +446,7 @@ impl AppFilter {
     }
 
     /// How the walk takes `path`, an entry of a directory it took as
-    /// `parent`: `None` to leave it out. `.git/` and `.rosicler/` are never the
+    /// `parent`: `None` to leave it out. `.git/` and `.byru/` are never the
     /// app's. `--exclude` wins; an `--include` takes a file back from
     /// `.gitignore`.
     fn decide(&mut self, path: &Path, is_dir: bool, parent: Seen) -> Option<Seen> {
@@ -454,7 +454,7 @@ impl AppFilter {
         if relative
             .components()
             .next()
-            .is_some_and(|first| first.as_os_str() == ".rosicler")
+            .is_some_and(|first| first.as_os_str() == ".byru")
             || relative.components().any(|part| part.as_os_str() == ".git")
         {
             return None;
@@ -544,7 +544,7 @@ impl Gems {
             .map(|spec| (spec.full_name(), spec.name.clone()))
             .collect();
         Gems {
-            home: root.join(".rosicler/gem_home"),
+            home: root.join(".byru/gem_home"),
             builds,
             names,
             required,
@@ -606,13 +606,13 @@ impl Gems {
             .collect();
         if !missing.is_empty() {
             return Err(format!(
-                "{} not installed in {}; run `rosicler install` first",
+                "{} not installed in {}; run `byru install` first",
                 missing.join(", "),
                 self.home.display()
             ));
         }
 
-        // `bin/`: the stubs `rosicler install` wrote for these gems.
+        // `bin/`: the stubs `byru install` wrote for these gems.
         for (name, path) in sorted_entries(&self.home.join("bin")) {
             let Some(exe) = name.to_str() else { continue };
             let Ok(text) = fs::read_to_string(&path) else {
@@ -657,10 +657,10 @@ impl Gems {
 }
 
 /// A gem's files are all its own but a repository's `.git` and a project's
-/// `.rosicler`, which a path gem's directory may have.
+/// `.byru`, which a path gem's directory may have.
 fn gem_file(path: &Path, _is_dir: bool, _parent: Seen) -> Option<Seen> {
     let name = path.file_name()?;
-    (name != ".git" && name != ".rosicler").then_some(Seen::Kept)
+    (name != ".git" && name != ".byru").then_some(Seen::Kept)
 }
 
 /// A directory's entries, by name; none when it cannot be read.
@@ -748,7 +748,7 @@ impl Walk {
             && let Some(gem) = native_gem(dest)
         {
             return Err(format!(
-                "{gem} has a native extension ({}), and --target {} takes pure-Ruby gems only: `.rosicler` extensions for another platform come with the extension loader (#103-#105)",
+                "{gem} has a native extension ({}), and --target {} takes pure-Ruby gems only: `.byru` extensions for another platform come with the extension loader (#103-#105)",
                 src.display(),
                 target.name
             ));
@@ -802,7 +802,7 @@ impl Walk {
 /// directory it is under: `gem_home/gems/<full name>/` or a git gem's
 /// `gem_home/bundler/gems/<checkout>/`.
 fn native_gem(dest: &Path) -> Option<String> {
-    const NATIVE: [&str; 5] = ["so", "bundle", "dylib", "dll", "rosicler"];
+    const NATIVE: [&str; 5] = ["so", "bundle", "dylib", "dll", "byru"];
     let ext = dest.extension()?.to_str()?;
     if !NATIVE.contains(&ext) {
         return None;
@@ -846,7 +846,7 @@ fn mode(meta: &Metadata) -> u32 {
 /// compiled, and to fail, when it is required.
 ///
 /// Compiled under its path in the payload (`app/lib/x.rb`), since where the
-/// app is extracted (`$XDG_CACHE_HOME/rosicler/apps/<hash>/`) depends on the
+/// app is extracted (`$XDG_CACHE_HOME/byru/apps/<hash>/`) depends on the
 /// payload's hash, which this cache is part of. Running the app rebases each
 /// entry onto that directory as it extracts it (`app.rs`, `sbc::rebase`).
 fn warm(dir: &Path, path: &str, source: &[u8]) {

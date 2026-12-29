@@ -1,6 +1,6 @@
 //! libyaml for the built-in `psych` (#108): the parser and emitter that
 //! Psych's C half (`psych_parser.c`, `psych_emitter.c`) drives, which
-//! `lib/psych/rosicler.rb` is Ruby over.
+//! `lib/psych/byru.rb` is Ruby over.
 //!
 //! The YAML is libyaml 0.2.5 itself, the release CRuby's Psych links,
 //! through `unsafe-libyaml-norway`: libyaml's C translated line for line to

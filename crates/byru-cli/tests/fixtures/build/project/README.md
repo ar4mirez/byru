@@ -1,1 +1,1 @@
-A project `rosicler build --compile bin/mytool` packs (tests/build.rs).
+A project `byru build --compile bin/mytool` packs (tests/build.rs).

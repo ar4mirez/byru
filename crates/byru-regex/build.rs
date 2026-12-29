@@ -23,7 +23,7 @@
 //!
 //! Ranges rather than a bitset: 5,451 of them across the nine, sorted, so a
 //! lookup is a binary search over ~43 KB of `.rodata` and costs nothing at boot
-//! — which matters, because every `rosicler` process boots a heap.
+//! — which matters, because every `byru` process boots a heap.
 //!
 //! `tests/properties.txt`, the `\p{}` properties, is turned into Rust the same
 //! way and for the same reason: every set there was measured from CRuby.

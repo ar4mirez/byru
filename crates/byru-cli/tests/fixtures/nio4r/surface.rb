@@ -2,11 +2,11 @@
 # answer or the exception it raised, class and message. `surface.txt` is what
 # CRuby 4.0 printed with upstream nio4r 2.7.5, its C extension compiled
 # (`build.rb` records it); `crates/byru-cli/tests/nio4r.rs` runs this on
-# Rosicler with nio4r-rosicler installed in nio4r's place and compares, line for
+# Byru with nio4r-byru installed in nio4r's place and compares, line for
 # line.
 #
 # What depends on the machine is printed as whether it is what it should be:
-# the backends libev was compiled with past the three Rosicler has (`:linuxaio`
+# the backends libev was compiled with past the three Byru has (`:linuxaio`
 # and `:io_uring` on Linux), the queue this platform lacks, each backend by
 # its place in `Selector.backends` rather than its name, and object
 # addresses, masked. A byte past 127 reads negative where a C `char` is

@@ -229,10 +229,10 @@ fn retries_with_prereleases_of_the_gems_bundler_relaxes() {
 // Random indexes from `tests/fixtures/resolver/differential.py`, kept
 // under `tests/fixtures/resolver/oracle/` (`case0138` is seed 1's; the
 // others are named for their seed and case), on which the `pubgrub` crate
-// Rosicler resolved with before #816 found other failures than pubgrub-ruby,
+// Byru resolved with before #816 found other failures than pubgrub-ruby,
 // so relaxed other gems than Bundler's `find_names_to_relax`, and let in
 // prereleases Bundler leaves out or resolved to other versions. Each test
-// asserts that Rosicler resolves as Bundler 4.0.20 does, or explains the
+// asserts that Byru resolves as Bundler 4.0.20 does, or explains the
 // conflict as Bundler does.
 
 /// The index and Gemfile of `tests/fixtures/resolver/oracle/<name>`, as
@@ -268,7 +268,7 @@ const CONFLICT: Option<&[&str]> = None;
 /// `tests/fixtures/resolver/oracle/<case>`, as `bundle_case.sh` printed it
 /// (`bundler.txt`), word for word but for its source: Bundler's
 /// `rubygems repository @SOURCE@/ or installed locally` is the tests'
-/// `rubygems repository https://gems.example/`, as Rosicler has no locally
+/// `rubygems repository https://gems.example/`, as Byru has no locally
 /// installed gems to resolve with.
 fn assert_explained_as_bundler(case: &str, message: &str) {
     let bundler = std::fs::read_to_string(
@@ -289,7 +289,7 @@ fn as_strs(outcome: &Option<Vec<String>>) -> Option<Vec<&str>> {
         .map(|s| s.iter().map(String::as_str).collect())
 }
 
-/// Asserts that Rosicler resolves `case` as Bundler 4.0.20 does, as
+/// Asserts that Byru resolves `case` as Bundler 4.0.20 does, as
 /// `bundler` records it, or explains its conflict as Bundler does (`None`).
 fn resolves_as_bundler(case: &str, bundler: Option<&[&str]>) {
     let (r, gems) = oracle_case(case);
@@ -648,7 +648,7 @@ fn applies_gemfile_platforms_and_force_ruby_platform() {
 /// `CurrentRuby` on a Ruby counted as `ruby` (#72): `ruby` and the
 /// `ruby_NN` of its own minor version, and no other engine's name.
 #[test]
-fn counts_rosicler_as_ruby_of_its_own_version() {
+fn counts_byru_as_ruby_of_its_own_version() {
     for (name, here) in [
         ("ruby", true),
         ("ruby_40", true),

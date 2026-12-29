@@ -121,7 +121,7 @@ module GC
   # The implementation's name, and no settings: this collector has none a
   # program can change.
   def self.config(options = nil)
-    config = { implementation: "rosicler" }
+    config = { implementation: "byru" }
     return config if options.nil?
     raise ArgumentError, "ArgumentError" unless Hash === options
     if options.key?(:implementation)

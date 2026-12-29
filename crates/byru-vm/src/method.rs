@@ -1,6 +1,6 @@
 //! What a method *is*: the table behind [`Method::body`].
 //!
-//! [#8](https://github.com/ar4mirez/rosicler/issues/8) left `Method::body` as an
+//! [#8](https://github.com/ar4mirez/byru/issues/8) left `Method::body` as an
 //! opaque [`Value`] because there was no bytecode yet. This is what it points
 //! at: an index into a per-heap table whose entries are either an [`Iseq`] or
 //! one of the handful of operations Ruby cannot define in Ruby.
@@ -50,7 +50,7 @@ pub enum IvarOp {
 /// intrinsic". Every entry here is dispatch: calling a block, forwarding a call
 /// under another name, or reading a `Proc`'s own shape. The rest of `Kernel`
 /// is Ruby and waits for
-/// [#15](https://github.com/ar4mirez/rosicler/issues/15).
+/// [#15](https://github.com/ar4mirez/byru/issues/15).
 ///
 /// An enum rather than a function pointer because two of these — [`Native::Call`]
 /// and [`Native::Send`] — do not *return* a value, they push a frame, and a
@@ -542,11 +542,11 @@ pub enum Native {
     /// is Ruby around it, as around [`Native::LoadFile`].
     LoadExtension,
     /// `Kernel#__bytecode_cache__(dir)`: keep compiled files in `dir` (#40).
-    /// `shims/setup.rb` calls it with the project's `.rosicler/bytecode/`.
+    /// `shims/setup.rb` calls it with the project's `.byru/bytecode/`.
     BytecodeCache,
     /// `Kernel#__require_map__(path)`: read the require map at `path` (#66)
     /// and use it from now on; true if it could be read. `shims/setup.rb`
-    /// calls it with the project's `.rosicler/require_map.bin`.
+    /// calls it with the project's `.byru/require_map.bin`.
     RequireMap,
     /// `Kernel#__require_map_scan__(dirs, file, from)`: the first index `i`
     /// from `from` on at which the expanded load path `dirs` may have `file`,
@@ -610,13 +610,13 @@ pub enum Native {
     Etc(EtcOp),
     /// The terminal calls `lib/io/console.rb` is Ruby over (#110).
     Console(ConsoleOp),
-    /// The C calls `lib/rosicler/ffi.rb` is Ruby over (#105).
+    /// The C calls `lib/byru/ffi.rb` is Ruby over (#105).
     Ffi(FfiOp),
     /// The mapped memory `core/io_buffer.rb` is Ruby over (#797).
     IoBuf(IoBufOp),
-    /// The OpenSSL calls `lib/openssl/rosicler.rb` is Ruby over (#106).
+    /// The OpenSSL calls `lib/openssl/byru.rb` is Ruby over (#106).
     OpenSsl(OpenSslOp),
-    /// The libyaml calls `lib/psych/rosicler.rb` is Ruby over (#108).
+    /// The libyaml calls `lib/psych/byru.rb` is Ruby over (#108).
     Psych(PsychOp),
     /// `Kernel#__sleep__(seconds)`: block the thread, answer the whole
     /// seconds slept. `Kernel#sleep` is Ruby around it.
@@ -764,7 +764,7 @@ pub enum Native {
     /// query, `kind` 0 a local, 1 a constant, 2 a method name; 1 yes, 0 no,
     /// -1 an encoding Prism does not know.
     PrismQuery,
-    /// `Kernel#__prism_version__`: the Prism release Rosicler parses with.
+    /// `Kernel#__prism_version__`: the Prism release Byru parses with.
     PrismVersion,
     /// `Kernel#__zlib_init__(level, method, wbits, memlevel, strategy)` for a
     /// deflate stream, `__zlib_init__(wbits)` for an inflate one (#59): the
@@ -1367,7 +1367,7 @@ pub enum StrOp {
     /// cases no other letter in.
     CaseMap,
     /// `()` → never answers: `pack`/`unpack`'s `p` and `P` read and write
-    /// raw pointers, which a Rosicler program has no way to hold.
+    /// raw pointers, which a Byru program has no way to hold.
     NeedsPointers,
     /// `Float#__bits__(width)` → the IEEE 754 bits of the receiver at 32 or
     /// 64 bits, as an Integer: what `pack` writes for `e`, `g`, `d` and kin.

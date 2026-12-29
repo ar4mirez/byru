@@ -1,4 +1,4 @@
-# How a test ends on CRuby 4.0.9, how on Rosicler (`-`: it does not run; `L`: the
+# How a test ends on CRuby 4.0.9, how on Byru (`-`: it does not run; `L`: the
 # file does not load), and its name, for each that differs.
 
 # What only CRuby has: these ask for `RubyVM`, or for `RUBY_ENGINE` to be "ruby".

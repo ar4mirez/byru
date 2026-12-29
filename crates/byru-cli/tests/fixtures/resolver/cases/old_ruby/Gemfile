@@ -1,4 +1,4 @@
-source ENV.fetch("ROSICLER_RESOLVER_SOURCE")
+source ENV.fetch("BYRU_RESOLVER_SOURCE")
 
 gem "sinatra"
 gem "rackup"

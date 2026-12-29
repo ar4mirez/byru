@@ -7,12 +7,12 @@ use std::process::Command;
 
 fn prints_what_ruby_does(name: &str) {
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/regexp");
-    let output = Command::new(env!("CARGO_BIN_EXE_rosicler"))
+    let output = Command::new(env!("CARGO_BIN_EXE_byru"))
         .arg("run")
         .arg(fixtures.join(format!("{name}.rb")))
         .env("LANG", "C.UTF-8")
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert!(
         output.status.success(),
         "{name}.rb failed: {}",
@@ -27,9 +27,7 @@ fn prints_what_ruby_does(name: &str) {
         .enumerate()
         .filter(|(_, (ruby, ours))| ruby != ours)
         .take(20)
-        .map(|(at, (ruby, ours))| {
-            format!("line {}:\n  ruby:     {ruby}\n  rosicler: {ours}", at + 1)
-        })
+        .map(|(at, (ruby, ours))| format!("line {}:\n  ruby:     {ruby}\n  byru: {ours}", at + 1))
         .collect();
     assert!(differing.is_empty(), "{name}.rb:\n{}", differing.join("\n"));
     assert_eq!(
@@ -68,11 +66,11 @@ fn a_match_without_end_can_be_stopped() {
 #[test]
 fn a_match_keeps_the_text_it_matched_when_the_string_changes() {
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/regexp/changed.rb");
-    let output = Command::new(env!("CARGO_BIN_EXE_rosicler"))
+    let output = Command::new(env!("CARGO_BIN_EXE_byru"))
         .arg("run")
         .arg(script)
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
         "98\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\n\"\"\n\"\"\n",

@@ -1,6 +1,6 @@
 # Runs Zeitwerk's own test suite (#130) from a checkout, the current directory:
 # every file under `test/lib/`, unchanged. `build.rb` runs it on CRuby, which
-# is what `suite.txt` holds, and `tests/zeitwerk.rs` on Rosicler.
+# is what `suite.txt` holds, and `tests/zeitwerk.rs` on Byru.
 #
 # How each test ended goes to the file `ZEITWERK_SUITE_RESULTS` names, one
 # `<mark> <Class>#<test>` line each: `.` passed, `S` skipped, `F` failed, `E`

@@ -1,5 +1,5 @@
 //! How a `String#index` or `String#byteindex` whose match is at the start
-//! grows with the String it searches, on the `rosicler` binary: each call #617
+//! grows with the String it searches, on the `byru` binary: each call #617
 //! found costing the String's length, because it tabulated or copied every
 //! byte, takes about as long on a String a hundred times as long.
 //!
@@ -10,7 +10,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 // Room for a loaded machine above 1, well short of what a walk of the whole
 // String costs.
@@ -19,11 +19,11 @@ const BOUND: f64 = 5.0;
 fn ratios() -> (Vec<(String, f64)>, String) {
     let script =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/string/index_constant.rb");
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .arg("run")
         .arg(&script)
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert!(
         output.status.success(),
         "stderr: {}",

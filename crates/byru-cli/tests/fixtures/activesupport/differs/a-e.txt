@@ -1,7 +1,7 @@
-# How a test ends on CRuby 4.0.9, how on Rosicler (`-`: it does not run; `L`: the
+# How a test ends on CRuby 4.0.9, how on Byru (`-`: it does not run; `L`: the
 # file does not load), and its name, for each that differs.
 
-# `ffi`, which rb-inotify and so listen need, has no Rosicler build yet.
+# `ffi`, which rb-inotify and so listen need, has no Byru build yet.
 . E EventedFileUpdateCheckerTest#test_can_be_garbage_collected
 . E EventedFileUpdateCheckerTest#test_detects_files_in_new_subdirectories
 . E EventedFileUpdateCheckerTest#test_does_not_assume_files_exist_on_instantiation
@@ -27,7 +27,7 @@
 . E EventedFileUpdateCheckerTest#test_updated_should_become_true_when_watched_files_are_deleted
 . E EventedFileUpdateCheckerTest#test_updated_should_become_true_when_watched_files_are_modified
 
-# `msgpack` has no Rosicler build yet. The metadata tests load it before they
+# `msgpack` has no Byru build yet. The metadata tests load it before they
 # define anything.
 . E CacheSerializerWithFallbackTest#test_:marshal_7_0_serializer_can_load_:message_pack_dump
 . E CacheSerializerWithFallbackTest#test_:marshal_7_1_serializer_can_load_:message_pack_dump

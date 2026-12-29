@@ -20,7 +20,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-work="$(mktemp -d "${TMPDIR:-/tmp}/rosicler-gem-store.XXXXXX")"
+work="$(mktemp -d "${TMPDIR:-/tmp}/byru-gem-store.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 
 export SOURCE_DATE_EPOCH=1700000000

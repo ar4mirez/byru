@@ -1,4 +1,4 @@
-//! Signals and `ENV` (#44) on the `rosicler` binary, for what no ruby/spec
+//! Signals and `ENV` (#44) on the `byru` binary, for what no ruby/spec
 //! example covers: a handler runs on the main thread at a safe point and the
 //! wait it interrupted goes on; it runs even when the main thread is almost
 //! always in the core library; a signal met during the program's last call
@@ -24,7 +24,7 @@ use std::process::{Command, ExitStatus, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 /// Run a fixture, killing it if it has not ended in a minute: a signal that
 /// is never handled would otherwise hang the test.
@@ -32,15 +32,15 @@ fn run(fixture: &str) -> (ExitStatus, String, String) {
     let script = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/signals")
         .join(fixture);
-    let mut child = Command::new(ROSICLER)
+    let mut child = Command::new(BYRU)
         .arg("run")
         .arg(&script)
-        .env("ROSICLER_TITLE_PROBE", "probe")
+        .env("BYRU_TITLE_PROBE", "probe")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("rosicler runs");
+        .expect("byru runs");
     let drain = |mut pipe: Box<dyn Read + Send>| {
         thread::spawn(move || {
             let mut bytes = Vec::new();
@@ -92,7 +92,7 @@ fn a_signal_met_in_the_last_call_still_ends_the_program() {
     // The program ends inside `system`, as CRuby's does: "after" is never
     // printed, and the process ends by SIGTERM, which is what a parent sees.
     let (status, stdout, stderr) = run("last_call.rb");
-    // SIGTERM is 15 on every platform Rosicler builds for.
+    // SIGTERM is 15 on every platform Byru builds for.
     assert_eq!(status.signal(), Some(15), "stderr: {stderr}");
     assert_eq!(stdout, "");
 }
@@ -189,7 +189,7 @@ fn env_is_the_environment_a_child_inherits() {
     assert!(status.success(), "stderr: {stderr}");
     assert_eq!(
         stdout,
-        "set\n[unset]\nab\n{\"ROSICLER_SIGNALS_A\" => \"a\", \"ROSICLER_SIGNALS_B\" => \"b\"}\n"
+        "set\n[unset]\nab\n{\"BYRU_SIGNALS_A\" => \"a\", \"BYRU_SIGNALS_B\" => \"b\"}\n"
     );
 }
 

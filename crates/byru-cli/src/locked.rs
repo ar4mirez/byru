@@ -695,7 +695,7 @@ impl Definition {
     /// and deleted, or `None` when it would not. `lock` is the lockfile this
     /// was made from, `dependencies` every Gemfile dependency, and
     /// `lockfile_name` the lockfile as the message names it. The command
-    /// that would update it is `rosicler install`.
+    /// that would update it is `byru install`.
     pub fn frozen_summary(
         &self,
         lock: &Lockfile,
@@ -737,7 +737,7 @@ impl Definition {
             .map(|l| pretty(&l.name, &l.requirement, &[]))
             .collect();
         // ponytail: `@new_platforms` and `@removed_platforms` are empty, as
-        // nothing adds or removes a platform yet. Upgrade with `rosicler lock
+        // nothing adds or removes a platform yet. Upgrade with `byru lock
         // --add-platform`.
         if added.is_empty()
             && deleted.is_empty()
@@ -826,7 +826,7 @@ impl Definition {
         }
         if !self.unlocking {
             message.push_str(&format!(
-                "\n\nRun `rosicler install` elsewhere and add the updated {lockfile_name} to version control.\n"
+                "\n\nRun `byru install` elsewhere and add the updated {lockfile_name} to version control.\n"
             ));
         }
         Some(message)

@@ -1,5 +1,5 @@
 //! Calls made outside the per-Ractor lock, and interrupted there, on the
-//! `rosicler` binary (#41). A call that blocks in the kernel — `flock`, a read
+//! `byru` binary (#41). A call that blocks in the kernel — `flock`, a read
 //! or write of a blocking pipe — is made outside the lock, so the other
 //! threads run meanwhile, and a kill, a raise, a `close` in another thread, a
 //! signal and the program's end each cut it short, as CRuby's unblocking
@@ -20,7 +20,7 @@ use std::sync::mpsc::{Receiver, channel};
 use std::thread;
 use std::time::{Duration, Instant};
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 fn fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -33,10 +33,8 @@ struct Scratch(PathBuf);
 
 impl Scratch {
     fn new(name: &str) -> Scratch {
-        let path = std::env::temp_dir().join(format!(
-            "rosicler-outside-lock-{}-{name}",
-            std::process::id()
-        ));
+        let path =
+            std::env::temp_dir().join(format!("byru-outside-lock-{}-{name}", std::process::id()));
         File::create(&path).expect("the scratch file is made");
         Scratch(path)
     }
@@ -67,7 +65,7 @@ fn wait_or_kill(child: &mut Child, patience: Duration, what: &str) -> ExitStatus
 
 /// Run a fixture with `args` to its end, its output collected.
 fn run(name: &str, args: &[&std::ffi::OsStr]) -> Output {
-    let mut child = Command::new(ROSICLER)
+    let mut child = Command::new(BYRU)
         .arg("run")
         .arg(fixture(name))
         .args(args)
@@ -75,7 +73,7 @@ fn run(name: &str, args: &[&std::ffi::OsStr]) -> Output {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("rosicler runs");
+        .expect("byru runs");
     let drain = |mut pipe: Box<dyn Read + Send>| {
         thread::spawn(move || {
             let mut bytes = Vec::new();
@@ -184,7 +182,7 @@ fn a_blocking_pipe_is_read_and_written_outside_the_lock() {
 /// thread asleep. Its `write(2)` was restarted under `SA_RESTART` and never
 /// reached the safe point where the handler runs.
 fn a_write_to_a_full_standard_output_ends_on_sigterm(args: &[&str]) {
-    let mut child = Command::new(ROSICLER)
+    let mut child = Command::new(BYRU)
         .arg("run")
         .arg(fixture("stdout_write_full.rb"))
         .args(args)
@@ -192,7 +190,7 @@ fn a_write_to_a_full_standard_output_ends_on_sigterm(args: &[&str]) {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("rosicler runs");
+        .expect("byru runs");
     // Held open and never read, so the pipe fills.
     let _unread = child.stdout.take().expect("piped stdout");
     let lines = lines(&mut child);
@@ -233,7 +231,7 @@ fn lone_lock_wait(mode: &str) -> (Child, Receiver<String>, File) {
         .expect("the scratch file opens");
     // SAFETY: `flock` takes a descriptor of a File alive for the test.
     assert_eq!(unsafe { libc::flock(held.as_raw_fd(), libc::LOCK_EX) }, 0);
-    let mut child = Command::new(ROSICLER)
+    let mut child = Command::new(BYRU)
         .arg("run")
         .arg(fixture("flock_signal_alone.rb"))
         .arg(&scratch.0)
@@ -242,7 +240,7 @@ fn lone_lock_wait(mode: &str) -> (Child, Receiver<String>, File) {
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("rosicler runs");
+        .expect("byru runs");
     let lines = lines(&mut child);
     assert_eq!(next_line(&lines, "the waiter"), "locking");
     // Time to enter `flock`; one sent sooner is met as surely.

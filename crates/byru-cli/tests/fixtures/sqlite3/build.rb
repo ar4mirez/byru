@@ -11,7 +11,7 @@
 #   `../install/gems/`, and sqlite3 2.10.2, every build of it, with
 #   mini_portile2 2.8.9, which its `ruby` build depends on. `versions` lists
 #   each as rubygems.org lays it out, its line ending in the MD5 of
-#   `info/<gem>`. sqlite3-rosicler is not in it: the test builds that gem and
+#   `info/<gem>`. sqlite3-byru is not in it: the test builds that gem and
 #   adds its line.
 # - `app/Gemfile.lock` is what Bundler (4.0.20) locks for `app/Gemfile`
 #   against that index, for x86_64-linux, aarch64-linux, arm64-darwin and

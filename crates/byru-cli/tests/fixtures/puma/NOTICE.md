@@ -1,6 +1,6 @@
 # Where this fixture's third-party files come from
 
-`tests/puma.rs` runs Puma's own test suite on Rosicler (#116) with minitest,
+`tests/puma.rs` runs Puma's own test suite on Byru (#116) with minitest,
 and serves a Sinatra app on Puma, so these are here, unchanged, from their
 upstream releases.
 
@@ -11,13 +11,13 @@ at the `v8.1.2` tag, verbatim: the source archive GitHub serves for that tag,
 SHA-256 `ed3c9667092b5cefea2615342c355786feaac71805858d82e4dfb9f1ca5dad8a`,
 unpacked. Puma's packaged gem does not carry its suite, and the suite's
 Bundler fixtures name Puma by its path (`gem "puma", path:`), which needs
-the gemspec. `gems/puma-rosicler/vendor.sh` vendors them, and
+the gemspec. `gems/puma-byru/vendor.sh` vendors them, and
 `vendor.sh --check`, which CI's drift job runs, fails when any file differs
 from upstream's. That includes the suite's own test certificates and keys
 under `app/test/ssl/`, which are Puma's, made for its tests.
 
 Puma is released under the BSD 3-Clause License; its text, with the
-copyright holders, is `gems/puma-rosicler/LICENSE-puma`, upstream's `LICENSE`.
+copyright holders, is `gems/puma-byru/LICENSE-puma`, upstream's `LICENSE`.
 
 ## The gems the suite and the app run on: `../install/gems/`
 
@@ -42,5 +42,5 @@ Sinatra app's, which `../sinatra-lock` brought:
 | `fiber-storage-1.0.1.gem` | MIT |
 
 Each `.gem` carries its own license file. They are test data: the test
-serves them to `rosicler install` from 127.0.0.1, and nothing of them is
-built into Rosicler.
+serves them to `byru install` from 127.0.0.1, and nothing of them is
+built into Byru.

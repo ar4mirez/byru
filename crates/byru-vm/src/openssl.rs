@@ -6,7 +6,7 @@
 //! What Ruby cannot say for the `openssl` gem's C half: an `EVP_MD_CTX`, the
 //! context OpenSSL hashes and MACs in, and the calls on it. Everything above
 //! that — `OpenSSL::Digest`, `OpenSSL::HMAC`, `OpenSSL::Random` and the
-//! errors they raise — is `lib/openssl/rosicler.rb` over the `__openssl_*__`
+//! errors they raise — is `lib/openssl/byru.rb` over the `__openssl_*__`
 //! primitives `interp.rs` makes of these.
 //!
 //! Each function here is the OpenSSL half of one function of ruby/openssl's
@@ -97,7 +97,7 @@ const OBJ_NAME_TYPE_CIPHER_METH: c_int = 2;
 /// `EVP_MAX_MD_SIZE`: the most an `EVP_DigestSignFinal` writes for a MAC.
 const EVP_MAX_MD_SIZE: usize = 64;
 
-/// The exception a failure raises. `lib/openssl/rosicler.rb` maps each to its
+/// The exception a failure raises. `lib/openssl/byru.rb` maps each to its
 /// class by [`Class::code`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Class {
@@ -736,6 +736,6 @@ pub fn versions() -> (Vec<u8>, i64) {
     sys::init();
     // SAFETY: OpenSSL answers a static string.
     let text = unsafe { text(sys::OpenSSL_version(sys::OPENSSL_VERSION), b"") };
-    let number = i64::from_str_radix(env!("ROSICLER_OPENSSL_VERSION_NUMBER"), 16).unwrap_or(0);
+    let number = i64::from_str_radix(env!("BYRU_OPENSSL_VERSION_NUMBER"), 16).unwrap_or(0);
     (text, number)
 }

@@ -14,7 +14,7 @@ spec = Gem::Specification.new do |s|
   s.name = "greet"
   s.version = "1.0"
   s.summary = "a fixture"
-  s.authors = ["rosicler"]
+  s.authors = ["byru"]
   s.files = ["lib/greet.rb", "lib/shared.rb"]
 end
 spec.loaded_from = File.join(here, "specifications", "greet-1.0.gemspec")

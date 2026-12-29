@@ -1,5 +1,5 @@
 //! Locked preferences (#79, docs/package-manager.md, "Locked preferences"):
-//! `rosicler resolve --locked` keeps a lockfile's versions as Bundler 4.0.20
+//! `byru resolve --locked` keeps a lockfile's versions as Bundler 4.0.20
 //! keeps them when no update is asked for.
 //!
 //! Each case under `fixtures/resolver/locked/` is a run of Gemfile edits,
@@ -8,7 +8,7 @@
 //! step with the one before it in place). The test replays them: step 1 with
 //! no lockfile, every later step with the lockfile Bundler wrote for the step
 //! before, against the resolver's snapshot served on 127.0.0.1, and checks
-//! Rosicler writes Bundler's lockfile byte for byte. The cases are an unchanged
+//! Byru writes Bundler's lockfile byte for byte. The cases are an unchanged
 //! Gemfile (the same lockfile again, without the index being read), a gem
 //! added (nothing else moves), a gem taken out, a requirement loosened (the
 //! locked version still meets it, so nothing moves), one tightened (that gem
@@ -19,7 +19,7 @@
 //! new`'s Gemfile on seven platforms against the Rails-sized snapshot
 //! (`index=lockfile` in `case.env`).
 //!
-//! And every lockfile Bundler wrote for the fixtures whose Gemfile Rosicler can
+//! And every lockfile Bundler wrote for the fixtures whose Gemfile Byru can
 //! resolve comes back byte for byte when its Gemfile is resolved again with
 //! it, with no request made of the index.
 
@@ -31,7 +31,7 @@ use std::process::{Command, Output, Stdio};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/resolver")
@@ -108,7 +108,7 @@ fn optional_setting(case: &Path, key: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
-/// Evaluate the Gemfile in `dir` and resolve it with `rosicler resolve
+/// Evaluate the Gemfile in `dir` and resolve it with `byru resolve
 /// --lockfile`, for `platforms` (the local one first) and the case's Ruby,
 /// with `--locked` the lockfile at `locked` when there is one, updating the
 /// gems `update` names (`--update`, every gem when it names none).
@@ -121,17 +121,17 @@ fn resolve(
     update: Option<&[String]>,
 ) -> String {
     let shim = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../shims/gemfile_eval.rb");
-    let eval = Command::new(ROSICLER)
+    let eval = Command::new(BYRU)
         .arg("run")
         .arg(&shim)
         .current_dir(dir)
         .env_remove("BUNDLE_GEMFILE")
-        .env("ROSICLER_RESOLVER_SOURCE", source)
+        .env("BYRU_RESOLVER_SOURCE", source)
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     let deps = ok(&eval, &format!("{}: evaluating", dir.display()));
 
-    let mut cmd = Command::new(ROSICLER);
+    let mut cmd = Command::new(BYRU);
     cmd.args(["resolve", "--lockfile", "-"]);
     for platform in platforms {
         cmd.arg("--platform").arg(platform);
@@ -152,23 +152,23 @@ fn resolve(
         .arg(setting(case, "ruby"))
         .arg("--rubygems-version")
         .arg(setting(case, "rubygems"))
-        .env("ROSICLER_HOME", dir.join("home"))
+        .env("BYRU_HOME", dir.join("home"))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    let mut child = cmd.spawn().expect("rosicler runs");
+    let mut child = cmd.spawn().expect("byru runs");
     child
         .stdin
         .take()
         .unwrap()
         .write_all(deps.as_bytes())
         .unwrap();
-    let out = child.wait_with_output().expect("rosicler resolve exits");
-    ok(&out, &format!("{}: rosicler resolve", dir.display())).replace(source, "@SOURCE@")
+    let out = child.wait_with_output().expect("byru resolve exits");
+    ok(&out, &format!("{}: byru resolve", dir.display())).replace(source, "@SOURCE@")
 }
 
 /// A case's step: its Gemfile evaluated in a directory of its own, then
-/// `rosicler resolve --lockfile`, with `--locked` the lockfile Bundler wrote
+/// `byru resolve --lockfile`, with `--locked` the lockfile Bundler wrote
 /// for the step before when there is one. The lockfile written, with the
 /// source spelled `@SOURCE@`.
 struct Step<'a> {

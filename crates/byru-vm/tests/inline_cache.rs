@@ -1,5 +1,5 @@
 //! Inline caches, through the interpreter rather than through the table's own
-//! API — [#169](https://github.com/ar4mirez/rosicler/issues/169).
+//! API — [#169](https://github.com/ar4mirez/byru/issues/169).
 //!
 //! `callcache.rs`'s unit tests drive `get` and `fill` directly, which proves
 //! the guard and proves nothing about whether `Insn::Send` consults it. These

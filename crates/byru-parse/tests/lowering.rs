@@ -495,7 +495,7 @@ fn hash_entries_carry_spans_for_the_duplicate_key_warning() {
 
 #[test]
 fn a_syntax_error_still_produces_a_tree() {
-    // Prism recovers, and both halves have a reader: `rosicler run` wants the
+    // Prism recovers, and both halves have a reader: `byru run` wants the
     // error, an editor wants the tree anyway.
     let parsed = parse(b"def foo(\n");
     assert!(!parsed.is_ok());

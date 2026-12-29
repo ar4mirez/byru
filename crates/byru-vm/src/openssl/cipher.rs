@@ -4,7 +4,7 @@
 //!
 //! What Ruby cannot say for them: an `EVP_CIPHER_CTX` and the calls on it,
 //! made in the C's order so a failure reads as it does on CRuby. Everything
-//! above that is `lib/openssl/rosicler/{cipher,kdf}.rb`, over two
+//! above that is `lib/openssl/byru/{cipher,kdf}.rb`, over two
 //! primitives: `__openssl_cipher__(op, *args)`, which `interp.rs` turns into
 //! [`call`], and `__openssl_cipher_update__`, which is [`update`]
 //! on a String's bytes where they lie. No cipher and no derivation is

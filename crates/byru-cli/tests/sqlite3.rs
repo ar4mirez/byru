@@ -1,12 +1,12 @@
-//! The sqlite3-rosicler gem (#113, docs/package-manager.md, section 6, step
-//! 2), end to end: `gems/sqlite3-rosicler/build.rb`, run by `rosicler`, builds
+//! The sqlite3-byru gem (#113, docs/package-manager.md, section 6, step
+//! 2), end to end: `gems/sqlite3-byru/build.rb`, run by `byru`, builds
 //! its extension with cargo and packages
-//! `sqlite3-rosicler-2.10.2.1-<platform>.gem`; a source on 127.0.0.1 serves it
+//! `sqlite3-byru-2.10.2.1-<platform>.gem`; a source on 127.0.0.1 serves it
 //! beside rubygems.org's own index lines and `.gem`s for
 //! `fixtures/sqlite3/app`, a Sinatra app over SQLite whose `Gemfile.lock` is
 //! the one Bundler 4.0.20 wrote, locking upstream `sqlite3 2.10.2` for this
-//! platform. `rosicler install --frozen`, with `sqlite3` on the list of
-//! substitutes (`ROSICLER_SUBSTITUTES`, as Rosicler's own list holds no name
+//! platform. `byru install --frozen`, with `sqlite3` on the list of
+//! substitutes (`BYRU_SUBSTITUTES`, as Byru's own list holds no name
 //! until the project owns it on rubygems.org), installs the gem in
 //! sqlite3's place, upstream's never fetched and the lockfile left byte for
 //! byte as Bundler wrote it; the app then serves a request that writes to
@@ -14,8 +14,8 @@
 //! same as CRuby with upstream sqlite3 2.10.2 printed (`surface.txt`).
 //!
 //! And stock RubyGems and Bundler against the same source, when
-//! `ROSICLER_CRUBY_BUNDLER` says CRuby 4.0's are on `PATH` (CI's Linux leg):
-//! they read `sqlite3`'s builds and never ask for `sqlite3-rosicler`, which
+//! `BYRU_CRUBY_BUNDLER` says CRuby 4.0's are on `PATH` (CI's Linux leg):
+//! they read `sqlite3`'s builds and never ask for `sqlite3-byru`, which
 //! the source lists, so a resolution leaves the lockfile as it was and an
 //! install goes for upstream's own build.
 //!
@@ -33,7 +33,7 @@ use std::time::{Duration, Instant};
 use md5::Md5;
 use sha2::{Digest, Sha256};
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 const RUBYGEMS: &str = "https://rubygems.org";
 
 fn fixtures() -> PathBuf {
@@ -48,7 +48,7 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// The platform sqlite3-rosicler's build for this host is published under,
+/// The platform sqlite3-byru's build for this host is published under,
 /// and the build of upstream sqlite3 the fixture's lockfile locks for it.
 fn host_platform() -> &'static str {
     match (std::env::consts::OS, std::env::consts::ARCH) {
@@ -77,7 +77,7 @@ fn scrubbed(mut command: Command) -> Command {
         "BUNDLE_FROZEN",
         "RUBYOPT",
         "RUBYLIB",
-        "ROSICLER_SUBSTITUTES",
+        "BYRU_SUBSTITUTES",
     ] {
         command.env_remove(var);
     }
@@ -95,17 +95,17 @@ fn ok(out: &Output, what: &str) -> String {
     String::from_utf8(out.stdout.clone()).unwrap()
 }
 
-/// `build.rb`, run by this `rosicler`, into `root`: cargo's target directory
+/// `build.rb`, run by this `byru`, into `root`: cargo's target directory
 /// and the `.gem` it writes, whose path it answers.
 fn build_gem(root: &Path) -> PathBuf {
     let out = root.join("gem");
     let _ = fs::remove_dir_all(&out);
     fs::create_dir_all(&out).unwrap();
-    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../gems/sqlite3-rosicler/build.rb");
-    let mut command = scrubbed(Command::new(ROSICLER));
+    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../gems/sqlite3-byru/build.rb");
+    let mut command = scrubbed(Command::new(BYRU));
     command
         .current_dir(root)
-        .env("ROSICLER_HOME", root.join("home"))
+        .env("BYRU_HOME", root.join("home"))
         .arg("run")
         .arg(&script)
         .arg("--out")
@@ -113,18 +113,18 @@ fn build_gem(root: &Path) -> PathBuf {
         .arg("--target-dir")
         .arg(root.join("target"))
         .args(["--profile", "dev", "--offline", "--jobs", "2"]);
-    let printed = ok(&command.output().expect("rosicler runs"), "build.rb");
+    let printed = ok(&command.output().expect("byru runs"), "build.rb");
     let gem = PathBuf::from(printed.lines().last().expect("build.rb names the gem"));
     assert_eq!(
         gem,
-        out.join(format!("sqlite3-rosicler-2.10.2.1-{}.gem", host_platform())),
+        out.join(format!("sqlite3-byru-2.10.2.1-{}.gem", host_platform())),
         "{printed}"
     );
     gem
 }
 
-/// rubygems.org as `fixtures/sqlite3/index` has it, plus sqlite3-rosicler:
-/// `/versions` with its line added, `/info/sqlite3-rosicler` the one build
+/// rubygems.org as `fixtures/sqlite3/index` has it, plus sqlite3-byru:
+/// `/versions` with its line added, `/info/sqlite3-byru` the one build
 /// `build_gem` made, and `/gems/` from `fixtures/install/gems` and that
 /// build. Records every path asked for.
 struct Source {
@@ -141,7 +141,7 @@ impl Source {
             hex(&Sha256::digest(&bytes))
         );
         let versions = format!(
-            "{}sqlite3-rosicler 2.10.2.1-{platform} {}\n",
+            "{}sqlite3-byru 2.10.2.1-{platform} {}\n",
             fs::read_to_string(fixture().join("index/versions")).unwrap(),
             hex(&Md5::digest(info.as_bytes()))
         );
@@ -159,7 +159,7 @@ impl Source {
                     let (versions, info, gem_name, gem) = &*files;
                     serve(stream, &log, |path| match path {
                         "versions" => Some(versions.clone().into_bytes()),
-                        "info/sqlite3-rosicler" => Some(info.clone().into_bytes()),
+                        "info/sqlite3-byru" => Some(info.clone().into_bytes()),
                         _ => match path.strip_prefix("gems/") {
                             Some(name) if name == gem_name => Some(gem.clone()),
                             Some(name) => fs::read(fixtures().join("install/gems").join(name)).ok(),
@@ -209,7 +209,7 @@ fn serve(stream: TcpStream, asked: &Mutex<Vec<String>>, file: impl Fn(&str) -> O
 }
 
 /// A scratch directory for one test: the gem's build, and a copy of
-/// `fixtures/sqlite3/app` with a Rosicler home of its own.
+/// `fixtures/sqlite3/app` with a Byru home of its own.
 struct Sandbox {
     root: PathBuf,
 }
@@ -252,21 +252,21 @@ impl Sandbox {
         let mut command = scrubbed(Command::new(program));
         command
             .current_dir(self.project())
-            .env("ROSICLER_HOME", self.root.join("home"));
+            .env("BYRU_HOME", self.root.join("home"));
         command
     }
 
-    fn rosicler(&self) -> Command {
-        self.command(ROSICLER)
+    fn byru(&self) -> Command {
+        self.command(BYRU)
     }
 
-    /// `rosicler install --frozen` with sqlite3 on the list of substitutes.
+    /// `byru install --frozen` with sqlite3 on the list of substitutes.
     fn install(&self) -> Output {
-        self.rosicler()
+        self.byru()
             .args(["install", "--frozen"])
-            .env("ROSICLER_SUBSTITUTES", "sqlite3")
+            .env("BYRU_SUBSTITUTES", "sqlite3")
             .output()
-            .expect("rosicler runs")
+            .expect("byru runs")
     }
 }
 
@@ -316,7 +316,7 @@ fn body(response: &str) -> &str {
 }
 
 #[test]
-fn a_sinatra_app_on_sqlite_installs_with_the_rosicler_gem_and_serves() {
+fn a_sinatra_app_on_sqlite_installs_with_the_byru_gem_and_serves() {
     let sandbox = Sandbox::new("serve");
     let gem = build_gem(&sandbox.root);
     let source = Source::start(&gem);
@@ -324,17 +324,17 @@ fn a_sinatra_app_on_sqlite_installs_with_the_rosicler_gem_and_serves() {
     let lock = sandbox.read("Gemfile.lock");
     let platform = host_platform();
     // Bundler's lockfile: upstream sqlite3's build for each platform,
-    // nothing of Rosicler's.
+    // nothing of Byru's.
     assert!(
         lock.contains(&format!("    sqlite3 (2.10.2-{platform})\n")),
         "{lock}"
     );
-    assert!(!lock.contains("rosicler"), "{lock}");
+    assert!(!lock.contains("byru"), "{lock}");
 
     let out = sandbox.install();
     // The output names the locked gem, as for any other.
     assert_eq!(
-        ok(&out, "rosicler install --frozen"),
+        ok(&out, "byru install --frozen"),
         format!(
             "+ base64 0.3.0\n+ logger 1.7.0\n+ mustermann 3.1.1\n+ rack 3.2.8\n\
              + rack-protection 4.2.1\n+ rack-session 2.1.2\n+ rackup 2.3.1\n\
@@ -344,7 +344,7 @@ fn a_sinatra_app_on_sqlite_installs_with_the_rosicler_gem_and_serves() {
     assert_eq!(String::from_utf8_lossy(&out.stderr), "");
     assert_eq!(sandbox.read("Gemfile.lock"), lock, "the lockfile changed");
     assert_eq!(
-        sandbox.read(".rosicler/substitutions.json"),
+        sandbox.read(".byru/substitutions.json"),
         format!(
             r#"{{
   "substitutions": [
@@ -352,7 +352,7 @@ fn a_sinatra_app_on_sqlite_installs_with_the_rosicler_gem_and_serves() {
       "kind": "native",
       "name": "sqlite3",
       "platform": "{platform}",
-      "substitute": "sqlite3-rosicler",
+      "substitute": "sqlite3-byru",
       "substitute_platform": "{platform}",
       "substitute_version": "2.10.2.1",
       "version": "2.10.2"
@@ -370,36 +370,36 @@ fn a_sinatra_app_on_sqlite_installs_with_the_rosicler_gem_and_serves() {
         .collect();
     assert_eq!(
         gems,
-        [format!("/gems/sqlite3-rosicler-2.10.2.1-{platform}.gem")],
+        [format!("/gems/sqlite3-byru-2.10.2.1-{platform}.gem")],
         "{:?}",
         source.asked()
     );
 
     // Bundler.setup activates the sqlite3 the lock names, and `require`
-    // loads sqlite3-rosicler's files and its extension.
+    // loads sqlite3-byru's files and its extension.
     let out = sandbox
-        .rosicler()
+        .byru()
         .args([
             "run",
             "-e",
             r#"require "bundler/setup"
 require "sqlite3"
 puts Gem.loaded_specs["sqlite3"].full_name
-puts $LOADED_FEATURES.grep(/sqlite3_rosicler\.rosicler\z/).map { |f| File.basename(f) }
+puts $LOADED_FEATURES.grep(/sqlite3_byru\.byru\z/).map { |f| File.basename(f) }
 puts SQLite3::VERSION, SQLite3::SQLITE_VERSION"#,
         ])
         .output()
         .unwrap();
     assert_eq!(
-        ok(&out, "rosicler run -e"),
-        format!("sqlite3-2.10.2-{platform}\nsqlite3_rosicler.rosicler\n2.10.2\n3.54.1\n")
+        ok(&out, "byru run -e"),
+        format!("sqlite3-2.10.2-{platform}\nsqlite3_byru.byru\n2.10.2\n3.54.1\n")
     );
 
     // A statement outlives its closed Database on SQLite's zombie
     // connection, and its errors carry that connection's message, as
     // upstream reads it through `sqlite3_db_handle`.
     let out = sandbox
-        .rosicler()
+        .byru()
         .args([
             "run",
             "-e",
@@ -416,7 +416,7 @@ begin; stmt.step; rescue => e; p [e.class, e.message, e.code]; end"#,
         .output()
         .unwrap();
     assert_eq!(
-        ok(&out, "rosicler run -e"),
+        ok(&out, "byru run -e"),
         "[SQLite3::RangeException, \"bad parameter or other API misuse\", 25]\n\
          [SQLite3::ConstraintException, \"bad parameter or other API misuse\", 19]\n"
     );
@@ -426,12 +426,8 @@ begin; stmt.step; rescue => e; p [e.class, e.message, e.code]; end"#,
         "surface.rb",
         &fs::read_to_string(fixture().join("surface.rb")).unwrap(),
     );
-    let out = sandbox
-        .rosicler()
-        .args(["run", "surface.rb"])
-        .output()
-        .unwrap();
-    let printed = ok(&out, "rosicler run surface.rb");
+    let out = sandbox.byru().args(["run", "surface.rb"]).output().unwrap();
+    let printed = ok(&out, "byru run surface.rb");
     let expected = fs::read_to_string(fixture().join("surface.txt")).unwrap();
     for (line, (got, want)) in printed.lines().zip(expected.lines()).enumerate() {
         assert_eq!(
@@ -458,16 +454,16 @@ begin; stmt.step; rescue => e; p [e.class, e.message, e.code]; end"#,
     let _ = fs::remove_file(&database);
     let mut child = Child(
         sandbox
-            .rosicler()
+            .byru()
             .args(["run", "app.rb"])
             .env("PORT", port.to_string())
             .env("DATABASE", &database)
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
             .spawn()
-            .expect("rosicler runs"),
+            .expect("byru runs"),
     );
-    let form = "body=hello+from+Rosicler";
+    let form = "body=hello+from+Byru";
     let response = request(
         &mut child,
         port,
@@ -483,7 +479,7 @@ begin; stmt.step; rescue => e; p [e.class, e.message, e.code]; end"#,
     );
     assert_eq!(
         body(&response),
-        "created 1\n1: hello from Rosicler (sqlite3 2.10.2, SQLite 3.54.1)\n",
+        "created 1\n1: hello from Byru (sqlite3 2.10.2, SQLite 3.54.1)\n",
         "{response}"
     );
     let response = request(
@@ -492,37 +488,34 @@ begin; stmt.step; rescue => e; p [e.class, e.message, e.code]; end"#,
         "GET /notes/1 HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n",
     );
     assert!(status_line(&response).ends_with(" 200 OK"), "{response}");
-    assert_eq!(body(&response), "hello from Rosicler\n", "{response}");
+    assert_eq!(body(&response), "hello from Byru\n", "{response}");
     drop(child);
 
     // The note is on disk, for any connection to read.
     let out = sandbox
-        .rosicler()
+        .byru()
         .args(["run", "-e"])
         .arg(r#"require "sqlite3"; p SQLite3::Database.new(ARGV[0], readonly: true).execute("SELECT id, body FROM notes")"#)
         .arg(&database)
         .output()
         .unwrap();
-    assert_eq!(
-        ok(&out, "rosicler run -e"),
-        "[[1, \"hello from Rosicler\"]]\n"
-    );
+    assert_eq!(ok(&out, "byru run -e"), "[[1, \"hello from Byru\"]]\n");
     assert_eq!(sandbox.read("Gemfile.lock"), lock);
 }
 
-/// Stock RubyGems and Bundler against the source that lists sqlite3-rosicler:
-/// CRuby 4.0's `gem` and `bundle`, which `ROSICLER_CRUBY_BUNDLER` says are on
-/// `PATH`, resolve `sqlite3` by name and never ask for `sqlite3-rosicler`.
+/// Stock RubyGems and Bundler against the source that lists sqlite3-byru:
+/// CRuby 4.0's `gem` and `bundle`, which `BYRU_CRUBY_BUNDLER` says are on
+/// `PATH`, resolve `sqlite3` by name and never ask for `sqlite3-byru`.
 /// `bundle lock --update` resolves the project afresh to the same lockfile;
 /// `bundle install` and `gem install sqlite3` go for upstream's own build,
 /// which the source does not carry (it is upstream's 2.7 MB binary, never
-/// needed on Rosicler), so each stops there.
+/// needed on Byru), so each stops there.
 #[test]
-fn stock_rubygems_and_bundler_never_pick_the_rosicler_gem() {
-    if std::env::var_os("ROSICLER_CRUBY_BUNDLER").is_none() {
+fn stock_rubygems_and_bundler_never_pick_the_byru_gem() {
+    if std::env::var_os("BYRU_CRUBY_BUNDLER").is_none() {
         eprintln!(
-            "skipped: set ROSICLER_CRUBY_BUNDLER, with CRuby 4.0's gem and bundle on PATH, to run \
-             stock RubyGems and Bundler against the source with sqlite3-rosicler"
+            "skipped: set BYRU_CRUBY_BUNDLER, with CRuby 4.0's gem and bundle on PATH, to run \
+             stock RubyGems and Bundler against the source with sqlite3-byru"
         );
         return;
     }
@@ -531,7 +524,7 @@ fn stock_rubygems_and_bundler_never_pick_the_rosicler_gem() {
     let source = Source::start(&gem);
     sandbox.copy_app(&source);
     let lock = sandbox.read("Gemfile.lock");
-    ok(&sandbox.install(), "rosicler install --frozen");
+    ok(&sandbox.install(), "byru install --frozen");
     assert_eq!(sandbox.read("Gemfile.lock"), lock);
 
     // What each stock command asks the source, from when it starts.
@@ -559,7 +552,7 @@ fn stock_rubygems_and_bundler_never_pick_the_rosicler_gem() {
         "bundle lock --update changed the lockfile"
     );
     assert!(asked.iter().any(|p| p == "/info/sqlite3"), "{asked:?}");
-    assert!(!asked.iter().any(|p| p.contains("rosicler")), "{asked:?}");
+    assert!(!asked.iter().any(|p| p.contains("byru")), "{asked:?}");
 
     let (out, asked) = asked_by(&mut bundle(&["install"]));
     let said = format!(
@@ -573,7 +566,7 @@ fn stock_rubygems_and_bundler_never_pick_the_rosicler_gem() {
         asked.iter().any(|p| p.starts_with("/gems/sqlite3-2.10.2-")),
         "{asked:?}"
     );
-    assert!(!asked.iter().any(|p| p.contains("rosicler")), "{asked:?}");
+    assert!(!asked.iter().any(|p| p.contains("byru")), "{asked:?}");
     assert_eq!(
         sandbox.read("Gemfile.lock"),
         lock,
@@ -604,5 +597,5 @@ fn stock_rubygems_and_bundler_never_pick_the_rosicler_gem() {
             .any(|p| p.starts_with("/quick/Marshal.4.8/sqlite3-2.10.2-")),
         "{asked:?}"
     );
-    assert!(!asked.iter().any(|p| p.contains("rosicler")), "{asked:?}");
+    assert!(!asked.iter().any(|p| p.contains("byru")), "{asked:?}");
 }

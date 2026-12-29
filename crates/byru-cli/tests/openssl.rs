@@ -1,5 +1,5 @@
 //! The built-in `openssl` (#106), phase 1: ruby/openssl 4.0.2's `lib/`
-//! vendored in `stdlib/`, over its C half in Ruby (`lib/openssl/rosicler.rb`)
+//! vendored in `stdlib/`, over its C half in Ruby (`lib/openssl/byru.rb`)
 //! over the system's OpenSSL 3 (`crates/byru-vm/src/openssl.rs`).
 //!
 //! ruby/spec's `library/openssl` checks the API with a handful of inputs.
@@ -16,20 +16,20 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 fn fixtures() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/openssl")
 }
 
-fn rosicler(script: &str) -> String {
-    let output = Command::new(ROSICLER)
+fn byru(script: &str) -> String {
+    let output = Command::new(BYRU)
         .args(["-e", script])
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert!(
         output.status.success(),
-        "rosicler failed: {}",
+        "byru failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     String::from_utf8_lossy(&output.stdout).into_owned()
@@ -37,14 +37,14 @@ fn rosicler(script: &str) -> String {
 
 #[test]
 fn openssl_matches_the_published_vectors_and_ruby() {
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .arg("run")
         .arg(fixtures().join("openssl.rb"))
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert!(
         output.status.success(),
-        "rosicler failed: {}",
+        "byru failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     let actual = String::from_utf8_lossy(&output.stdout);
@@ -64,7 +64,7 @@ fn openssl_matches_the_published_vectors_and_ruby() {
             .position(|(e, a)| e != a)
             .unwrap_or_else(|| expected.lines().count().min(actual.lines().count()));
         panic!(
-            "output differs from ruby 4.0.9's at line {}:\n  ruby:     {:?}\n  rosicler: {:?}",
+            "output differs from ruby 4.0.9's at line {}:\n  ruby:     {:?}\n  byru: {:?}",
             first + 1,
             expected.lines().nth(first),
             actual.lines().nth(first)
@@ -77,7 +77,7 @@ fn openssl_matches_the_published_vectors_and_ruby() {
 /// the length asked, BINARY Strings.
 #[test]
 fn known_answers_and_random_bytes() {
-    let out = rosicler(
+    let out = byru(
         r#"require "openssl"
 puts OpenSSL::Digest::SHA256.hexdigest("abc")
 puts OpenSSL::Digest.hexdigest("SHA1", "abc")
@@ -106,7 +106,7 @@ p [r.class, r.bytesize, r.encoding, r == OpenSSL::Random.random_bytes(32)]"#,
 #[cfg(target_os = "linux")]
 #[test]
 fn contexts_are_freed_with_their_objects() {
-    let out = rosicler(
+    let out = byru(
         r#"require "openssl"
 def rss = File.read("/proc/self/status")[/VmRSS:\s+(\d+)/, 1].to_i
 def round(n)
@@ -133,7 +133,7 @@ puts grown < 16_384 ? "bounded" : "grew #{grown} KB""#,
 /// undefined rather than stood in for.
 #[test]
 fn later_phases_are_absent_not_faked() {
-    let out = rosicler(
+    let out = byru(
         r#"require "openssl"
 p %i[Cipher PKey X509 SSL BN KDF PKCS5 ASN1].all? { |c| OpenSSL.const_defined?(c, false) }
 p %i[PKCS7 PKCS12 OCSP Config Timestamp Netscape].none? { |c| OpenSSL.const_defined?(c, false) }

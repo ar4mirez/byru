@@ -1,17 +1,17 @@
-//! `rosicler init` scaffolds a project and never clobbers one (#67, docs/cli.md).
+//! `byru init` scaffolds a project and never clobbers one (#67, docs/cli.md).
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 /// A fresh empty directory for one test, removed again when it drops.
 struct Scratch(PathBuf);
 
 impl Scratch {
     fn new(name: &str) -> Scratch {
-        let dir = std::env::temp_dir().join(format!("rosicler-init-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("byru-init-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).expect("scratch dir");
         Scratch(dir)
@@ -25,14 +25,14 @@ impl Drop for Scratch {
 }
 
 fn init_in(dir: &Path) -> Output {
-    let out = Command::new(ROSICLER)
+    let out = Command::new(BYRU)
         .arg("init")
         .current_dir(dir)
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert!(
         out.status.success(),
-        "rosicler init failed: {}",
+        "byru init failed: {}",
         String::from_utf8_lossy(&out.stderr)
     );
     out
@@ -42,15 +42,12 @@ fn read(path: PathBuf) -> String {
     fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
-/// The engine version the banner reports, which `.rosicler-version` must name.
+/// The engine version the banner reports, which `.byru-version` must name.
 fn engine_version() -> String {
-    let out = Command::new(ROSICLER)
-        .arg("--version")
-        .output()
-        .expect("runs");
+    let out = Command::new(BYRU).arg("--version").output().expect("runs");
     let banner = String::from_utf8(out.stdout).expect("utf-8");
     banner
-        .strip_prefix("rosicler ")
+        .strip_prefix("byru ")
         .and_then(|rest| rest.split_whitespace().next())
         .unwrap_or_else(|| panic!("unexpected banner: {banner:?}"))
         .to_owned()
@@ -69,28 +66,25 @@ fn init_in_an_empty_directory_writes_each_file() {
     );
 
     assert_eq!(
-        read(dir.join(".rosicler-version")),
+        read(dir.join(".byru-version")),
         format!("{}\n", engine_version())
     );
 
     assert!(dir.join("test").is_dir(), "test/ is created");
 
     let gitignore = read(dir.join(".gitignore"));
-    assert_eq!(gitignore, ".rosicler/\n.bundle/\n");
+    assert_eq!(gitignore, ".byru/\n.bundle/\n");
 
     let mut entries: Vec<String> = fs::read_dir(dir)
         .expect("readable")
         .map(|e| e.expect("entry").file_name().to_string_lossy().into_owned())
         .collect();
     entries.sort();
-    assert_eq!(
-        entries,
-        [".gitignore", ".rosicler-version", "Gemfile", "test"]
-    );
+    assert_eq!(entries, [".gitignore", ".byru-version", "Gemfile", "test"]);
 }
 
 /// mise, rbenv, asdf and chruby read `.ruby-version` as a request for a CRuby,
-/// so a `rosicler-<version>` there sends `mise install` looking for a CRuby
+/// so a `byru-<version>` there sends `mise install` looking for a CRuby
 /// named that, which fails (#902). A fresh project must not have one.
 #[test]
 fn init_writes_no_ruby_version() {
@@ -100,7 +94,7 @@ fn init_writes_no_ruby_version() {
 
     assert!(
         !dir.join(".ruby-version").exists(),
-        "rosicler init must not write .ruby-version"
+        "byru init must not write .ruby-version"
     );
     let printed = String::from_utf8_lossy(&out.stdout);
     assert!(!printed.contains(".ruby-version"), "{printed}");
@@ -124,7 +118,7 @@ fn init_keeps_an_existing_gemfile() {
         "it says the Gemfile was kept: {printed}"
     );
     // The rest of the scaffold still lands.
-    assert!(dir.join(".rosicler-version").is_file());
+    assert!(dir.join(".byru-version").is_file());
     assert!(dir.join("test").is_dir());
     assert!(dir.join(".gitignore").is_file());
 }
@@ -134,14 +128,14 @@ fn init_keeps_existing_version_files_and_test_dir() {
     let scratch = Scratch::new("ruby-version");
     let dir = &scratch.0;
     fs::write(dir.join(".ruby-version"), "3.4.1\n").expect("write");
-    fs::write(dir.join(".rosicler-version"), "0.0.1\n").expect("write");
+    fs::write(dir.join(".byru-version"), "0.0.1\n").expect("write");
     fs::create_dir(dir.join("test")).expect("mkdir");
     fs::write(dir.join("test/a_test.rb"), "# mine\n").expect("write");
 
     init_in(dir);
 
     assert_eq!(read(dir.join(".ruby-version")), "3.4.1\n");
-    assert_eq!(read(dir.join(".rosicler-version")), "0.0.1\n");
+    assert_eq!(read(dir.join(".byru-version")), "0.0.1\n");
     assert_eq!(read(dir.join("test/a_test.rb")), "# mine\n");
 }
 
@@ -156,7 +150,7 @@ fn init_appends_to_a_gitignore_without_the_entry() {
 
     assert_eq!(
         read(dir.join(".gitignore")),
-        "/tmp\n*.log\n.rosicler/\n.bundle/\n"
+        "/tmp\n*.log\n.byru/\n.bundle/\n"
     );
 }
 
@@ -164,30 +158,30 @@ fn init_appends_to_a_gitignore_without_the_entry() {
 fn init_leaves_a_gitignore_that_already_has_the_entry() {
     let scratch = Scratch::new("gitignore-has");
     let dir = &scratch.0;
-    fs::write(dir.join(".gitignore"), "/.rosicler\n*.log\n.bundle\n").expect("write");
+    fs::write(dir.join(".gitignore"), "/.byru\n*.log\n.bundle\n").expect("write");
 
     init_in(dir);
 
-    assert_eq!(read(dir.join(".gitignore")), "/.rosicler\n*.log\n.bundle\n");
+    assert_eq!(read(dir.join(".gitignore")), "/.byru\n*.log\n.bundle\n");
 }
 
-/// `rosicler install` writes `.bundle/config` (#900), so `init` ignores `.bundle/`
+/// `byru install` writes `.bundle/config` (#900), so `init` ignores `.bundle/`
 /// too, appended only when no line decides about it: a negation is the
 /// project's choice to commit it, and stays the last word.
 #[test]
 fn init_appends_only_the_missing_bundle_entry_and_respects_a_negation() {
     let scratch = Scratch::new("gitignore-bundle");
     let dir = &scratch.0;
-    fs::write(dir.join(".gitignore"), ".rosicler/\n").expect("write");
+    fs::write(dir.join(".gitignore"), ".byru/\n").expect("write");
     init_in(dir);
-    assert_eq!(read(dir.join(".gitignore")), ".rosicler/\n.bundle/\n");
+    assert_eq!(read(dir.join(".gitignore")), ".byru/\n.bundle/\n");
     // A second run adds nothing.
     init_in(dir);
-    assert_eq!(read(dir.join(".gitignore")), ".rosicler/\n.bundle/\n");
+    assert_eq!(read(dir.join(".gitignore")), ".byru/\n.bundle/\n");
 
     fs::write(dir.join(".gitignore"), "!.bundle/\n").expect("write");
     init_in(dir);
-    assert_eq!(read(dir.join(".gitignore")), "!.bundle/\n.rosicler/\n");
+    assert_eq!(read(dir.join(".gitignore")), "!.bundle/\n.byru/\n");
 }
 
 #[test]
@@ -195,14 +189,14 @@ fn init_twice_changes_nothing_the_second_time() {
     let scratch = Scratch::new("twice");
     let dir = &scratch.0;
     init_in(dir);
-    let before: Vec<String> = ["Gemfile", ".rosicler-version", ".gitignore"]
+    let before: Vec<String> = ["Gemfile", ".byru-version", ".gitignore"]
         .iter()
         .map(|f| read(dir.join(f)))
         .collect();
 
     let out = init_in(dir);
 
-    let after: Vec<String> = ["Gemfile", ".rosicler-version", ".gitignore"]
+    let after: Vec<String> = ["Gemfile", ".byru-version", ".gitignore"]
         .iter()
         .map(|f| read(dir.join(f)))
         .collect();

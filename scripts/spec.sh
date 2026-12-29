@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Run ruby/spec against Rosicler, with mspec running on Rosicler (#145).
+# Run ruby/spec against Byru, with mspec running on Byru (#145).
 #
 #   scripts/spec.sh                        every spec in the corpus
 #   scripts/spec.sh core/array             one directory
@@ -16,7 +16,7 @@
 # `spec/ruby/core/array` works too.
 #
 # An example passes, fails — an expectation was not met — or is blocked:
-# Rosicler cannot run it yet (`spec/rosicler/runner.rb` says how). The run ends by
+# Byru cannot run it yet (`spec/byru/runner.rb` says how). The run ends by
 # ranking what blocked examples, most first, which is how the next slice gets
 # chosen. These counts are the project's progress bar.
 #
@@ -99,7 +99,7 @@ fi
 # Built quietly so the report is the only thing on stdout, but not silently: a
 # compile error still has to reach the terminal.
 cargo build --release -p byru-cli --quiet
-rosicler="$repo_root/target/release/rosicler"
+byru="$repo_root/target/release/byru"
 
 scratch="$(mktemp -d)"
 # Where the specs keep their files (mspec's `tmp`): a directory per process,
@@ -127,7 +127,7 @@ done
 # What `mspec`'s own `MSpecScript#setup_env` exports for the processes a spec
 # starts: the interpreter, and its flags, none (`config[:flags]` is `[]`).
 # `core/process/fixtures/kill.rb` splits `RUBY_FLAGS` to start another one.
-export RUBY_EXE="$rosicler" RUBY_FLAGS="${RUBY_FLAGS-}" ROSICLER_SPEC_LIST=1
+export RUBY_EXE="$byru" RUBY_FLAGS="${RUBY_FLAGS-}" BYRU_SPEC_LIST=1
 # The default external encoding is the locale's, as CRuby's is (#41), so a
 # run under `LANG=C` would read every file as US-ASCII. The corpus is run in
 # one UTF-8 locale wherever it runs, rather than in whatever the machine has:
@@ -137,7 +137,7 @@ if [[ "$(uname)" == Darwin ]]; then
 else
   export LC_ALL=C.UTF-8
 fi
-if [[ -n "$tagged" ]]; then export ROSICLER_SPEC_TAGGED=1; fi
+if [[ -n "$tagged" ]]; then export BYRU_SPEC_TAGGED=1; fi
 # The longest process first, so that it runs beside the others rather than alone
 # after them. The files each process gets are the same in any order.
 #
@@ -151,7 +151,7 @@ for index in "${!units[@]}"; do
 done
 printf '%s\0' ${first[@]+"${first[@]}"} ${rest[@]+"${rest[@]}"} | xargs -0 -n 1 -P "${SPEC_JOBS:-$(getconf _NPROCESSORS_ONLN)}" \
   sh -c 'status=0; began=$(date +%s); SPEC_TEMP_DIR="$4/$5" "$0" run "$1" -B "$2" $(cat "$3/$5.files") > "$3/$5.out" 2> "$3/$5.err" || status=$?; echo "$status" > "$3/$5.status"; echo "$(($(date +%s) - began)) $5" > "$3/$5.seconds"' \
-  "$rosicler" "$mspec/bin/mspec-run" "$repo_root/spec/rosicler.mspec" "$scratch" "$spec_tmp"
+  "$byru" "$mspec/bin/mspec-run" "$repo_root/spec/byru.mspec" "$scratch" "$spec_tmp"
 
 # On a run of the corpus, what its wall time went on.
 if ((${#units[@]} > 100)); then

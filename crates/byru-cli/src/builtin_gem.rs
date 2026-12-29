@@ -1,25 +1,25 @@
 //! Built-in gems at install time (#83, docs/package-manager.md, section 6,
 //! step 1).
 //!
-//! Rosicler ships some default gems inside the binary: their Ruby halves are
+//! Byru ships some default gems inside the binary: their Ruby halves are
 //! upstream's files, vendored in `stdlib/` or embedded from `lib/`, and their
-//! C halves are Rosicler primitives (engine.md, "Built-in gems"). When a
-//! lockfile pins one of them, `rosicler install` uses the built-in copy rather
+//! C halves are Byru primitives (engine.md, "Built-in gems"). When a
+//! lockfile pins one of them, `byru install` uses the built-in copy rather
 //! than the gem: the gem is neither fetched nor unpacked, so its `ext/` is
 //! never built and nothing compiled is written. The lockfile is left as
 //! Bundler wrote it, still naming the gem's own version; only what is
 //! installed changes.
 //!
-//! The GEM_HOME gets the locked identity, as a Rosicler-native substitute's
+//! The GEM_HOME gets the locked identity, as a Byru-native substitute's
 //! would: `specifications/<full name>.gemspec` with the locked name, version
 //! and platform and the lockfile's runtime dependencies, no extensions and no
-//! executables, and `gems/<full name>` a symlink to a directory of Rosicler's
+//! executables, and `gems/<full name>` a symlink to a directory of Byru's
 //! own whose `lib/` is empty. `Bundler.setup` therefore finds the gem the lock
 //! names and activates it, and `require` finds the built-in where it always
 //! does: an embedded `lib/<name>.rb` before the load path, the standard
 //! library's on the load path.
 //!
-//! The version Rosicler ships and the version the lock pins may differ ([`skew`]):
+//! The version Byru ships and the version the lock pins may differ ([`skew`]):
 //! a different patch version is silent, a different minor version warns, and
 //! a different major version fails the install before anything is written,
 //! because the gem's Ruby half may expect a different primitive surface.
@@ -29,7 +29,7 @@ use std::path::{Path, PathBuf};
 use crate::gem_version::{Segment, Version};
 use crate::resolver::Spec;
 
-/// A gem Rosicler ships as a built-in, and the version it ships.
+/// A gem Byru ships as a built-in, and the version it ships.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Builtin {
     pub name: &'static str,
@@ -48,7 +48,7 @@ pub struct Builtin {
 ///
 /// `openssl` is listed from its first phase (#106: digests, HMAC, random
 /// bytes), because the gem itself cannot be installed in its place: its
-/// `lib/openssl.rb` requires `openssl.so`, a CRuby C extension Rosicler never
+/// `lib/openssl.rb` requires `openssl.so`, a CRuby C extension Byru never
 /// builds. A program that needs a part not there yet (`PKCS7`, `PKCS12`,
 /// `OCSP`) finds the constant undefined, as it would with no openssl.
 pub const BUILTINS: &[Builtin] = &[
@@ -106,7 +106,7 @@ pub const BUILTINS: &[Builtin] = &[
     },
 ];
 
-/// The built-in gem named `name`, if Rosicler ships one.
+/// The built-in gem named `name`, if Byru ships one.
 pub fn find(name: &str) -> Option<Builtin> {
     BUILTINS.iter().copied().find(|b| b.name == name)
 }
@@ -145,7 +145,7 @@ pub fn skew(locked: &Version, shipped: &Version) -> Skew {
     }
 }
 
-/// The directory `gems/<full name>` leads to for a built-in: Rosicler's own,
+/// The directory `gems/<full name>` leads to for a built-in: Byru's own,
 /// under its home, with an empty `lib/`, so the gem's require path is there
 /// and adds nothing to what `require` finds.
 pub fn gem_dir(home: &Path, builtin: Builtin) -> PathBuf {
@@ -185,7 +185,7 @@ fn requirement_yaml(out: &mut String, indent: &str, list: &[(String, String)]) {
 pub fn gemspec_yaml(spec: &Spec, builtin: Builtin) -> String {
     locked_identity_yaml(
         spec,
-        &format!("Rosicler's built-in {} {}", builtin.name, builtin.version),
+        &format!("Byru's built-in {} {}", builtin.name, builtin.version),
         &["lib".to_owned()],
         "bin",
         &[],
@@ -193,7 +193,7 @@ pub fn gemspec_yaml(spec: &Spec, builtin: Builtin) -> String {
 }
 
 /// The gemspec, as YAML, of the locked identity something else stands in
-/// for (a built-in, or a Rosicler-native substitute, `gem_substitute`): the
+/// for (a built-in, or a Byru-native substitute, `gem_substitute`): the
 /// locked name, version, platform and runtime dependencies, nothing to
 /// build, and the stand-in's own require paths, `bindir` and executables.
 pub fn locked_identity_yaml(

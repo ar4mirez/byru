@@ -3,7 +3,7 @@
 //! made, and one read-back `Iseq` runs in two heaps on two threads at once,
 //! as the compiler's own output would.
 //!
-//! Rosicler has no `Ractor` yet; a heap is what each Ractor will own (`docs/
+//! Byru has no `Ractor` yet; a heap is what each Ractor will own (`docs/
 //! engine.md`, "One `Heap` per Ractor"), and an `Iseq` is what they share. So
 //! "valid across Ractors" is shown here as that sharing: one immutable,
 //! `Send + Sync` value, run by two heaps that share nothing else.

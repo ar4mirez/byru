@@ -2,7 +2,7 @@
 # with and without a timeout, a producer and a consumer taking turns, and a
 # Monitor entered and left (#46).
 #
-#   target/release/rosicler run bench/queue_handoff.rb
+#   target/release/byru run bench/queue_handoff.rb
 #   ruby --yjit bench/queue_handoff.rb
 #
 # Numbers go in the pull request, not here (`docs/roadmap.md`, rule 7).

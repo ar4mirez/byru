@@ -13,4 +13,4 @@ The files under `ucd/` are Unicode 17.0.0's, verbatim, from the
 They are under the Unicode License v3, `ucd/LICENSE.txt`, which is
 <https://www.unicode.org/license.txt>. `vendor.sh` vendors them, and
 `vendor.sh --check`, which CI's drift job runs, fails when either differs from
-upstream's. They are test data: nothing of them is built into Rosicler.
+upstream's. They are test data: nothing of them is built into Byru.

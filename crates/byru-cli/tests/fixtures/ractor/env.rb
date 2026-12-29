@@ -10,12 +10,12 @@ p [Ractor.shareable?(ENV), ENV.frozen?]
 p Ractor.make_shareable(ENV).equal?(ENV)
 p ENV.frozen?
 
-ENV["ROSICLER_ENV_MAIN"] = "main"
+ENV["BYRU_ENV_MAIN"] = "main"
 
 ractors = (1..4).map do |k|
   Ractor.new(k) do |k|
     bad = 0
-    mine = "ROSICLER_ENV_R#{k}"
+    mine = "BYRU_ENV_R#{k}"
     200.times do |i|
       value = "#{k}:#{i}"
       ENV[mine] = value
@@ -24,10 +24,10 @@ ractors = (1..4).map do |k|
       bad += 1 unless ENV.key?(mine)
       bad += 1 unless ENV.to_h[mine] == value
       bad += 1 unless ENV.keys.include?(mine)
-      bad += 1 unless ENV["ROSICLER_ENV_MAIN"] == "main"
-      other = ENV["ROSICLER_ENV_R#{k % 4 + 1}"]
+      bad += 1 unless ENV["BYRU_ENV_MAIN"] == "main"
+      other = ENV["BYRU_ENV_R#{k % 4 + 1}"]
       bad += 1 unless other.nil? || other.start_with?("#{k % 4 + 1}:")
-      gone = "ROSICLER_ENV_GONE#{k}"
+      gone = "BYRU_ENV_GONE#{k}"
       ENV.update(gone => "x")
       bad += 1 unless ENV.delete(gone) == "x"
       bad += 1 unless ENV[gone].nil?
@@ -37,6 +37,6 @@ ractors = (1..4).map do |k|
 end
 
 ractors.each { |r| p r.value }
-p (1..4).map { |k| ENV["ROSICLER_ENV_R#{k}"] }
-p ENV.keys.grep(/\AROSICLER_ENV_/).sort
-p ENV.to_h.count { |name, _| name.start_with?("ROSICLER_ENV_GONE") }
+p (1..4).map { |k| ENV["BYRU_ENV_R#{k}"] }
+p ENV.keys.grep(/\ABYRU_ENV_/).sort
+p ENV.to_h.count { |name, _| name.start_with?("BYRU_ENV_GONE") }

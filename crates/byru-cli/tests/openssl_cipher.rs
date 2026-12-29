@@ -1,5 +1,5 @@
 //! `OpenSSL::Cipher`, `OpenSSL::KDF` and `OpenSSL::PKCS5` (#130):
-//! `lib/openssl/rosicler/{cipher,kdf}.rb` over
+//! `lib/openssl/byru/{cipher,kdf}.rb` over
 //! `crates/byru-vm/src/openssl/cipher.rs`.
 //!
 //! `fixtures/openssl_cipher/openssl_cipher.rb` checks the vectors NIST and
@@ -17,16 +17,16 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
-fn rosicler(script: &str) -> String {
-    let output = Command::new(ROSICLER)
+fn byru(script: &str) -> String {
+    let output = Command::new(BYRU)
         .args(["-ropenssl", "-e", script])
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert!(
         output.status.success(),
-        "rosicler failed: {}",
+        "byru failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     String::from_utf8_lossy(&output.stdout).into_owned()
@@ -35,14 +35,14 @@ fn rosicler(script: &str) -> String {
 #[test]
 fn ciphers_match_the_published_vectors_and_ruby() {
     let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/openssl_cipher");
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .arg("run")
         .arg(fixtures.join("openssl_cipher.rb"))
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert!(
         output.status.success(),
-        "rosicler failed: {}",
+        "byru failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     let actual = String::from_utf8_lossy(&output.stdout);
@@ -65,7 +65,7 @@ fn ciphers_match_the_published_vectors_and_ruby() {
 /// error here. Whatever round trips must come back.
 #[test]
 fn no_call_reads_or_writes_out_of_bounds_for_any_cipher() {
-    let out = rosicler(
+    let out = byru(
         r##"
         calls = {
           aad: ->(c) { c.auth_data = "a" * 32 }, no_aad: ->(c) { c.auth_data = "" },
@@ -133,7 +133,7 @@ fn no_call_reads_or_writes_out_of_bounds_for_any_cipher() {
 /// on them and leaves one asked for unwritten: CRuby reports both as done.
 #[test]
 fn a_cipher_without_a_tag_does_not_pretend_to_have_one() {
-    let out = rosicler(
+    let out = byru(
         r##"
         name = "aes-128-cbc-hmac-sha1"
         return puts("absent") unless (OpenSSL::Cipher.new(name) rescue nil)
@@ -158,7 +158,7 @@ fn a_cipher_without_a_tag_does_not_pretend_to_have_one() {
 /// SHAKE: either it derives, and the same each time, or it is an error.
 #[test]
 fn pkcs5_keyivgen_never_sets_bytes_it_did_not_derive() {
-    let out = rosicler(
+    let out = byru(
         r##"
         [12, 16, 64, 128].each do |length|
           c = OpenSSL::Cipher.new("aes-256-gcm").encrypt
@@ -192,7 +192,7 @@ fn pkcs5_keyivgen_never_sets_bytes_it_did_not_derive() {
 /// allocator would say so.
 #[test]
 fn contexts_are_freed_once_however_their_objects_end() {
-    let out = rosicler(
+    let out = byru(
         r##"
         def rss = File.read("/proc/self/statm").split[1].to_i * 4096
         def round(n)
@@ -239,7 +239,7 @@ fn contexts_are_freed_once_however_their_objects_end() {
 /// however many of them there are.
 #[test]
 fn threads_and_ractors() {
-    let out = rosicler(
+    let out = byru(
         r##"
         def cipher(key)
           c = OpenSSL::Cipher.new("aes-256-ctr").encrypt
@@ -337,7 +337,7 @@ fn threads_and_ractors() {
 /// CRuby's, and says so.
 #[test]
 fn a_cipher_of_a_provider_that_is_not_loaded_is_refused() {
-    let out = rosicler(
+    let out = byru(
         r##"
         %w[bf-cbc rc4 des-cbc].each do |name|
           OpenSSL::Cipher.new(name)
@@ -363,7 +363,7 @@ fn a_cipher_of_a_provider_that_is_not_loaded_is_refused() {
 /// refused by every key type, and never comes back unencrypted.
 #[test]
 fn a_private_key_exported_with_a_cipher_is_never_written_unencrypted() {
-    let out = rosicler(
+    let out = byru(
         r##"
         params = OpenSSL::PKey.generate_parameters("DSA",
           { "dsa_paramgen_bits" => 1024, "dsa_paramgen_q_bits" => 160 })
@@ -402,7 +402,7 @@ fn a_private_key_exported_with_a_cipher_is_never_written_unencrypted() {
         for name in names {
             expected.push_str(&format!(
                 "OpenSSL::PKey::{class}#{name} nothing \
-                 encrypted PEM export is not supported on Rosicler yet\n\
+                 encrypted PEM export is not supported on Byru yet\n\
                  -----BEGIN {class} PRIVATE KEY-----\ntrue\n"
             ));
         }

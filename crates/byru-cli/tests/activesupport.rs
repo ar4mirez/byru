@@ -1,9 +1,9 @@
-//! Active Support's own test suite on Rosicler (#130): upstream's `test/` at
+//! Active Support's own test suite on Byru (#130): upstream's `test/` at
 //! 8.1.4.1, vendored in `fixtures/activesupport/app` with its `lib/`
 //! (`fixtures/activesupport/vendor.sh`), every one of its 170 files. Each test
 //! ends as it ended on CRuby 4.0.9, which `fixtures/activesupport/build.rb`
 //! recorded in `cruby/`, but the ones `differs/` names, each under the reason:
-//! a gem with a C extension Rosicler has no build of, what only CRuby has, and
+//! a gem with a C extension Byru has no build of, what only CRuby has, and
 //! one the garbage collector decides. A test that stops ending as recorded
 //! fails here, and so does one in `differs/` that no longer differs: take it
 //! out.
@@ -11,7 +11,7 @@
 //! The suite runs in four groups of files, which `suite.rb` names, a process
 //! and a test here for each. The gems it runs on are unpacked from
 //! `fixtures/install/gems` into a `GEM_HOME`, real directories as RubyGems
-//! makes them, with concurrent-ruby as `gems/concurrent-ruby-rosicler`
+//! makes them, with concurrent-ruby as `gems/concurrent-ruby-byru`
 //! patches it. Nothing touches the network, and the addresses the suite looks
 //! for Redis and Memcached at have nothing behind them, so what needs a
 //! server skips, as it did on CRuby. The system's time zones must have their
@@ -61,7 +61,7 @@ struct Scratch(PathBuf);
 impl Scratch {
     fn new(group: &str) -> Scratch {
         let root = std::env::temp_dir().canonicalize().unwrap();
-        let root = root.join(format!("rosicler-as-{group}-{}", std::process::id()));
+        let root = root.join(format!("byru-as-{group}-{}", std::process::id()));
         fs::create_dir_all(&root).unwrap();
         Scratch(root)
     }
@@ -87,7 +87,7 @@ fn copy_tree(from: &Path, to: &Path) {
 
 /// `fixtures/install/gems/<gem>.gem` in the `GEM_HOME` `home`, with the
 /// directory to put on the load path. concurrent-ruby's files are
-/// concurrent-ruby-rosicler's, which `rosicler install` puts in its place.
+/// concurrent-ruby-byru's, which `byru install` puts in its place.
 fn unpack(gem: &str, home: &Path) -> PathBuf {
     let dir = home.join("gems").join(gem);
     fs::create_dir_all(&dir).unwrap();
@@ -96,7 +96,7 @@ fn unpack(gem: &str, home: &Path) -> PathBuf {
     if name == "concurrent-ruby" {
         lib = format!("lib/{name}");
         let patched = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../gems/concurrent-ruby-rosicler")
+            .join("../../gems/concurrent-ruby-byru")
             .join(&lib);
         copy_tree(&patched, &dir.join(&lib));
     } else {
@@ -157,7 +157,7 @@ fn results(text: &str) -> BTreeMap<String, (String, String)> {
 }
 
 /// The tests `differs/<group>.txt` names: how each ends on CRuby and on
-/// Rosicler, `-` where it does not run. Each paragraph of them starts with its
+/// Byru, `-` where it does not run. Each paragraph of them starts with its
 /// reason, in `#` lines.
 fn differing(text: &str) -> BTreeMap<String, (String, String)> {
     let mut differing = BTreeMap::new();
@@ -189,13 +189,13 @@ fn ends_as_on_cruby(group: &str, count: usize) {
     let home = scratch.0.join("gems");
 
     // Only the variables below: the suite and the gems read others.
-    let mut command = Command::new(env!("CARGO_BIN_EXE_rosicler"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_byru"));
     command
         .env_clear()
         .env("PATH", std::env::var_os("PATH").unwrap_or_default())
         .env("HOME", &scratch.0)
         .env("TMPDIR", &scratch.0)
-        .env("ROSICLER_HOME", scratch.0.join("home"))
+        .env("BYRU_HOME", scratch.0.join("home"))
         .env("GEM_HOME", &home)
         .env("GEM_PATH", &home)
         .env("LC_ALL", "C.UTF-8")
@@ -215,7 +215,7 @@ fn ends_as_on_cruby(group: &str, count: usize) {
         .arg(app.join("suite.rb"))
         .arg(group)
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
 
     let ran = results(&fs::read_to_string(&written).unwrap_or_default());
     let read = |dir: &str| fs::read_to_string(app.join(format!("{dir}/{group}.txt"))).unwrap();
@@ -241,7 +241,7 @@ fn ends_as_on_cruby(group: &str, count: usize) {
         match differs.get(name) {
             None if ours == cruby => {}
             None => wrong.push(format!(
-                "{name}: CRuby {cruby}, Rosicler {ours}{}",
+                "{name}: CRuby {cruby}, Byru {ours}{}",
                 ran.get(name).map_or("", |(_, said)| said)
             )),
             Some(listed) if *listed == (cruby.clone(), ours.clone()) => {}
@@ -249,8 +249,8 @@ fn ends_as_on_cruby(group: &str, count: usize) {
                 "{name}: ends as on CRuby now ({ours}): take it out of differs/{group}.txt"
             )),
             Some((listed_cruby, listed)) => wrong.push(format!(
-                "{name}: differs/{group}.txt has CRuby {listed_cruby}, Rosicler {listed}; \
-                 it is CRuby {cruby}, Rosicler {ours}{}",
+                "{name}: differs/{group}.txt has CRuby {listed_cruby}, Byru {listed}; \
+                 it is CRuby {cruby}, Byru {ours}{}",
                 ran.get(name).map_or("", |(_, said)| said)
             )),
         }

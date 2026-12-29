@@ -1,4 +1,4 @@
-//! `require` from several threads on the `rosicler` binary (#39): a thread
+//! `require` from several threads on the `byru` binary (#39): a thread
 //! that finds a file part-way through loading in another waits on a barrier
 //! the scheduler sees, so the file runs once and every `require` of it
 //! returns after it has finished, and two threads each waiting for the
@@ -13,7 +13,7 @@ use std::process::{Command, ExitStatus, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 /// Run a fixture, failing the test after a minute rather than hanging with
 /// it; answers the status, stdout and stderr.
@@ -21,13 +21,13 @@ fn run(fixture: &str) -> (ExitStatus, String, String) {
     let script = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/require/threads")
         .join(fixture);
-    let mut child = Command::new(ROSICLER)
+    let mut child = Command::new(BYRU)
         .arg("run")
         .arg(&script)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("rosicler runs");
+        .expect("byru runs");
     let drain = |mut pipe: Box<dyn Read + Send>| {
         thread::spawn(move || {
             let mut bytes = Vec::new();
@@ -39,7 +39,7 @@ fn run(fixture: &str) -> (ExitStatus, String, String) {
     let stderr = drain(Box::new(child.stderr.take().expect("piped stderr")));
     let started = Instant::now();
     let status = loop {
-        if let Some(status) = child.try_wait().expect("rosicler waits") {
+        if let Some(status) = child.try_wait().expect("byru waits") {
             break Some(status);
         }
         if started.elapsed() > Duration::from_secs(60) {

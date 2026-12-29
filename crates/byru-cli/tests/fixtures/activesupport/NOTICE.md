@@ -1,9 +1,9 @@
 # Where this fixture's third-party files come from
 
-`tests/activesupport.rs` runs Active Support's own test suite on Rosicler
+`tests/activesupport.rs` runs Active Support's own test suite on Byru
 (#130), so these are here, unchanged, from their upstream releases. `cruby/`,
 how each test ends on CRuby 4.0.9, is what `build.rb` recorded; `differs/`
-names the tests that end otherwise on Rosicler, each with its reason.
+names the tests that end otherwise on Byru, each with its reason.
 
 ## Active Support: `app/`
 
@@ -45,5 +45,5 @@ SHA-256 its compact index lists:
 | `rb-inotify-0.11.1.gem` | MIT |
 
 They are test data: the test unpacks them beside the suite, and nothing of
-them is built into Rosicler. `build.rb` also installs msgpack, nokogiri,
+them is built into Byru. `build.rb` also installs msgpack, nokogiri,
 libxml-ruby and ffi, for the recording on CRuby alone.

@@ -1,26 +1,26 @@
-//! The collector as Ruby sees it (#36), on the `rosicler` binary: a weak map
+//! The collector as Ruby sees it (#36), on the `byru` binary: a weak map
 //! lets go of what nothing else holds once `GC.start` runs, and a finalizer
 //! runs after its object is collected, handed the id rather than the
 //! object, and at exit for one that never was.
 //!
 //! ruby/spec cannot say any of this — `define_finalizer_spec.rb` explains
 //! why: CRuby's collector is conservative, so whether an object dies is not
-//! something a spec can promise. Rosicler's is precise, so here it can.
+//! something a spec can promise. Byru's is precise, so here it can.
 
 use std::path::PathBuf;
 use std::process::Command;
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 #[test]
 fn weak_references_clear_and_finalizers_run_after_collection() {
     let script =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/gc/weak_and_finalizers.rb");
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .arg("run")
         .arg(&script)
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert!(
         output.status.success(),
         "stderr: {}",
@@ -38,11 +38,11 @@ fn weak_references_clear_and_finalizers_run_after_collection() {
 #[test]
 fn deduplicated_strings_nothing_references_are_collected() {
     let script = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/gc/dedup.rb");
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .arg("run")
         .arg(&script)
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert!(
         output.status.success(),
         "stderr: {}",
@@ -60,14 +60,14 @@ fn deduplicated_strings_nothing_references_are_collected() {
 #[test]
 fn an_io_the_collector_frees_is_finalized() {
     let script = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/gc/io_finalize.rb");
-    let dir = std::env::temp_dir().join(format!("rosicler-io-finalize-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("byru-io-finalize-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("a scratch directory");
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .arg("run")
         .arg(&script)
         .arg(&dir)
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     std::fs::remove_dir_all(&dir).ok();
     assert!(
         output.status.success(),
@@ -86,11 +86,11 @@ fn an_io_the_collector_frees_is_finalized() {
 fn finalizers_do_not_run_inside_a_core_method() {
     let script =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/gc/finalizer_in_core.rb");
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .arg("run")
         .arg(&script)
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert_eq!(String::from_utf8_lossy(&output.stderr), "");
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
@@ -107,11 +107,11 @@ fn finalizers_do_not_run_inside_a_core_method() {
 fn copies_take_the_finalizers_of_the_original() {
     let script =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/gc/copy_finalizers.rb");
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .arg("run")
         .arg(&script)
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert!(
         output.status.success(),
         "stderr: {}",
@@ -129,11 +129,11 @@ fn copies_take_the_finalizers_of_the_original() {
 fn dumping_the_heap_makes_no_singleton_classes() {
     let script =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/gc/dump_singletons.rb");
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .arg("run")
         .arg(&script)
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert!(
         output.status.success(),
         "stderr: {}",
@@ -151,11 +151,11 @@ fn dumping_the_heap_makes_no_singleton_classes() {
 fn dumping_a_long_string_searches_it_without_one_regexp() {
     let script =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/gc/dump_long_string.rb");
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .arg("run")
         .arg(&script)
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert!(
         output.status.success(),
         "stderr: {}",

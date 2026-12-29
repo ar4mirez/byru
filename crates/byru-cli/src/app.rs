@@ -1,9 +1,9 @@
 //! Running a compiled app (#101, docs/build.md "Runtime behavior of a
 //! compiled app").
 //!
-//! A `rosicler` whose trailer says it carries a payload is that app and nothing
+//! A `byru` whose trailer says it carries a payload is that app and nothing
 //! else: its command line is the app's, so `mytool --help` is the app's help.
-//! The payload is extracted once, to `$XDG_CACHE_HOME/rosicler/apps/<sha256>/`
+//! The payload is extracted once, to `$XDG_CACHE_HOME/byru/apps/<sha256>/`
 //! (`~/.cache` when `XDG_CACHE_HOME` is unset or relative, as the XDG base
 //! directory spec says), and every later run finds it there, without reading
 //! or hashing the payload again: the directory is named by the hash the
@@ -18,7 +18,7 @@
 //!
 //! Nothing in the archive is trusted to say where it goes: an absolute path,
 //! a `..`, or any entry but a file or a directory (a link, a device) stops
-//! the extraction. `rosicler build` writes none of those, since it copies what
+//! the extraction. `byru build` writes none of those, since it copies what
 //! every symlink leads to.
 //!
 //! The payload's bytecode cache was compiled under each file's path in the
@@ -37,8 +37,8 @@ use sha2::{Digest, Sha256};
 
 use crate::trailer::{self, App};
 
-/// `manifest.json`, as `rosicler build` writes it (`build.rs`). The version
-/// and extension ABI are not read: the payload is packed into the `rosicler`
+/// `manifest.json`, as `byru build` writes it (`build.rs`). The version
+/// and extension ABI are not read: the payload is packed into the `byru`
 /// that wrote it, so they are this binary's.
 #[derive(serde::Deserialize)]
 struct Manifest {
@@ -53,17 +53,17 @@ struct Manifest {
 }
 
 /// Run the compiled app `file` holds: extract its payload unless it is
-/// already, then run its entry point as `rosicler run` would.
+/// already, then run its entry point as `byru run` would.
 pub fn run(file: &mut File, app: App, exe: &Path) -> ExitCode {
     let root = match extracted(file, app) {
         Ok(root) => root,
         Err(Failure::Payload(err)) => {
-            eprintln!("rosicler: `{}`: {err}", exe.display());
+            eprintln!("byru: `{}`: {err}", exe.display());
             return ExitCode::FAILURE;
         }
         Err(Failure::Extract { dir, err }) => {
             eprintln!(
-                "rosicler: `{}` is a compiled app ({} byte payload, sha256 {}), \
+                "byru: `{}` is a compiled app ({} byte payload, sha256 {}), \
                  but its payload cannot be extracted to `{}`: {err}",
                 exe.display(),
                 app.trailer.payload_len,
@@ -77,7 +77,7 @@ pub fn run(file: &mut File, app: App, exe: &Path) -> ExitCode {
         Ok(manifest) => manifest,
         Err(err) => {
             eprintln!(
-                "rosicler: `{}`: {}: {err}",
+                "byru: `{}`: {}: {err}",
                 exe.display(),
                 root.join("manifest.json").display()
             );
@@ -88,12 +88,12 @@ pub fn run(file: &mut File, app: App, exe: &Path) -> ExitCode {
     let source = match fs::read(&entry) {
         Ok(source) => source,
         Err(err) => {
-            eprintln!("rosicler: cannot read `{}`: {err}", entry.display());
+            eprintln!("byru: cannot read `{}`: {err}", entry.display());
             return ExitCode::FAILURE;
         }
     };
     // The manifest's arguments, then the app's own, whatever they are:
-    // nothing on this command line is Rosicler's.
+    // nothing on this command line is Byru's.
     let mut args = manifest.argv.clone();
     args.extend(
         std::env::args_os()
@@ -108,7 +108,7 @@ pub fn run(file: &mut File, app: App, exe: &Path) -> ExitCode {
     crate::run_program(&entry, &source, &args, false, around)
 }
 
-/// What `shims/setup.rb` does for `rosicler run`, for the extracted app rather
+/// What `shims/setup.rb` does for `byru run`, for the extracted app rather
 /// than for a project found from the current directory: its gems, its
 /// directory on the load path, its environment, and its bytecode cache. Run
 /// before the gem prelude, so RubyGems starts with these paths.
@@ -156,13 +156,13 @@ enum Failure {
 }
 
 /// The directory the payload is extracted to, extracting it first if no run
-/// has: `<cache>/rosicler/apps/<sha256>/`, as its real path, the one `require`
+/// has: `<cache>/byru/apps/<sha256>/`, as its real path, the one `require`
 /// resolves files under and the bytecode cache's entries are rebased onto.
 fn extracted(file: &mut File, app: App) -> Result<PathBuf, Failure> {
     let hex = trailer::hex(&app.trailer.sha256);
-    let Some(apps) = cache_home().map(|cache| cache.join("rosicler").join("apps")) else {
+    let Some(apps) = cache_home().map(|cache| cache.join("byru").join("apps")) else {
         return Err(Failure::Extract {
-            dir: PathBuf::from("$XDG_CACHE_HOME/rosicler/apps"),
+            dir: PathBuf::from("$XDG_CACHE_HOME/byru/apps"),
             err: io::Error::new(
                 io::ErrorKind::NotFound,
                 "neither XDG_CACHE_HOME nor HOME is set",
@@ -302,7 +302,7 @@ fn unpack_archive(payload: &mut impl Read, staging: &Path, root: &Path) -> io::R
 }
 
 /// A new file at `path`, never one already there: an archive naming the
-/// same file twice is not one `rosicler build` wrote.
+/// same file twice is not one `byru build` wrote.
 fn create(path: &Path, executable: bool) -> io::Result<File> {
     OpenOptions::new()
         .write(true)

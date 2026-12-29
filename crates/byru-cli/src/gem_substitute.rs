@@ -1,25 +1,25 @@
-//! Rosicler-native gems: what they are called, which version of one stands in
-//! for which upstream version, and which of a substitute's builds Rosicler
+//! Byru-native gems: what they are called, which version of one stands in
+//! for which upstream version, and which of a substitute's builds Byru
 //! installs (docs/package-manager.md, section 6).
 //!
-//! A Rosicler-native gem is published to rubygems.org under its own name,
-//! `<gem>-rosicler`, with ordinary RubyGems platforms. Stock Bundler resolves
-//! dependencies by name, so it never picks `pg-rosicler` in place of `pg`. Rosicler
+//! A Byru-native gem is published to rubygems.org under its own name,
+//! `<gem>-byru`, with ordinary RubyGems platforms. Stock Bundler resolves
+//! dependencies by name, so it never picks `pg-byru` in place of `pg`. Byru
 //! resolves the Gemfile exactly as Bundler would, and then at install time puts
 //! the substitute in place of the locked gem. The lockfile never mentions
-//! Rosicler. An earlier scheme, the platform `<cpu>-<os>-rosicler`, was dropped
+//! Byru. An earlier scheme, the platform `<cpu>-<os>-byru`, was dropped
 //! because RubyGems reads most of those spellings as plain platforms
-//! (`arm64-darwin-rosicler` is `arm64-darwin`). The gem_platform tests keep the
+//! (`arm64-darwin-byru` is `arm64-darwin`). The gem_platform tests keep the
 //! record of that.
 //!
 //! - **Name**: [`substitute_name`]. The name only says what a substitute is
-//!   called. Whether a gem is substituted is decided by Rosicler's own list, not
-//!   by a name that ends in `-rosicler`, because anyone can push such a name.
+//!   called. Whether a gem is substituted is decided by Byru's own list, not
+//!   by a name that ends in `-byru`, because anyone can push such a name.
 //!   It happened with the suffix used before, `-spinel`: rubygems.org has a
 //!   `bundler-spinel` that was never this project's.
 //! - **Version**: a substitute's version is the upstream version string, then
 //!   `.` and a revision, a positive decimal integer with no leading zero:
-//!   `pg 1.5.0` is substituted by `pg-rosicler 1.5.0.1`, `1.5.0.2`, and so on
+//!   `pg 1.5.0` is substituted by `pg-byru 1.5.0.1`, `1.5.0.2`, and so on
 //!   ([`substitute_version`], [`revision_of`]). The match is on the locked
 //!   string, so `1.5` and `1.5.0` are different upstreams even though RubyGems
 //!   calls them equal. No `Gem::Requirement` says this (`~> 1.5.0.1` also
@@ -29,7 +29,7 @@
 //!   and the local platform) accepts, the highest revision, and within it the
 //!   platform RubyGems ranks best (`sort_best_platform_match`).
 //!
-//! - **List**: [`List`]. Rosicler's own list of substituted gems,
+//! - **List**: [`List`]. Byru's own list of substituted gems,
 //!   [`SUBSTITUTED`], and the names [`ENV`] adds to it.
 //! - **Dependencies**: [`unlocked_dependencies`]. A substitute may need only
 //!   gems upstream needs, at versions the lockfile locks, since the lockfile
@@ -38,7 +38,7 @@
 //! The installer (`install.rs`, #112) reads a listed gem's substitute's
 //! `/info` from the source the locked gem comes from, picks a build, fetches
 //! it into the store, links it into the GEM_HOME under the locked identity,
-//! and records it in `.rosicler/substitutions.json`. The lockfile is never
+//! and records it in `.byru/substitutions.json`. The lockfile is never
 //! touched: it is resolved before any of this, as Bundler resolves it.
 
 use std::num::NonZeroU64;
@@ -47,29 +47,29 @@ use crate::gem_platform::{GemPlatform, Platform, match_platforms, sort_best_plat
 use crate::gem_requirement::Requirement;
 use crate::gem_version::Version;
 
-/// What a Rosicler-native gem's name adds to the upstream name.
-pub const SUFFIX: &str = "-rosicler";
+/// What a Byru-native gem's name adds to the upstream name.
+pub const SUFFIX: &str = "-byru";
 
-/// The gems Rosicler substitutes: a name joins once the project owns its
-/// `<gem>-rosicler` on rubygems.org, so that nobody else's gem of that name is
+/// The gems Byru substitutes: a name joins once the project owns its
+/// `<gem>-byru` on rubygems.org, so that nobody else's gem of that name is
 /// ever installed in a gem's place.
 ///
-/// ponytail: empty, as the project owns no such name yet (`pg-rosicler` and
-/// `sqlite3-rosicler` are the first planned, docs/roadmap.md). Upgrade: add
+/// ponytail: empty, as the project owns no such name yet (`pg-byru` and
+/// `sqlite3-byru` are the first planned, docs/roadmap.md). Upgrade: add
 /// each name here as its substitute is published.
 pub const SUBSTITUTED: &[&str] = &[];
 
-/// Where the Rosicler-native gems list is explained, with how to try a
-/// substitute before it is listed: what `rosicler install` points at when a
+/// Where the Byru-native gems list is explained, with how to try a
+/// substitute before it is listed: what `byru install` points at when a
 /// locked gem has a C extension and nothing stands in for it (#898).
 pub const LIST_URL: &str =
-    "https://github.com/ar4mirez/rosicler/blob/main/docs/package-manager.md#6-native-extensions";
+    "https://github.com/ar4mirez/byru/blob/main/docs/package-manager.md#6-native-extensions";
 
 /// The environment variable whose comma-separated names join
 /// [`SUBSTITUTED`] for one run: a substitute's author trying it from their
 /// own source before it is listed, and the integration tests. Setting it
-/// trusts whatever `<gem>-rosicler` the locked gem's source serves.
-pub const ENV: &str = "ROSICLER_SUBSTITUTES";
+/// trusts whatever `<gem>-byru` the locked gem's source serves.
+pub const ENV: &str = "BYRU_SUBSTITUTES";
 
 /// The gems one install substitutes: [`SUBSTITUTED`] and what [`ENV`] adds.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -101,7 +101,7 @@ impl List {
     }
 
     /// The listed gem `name` is the substitute of, if any: `pg` for
-    /// `pg-rosicler` when `pg` is listed, and none while it is not.
+    /// `pg-byru` when `pg` is listed, and none while it is not.
     pub fn upstream_of<'a>(&self, name: &'a str) -> Option<&'a str> {
         name.strip_suffix(SUFFIX)
             .filter(|upstream| self.contains(upstream))
@@ -152,8 +152,8 @@ pub fn unlocked_dependencies<'a, 'v>(
         .collect()
 }
 
-/// The name of `gem`'s Rosicler-native substitute: `pg` is `pg-rosicler`. `gem`
-/// comes from Rosicler's own list of substituted gems, all valid RubyGems names.
+/// The name of `gem`'s Byru-native substitute: `pg` is `pg-byru`. `gem`
+/// comes from Byru's own list of substituted gems, all valid RubyGems names.
 pub fn substitute_name(gem: &str) -> String {
     format!("{gem}{SUFFIX}")
 }
@@ -201,7 +201,7 @@ pub struct Build {
     pub platform: GemPlatform,
 }
 
-/// The build of a substitute that Rosicler installs in place of `upstream` on
+/// The build of a substitute that Byru installs in place of `upstream` on
 /// `local`, or `None` when no build fits. Among the revisions of `upstream`
 /// ([`revision_of`]) whose platform `Gem.platforms` accepts (`ruby` and the
 /// local platform, [`match_platforms`]), the highest revision wins, and among

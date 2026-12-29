@@ -1,11 +1,11 @@
-//! A gem with a CRuby C extension and no Rosicler-native substitute (#898,
-//! docs/package-manager.md, section 6, step 4): Rosicler does not build the
-//! extension, so RubyGems would never activate the gem, and `rosicler install`
-//! and `rosicler add` fail at once, naming every such gem and linking the
-//! Rosicler-native gems list, rather than install it and leave `require
+//! A gem with a CRuby C extension and no Byru-native substitute (#898,
+//! docs/package-manager.md, section 6, step 4): Byru does not build the
+//! extension, so RubyGems would never activate the gem, and `byru install`
+//! and `byru add` fail at once, naming every such gem and linking the
+//! Byru-native gems list, rather than install it and leave `require
 //! "bundler/setup"` to fail later. Nothing is written: not the GEM_HOME, the
 //! Gemfile or the lockfile. A gem with a C extension that has a substitute
-//! (`ROSICLER_SUBSTITUTES`, as the built-in list owns no name yet) still
+//! (`BYRU_SUBSTITUTES`, as the built-in list owns no name yet) still
 //! installs and loads.
 //!
 //! The source is a server on 127.0.0.1 that serves
@@ -18,9 +18,9 @@ use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 const LIST_URL: &str =
-    "https://github.com/ar4mirez/rosicler/blob/main/docs/package-manager.md#6-native-extensions";
+    "https://github.com/ar4mirez/byru/blob/main/docs/package-manager.md#6-native-extensions";
 
 fn fixture() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/unbuilt_extension")
@@ -73,7 +73,7 @@ fn serve(stream: TcpStream) {
     let _ = stream.write_all(&body);
 }
 
-/// A project and a Rosicler home of its own, under the test's scratch
+/// A project and a Byru home of its own, under the test's scratch
 /// directory.
 struct Sandbox {
     root: PathBuf,
@@ -115,7 +115,7 @@ impl Sandbox {
     /// The names in the GEM_HOME's `gems/`, sorted; none when it is not
     /// there.
     fn linked(&self) -> Vec<String> {
-        let mut names: Vec<String> = fs::read_dir(self.project().join(".rosicler/gem_home/gems"))
+        let mut names: Vec<String> = fs::read_dir(self.project().join(".byru/gem_home/gems"))
             .into_iter()
             .flatten()
             .flatten()
@@ -125,15 +125,15 @@ impl Sandbox {
         names
     }
 
-    /// `rosicler ARGS` in the project, with nothing of the shell's that would
+    /// `byru ARGS` in the project, with nothing of the shell's that would
     /// change where gems come from or go, and `substitutes` as
-    /// `ROSICLER_SUBSTITUTES` when given.
-    fn rosicler(&self, args: &[&str], substitutes: Option<&str>) -> Output {
-        let mut command = Command::new(ROSICLER);
+    /// `BYRU_SUBSTITUTES` when given.
+    fn byru(&self, args: &[&str], substitutes: Option<&str>) -> Output {
+        let mut command = Command::new(BYRU);
         command
             .args(args)
             .current_dir(self.project())
-            .env("ROSICLER_HOME", self.root.join("home"));
+            .env("BYRU_HOME", self.root.join("home"));
         for var in [
             "http_proxy",
             "HTTP_PROXY",
@@ -149,14 +149,14 @@ impl Sandbox {
             "BUNDLE_FROZEN",
             "RUBYOPT",
             "RUBYLIB",
-            "ROSICLER_SUBSTITUTES",
+            "BYRU_SUBSTITUTES",
         ] {
             command.env_remove(var);
         }
         if let Some(names) = substitutes {
-            command.env("ROSICLER_SUBSTITUTES", names);
+            command.env("BYRU_SUBSTITUTES", names);
         }
-        command.output().expect("rosicler runs")
+        command.output().expect("byru runs")
     }
 }
 
@@ -176,11 +176,11 @@ fn refused(command: &str, gems: &[&str]) -> String {
     let mut text = String::new();
     for gem in gems {
         text.push_str(&format!(
-            "rosicler: {command}: {gem} has a C extension, which Rosicler does not build, and no Rosicler-native substitute\n"
+            "byru: {command}: {gem} has a C extension, which Byru does not build, and no Byru-native substitute\n"
         ));
     }
     text.push_str(&format!(
-        "rosicler: {command}: the Rosicler-native gems list: {LIST_URL}\n"
+        "byru: {command}: the Byru-native gems list: {LIST_URL}\n"
     ));
     text
 }
@@ -194,11 +194,11 @@ fn assert_refused(out: &Output, command: &str, gems: &[&str]) {
 #[test]
 fn install_fails_naming_every_gem_with_an_unbuilt_extension() {
     let sandbox = Sandbox::new("install", &["plain", "ratchet", "cog"]);
-    let out = sandbox.rosicler(&["install"], None);
+    let out = sandbox.byru(&["install"], None);
     assert_refused(&out, "install", &["cog-1.0.0", "ratchet-1.0.0"]);
     // On the list of substitutes with none to be had, the failure already
     // says so: no warning beside it.
-    let out = sandbox.rosicler(&["install"], Some("cog"));
+    let out = sandbox.byru(&["install"], Some("cog"));
     assert_refused(&out, "install", &["cog-1.0.0", "ratchet-1.0.0"]);
     // Nothing half-installed: no lockfile, nothing linked, no Bundler
     // settings pointing at a GEM_HOME.
@@ -210,19 +210,19 @@ fn install_fails_naming_every_gem_with_an_unbuilt_extension() {
 #[test]
 fn add_fails_and_leaves_the_project_as_it_was() {
     let sandbox = Sandbox::new("add", &["plain"]);
-    ok(&sandbox.rosicler(&["install"], None), "rosicler install");
+    ok(&sandbox.byru(&["install"], None), "byru install");
     let gemfile = sandbox.read("Gemfile").unwrap();
     let lock = sandbox.read("Gemfile.lock").unwrap();
     assert_eq!(sandbox.linked(), ["plain-1.0.0"]);
 
-    let out = sandbox.rosicler(&["add", "cog"], None);
+    let out = sandbox.byru(&["add", "cog"], None);
     assert_refused(&out, "add", &["cog-1.0.0"]);
     assert_eq!(sandbox.read("Gemfile").unwrap(), gemfile);
     assert_eq!(sandbox.read("Gemfile.lock").unwrap(), lock);
     assert_eq!(sandbox.linked(), ["plain-1.0.0"]);
 
     // The project still loads as it did.
-    let out = sandbox.rosicler(
+    let out = sandbox.byru(
         &[
             "run",
             "-e",
@@ -230,30 +230,30 @@ fn add_fails_and_leaves_the_project_as_it_was() {
         ],
         None,
     );
-    assert_eq!(ok(&out, "rosicler run -e"), "plain 1.0.0\n");
+    assert_eq!(ok(&out, "byru run -e"), "plain 1.0.0\n");
 }
 
 #[test]
 fn a_gem_with_a_substitute_still_installs_and_loads() {
     let sandbox = Sandbox::new("substituted", &["plain", "sprocket"]);
     // Off the list, sprocket's extension is unbuilt: refused.
-    let out = sandbox.rosicler(&["install"], None);
+    let out = sandbox.byru(&["install"], None);
     assert_refused(&out, "install", &["sprocket-1.0.0"]);
 
     // On it, its substitute stands in, and the project loads.
-    let out = sandbox.rosicler(&["install"], Some("sprocket"));
+    let out = sandbox.byru(&["install"], Some("sprocket"));
     assert_eq!(
-        ok(&out, "rosicler install"),
+        ok(&out, "byru install"),
         "+ plain 1.0.0\n+ sprocket 1.0.0\n"
     );
     assert_eq!(String::from_utf8_lossy(&out.stderr), "");
     assert_eq!(sandbox.linked(), ["plain-1.0.0", "sprocket-1.0.0"]);
-    let substitutions = sandbox.read(".rosicler/substitutions.json").unwrap();
+    let substitutions = sandbox.read(".byru/substitutions.json").unwrap();
     assert!(
-        substitutions.contains("\"substitute\": \"sprocket-rosicler\""),
+        substitutions.contains("\"substitute\": \"sprocket-byru\""),
         "{substitutions}"
     );
-    let out = sandbox.rosicler(
+    let out = sandbox.byru(
         &[
             "run",
             "-e",
@@ -262,7 +262,7 @@ fn a_gem_with_a_substitute_still_installs_and_loads() {
         None,
     );
     assert_eq!(
-        ok(&out, "rosicler run -e"),
-        "plain 1.0.0\nsprocket-rosicler 1.0.0.1\n"
+        ok(&out, "byru run -e"),
+        "plain 1.0.0\nsprocket-byru 1.0.0.1\n"
     );
 }

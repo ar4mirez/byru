@@ -548,10 +548,10 @@ pub struct Heap {
     /// most heaps have none.
     pub(crate) jit: Option<Box<crate::jit::Jit>>,
     /// Where `require` keeps compiled files (#40): the project's
-    /// `.rosicler/bytecode/`, which `shims/setup.rb` registers. `None` outside
+    /// `.byru/bytecode/`, which `shims/setup.rb` registers. `None` outside
     /// a project, and then nothing is read or written.
     bytecode_cache: Option<Arc<Path>>,
-    /// The project's `.rosicler/require_map.bin` (#66), which `shims/setup.rb`
+    /// The project's `.byru/require_map.bin` (#66), which `shims/setup.rb`
     /// loads: what every gem's and the standard library's directories held,
     /// so `require` passes over the entries that do not have a file without a
     /// look on disk. `None` outside a project or when there is no usable map.
@@ -673,7 +673,7 @@ pub struct Heap {
     autoloads: Vec<u32>,
     /// The sum of `autoloads`.
     autoload_total: u32,
-    /// The FFI state `Rosicler::FFI` and `fiddle` use (#105): live closures
+    /// The FFI state `Byru::FFI` and `fiddle` use (#105): live closures
     /// and the calls suspended in one, waiting for Ruby's answer.
     ffi: crate::ffi::Ffi,
     /// The OpenSSL contexts `openssl`'s digests and HMACs hash in (#106).
@@ -3133,7 +3133,7 @@ impl<'h> HandleScope<'h> {
     }
 
     /// Record that a file this heap was meant to load did not finish, so a
-    /// name it would have defined may be missing. `spec/rosicler/runner.rb`
+    /// name it would have defined may be missing. `spec/byru/runner.rb`
     /// marks a heap whose fixture failed, through `__mark_partial__`;
     /// `defined?` then refuses rather than answer `nil`.
     pub fn mark_partial(&mut self) {

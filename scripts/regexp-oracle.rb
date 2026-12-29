@@ -111,7 +111,7 @@ end
 # A field is `-` for no match, or `begin,end` in **characters** followed by each
 # group's begin,end or `~` when the group took no part. Characters rather than
 # bytes because that is what `MatchData#begin` answers, and the point of the
-# table is to be the thing Rosicler has to reproduce.
+# table is to be the thing Byru has to reproduce.
 def measure(source)
   regexp =
     begin

@@ -17,7 +17,7 @@
 #
 # Taking it again moves every gem to what rubygems.org has now, so run
 # `bundler.sh` after it: that rewrites the expected resolutions, which the
-# test compares Rosicler's against.
+# test compares Byru's against.
 
 set -euo pipefail
 

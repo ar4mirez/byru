@@ -1,7 +1,7 @@
 //! On macOS a compiled app keeps its payload and trailer in a
-//! `__ROSICLER,__payload` section and is signed again ad hoc (#99, docs/build.md
+//! `__BYRU,__payload` section and is signed again ad hoc (#99, docs/build.md
 //! "Format"), because appending to a signed Mach-O breaks its signature. The
-//! app `rosicler pack` writes must pass `codesign --verify --strict`, execute,
+//! app `byru pack` writes must pass `codesign --verify --strict`, execute,
 //! and find its payload; the section's bytes must be exactly what Linux
 //! appends.
 //!
@@ -17,17 +17,15 @@ use std::process::{Command, Output};
 
 use sha2::{Digest, Sha256};
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 /// A fresh empty directory for one test, removed again when it drops.
 struct Scratch(PathBuf);
 
 impl Scratch {
     fn new(name: &str) -> Scratch {
-        let dir = std::env::temp_dir().join(format!(
-            "rosicler-trailer-macos-{name}-{}",
-            std::process::id()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("byru-trailer-macos-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).expect("scratch dir");
         Scratch(dir)
@@ -50,7 +48,7 @@ fn payload() -> Vec<u8> {
 fn trailer(payload: &[u8]) -> Vec<u8> {
     let mut bytes = Sha256::digest(payload).to_vec();
     bytes.extend_from_slice(&(payload.len() as u64).to_le_bytes());
-    bytes.extend_from_slice(b"ROSICL01");
+    bytes.extend_from_slice(b"BYRU0001");
     bytes
 }
 
@@ -65,18 +63,18 @@ fn stderr(out: &Output) -> String {
     String::from_utf8_lossy(&out.stderr).into_owned()
 }
 
-/// `rosicler pack` `payload` into `dir/mytool`.
+/// `byru pack` `payload` into `dir/mytool`.
 fn pack(dir: &Path, payload: &[u8]) -> PathBuf {
     let input = dir.join("payload");
     fs::write(&input, payload).expect("write payload");
     let exe = dir.join("mytool");
-    let out = Command::new(ROSICLER)
+    let out = Command::new(BYRU)
         .arg("pack")
         .arg(&input)
         .arg("-o")
         .arg(&exe)
         .output()
-        .expect("rosicler pack runs");
+        .expect("byru pack runs");
     assert!(out.status.success(), "pack: {}", stderr(&out));
     exe
 }
@@ -109,7 +107,7 @@ fn rewrite(path: &Path, bytes: &[u8]) {
     fs::set_permissions(path, mode).expect("chmod app");
 }
 
-/// The file offset and size of `__ROSICLER,__payload`, read from the load
+/// The file offset and size of `__BYRU,__payload`, read from the load
 /// commands here rather than by the binary's own reader.
 fn payload_section(file: &[u8]) -> (usize, usize) {
     let u32_at = |at: usize| u32::from_le_bytes(file[at..at + 4].try_into().unwrap());
@@ -118,7 +116,7 @@ fn payload_section(file: &[u8]) -> (usize, usize) {
     let mut at = 32;
     for _ in 0..u32_at(16) {
         let (cmd, size) = (u32_at(at), u32_at(at + 4) as usize);
-        if cmd == 0x19 && file[at + 8..at + 24].starts_with(b"__ROSICLER\0") {
+        if cmd == 0x19 && file[at + 8..at + 24].starts_with(b"__BYRU\0") {
             assert_eq!(u32_at(at + 64), 1, "one section");
             let section = at + 72;
             assert!(file[section..section + 16].starts_with(b"__payload\0"));
@@ -126,15 +124,15 @@ fn payload_section(file: &[u8]) -> (usize, usize) {
         }
         at += size;
     }
-    panic!("no __ROSICLER segment");
+    panic!("no __BYRU segment");
 }
 
 #[test]
-fn a_plain_rosicler_reserves_the_section_and_runs_as_before() {
-    let file = fs::read(ROSICLER).expect("read rosicler");
+fn a_plain_byru_reserves_the_section_and_runs_as_before() {
+    let file = fs::read(BYRU).expect("read byru");
     let (offset, size) = payload_section(&file);
     assert_eq!(&file[offset..offset + size], &[0; 16]);
-    let out = Command::new(ROSICLER)
+    let out = Command::new(BYRU)
         .args(["-e", "puts 6 * 7"])
         .output()
         .expect("runs");
@@ -179,7 +177,7 @@ fn the_section_holds_the_bytes_linux_appends() {
     assert_eq!(size, expected.len());
     assert!(file[offset..offset + size] == expected[..]);
     // The file itself ends in the signature, not in a trailer.
-    assert_ne!(&file[file.len() - 8..], b"ROSICL01");
+    assert_ne!(&file[file.len() - 8..], b"BYRU0001");
 }
 
 #[test]

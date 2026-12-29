@@ -10,9 +10,9 @@ runs:
     # build cannot pick up anything else. Both runner images have it; this
     # says so rather than relying on it.
     #
-    # The pg-rosicler gem (#114) links the system's libpq, as the pg gem's
+    # The pg-byru gem (#114) links the system's libpq, as the pg gem's
     # source build does: libpq-dev on Linux, Homebrew's keg-only libpq on
-    # macOS, whose `pg_config` `gems/pg-rosicler/ext/pg_rosicler/build.rs` is
+    # macOS, whose `pg_config` `gems/pg-byru/ext/pg_byru/build.rs` is
     # pointed at.
     - name: OpenSSL 3 and libpq (Linux)
       if: runner.os == 'Linux'

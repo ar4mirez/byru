@@ -1,4 +1,4 @@
-# A stand-in for rspec-core, which is not installed here: what `rosicler test`
+# A stand-in for rspec-core, which is not installed here: what `byru test`
 # calls of it (#837, #93), as rspec-core 3 answers it. `RSpec.describe`,
 # `it` and `xit` define examples, `RSpec.shared_examples` and
 # `it_behaves_like` include examples in a group of their own, an example's
@@ -284,7 +284,7 @@ module RSpec
           status == :failed
         end
         names = examples.map { |example| example.full_description.tr(" ", "_") }.join(",")
-        if (log = ENV["ROSICLER_TEST_LOG"])
+        if (log = ENV["BYRU_TEST_LOG"])
           File.open(log, "a") { |file| file.write("run #{Process.pid} #{names} #{failed.size}\n") }
         end
         out.puts "#{examples.size} examples, #{failed.size} failures"

@@ -1,4 +1,4 @@
-//! What a terminal keeps, on the `rosicler` binary: a tty cannot seek, and CRuby
+//! What a terminal keeps, on the `byru` binary: a tty cannot seek, and CRuby
 //! marks it `FMODE_DUPLEX` when it opens, so a write leaves what was read ahead
 //! (#497), and has no write buffer for a close from a `to_s` to flush (#506).
 //! Measured on ruby 4.0.9.
@@ -12,7 +12,7 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 /// Runs a fixture on a terminal fed `input`, and gives what it left in the file
 /// named by its argument and what reached the terminal.
@@ -21,17 +21,13 @@ fn on_a_terminal(fixture: &str, input: &[u8]) -> (String, String) {
         .join("tests/fixtures/io")
         .join(fixture);
     let base = std::env::temp_dir().join(format!(
-        "rosicler-tty-{}-{}",
+        "byru-tty-{}-{}",
         std::process::id(),
         fixture.file_stem().expect("a name").to_string_lossy()
     ));
     let out = base.with_extension("answer");
     let typescript = base.with_extension("typescript");
-    let command = format!(
-        "'{ROSICLER}' run '{}' '{}'",
-        fixture.display(),
-        out.display()
-    );
+    let command = format!("'{BYRU}' run '{}' '{}'", fixture.display(), out.display());
     let mut script = Command::new("script")
         .args(["-qec", &command])
         .arg(&typescript)

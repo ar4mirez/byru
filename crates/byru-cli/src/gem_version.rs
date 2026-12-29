@@ -23,7 +23,7 @@
 //! another ordering; and `approximate_recommendation`, the requirement
 //! `gem` suggests for a version, which orders nothing and whose output
 //! RubyGems changed after 4.0.20 (`~> 1.0` there, `>= 1.0` upstream), so
-//! the command that needs it (`rosicler add`) will pin the one it emulates.
+//! the command that needs it (`byru add`) will pin the one it emulates.
 
 use std::cmp::Ordering;
 use std::fmt;

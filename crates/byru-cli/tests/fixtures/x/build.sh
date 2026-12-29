@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Rebuild the `rosicler x` fixtures (#68) from `src/`, byte for byte:
+# Rebuild the `byru x` fixtures (#68) from `src/`, byte for byte:
 #
 #   crates/byru-cli/tests/fixtures/x/build.sh
 #   git diff --exit-code crates/byru-cli/tests/fixtures/x/gems
@@ -17,7 +17,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-work="$(mktemp -d "${TMPDIR:-/tmp}/rosicler-x.XXXXXX")"
+work="$(mktemp -d "${TMPDIR:-/tmp}/byru-x.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 
 export SOURCE_DATE_EPOCH=1700000000

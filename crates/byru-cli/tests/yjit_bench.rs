@@ -10,7 +10,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 /// `crates/byru-cli` -> repo root.
 fn repo_root() -> PathBuf {
@@ -60,14 +60,14 @@ fn the_vendored_benchmarks_and_licences_are_present_and_parse() {
     }
     for bench in BENCHMARKS {
         let path = dir.join("benchmarks").join(bench);
-        let out = Command::new(ROSICLER)
+        let out = Command::new(BYRU)
             .arg("-c")
             .arg(&path)
             .output()
-            .expect("rosicler runs");
+            .expect("byru runs");
         assert!(
             out.status.success() && String::from_utf8_lossy(&out.stdout).contains("Syntax OK"),
-            "rosicler -c {}: {}{}",
+            "byru -c {}: {}{}",
             path.display(),
             String::from_utf8_lossy(&out.stdout),
             String::from_utf8_lossy(&out.stderr)

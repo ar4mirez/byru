@@ -1,12 +1,12 @@
-//! `rosicler install` (#84, docs/package-manager.md, "Pipeline"): the
+//! `byru install` (#84, docs/package-manager.md, "Pipeline"): the
 //! Gemfile evaluated, resolved as Bundler 4 resolves it with the lockfile
 //! held (#79), the gems fetched into the global store (#81) and linked into
-//! the project's `.rosicler/gem_home/` (#82), then `.bundle/config` and the
+//! the project's `.byru/gem_home/` (#82), then `.bundle/config` and the
 //! lockfile written. With `--frozen`, a lockfile that would change is
 //! Bundler's frozen-mode error, and nothing is resolved or written.
 //!
 //! Every step is one of the pieces those issues built; this module only
-//! puts them in order. `rosicler resolve` shares the Gemfile reading
+//! puts them in order. `byru resolve` shares the Gemfile reading
 //! ([`prepare`]) and the index reading ([`read_index`]).
 
 use std::collections::{HashMap, HashSet};
@@ -24,17 +24,17 @@ use crate::{
 };
 use crate::{locked, lockfile};
 
-/// Rosicler's Gemfile evaluator (docs/package-manager.md, "1. Gemfile
-/// evaluation"), run on the VM by a child `rosicler`.
+/// Byru's Gemfile evaluator (docs/package-manager.md, "1. Gemfile
+/// evaluation"), run on the VM by a child `byru`.
 const GEMFILE_EVAL: &str = include_str!("../../../shims/gemfile_eval.rb");
 
 /// The exit status of Bundler's `ProductionError`, which frozen mode raises,
-/// so a CI script that knows Bundler's status knows Rosicler's.
+/// so a CI script that knows Bundler's status knows Byru's.
 const EXIT_FROZEN: u8 = 16;
 
 /// Where `.bundle/config` points Bundler, relative to the project
-/// (docs/cli.md, "Bundler running on Rosicler").
-const GEM_HOME: &str = ".rosicler/gem_home";
+/// (docs/cli.md, "Bundler running on Byru").
+const GEM_HOME: &str = ".byru/gem_home";
 
 /// The parts of `shims/gemfile_eval.rb`'s JSON the resolver and the
 /// installer read (docs/package-manager.md, "1. Gemfile evaluation").
@@ -129,8 +129,8 @@ pub(crate) struct ScopedSource {
 
 /// Read the Gemfile's JSON into a resolver request for `platforms` (the
 /// local one when empty, else the first is taken as local), resolving for
-/// `ruby_version` and `rubygems_version` (Rosicler's own when `None`). An
-/// error is a Gemfile Rosicler cannot resolve yet, or a bad argument.
+/// `ruby_version` and `rubygems_version` (Byru's own when `None`). An
+/// error is a Gemfile Byru cannot resolve yet, or a bad argument.
 pub(crate) fn prepare(
     gemfile: &GemfileJson,
     platforms: &[String],
@@ -146,7 +146,7 @@ pub(crate) fn prepare(
         _ => return Err("the Gemfile names no rubygems source".to_owned()),
     };
     if !gemfile.gemspecs.is_empty() {
-        return Err("`gemspec` is read by `rosicler install`".to_owned());
+        return Err("`gemspec` is read by `byru install`".to_owned());
     }
     let local = gem_platform::Platform::local(byru_vm::PLATFORM);
     let project = gemfile
@@ -431,19 +431,19 @@ pub(crate) async fn read_index_over(
     Ok(index)
 }
 
-/// Why `rosicler install` (or `add`, or `remove`) stopped: the exit status,
+/// Why `byru install` (or `add`, or `remove`) stopped: the exit status,
 /// after what to say was printed.
 pub(crate) struct Stop(pub ExitCode);
 
 impl Stop {
-    /// `rosicler: <command>: <message>`, exit 1.
+    /// `byru: <command>: <message>`, exit 1.
     pub(crate) fn failure(command: &str, message: impl std::fmt::Display) -> Stop {
-        eprintln!("rosicler: {command}: {message}");
+        eprintln!("byru: {command}: {message}");
         Stop(ExitCode::FAILURE)
     }
 }
 
-/// `rosicler install [--frozen]`.
+/// `byru install [--frozen]`.
 pub fn run(frozen: bool) -> ExitCode {
     let install = || {
         let gemfile = evaluate_gemfile("install", None, None)?;
@@ -457,7 +457,7 @@ pub fn run(frozen: bool) -> ExitCode {
     }
 }
 
-/// A new Gemfile `rosicler add` or `rosicler remove` writes once everything it
+/// A new Gemfile `byru add` or `byru remove` writes once everything it
 /// installs is in place, just before the lockfile, and puts back if the
 /// lockfile cannot be written.
 pub(crate) struct GemfileWrite<'a> {
@@ -491,7 +491,7 @@ pub(crate) struct Session {
     /// `update`.
     command: &'static str,
     frozen: bool,
-    /// What `rosicler update` unlocks; nothing for the others.
+    /// What `byru update` unlocks; nothing for the others.
     unlock: locked::Unlock,
     gemfile_path: PathBuf,
     root: PathBuf,
@@ -533,7 +533,7 @@ impl Session {
         let lock_path = lockfile_path(&gemfile_path);
         let lock_name = relative_to_cwd(&lock_path);
         let prepared = prepare(gemfile, &[], None, None).map_err(|message| {
-            eprintln!("rosicler: {command}: {message}");
+            eprintln!("byru: {command}: {message}");
             Stop(ExitCode::from(2))
         })?;
 
@@ -547,8 +547,8 @@ impl Session {
             return Err(Stop(ExitCode::from(EXIT_FROZEN)));
         }
 
-        let Some(home) = home::rosicler_home() else {
-            return Err(fail("neither ROSICLER_HOME nor HOME is set".to_owned()));
+        let Some(home) = home::byru_home() else {
+            return Err(fail("neither BYRU_HOME nor HOME is set".to_owned()));
         };
         // Credentials: the source URL's, else the project's Bundler
         // settings' (#89).
@@ -596,7 +596,7 @@ impl Session {
 
     /// An index that could not be read: Bundler's message alone and its
     /// status for a credential refused (17) or a gem two scoped sources
-    /// have (19), else `rosicler: <command>: <error>`, exit 1.
+    /// have (19), else `byru: <command>: <error>`, exit 1.
     fn index_failure(&self, err: &(dyn std::error::Error + 'static)) -> Stop {
         if let Some(index) = err.downcast_ref::<compact_index::Error>()
             && let Some(status) = index.bundler_status()
@@ -633,7 +633,7 @@ impl Session {
         &self.gemfile_path
     }
 
-    /// Resolve as an update that unlocks `unlock` (`rosicler update`, #87).
+    /// Resolve as an update that unlocks `unlock` (`byru update`, #87).
     pub(crate) fn set_unlock(&mut self, unlock: locked::Unlock) {
         self.unlock = unlock;
     }
@@ -982,7 +982,7 @@ impl Session {
         }
     }
 
-    /// Warn of each Gemfile gem that is a listed gem's Rosicler-native
+    /// Warn of each Gemfile gem that is a listed gem's Byru-native
     /// substitute: it is installed as an ordinary gem under its own name,
     /// in no gem's place (docs/package-manager.md, section 6, step 2).
     fn warn_named_substitutes(&self, gemfile: &GemfileJson, list: &gem_substitute::List) {
@@ -996,7 +996,7 @@ impl Session {
         for name in named {
             if let Some(upstream) = list.upstream_of(name) {
                 eprintln!(
-                    "rosicler: {}: warning: the Gemfile names {name}, Rosicler's substitute for \
+                    "byru: {}: warning: the Gemfile names {name}, Byru's substitute for \
                      {upstream}: it is installed as an ordinary gem, not in {upstream}'s place; \
                      `gem {upstream:?}` gets it in {upstream}'s place",
                     self.command
@@ -1005,8 +1005,8 @@ impl Session {
         }
     }
 
-    /// The Rosicler-native substitute each of `specs` on `list` gets, read
-    /// from the source the gem comes from: the build of `<gem>-rosicler`
+    /// The Byru-native substitute each of `specs` on `list` gets, read
+    /// from the source the gem comes from: the build of `<gem>-byru`
     /// [`gem_substitute::pick`] chooses for the locked version on this
     /// platform. A gem with none is installed as itself, and is among the
     /// [`Unsubstituted`]. A substitute that
@@ -1015,7 +1015,7 @@ impl Session {
     /// naming every such dependency, before anything is fetched or written.
     // ponytail: a listed gem's substitute's `/info` is brought up to date on
     // every install, so an install with such a gem locked asks its source
-    // even when nothing changed. Upgrade: keep `.rosicler/substitutions.json`'s
+    // even when nothing changed. Upgrade: keep `.byru/substitutions.json`'s
     // choice while the lockfile is unchanged, and look again on `update`.
     fn find_natives(
         &self,
@@ -1139,7 +1139,7 @@ impl Session {
 
     /// Warn of each gem on the list of substitutes that was installed as
     /// itself: one with no C extension installs and loads, and may still not
-    /// work on Rosicler.
+    /// work on Byru.
     fn warn_unsubstituted(&self, unsubstituted: &[Unsubstituted]) {
         for Unsubstituted {
             upstream,
@@ -1162,7 +1162,7 @@ impl Session {
                 }
             };
             eprintln!(
-                "rosicler: {}: warning: {} {} is installed as itself, not substituted: {reason}",
+                "byru: {}: warning: {} {} is installed as itself, not substituted: {reason}",
                 self.command,
                 upstream.name,
                 version_of(upstream)
@@ -1206,7 +1206,7 @@ impl Session {
             None => ("bin".to_owned(), Vec::new()),
         };
         let summary = format!(
-            "Rosicler's {} {} in place of {} {}",
+            "Byru's {} {} in place of {} {}",
             sub.name,
             version_of(sub),
             upstream.name,
@@ -1302,7 +1302,7 @@ impl Session {
             )
             .collect();
 
-        // A gem Rosicler ships as a built-in is not fetched: the built-in
+        // A gem Byru ships as a built-in is not fetched: the built-in
         // stands in for it (#83, docs/package-manager.md, section 6). Its
         // gemspec is checked and its skew from the lock judged for every one
         // before anything is written, so a gemspec RubyGems would refuse or
@@ -1332,7 +1332,7 @@ impl Session {
             match builtin_gem::skew(&spec.version, &shipped) {
                 builtin_gem::Skew::Patch => {}
                 builtin_gem::Skew::Minor => eprintln!(
-                    "rosicler: {}: warning: {lock_name} pins {} {}, and Rosicler's built-in {} is {}: \
+                    "byru: {}: warning: {lock_name} pins {} {}, and Byru's built-in {} is {}: \
                      using the built-in",
                     self.command,
                     spec.name,
@@ -1342,8 +1342,8 @@ impl Session {
                 ),
                 builtin_gem::Skew::Major => {
                     self.fail(format!(
-                        "{lock_name} pins {} {}, and Rosicler's built-in {} is {}: a different major \
-                         version, whose Ruby half may expect other primitives than Rosicler's; \
+                        "{lock_name} pins {} {}, and Byru's built-in {} is {}: a different major \
+                         version, whose Ruby half may expect other primitives than Byru's; \
                          `gem {:?}, {:?}` in the Gemfile keeps it to the built-in's version",
                         spec.name,
                         version_of(spec),
@@ -1420,8 +1420,8 @@ impl Session {
                 .position(|names| names.contains(&full_name))
         };
 
-        // A gem on Rosicler's list of substitutes whose source has a
-        // Rosicler-native build for its locked version gets that build in its
+        // A gem on Byru's list of substitutes whose source has a
+        // Byru-native build for its locked version gets that build in its
         // place (#112, docs/package-manager.md, section 6, step 2); the
         // lockfile, resolved before this, still names the gem itself.
         let substitutes = gem_substitute::List::from_env();
@@ -1517,7 +1517,7 @@ impl Session {
                 match result {
                     Ok(fetched) => {
                         for warning in &fetched.warnings {
-                            eprintln!("rosicler: {}: warning: {warning}", self.command);
+                            eprintln!("byru: {}: warning: {warning}", self.command);
                         }
                         if let Some((_, _, name)) =
                             wants.iter().find(|(g, sha, _)| *g == gem && sha.is_empty())
@@ -1564,11 +1564,11 @@ impl Session {
             unbuilt.sort();
             for gem in &unbuilt {
                 self.fail(format!(
-                    "{gem} has a C extension, which Rosicler does not build, and no Rosicler-native substitute"
+                    "{gem} has a C extension, which Byru does not build, and no Byru-native substitute"
                 ));
             }
             return Err(self.fail(format!(
-                "the Rosicler-native gems list: {}",
+                "the Byru-native gems list: {}",
                 gem_substitute::LIST_URL
             )));
         }
@@ -1594,7 +1594,7 @@ impl Session {
             .map_err(|err| self.fail(err))?;
         gem_home::link_checkouts(&gem_home_dir, &checkouts).map_err(|err| self.fail(err))?;
         for warning in &report.warnings {
-            eprintln!("rosicler: {}: warning: {warning}", self.command);
+            eprintln!("byru: {}: warning: {warning}", self.command);
         }
         self.warn_unsubstituted(&unsubstituted);
 
@@ -1603,14 +1603,14 @@ impl Session {
         // compiles each file. Upgrade: warm it here, from the files the map
         // lists.
         // What stands in for which locked gem: the built-ins (#83) and the
-        // Rosicler-native substitutes (#112).
+        // Byru-native substitutes (#112).
         write_substitutions(&self.root, &builtins, &natives)
-            .map_err(|err| self.fail(format!(".rosicler/{SUBSTITUTIONS}: {err}")))?;
+            .map_err(|err| self.fail(format!(".byru/{SUBSTITUTIONS}: {err}")))?;
         for scope in bundler_scopes() {
             for warning in
                 gem_home::scope_view(&gem_home_dir, &scope).map_err(|err| self.fail(err))?
             {
-                eprintln!("rosicler: {}: warning: {warning}", self.command);
+                eprintln!("byru: {}: warning: {warning}", self.command);
             }
         }
         // The require map (#66), written every time: it is what the GEM_HOME
@@ -1619,16 +1619,12 @@ impl Session {
         roots.extend(crate::stdlib::directory());
         let map = self
             .root
-            .join(".rosicler")
+            .join(".byru")
             .join(byru_vm::require_map::FILE_NAME);
         // A map that cannot be written is a slower run, never a wrong one: an
         // old map still in place is checked against the disk as it is read.
         if let Err(err) = byru_vm::require_map::write(&map, &roots) {
-            eprintln!(
-                "rosicler: {}: warning: {}: {err}",
-                self.command,
-                map.display()
-            );
+            eprintln!("byru: {}: warning: {}: {err}", self.command, map.display());
         }
         write_bundle_config(&self.root)
             .map_err(|err| self.fail(format!(".bundle/config: {err}")))?;
@@ -1699,7 +1695,7 @@ impl Session {
     }
 }
 
-/// The lines `rosicler install` prints, from one `(name, version, added)`
+/// The lines `byru install` prints, from one `(name, version, added)`
 /// per gem added or removed: `+ name version` and `- name version`, but a
 /// gem one version of which came and one went is one `~ name old -> new`
 /// line, all sorted by name. No gem changed is one line: `Nothing to
@@ -1737,22 +1733,18 @@ fn summarize_changes(changes: Vec<(String, String, bool)>, written: &[&str]) -> 
     out
 }
 
-/// Evaluate the Gemfile as Ruby, in a child `rosicler` running
+/// Evaluate the Gemfile as Ruby, in a child `byru` running
 /// `shims/gemfile_eval.rb`, and read the JSON it prints. Its errors are
 /// Bundler's, on standard error, as it prints them. `contents` is read in
 /// place of the Gemfile's own, and `injected` evaluated after it as Bundler's
-/// `Injector` evaluates the lines `bundle add` adds (`rosicler add`).
+/// `Injector` evaluates the lines `bundle add` adds (`byru add`).
 pub(crate) fn evaluate_gemfile(
     command: &str,
     contents: Option<&[u8]>,
     injected: Option<&str>,
 ) -> Result<GemfileJson, Stop> {
-    let exe = std::env::current_exe().map_err(|err| {
-        Stop::failure(
-            command,
-            format!("cannot find the rosicler executable: {err}"),
-        )
-    })?;
+    let exe = std::env::current_exe()
+        .map_err(|err| Stop::failure(command, format!("cannot find the byru executable: {err}")))?;
     let mut child = Command::new(exe)
         .arg("-")
         .stdin(Stdio::piped())
@@ -1763,13 +1755,13 @@ pub(crate) fn evaluate_gemfile(
     let mut script = String::new();
     if let Some(contents) = contents {
         script.push_str(&format!(
-            "$rosicler_gemfile_contents = String.new({}, encoding: \"UTF-8\")\n",
+            "$byru_gemfile_contents = String.new({}, encoding: \"UTF-8\")\n",
             crate::gemfile_edit::dump_bytes(contents)
         ));
     }
     if let Some(injected) = injected {
         script.push_str(&format!(
-            "$rosicler_injected_gems = String.new({}, encoding: \"UTF-8\")\n",
+            "$byru_injected_gems = String.new({}, encoding: \"UTF-8\")\n",
             crate::gemfile_edit::dump_bytes(injected.as_bytes())
         ));
     }
@@ -1888,7 +1880,7 @@ fn relative_to_cwd(path: &Path) -> String {
 /// on this platform (`relevant_deps?`, `current_platform?`), whose
 /// `install_if` held and whose `env` is set, outside groups that are only
 /// optional ones.
-// ponytail: every group but the optional ones, as Rosicler reads no Bundler
+// ponytail: every group but the optional ones, as Byru reads no Bundler
 // settings. Upgrade: `--without` and `--with` once the CLI takes them.
 fn installed_dependencies(
     gemfile: &GemfileJson,
@@ -1981,8 +1973,8 @@ fn split_full_name(full_name: &str) -> (String, String) {
 /// names it as `BUNDLE_PATH`: `Bundler.ruby_scope`, the engine and
 /// `RbConfig::CONFIG["ruby_version"]` (the language version with its teeny
 /// set to 0). `ruby` is CRuby's Bundler, the plain `bundle exec` in the same
-/// project; `rosicler` is Bundler running on Rosicler, as `require
-/// "bundler/setup"` under `rosicler run` runs it.
+/// project; `byru` is Bundler running on Byru, as `require
+/// "bundler/setup"` under `byru run` runs it.
 fn bundler_scopes() -> [String; 2] {
     let mut parts = byru_vm::LANGUAGE_VERSION.split('.');
     let major = parts.next().unwrap_or("0");
@@ -1991,7 +1983,7 @@ fn bundler_scopes() -> [String; 2] {
     ["ruby", byru_vm::ENGINE].map(|engine| format!("{engine}/{ruby_version}"))
 }
 
-/// A locked gem a Rosicler-native substitute stands in for (#112): the
+/// A locked gem a Byru-native substitute stands in for (#112): the
 /// lockfile's spec, the substitute's build from its source's `/info`, and
 /// that source (a scoped one's index, else the global one).
 struct Native {
@@ -2008,13 +2000,13 @@ struct Unsubstituted {
     available: Option<Vec<gem_version::Version>>,
 }
 
-/// `.rosicler/substitutions.json`, beside the GEM_HOME.
+/// `.byru/substitutions.json`, beside the GEM_HOME.
 const SUBSTITUTIONS: &str = "substitutions.json";
 
-/// Record in `.rosicler/substitutions.json` which locked gems the GEM_HOME
+/// Record in `.byru/substitutions.json` which locked gems the GEM_HOME
 /// holds something else for, the lockfile still naming them as Bundler
 /// does: each built-in, with the locked name, version and platform and the
-/// version Rosicler ships, then each Rosicler-native substitute, with the
+/// version Byru ships, then each Byru-native substitute, with the
 /// substitute's name, version and platform too, all sorted by locked name.
 /// Written every time, so it is what this install did.
 fn write_substitutions(root: &Path, builtins: &[Spec], natives: &[Native]) -> std::io::Result<()> {
@@ -2052,7 +2044,7 @@ fn write_substitutions(root: &Path, builtins: &[Spec], natives: &[Native]) -> st
     let mut text = serde_json::to_string_pretty(&serde_json::json!({ "substitutions": list }))
         .expect("JSON of strings serializes");
     text.push('\n');
-    let path = root.join(".rosicler").join(SUBSTITUTIONS);
+    let path = root.join(".byru").join(SUBSTITUTIONS);
     if std::fs::read(&path).ok().as_deref() == Some(text.as_bytes()) {
         return Ok(());
     }
@@ -2156,15 +2148,14 @@ mod tests {
 
     #[test]
     fn bundle_config_keeps_other_settings() {
-        let dir =
-            std::env::temp_dir().join(format!("rosicler-install-unit-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("byru-install-unit-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join(".bundle")).unwrap();
         write_bundle_config(&dir).unwrap();
         let config = dir.join(".bundle/config");
         assert_eq!(
             std::fs::read_to_string(&config).unwrap(),
-            "---\nBUNDLE_PATH: \".rosicler/gem_home\"\n"
+            "---\nBUNDLE_PATH: \".byru/gem_home\"\n"
         );
         std::fs::write(
             &config,
@@ -2174,7 +2165,7 @@ mod tests {
         write_bundle_config(&dir).unwrap();
         assert_eq!(
             std::fs::read_to_string(&config).unwrap(),
-            "---\nBUNDLE_JOBS: \"4\"\nBUNDLE_PATH: \".rosicler/gem_home\"\n"
+            "---\nBUNDLE_JOBS: \"4\"\nBUNDLE_PATH: \".byru/gem_home\"\n"
         );
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -2185,10 +2176,10 @@ mod tests {
         assert!(env_holds(Some(&serde_json::Value::Null)));
         assert!(env_holds(Some(&serde_json::json!("PATH"))));
         assert!(!env_holds(Some(&serde_json::json!(
-            "ROSICLER_INSTALL_TEST_SURELY_UNSET"
+            "BYRU_INSTALL_TEST_SURELY_UNSET"
         ))));
         assert!(!env_holds(Some(&serde_json::json!({
-            "ROSICLER_INSTALL_TEST_SURELY_UNSET": "1"
+            "BYRU_INSTALL_TEST_SURELY_UNSET": "1"
         }))));
     }
 }

@@ -1,16 +1,16 @@
 # The example gem of the native-extension loader (#104): a Ruby half in
-# `lib/native_gem.rb` over a `.rosicler` extension built from
+# `lib/native_gem.rb` over a `.byru` extension built from
 # `ext/native_gem/` with `byru-ext`.
 #
 # Like a precompiled native gem, it ships the extension built and lists no
 # `extensions`: nothing is compiled at install (docs/package-manager.md,
 # section 6). `tests/native_gem.rs` builds the crate with cargo, puts the
-# library at `lib/native_gem/native_gem.rosicler` in a copy of this directory,
+# library at `lib/native_gem/native_gem.byru` in a copy of this directory,
 # and installs that copy as a path gem.
 Gem::Specification.new do |s|
   s.name = "native_gem"
   s.version = "0.1.0"
-  s.summary = "A gem with a Rosicler native extension"
-  s.authors = ["Rosicler"]
-  s.files = ["lib/native_gem.rb", "lib/native_gem/version.rb", "lib/native_gem/native_gem.rosicler"]
+  s.summary = "A gem with a Byru native extension"
+  s.authors = ["Byru"]
+  s.files = ["lib/native_gem.rb", "lib/native_gem/version.rb", "lib/native_gem/native_gem.byru"]
 end

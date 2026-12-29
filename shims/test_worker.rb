@@ -1,4 +1,4 @@
-# Rosicler's test worker events (docs/test-runner.md, "Execution"): loaded
+# Byru's test worker events (docs/test-runner.md, "Execution"): loaded
 # before `shims/test_runner.rb`, as `-r` loads a library before a program.
 # Each worker writes its events to the pipe back to the runner, one JSON
 # line per event:
@@ -9,7 +9,7 @@
 #                                           a test or an example ended
 #
 # `file` and `line` are where the test or example is defined; `rerun` is
-# the `path` or `path:LINE` that `rosicler test` runs it again with, which a
+# the `path` or `path:LINE` that `byru test` runs it again with, which a
 # test defined outside the file that runs it (a Minitest module's, an RSpec
 # shared example's) cannot be found by.
 #
@@ -26,7 +26,7 @@
 
 require "json"
 
-module Rosicler
+module Byru
   module TestWorker
     @events = nil
     @lock = Mutex.new

@@ -1460,7 +1460,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "nio4r-rosicler"
+name = "nio4r-byru"
 version = "2.7.5+1"
 dependencies = [
  "byru-ext",
@@ -1589,7 +1589,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
-name = "pg-rosicler"
+name = "pg-byru"
 version = "1.7.0+1"
 dependencies = [
  "byru-ext",
@@ -1637,7 +1637,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "puma-rosicler"
+name = "puma-byru"
 version = "8.1.2+1"
 dependencies = [
  "byru-ext",
@@ -2178,7 +2178,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "sqlite3-rosicler"
+name = "sqlite3-byru"
 version = "2.10.2+1"
 dependencies = [
  "byru-ext",

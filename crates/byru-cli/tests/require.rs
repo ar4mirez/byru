@@ -1,4 +1,4 @@
-//! `require`'s feature lookup on the `rosicler` binary (#39): `$LOADED_FEATURES`
+//! `require`'s feature lookup on the `byru` binary (#39): `$LOADED_FEATURES`
 //! is asked before the disk, against the load path as it is now, and holds
 //! what CRuby provides at boot. Each expectation is CRuby 4.0.9's output
 //! for the same fixture.
@@ -6,17 +6,17 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 fn run(fixture: &str) -> String {
     let script = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/require")
         .join(fixture);
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .arg("run")
         .arg(&script)
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert!(
         output.status.success(),
         "stderr: {}",

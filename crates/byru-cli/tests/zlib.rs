@@ -11,20 +11,20 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 fn fixtures() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/zlib")
 }
 
-fn rosicler(script: &str) -> String {
-    let output = Command::new(ROSICLER)
+fn byru(script: &str) -> String {
+    let output = Command::new(BYRU)
         .args(["-e", script])
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert!(
         output.status.success(),
-        "rosicler failed: {}",
+        "byru failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     String::from_utf8_lossy(&output.stdout).into_owned()
@@ -32,14 +32,14 @@ fn rosicler(script: &str) -> String {
 
 #[test]
 fn zlib_compresses_and_decompresses_as_ruby_does() {
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .arg("run")
         .arg(fixtures().join("zlib.rb"))
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert!(
         output.status.success(),
-        "rosicler failed: {}",
+        "byru failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     let expected = std::fs::read(fixtures().join("zlib.out")).expect("zlib.out is readable");
@@ -53,7 +53,7 @@ fn zlib_compresses_and_decompresses_as_ruby_does() {
             .position(|(e, a)| e != a)
             .unwrap_or_else(|| expected.lines().count().min(actual.lines().count()));
         panic!(
-            "output differs from ruby 4.0.9's at line {}:\n  ruby:     {:?}\n  rosicler: {:?}",
+            "output differs from ruby 4.0.9's at line {}:\n  ruby:     {:?}\n  byru: {:?}",
             first + 1,
             expected.lines().nth(first),
             actual.lines().nth(first)
@@ -79,7 +79,7 @@ fn a_bomb_inflates_in_bounded_pieces() {
         end
         p [bomb.bytesize < 60_000, total, largest, count > 3000]
     "#;
-    assert_eq!(rosicler(script), "[true, 50000000, 16384, true]\n");
+    assert_eq!(byru(script), "[true, 50000000, 16384, true]\n");
 }
 
 /// Net::HTTP's inflate_adapter clears the chunk it gave `Zlib::Inflate#inflate`
@@ -89,14 +89,14 @@ fn a_bomb_inflates_in_bounded_pieces() {
 /// 127.0.0.1, in the fixture's own process.
 #[test]
 fn net_http_inflates_a_gzip_body_larger_than_16_kib_whole() {
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .arg("run")
         .arg(fixtures().join("net_http_gzip.rb"))
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert!(
         output.status.success(),
-        "rosicler failed: {}",
+        "byru failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     let expected = std::fs::read_to_string(fixtures().join("net_http_gzip.out"))
@@ -104,12 +104,12 @@ fn net_http_inflates_a_gzip_body_larger_than_16_kib_whole() {
     assert_eq!(String::from_utf8_lossy(&output.stdout), expected);
 }
 
-/// The built-in is the zlib Rosicler claims: the gem's version is 3.2.3, the
+/// The built-in is the zlib Byru claims: the gem's version is 3.2.3, the
 /// release Ruby 4.0 bundles, over the zlib 1.3.1 its bytes are.
 #[test]
 fn the_built_in_zlib_is_the_pinned_release() {
     assert_eq!(
-        rosicler(
+        byru(
             "require 'zlib'; print Zlib::VERSION, ' ', Zlib::ZLIB_VERSION, ' ', Zlib.zlib_version"
         ),
         "3.2.3 1.3.1 1.3.1"

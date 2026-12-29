@@ -6,11 +6,11 @@
 //! `Gem::Specification.from_yaml` and writes `specifications/<full name>.gemspec`
 //! with `Gem::Installer#write_spec`: `installed_by_version` set, then
 //! `to_ruby_for_cache`. This is both halves ported from RubyGems 4.0.16, the
-//! copy Rosicler ships in `stdlib/rubygems/`, so the file is the one `gem
-//! install` running on Rosicler would write, byte for byte.
+//! copy Byru ships in `stdlib/rubygems/`, so the file is the one `gem
+//! install` running on Byru would write, byte for byte.
 //!
-//! It is Rust rather than RubyGems itself on Rosicler's VM because the YAML
-//! half needs Psych, a C extension Rosicler does not have yet, and because a
+//! It is Rust rather than RubyGems itself on Byru's VM because the YAML
+//! half needs Psych, a C extension Byru does not have yet, and because a
 //! warm install writes these for every gem and should not boot a VM to do it.
 //!
 //! The load follows Psych's `ToRuby` for the objects a gemspec holds:
@@ -33,7 +33,7 @@ use yaml_rust2::scanner::TScalarStyle;
 use crate::gem_platform::Platform;
 use crate::gem_version;
 
-/// `Gem::VERSION` of the RubyGems Rosicler ships: what an installed gemspec
+/// `Gem::VERSION` of the RubyGems Byru ships: what an installed gemspec
 /// records as `installed_by_version`, and a missing `rubygems_version`
 /// defaults to. A test checks it against `stdlib/rubygems.rb`.
 pub const RUBYGEMS_VERSION: &str = "4.0.16";

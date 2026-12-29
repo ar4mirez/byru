@@ -1,6 +1,6 @@
 //! The bytecode cache (#40, docs/cli.md, "Bytecode cache and require map"):
 //! inside a project, `require` keeps each file's compiled bytecode in
-//! `.rosicler/bytecode/<sha256 of source>.sbc` and reads it back on the next
+//! `.byru/bytecode/<sha256 of source>.sbc` and reads it back on the next
 //! run instead of parsing. A run that reads the cache prints exactly what a
 //! run without one prints — warnings, `__FILE__`, `__LINE__`, backtraces —
 //! and a cache file that is corrupt, truncated, written by another build or
@@ -16,12 +16,12 @@ use std::time::{Duration, SystemTime};
 
 use sha2::{Digest, Sha256};
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 /// The fixture copied to a fresh directory of the test's own, as `Dir.pwd`
 /// spells it. Not yet a project: [`make_project`] makes it one.
 fn copy_fixture(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("rosicler-bytecode-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("byru-bytecode-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     copy_dir(
         &Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/bytecode_cache"),
@@ -43,20 +43,20 @@ fn copy_dir(from: &Path, to: &Path) {
     }
 }
 
-/// What `rosicler install` leaves, as far as the setup shim looks.
+/// What `byru install` leaves, as far as the setup shim looks.
 fn make_project(dir: &Path) {
-    fs::create_dir_all(dir.join(".rosicler/gem_home")).expect("the gem home is made");
+    fs::create_dir_all(dir.join(".byru/gem_home")).expect("the gem home is made");
 }
 
-fn rosicler(dir: &Path, args: &[&str]) -> Output {
-    Command::new(ROSICLER)
+fn byru(dir: &Path, args: &[&str]) -> Output {
+    Command::new(BYRU)
         .args(args)
         .current_dir(dir)
         .env_remove("GEM_HOME")
         .env_remove("GEM_PATH")
         .env_remove("RUBYOPT")
         .output()
-        .expect("rosicler runs")
+        .expect("byru runs")
 }
 
 /// Status, stdout and stderr, for comparing two runs whole.
@@ -69,7 +69,7 @@ fn transcript(out: &Output) -> (Option<i32>, String, String) {
 }
 
 fn cache_dir(dir: &Path) -> PathBuf {
-    dir.join(".rosicler/bytecode")
+    dir.join(".byru/bytecode")
 }
 
 /// The cache files, by name, and nothing else in the directory — no
@@ -113,7 +113,7 @@ fn boot_files(beside: &Path) -> Vec<String> {
     let _ = fs::remove_dir_all(&dir);
     make_project(&dir);
     fs::write(dir.join("empty.rb"), "").expect("the program is written");
-    let out = rosicler(&dir, &["run", "empty.rb"]);
+    let out = byru(&dir, &["run", "empty.rb"]);
     assert_eq!(out.status.code(), Some(0), "{out:?}");
     let names = cache_files(&dir);
     let _ = fs::remove_dir_all(&dir);
@@ -171,7 +171,7 @@ fn backdated(file: &Path) -> bool {
 fn a_second_run_reads_the_cache_and_prints_what_parsing_printed() {
     let dir = copy_fixture("hit");
     // Outside a project: the baseline, and no cache.
-    let baseline = transcript(&rosicler(&dir, &["run", "main.rb"]));
+    let baseline = transcript(&byru(&dir, &["run", "main.rb"]));
     assert_eq!(baseline.0, Some(0), "stderr: {}", baseline.2);
     assert!(baseline.1.contains("Hello There, cache! frozen=true\n"));
     assert!(baseline.1.contains("[\"greeting.rb\", 10, \"lib\"]\n"));
@@ -185,17 +185,17 @@ fn a_second_run_reads_the_cache_and_prints_what_parsing_printed() {
             .contains("conditional.rb:4: warning: found '= literal'")
     );
     assert!(
-        !dir.join(".rosicler").exists(),
+        !dir.join(".byru").exists(),
         "nothing is written outside a project"
     );
 
     make_project(&dir);
-    let first = transcript(&rosicler(&dir, &["run", "main.rb"]));
+    let first = transcript(&byru(&dir, &["run", "main.rb"]));
     assert_eq!(first, baseline);
     assert_eq!(cache_files(&dir), expected_files(&dir));
 
     backdate(&dir);
-    let second = transcript(&rosicler(&dir, &["main.rb"]));
+    let second = transcript(&byru(&dir, &["main.rb"]));
     assert_eq!(second, baseline);
     assert!(
         untouched(&dir),
@@ -208,9 +208,9 @@ fn a_second_run_reads_the_cache_and_prints_what_parsing_printed() {
 #[test]
 fn a_corrupt_truncated_or_stale_cache_file_is_parsed_past_and_replaced() {
     let dir = copy_fixture("corrupt");
-    let baseline = transcript(&rosicler(&dir, &["run", "main.rb"]));
+    let baseline = transcript(&byru(&dir, &["run", "main.rb"]));
     make_project(&dir);
-    assert_eq!(transcript(&rosicler(&dir, &["run", "main.rb"])), baseline);
+    assert_eq!(transcript(&byru(&dir, &["run", "main.rb"])), baseline);
     let greeting = cache_file(&dir, &dir.join("lib/greeting.rb"));
     let good = fs::read(&greeting).expect("the cache file was written");
 
@@ -227,7 +227,7 @@ fn a_corrupt_truncated_or_stale_cache_file_is_parsed_past_and_replaced() {
     ];
     for (what, bytes) in damaged {
         fs::write(&greeting, &bytes).expect("the cache file is damaged");
-        let run = transcript(&rosicler(&dir, &["run", "main.rb"]));
+        let run = transcript(&byru(&dir, &["run", "main.rb"]));
         assert_eq!(run, baseline, "with {what}");
         assert_eq!(
             fs::read(&greeting).expect("rewritten"),
@@ -243,7 +243,7 @@ fn a_corrupt_truncated_or_stale_cache_file_is_parsed_past_and_replaced() {
 fn a_changed_source_is_compiled_again_under_its_new_hash() {
     let dir = copy_fixture("changed");
     make_project(&dir);
-    let before = transcript(&rosicler(&dir, &["run", "main.rb"]));
+    let before = transcript(&byru(&dir, &["run", "main.rb"]));
     assert_eq!(before.0, Some(0), "stderr: {}", before.2);
     let source = dir.join("lib/greeting.rb");
     let old = cache_file(&dir, &source);
@@ -253,7 +253,7 @@ fn a_changed_source_is_compiled_again_under_its_new_hash() {
     assert_ne!(old, new);
     backdate(&dir);
 
-    let after = transcript(&rosicler(&dir, &["run", "main.rb"]));
+    let after = transcript(&byru(&dir, &["run", "main.rb"]));
     assert_eq!(after.0, Some(0), "stderr: {}", after.2);
     assert_eq!(after.1, before.1.replace("Hello There", "Goodbye Now"));
     assert!(new.exists(), "the new source is cached under its own hash");
@@ -268,12 +268,12 @@ fn a_changed_source_is_compiled_again_under_its_new_hash() {
 #[test]
 fn processes_running_at_once_share_one_cache() {
     let dir = copy_fixture("processes");
-    let baseline = transcript(&rosicler(&dir, &["run", "main.rb"]));
+    let baseline = transcript(&byru(&dir, &["run", "main.rb"]));
     make_project(&dir);
     // Several processes find the cache empty at once, and each writes it.
     let children: Vec<_> = (0..6)
         .map(|_| {
-            Command::new(ROSICLER)
+            Command::new(BYRU)
                 .args(["run", "main.rb"])
                 .current_dir(&dir)
                 .env_remove("GEM_HOME")
@@ -282,18 +282,18 @@ fn processes_running_at_once_share_one_cache() {
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped())
                 .spawn()
-                .expect("rosicler starts")
+                .expect("byru starts")
         })
         .collect();
     for child in children {
-        let out = child.wait_with_output().expect("rosicler finishes");
+        let out = child.wait_with_output().expect("byru finishes");
         assert_eq!(transcript(&out), baseline);
     }
     // Every write landed whole, and no temporary file was left.
     assert_eq!(cache_files(&dir), expected_files(&dir));
     // A process that did not write them reads them.
     backdate(&dir);
-    assert_eq!(transcript(&rosicler(&dir, &["run", "main.rb"])), baseline);
+    assert_eq!(transcript(&byru(&dir, &["run", "main.rb"])), baseline);
     assert!(untouched(&dir));
     let _ = fs::remove_dir_all(&dir);
 }
@@ -301,13 +301,13 @@ fn processes_running_at_once_share_one_cache() {
 #[test]
 fn a_syntax_error_reads_the_same_and_is_never_cached() {
     let dir = copy_fixture("syntax");
-    let baseline = transcript(&rosicler(&dir, &["run", "requires_broken.rb"]));
+    let baseline = transcript(&byru(&dir, &["run", "requires_broken.rb"]));
     assert_eq!(baseline.0, Some(1));
     assert!(baseline.2.contains("broken.rb:2: unexpected end-of-input"));
     make_project(&dir);
     for _ in 0..2 {
         assert_eq!(
-            transcript(&rosicler(&dir, &["run", "requires_broken.rb"])),
+            transcript(&byru(&dir, &["run", "requires_broken.rb"])),
             baseline
         );
     }
@@ -320,37 +320,37 @@ fn ruby_command_lines_and_dump_bytecode_write_no_cache() {
     let dir = copy_fixture("ruby-lines");
     make_project(&dir);
     let program = "require './lib/greeting'; puts Greeting.hello('e')";
-    let out = rosicler(&dir, &["-e", program]);
+    let out = byru(&dir, &["-e", program]);
     assert_eq!(
         String::from_utf8_lossy(&out.stdout),
         "Hello There, e! frozen=true\n"
     );
-    let mut child = Command::new(ROSICLER)
+    let mut child = Command::new(BYRU)
         .arg("-")
         .current_dir(&dir)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
-        .expect("rosicler starts");
+        .expect("byru starts");
     std::io::Write::write_all(
         &mut child.stdin.take().expect("a stdin"),
         program.as_bytes(),
     )
     .expect("the program is written");
-    let out = child.wait_with_output().expect("rosicler finishes");
+    let out = child.wait_with_output().expect("byru finishes");
     assert_eq!(
         String::from_utf8_lossy(&out.stdout),
         "Hello There, e! frozen=true\n"
     );
-    let dump = transcript(&rosicler(&dir, &["run", "--dump-bytecode", "main.rb"]));
+    let dump = transcript(&byru(&dir, &["run", "--dump-bytecode", "main.rb"]));
     assert_eq!(dump.0, Some(0));
     assert!(dump.1.starts_with("Iseq {"), "{}", dump.1);
     assert!(!cache_dir(&dir).exists(), "{:?}", cache_files(&dir));
     // With a cache in place, the dump is the same.
-    assert_eq!(rosicler(&dir, &["run", "main.rb"]).status.code(), Some(0));
+    assert_eq!(byru(&dir, &["run", "main.rb"]).status.code(), Some(0));
     assert!(cache_dir(&dir).exists());
     assert_eq!(
-        transcript(&rosicler(&dir, &["run", "--dump-bytecode", "main.rb"])),
+        transcript(&byru(&dir, &["run", "--dump-bytecode", "main.rb"])),
         dump
     );
     let _ = fs::remove_dir_all(&dir);

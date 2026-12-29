@@ -1,12 +1,12 @@
-//! The concurrent-ruby-rosicler gem (#130, docs/package-manager.md, section 6,
-//! step 2), end to end: `gems/concurrent-ruby-rosicler/build.rb`, run by
-//! `rosicler`, packages `concurrent-ruby-rosicler-1.3.8.1.gem`, pure Ruby and
+//! The concurrent-ruby-byru gem (#130, docs/package-manager.md, section 6,
+//! step 2), end to end: `gems/concurrent-ruby-byru/build.rb`, run by
+//! `byru`, packages `concurrent-ruby-byru-1.3.8.1.gem`, pure Ruby and
 //! so of platform `ruby`; a source on 127.0.0.1 serves it beside
 //! rubygems.org's own index lines and `.gem`s for
 //! `fixtures/concurrent-ruby/app`, whose `Gemfile.lock` is the one Bundler
 //! 4.0.20 wrote, locking upstream `concurrent-ruby 1.3.8` and the RSpec that
-//! runs its specs. `rosicler install --frozen`, with `concurrent-ruby` on the
-//! list of substitutes (`ROSICLER_SUBSTITUTES`, as Rosicler's own list holds no
+//! runs its specs. `byru install --frozen`, with `concurrent-ruby` on the
+//! list of substitutes (`BYRU_SUBSTITUTES`, as Byru's own list holds no
 //! name until the project owns it on rubygems.org), installs the gem in
 //! concurrent-ruby's place, upstream's never fetched and the lockfile left
 //! byte for byte as Bundler wrote it.
@@ -16,12 +16,12 @@
 //! concurrent-ruby 1.3.8 printed (`surface.txt`), and concurrent-ruby's own
 //! specs of the parts the gem patches, vendored in
 //! `fixtures/concurrent-ruby/app/spec`
-//! (`gems/concurrent-ruby-rosicler/vendor.sh`), pass on it under rspec-core
+//! (`gems/concurrent-ruby-byru/vendor.sh`), pass on it under rspec-core
 //! 3.13.7, installed from the same source.
 //!
 //! And stock RubyGems and Bundler against the same source, when
-//! `ROSICLER_CRUBY_BUNDLER` says CRuby 4.0's are on `PATH` (CI's Linux leg):
-//! they never ask for `concurrent-ruby-rosicler`, which the source lists.
+//! `BYRU_CRUBY_BUNDLER` says CRuby 4.0's are on `PATH` (CI's Linux leg):
+//! they never ask for `concurrent-ruby-byru`, which the source lists.
 //!
 //! Nothing touches the network.
 
@@ -35,7 +35,7 @@ use std::sync::{Arc, Mutex};
 use md5::Md5;
 use sha2::{Digest, Sha256};
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 const RUBYGEMS: &str = "https://rubygems.org";
 
 fn fixtures() -> PathBuf {
@@ -68,7 +68,7 @@ fn scrubbed(mut command: Command) -> Command {
         "RUBYOPT",
         "RUBYLIB",
         "SPEC_OPTS",
-        "ROSICLER_SUBSTITUTES",
+        "BYRU_SUBSTITUTES",
     ] {
         command.env_remove(var);
     }
@@ -86,34 +86,34 @@ fn ok(out: &Output, what: &str) -> String {
     String::from_utf8(out.stdout.clone()).unwrap()
 }
 
-/// `build.rb`, run by this `rosicler`, into `root`: the path of the `.gem` it
+/// `build.rb`, run by this `byru`, into `root`: the path of the `.gem` it
 /// writes.
 fn build_gem(root: &Path) -> PathBuf {
     let out = root.join("gem");
     let _ = fs::remove_dir_all(&out);
     fs::create_dir_all(&out).unwrap();
     let script =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../gems/concurrent-ruby-rosicler/build.rb");
-    let mut command = scrubbed(Command::new(ROSICLER));
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../gems/concurrent-ruby-byru/build.rb");
+    let mut command = scrubbed(Command::new(BYRU));
     command
         .current_dir(root)
-        .env("ROSICLER_HOME", root.join("home"))
+        .env("BYRU_HOME", root.join("home"))
         .arg("run")
         .arg(&script)
         .arg("--out")
         .arg(&out);
-    let printed = ok(&command.output().expect("rosicler runs"), "build.rb");
+    let printed = ok(&command.output().expect("byru runs"), "build.rb");
     let gem = PathBuf::from(printed.lines().last().expect("build.rb names the gem"));
     assert_eq!(
         gem,
-        out.join("concurrent-ruby-rosicler-1.3.8.1.gem"),
+        out.join("concurrent-ruby-byru-1.3.8.1.gem"),
         "{printed}"
     );
     gem
 }
 
-/// rubygems.org as `fixtures/concurrent-ruby/index` has it, plus concurrent-ruby-rosicler:
-/// `/versions` with its line added, `/info/concurrent-ruby-rosicler` the one build
+/// rubygems.org as `fixtures/concurrent-ruby/index` has it, plus concurrent-ruby-byru:
+/// `/versions` with its line added, `/info/concurrent-ruby-byru` the one build
 /// `build_gem` made, and `/gems/` that build and the RSpec `.gem`s in
 /// `fixtures/install/gems`. Records every path asked for.
 struct Source {
@@ -129,7 +129,7 @@ impl Source {
             hex(&Sha256::digest(&bytes))
         );
         let versions = format!(
-            "{}concurrent-ruby-rosicler 1.3.8.1 {}\n",
+            "{}concurrent-ruby-byru 1.3.8.1 {}\n",
             fs::read_to_string(fixture().join("index/versions")).unwrap(),
             hex(&Md5::digest(info.as_bytes()))
         );
@@ -147,7 +147,7 @@ impl Source {
                     let (versions, info, gem_name, gem) = &*files;
                     serve(stream, &log, |path| match path {
                         "versions" => Some(versions.clone().into_bytes()),
-                        "info/concurrent-ruby-rosicler" => Some(info.clone().into_bytes()),
+                        "info/concurrent-ruby-byru" => Some(info.clone().into_bytes()),
                         _ => match path.strip_prefix("gems/") {
                             Some(name) if name == gem_name => Some(gem.clone()),
                             Some(name) => fs::read(fixtures().join("install/gems").join(name)).ok(),
@@ -210,7 +210,7 @@ fn copy_tree(from: &Path, to: &Path, edit: &dyn Fn(String) -> String) {
 }
 
 /// A scratch directory for one test: the gem's build, and a copy of
-/// `fixtures/concurrent-ruby/app` with a Rosicler home of its own.
+/// `fixtures/concurrent-ruby/app` with a Byru home of its own.
 struct Sandbox {
     root: PathBuf,
 }
@@ -248,21 +248,21 @@ impl Sandbox {
         let mut command = scrubbed(Command::new(program));
         command
             .current_dir(self.project())
-            .env("ROSICLER_HOME", self.root.join("home"));
+            .env("BYRU_HOME", self.root.join("home"));
         command
     }
 
-    fn rosicler(&self) -> Command {
-        self.command(ROSICLER)
+    fn byru(&self) -> Command {
+        self.command(BYRU)
     }
 
-    /// `rosicler install --frozen` with concurrent-ruby on the list of substitutes.
+    /// `byru install --frozen` with concurrent-ruby on the list of substitutes.
     fn install(&self) -> Output {
-        self.rosicler()
+        self.byru()
             .args(["install", "--frozen"])
-            .env("ROSICLER_SUBSTITUTES", "concurrent-ruby")
+            .env("BYRU_SUBSTITUTES", "concurrent-ruby")
             .output()
-            .expect("rosicler runs")
+            .expect("byru runs")
     }
 }
 
@@ -275,28 +275,28 @@ fn installed(name: &str) -> (Sandbox, Source, String) {
     let source = Source::start(&gem);
     sandbox.copy_app(&source);
     let lock = sandbox.read("Gemfile.lock");
-    // Bundler's lockfile: upstream concurrent-ruby, nothing of Rosicler's.
+    // Bundler's lockfile: upstream concurrent-ruby, nothing of Byru's.
     assert!(lock.contains("    concurrent-ruby (1.3.8)\n"), "{lock}");
-    assert!(!lock.contains("rosicler"), "{lock}");
+    assert!(!lock.contains("byru"), "{lock}");
 
     let out = sandbox.install();
     // The output names the locked gem, as for any other.
     assert_eq!(
-        ok(&out, "rosicler install --frozen"),
+        ok(&out, "byru install --frozen"),
         "+ concurrent-ruby 1.3.8\n+ diff-lcs 1.6.2\n+ rspec-core 3.13.7\n\
          + rspec-expectations 3.13.6\n+ rspec-mocks 3.13.9\n+ rspec-support 3.13.8\n"
     );
     assert_eq!(String::from_utf8_lossy(&out.stderr), "");
     assert_eq!(sandbox.read("Gemfile.lock"), lock, "the lockfile changed");
     assert_eq!(
-        sandbox.read(".rosicler/substitutions.json"),
+        sandbox.read(".byru/substitutions.json"),
         r#"{
   "substitutions": [
     {
       "kind": "native",
       "name": "concurrent-ruby",
       "platform": "ruby",
-      "substitute": "concurrent-ruby-rosicler",
+      "substitute": "concurrent-ruby-byru",
       "substitute_platform": "ruby",
       "substitute_version": "1.3.8.1",
       "version": "1.3.8"
@@ -313,7 +313,7 @@ fn installed(name: &str) -> (Sandbox, Source, String) {
         .collect();
     assert_eq!(
         gems,
-        ["/gems/concurrent-ruby-rosicler-1.3.8.1.gem"],
+        ["/gems/concurrent-ruby-byru-1.3.8.1.gem"],
         "{:?}",
         source.asked()
     );
@@ -323,14 +323,14 @@ fn installed(name: &str) -> (Sandbox, Source, String) {
 /// The install, then the patched parts: what they answer is what CRuby's
 /// answer, and concurrent-ruby's own specs of them pass.
 #[test]
-fn concurrent_ruby_rosicler_installs_in_concurrent_rubys_place_and_answers_as_crubys() {
+fn concurrent_ruby_byru_installs_in_concurrent_rubys_place_and_answers_as_crubys() {
     let (sandbox, _source, lock) = installed("specs");
 
     // Bundler.setup activates the concurrent-ruby the lock names, `require`
-    // loads concurrent-ruby-rosicler's files, and none of them warns that it
+    // loads concurrent-ruby-byru's files, and none of them warns that it
     // does not know the engine.
     let out = sandbox
-        .rosicler()
+        .byru()
         .args([
             "run",
             "-w",
@@ -338,7 +338,7 @@ fn concurrent_ruby_rosicler_installs_in_concurrent_rubys_place_and_answers_as_cr
             r#"require "bundler/setup"
 require "concurrent"
 puts Gem.loaded_specs["concurrent-ruby"].full_name
-p Concurrent::VERSION, Concurrent.on_rosicler?
+p Concurrent::VERSION, Concurrent.on_byru?
 map = Concurrent::Map.new { |m, key| m.compute_if_absent(key) { [] } }
 p map[:subscribers]"#,
         ])
@@ -346,7 +346,7 @@ p map[:subscribers]"#,
         .unwrap();
     assert_eq!(String::from_utf8_lossy(&out.stderr), "");
     assert_eq!(
-        ok(&out, "rosicler run -e"),
+        ok(&out, "byru run -e"),
         "concurrent-ruby-1.3.8\n\"1.3.8\"\ntrue\n[]\n"
     );
 
@@ -355,12 +355,8 @@ p map[:subscribers]"#,
         "surface.rb",
         &fs::read_to_string(fixture().join("surface.rb")).unwrap(),
     );
-    let out = sandbox
-        .rosicler()
-        .args(["run", "surface.rb"])
-        .output()
-        .unwrap();
-    let printed = ok(&out, "rosicler run surface.rb");
+    let out = sandbox.byru().args(["run", "surface.rb"]).output().unwrap();
+    let printed = ok(&out, "byru run surface.rb");
     let expected = fs::read_to_string(fixture().join("surface.txt")).unwrap();
     for (line, (got, want)) in printed.lines().zip(expected.lines()).enumerate() {
         assert_eq!(
@@ -378,14 +374,14 @@ p map[:subscribers]"#,
     assert_eq!(String::from_utf8_lossy(&out.stderr), "");
 
     // concurrent-ruby's specs of them, under the RSpec the lock names, as its
-    // `.rspec` runs them, but four examples, for what is Rosicler's and not
+    // `.rspec` runs them, but four examples, for what is Byru's and not
     // the gem's. "works in a Ractor" returns a Proc from a Ractor, which
-    // Rosicler does not do yet. The others pass but take minutes: the two of
+    // Byru does not do yet. The others pass but take minutes: the two of
     // "collision resistance", a Hash whose keys share one hash being slow, and
     // Set's "#each", which deletes 38,000 times from a Set, each a copy of it
     // (`Hash#delete`). `surface.rb` checks that `each` holds the set.
     let out = sandbox
-        .rosicler()
+        .byru()
         .args([
             "run",
             "-e",
@@ -427,19 +423,19 @@ load Gem.bin_path("rspec-core", "rspec")"#,
 }
 
 /// Stock RubyGems and Bundler against the source that lists
-/// concurrent-ruby-rosicler: CRuby 4.0's `gem` and `bundle`, which
-/// `ROSICLER_CRUBY_BUNDLER` says are on `PATH`, resolve `concurrent-ruby` by
-/// name and never ask for `concurrent-ruby-rosicler`. `bundle lock --update`
+/// concurrent-ruby-byru: CRuby 4.0's `gem` and `bundle`, which
+/// `BYRU_CRUBY_BUNDLER` says are on `PATH`, resolve `concurrent-ruby` by
+/// name and never ask for `concurrent-ruby-byru`. `bundle lock --update`
 /// resolves the project afresh to the same lockfile; `bundle install` installs
 /// upstream's own gem, which the source carries too; `gem install
 /// concurrent-ruby` goes for its specification, which the source does not, so
 /// it stops there.
 #[test]
-fn stock_rubygems_and_bundler_never_pick_the_rosicler_gem() {
-    if std::env::var_os("ROSICLER_CRUBY_BUNDLER").is_none() {
+fn stock_rubygems_and_bundler_never_pick_the_byru_gem() {
+    if std::env::var_os("BYRU_CRUBY_BUNDLER").is_none() {
         eprintln!(
-            "skipped: set ROSICLER_CRUBY_BUNDLER, with CRuby 4.0's gem and bundle on PATH, to run \
-             stock RubyGems and Bundler against the source with concurrent-ruby-rosicler"
+            "skipped: set BYRU_CRUBY_BUNDLER, with CRuby 4.0's gem and bundle on PATH, to run \
+             stock RubyGems and Bundler against the source with concurrent-ruby-byru"
         );
         return;
     }
@@ -473,7 +469,7 @@ fn stock_rubygems_and_bundler_never_pick_the_rosicler_gem() {
         asked.iter().any(|p| p == "/info/concurrent-ruby"),
         "{asked:?}"
     );
-    assert!(!asked.iter().any(|p| p.contains("rosicler")), "{asked:?}");
+    assert!(!asked.iter().any(|p| p.contains("byru")), "{asked:?}");
 
     let (out, asked) = asked_by(&mut bundle(&["install"]));
     ok(&out, "bundle install");
@@ -481,7 +477,7 @@ fn stock_rubygems_and_bundler_never_pick_the_rosicler_gem() {
         asked.iter().any(|p| p == "/gems/concurrent-ruby-1.3.8.gem"),
         "{asked:?}"
     );
-    assert!(!asked.iter().any(|p| p.contains("rosicler")), "{asked:?}");
+    assert!(!asked.iter().any(|p| p.contains("byru")), "{asked:?}");
     assert_eq!(
         sandbox.read("Gemfile.lock"),
         lock,
@@ -515,5 +511,5 @@ fn stock_rubygems_and_bundler_never_pick_the_rosicler_gem() {
             .any(|p| p.starts_with("/quick/Marshal.4.8/concurrent-ruby-1.3.8")),
         "{asked:?}"
     );
-    assert!(!asked.iter().any(|p| p.contains("rosicler")), "{asked:?}");
+    assert!(!asked.iter().any(|p| p.contains("byru")), "{asked:?}");
 }

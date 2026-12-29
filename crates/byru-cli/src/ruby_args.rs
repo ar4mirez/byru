@@ -1,4 +1,4 @@
-//! `ruby`'s own command line (#62): `rosicler -e CODE`, `rosicler -w -Ilib
+//! `ruby`'s own command line (#62): `byru -e CODE`, `byru -w -Ilib
 //! script.rb args`, and the rest of the flags `ruby.c`'s `proc_options`
 //! takes, so that scripts and gems which shell out to `RUBY_EXE` keep
 //! working.
@@ -117,7 +117,7 @@ fn name_match(name: &str, word: &str) -> bool {
 }
 
 /// Whether a command line is a `ruby` one: a flag that is not one of
-/// `rosicler`'s own, or `-` for a script on standard input.
+/// `byru`'s own, or `-` for a script on standard input.
 pub fn is_ruby_invocation(first: &str) -> bool {
     first.starts_with('-') && !matches!(first, "-h" | "--help" | "-V")
 }
@@ -361,7 +361,7 @@ fn options(
                 }
                 _ => {
                     return Err(format!(
-                        "invalid option -{c}  (-h will show valid options; `rosicler --help` for its own commands)"
+                        "invalid option -{c}  (-h will show valid options; `byru --help` for its own commands)"
                     ));
                 }
             }
@@ -435,7 +435,7 @@ fn parse_long(long: &str, next: Option<&String>, out: &mut RubyArgs) -> Result<b
                 out.features.push((known.to_owned(), on));
             }
         }
-        // The JITs, dumps and the like Rosicler has nothing behind.
+        // The JITs, dumps and the like Byru has nothing behind.
         _ if name.starts_with("yjit")
             || name.starts_with("zjit")
             || name.starts_with("rjit")
@@ -446,7 +446,7 @@ fn parse_long(long: &str, next: Option<&String>, out: &mut RubyArgs) -> Result<b
             || name == "crash-report" => {}
         _ => {
             return Err(format!(
-                "invalid option --{name}  (-h will show valid options; `rosicler --help` for its own commands)"
+                "invalid option --{name}  (-h will show valid options; `byru --help` for its own commands)"
             ));
         }
     }
@@ -651,7 +651,7 @@ pub fn wrap(args: &RubyArgs, source: &[u8]) -> Vec<u8> {
 }
 
 /// The loop `-n` and `-p` put a program in, as a program of its own with
-/// `__rosicler_body__` where the program's statements go: what the CLI wraps
+/// `__byru_body__` where the program's statements go: what the CLI wraps
 /// around a program that parses on its own, so a `BEGIN` in it stays at the
 /// top level.
 pub fn loop_template(args: &RubyArgs) -> Option<String> {
@@ -663,7 +663,7 @@ pub fn loop_template(args: &RubyArgs) -> Option<String> {
     if args.autosplit {
         out.push_str("$F = $_.split($;)\n");
     }
-    out.push_str("__rosicler_body__\n");
+    out.push_str("__byru_body__\n");
     if mode == LoopMode::Print {
         out.push_str("print $_\n");
     }

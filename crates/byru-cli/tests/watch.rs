@@ -1,4 +1,4 @@
-//! `rosicler run --watch` (#69, docs/cli.md): an edit restarts the program as a
+//! `byru run --watch` (#69, docs/cli.md): an edit restarts the program as a
 //! fresh process, and the old one and its process group are gone; a path
 //! `.gitignore` excludes, at the top or in a nested directory, restarts
 //! nothing; a burst of saves within the 100 ms debounce restarts it once, as
@@ -24,7 +24,7 @@ use std::sync::mpsc::{self, Receiver};
 use std::thread;
 use std::time::{Duration, Instant};
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 /// The supervisor's debounce. A burst written faster than this is one save.
 const DEBOUNCE: Duration = Duration::from_millis(100);
@@ -49,7 +49,7 @@ enum Stream {
     Err,
 }
 
-/// `rosicler run --watch app.rb` in a fresh copy of `fixtures/watch`.
+/// `byru run --watch app.rb` in a fresh copy of `fixtures/watch`.
 struct Watch {
     base: PathBuf,
     project: PathBuf,
@@ -65,8 +65,7 @@ struct Watch {
 
 impl Watch {
     fn start(name: &str, args: &[&str]) -> Watch {
-        let base =
-            std::env::temp_dir().join(format!("rosicler-watch-{name}-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("byru-watch-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let project = base.join("project");
         copy_dir(&fixture(), &project);
@@ -74,7 +73,7 @@ impl Watch {
         // out of the test.
         let home = base.join("home");
         fs::create_dir_all(&home).expect("home dir");
-        let mut supervisor = Command::new(ROSICLER)
+        let mut supervisor = Command::new(BYRU)
             .arg("run")
             .arg("--watch")
             .arg("app.rb")
@@ -86,7 +85,7 @@ impl Watch {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .expect("rosicler runs");
+            .expect("byru runs");
         let (send, lines) = mpsc::channel();
         let read = |stream: Stream, pipe: Box<dyn Read + Send>| {
             let send = send.clone();
@@ -115,7 +114,7 @@ impl Watch {
             seen: Vec::new(),
             pids: Vec::new(),
         };
-        watch.expect(Stream::Err, |l| l.starts_with("rosicler: watching "));
+        watch.expect(Stream::Err, |l| l.starts_with("byru: watching "));
         watch
     }
 
@@ -155,9 +154,7 @@ impl Watch {
     fn restart_lines(&self) -> Vec<&str> {
         self.seen
             .iter()
-            .filter(|(stream, line)| {
-                *stream == Stream::Err && line.starts_with("rosicler: restarting")
-            })
+            .filter(|(stream, line)| *stream == Stream::Err && line.starts_with("byru: restarting"))
             .map(|(_, line)| line.as_str())
             .collect()
     }
@@ -204,7 +201,7 @@ impl Watch {
                 .iter()
                 .filter(|(stream, line)| {
                     *stream == Stream::Err
-                        && line.starts_with("rosicler: restarting")
+                        && line.starts_with("byru: restarting")
                         && line.contains(file)
                 })
                 .count();
@@ -313,8 +310,8 @@ fn an_edit_restarts_the_program_as_a_fresh_process() {
     let first = watch.started();
 
     watch.write("config/settings.rb", "SETTINGS = 2\n");
-    let line = watch.expect(Stream::Err, |l| l.starts_with("rosicler: restarting"));
-    assert_eq!(line, "rosicler: restarting: config/settings.rb changed");
+    let line = watch.expect(Stream::Err, |l| l.starts_with("byru: restarting"));
+    assert_eq!(line, "byru: restarting: config/settings.rb changed");
     let second = watch.started();
 
     assert_ne!(first[0], second[0], "a new process, not a reload");
@@ -385,7 +382,7 @@ fn a_program_that_ends_is_started_again_by_the_next_change() {
     let mut watch = Watch::start("ends", &["once"]);
     watch.started();
     watch.expect(Stream::Err, |l| {
-        l == "rosicler: the program exited with status 3; waiting for a change"
+        l == "byru: the program exited with status 3; waiting for a change"
     });
 
     watch.write("config/settings.rb", "SETTINGS = 2\n");

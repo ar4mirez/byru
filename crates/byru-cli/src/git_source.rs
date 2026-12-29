@@ -248,7 +248,7 @@ pub fn mirror(home: &Path, uri: &str) -> Result<(PathBuf, bool), GitError> {
     }
     if let Err(err) = fs::rename(&tmp, &path) {
         discard(&tmp);
-        // Another `rosicler` cloned it first; theirs is as good.
+        // Another `byru` cloned it first; theirs is as good.
         if !path.join("HEAD").is_file() {
             return Err(GitError(format!("{}: {err}", path.display())));
         }
@@ -290,7 +290,7 @@ pub fn fetch_revision(mirror: &Path, uri: &str, revision: &str) -> Result<(), Gi
             "--no-tags",
             "--",
             uri,
-            &format!("{revision}:refs/rosicler/{revision}"),
+            &format!("{revision}:refs/byru/{revision}"),
         ],
         Some(mirror),
     )

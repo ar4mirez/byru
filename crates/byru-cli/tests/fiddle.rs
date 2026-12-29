@@ -1,10 +1,10 @@
-//! `fiddle` on `Rosicler::FFI` (#105): the gem's Ruby half, fiddle 1.1.8's
+//! `fiddle` on `Byru::FFI` (#105): the gem's Ruby half, fiddle 1.1.8's
 //! `lib/` vendored in `stdlib/`, over its C half in Ruby
-//! (`lib/fiddle/rosicler.rb`) over libffi (`crates/byru-vm/src/ffi.rs`).
+//! (`lib/fiddle/byru.rb`) over libffi (`crates/byru-vm/src/ffi.rs`).
 //!
 //! ruby/spec's `library/fiddle` is one example, so these are the check the
 //! issue asks for. Each fixture under `fixtures/fiddle/` calls into the C
-//! library the `rosicler` binary links, and its output must be what ruby 4.0.9
+//! library the `byru` binary links, and its output must be what ruby 4.0.9
 //! with fiddle 1.1.8 prints, which is the `.out` beside it (regenerate one with
 //! `ruby fixtures/fiddle/<name>.rb > fixtures/fiddle/<name>.out`):
 //!
@@ -21,7 +21,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 fn fixtures() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fiddle")
@@ -29,14 +29,14 @@ fn fixtures() -> PathBuf {
 
 /// Run `fixtures/fiddle/<name>.rb` and check its output is `<name>.out`.
 fn prints_what_ruby_prints(name: &str) {
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .arg("run")
         .arg(fixtures().join(format!("{name}.rb")))
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert!(
         output.status.success(),
-        "rosicler failed on {name}.rb: {}",
+        "byru failed on {name}.rb: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     let expected = std::fs::read_to_string(fixtures().join(format!("{name}.out")))
@@ -49,7 +49,7 @@ fn prints_what_ruby_prints(name: &str) {
             .position(|(e, a)| e != a)
             .unwrap_or_else(|| expected.lines().count().min(actual.lines().count()));
         panic!(
-            "{name}.rb's output differs from ruby 4.0.9's at line {}:\n  ruby:     {:?}\n  rosicler: {:?}",
+            "{name}.rb's output differs from ruby 4.0.9's at line {}:\n  ruby:     {:?}\n  byru: {:?}",
             first + 1,
             expected.lines().nth(first),
             actual.lines().nth(first)
@@ -120,17 +120,17 @@ puts pairs.next.size, pairs.to_a.last.inspect
 end
 GC.start
 GC.start
-puts Rosicler::FFI.instance_variable_get(:@closures).size < 300
+puts Byru::FFI.instance_variable_get(:@closures).size < 300
 kept = Closure::BlockCaller.new(TYPE_INT, [TYPE_INT]) { |x| x + 1 }
 puts Function.new(kept, [TYPE_INT], TYPE_INT).call(41)
 "#;
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .args(["-e", script])
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert!(
         output.status.success(),
-        "rosicler failed: {}",
+        "byru failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     assert_eq!(
@@ -140,13 +140,13 @@ puts Function.new(kept, [TYPE_INT], TYPE_INT).call(41)
     );
 }
 
-/// `Rosicler::FFI` itself, the layer `fiddle` stands on: a library opened, a
+/// `Byru::FFI` itself, the layer `fiddle` stands on: a library opened, a
 /// function looked up and called, C memory written and read, and a closure.
 #[test]
-fn rosicler_ffi_calls_c_directly() {
+fn byru_ffi_calls_c_directly() {
     let script = r#"
-require "rosicler/ffi"
-ffi = Rosicler::FFI
+require "byru/ffi"
+ffi = Byru::FFI
 libc = ffi.open(nil)
 strlen = ffi.symbol(libc, "strlen")
 name = ffi.malloc(8)
@@ -160,18 +160,18 @@ ffi.free(name)
 p ffi.symbol(libc, "no_such_function_here")
 begin
   ffi.open("doesnotexist.doesnotexist")
-rescue Rosicler::FFI::Error => error
+rescue Byru::FFI::Error => error
   p error.message.include?("doesnotexist")
 end
 p [ffi.sizeof(ffi::INT), ffi.alignof(ffi::DOUBLE), ffi.type(:size_t)]
 "#;
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .args(["-e", script])
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert!(
         output.status.success(),
-        "rosicler failed: {}",
+        "byru failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     assert_eq!(
@@ -185,7 +185,7 @@ p [ffi.sizeof(ffi::INT), ffi.alignof(ffi::DOUBLE), ffi.type(:size_t)]
 /// finalizer must not free the closure that now has the id: here, a hundred
 /// freed closures each leave a finalizer for the id the kept one is given,
 /// and the kept one is still called through C after they run. Measured on
-/// ruby 4.0.9, which prints `false` and `42`; before the fix, Rosicler freed the
+/// ruby 4.0.9, which prints `false` and `42`; before the fix, Byru freed the
 /// kept closure and the call crashed.
 #[test]
 fn a_freed_closures_finalizer_leaves_its_ids_next_owner_alone() {
@@ -199,15 +199,15 @@ call = Function.new(kept, [TYPE_INT], TYPE_INT)
 GC.start
 GC.start
 puts kept.freed?, call.call(21)
-p Rosicler::FFI.instance_variable_get(:@closures).size
+p Byru::FFI.instance_variable_get(:@closures).size
 "#;
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .args(["-e", script])
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert!(
         output.status.success(),
-        "rosicler failed ({}): {}",
+        "byru failed ({}): {}",
         output.status,
         String::from_utf8_lossy(&output.stderr)
     );
@@ -236,13 +236,13 @@ end
 qsort.call(data, 2, SIZEOF_INT, compare)
 p compare.freed?, data[0, 8].unpack("i*")
 "#;
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .args(["-e", script])
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert!(
         output.status.success(),
-        "rosicler failed ({}): {}",
+        "byru failed ({}): {}",
         output.status,
         String::from_utf8_lossy(&output.stderr)
     );

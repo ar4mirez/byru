@@ -1,6 +1,6 @@
 [package]
 name = "byru-ast"
-description = "Rosicler's own Ruby AST: the only tree anything outside byru-parse sees."
+description = "Byru's own Ruby AST: the only tree anything outside byru-parse sees."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

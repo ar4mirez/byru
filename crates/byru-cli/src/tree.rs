@@ -1,4 +1,4 @@
-//! A readable rendering of [`byru_ast`], for `rosicler parse`.
+//! A readable rendering of [`byru_ast`], for `byru parse`.
 //!
 //! # Why not `{:#?}`
 //!

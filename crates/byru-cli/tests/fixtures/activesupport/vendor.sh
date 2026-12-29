@@ -22,7 +22,7 @@ version="8.1.4.1"
 source_sha256="a08256f76b83d174466ac9d7d75816922d5ad69fd03f3a2881cd7957a77fe457"
 # What Active Support depends on and its suite requires, at the versions the
 # release's own Gemfile.lock has, but concurrent-ruby at the version
-# `gems/concurrent-ruby-rosicler` is built from.
+# `gems/concurrent-ruby-byru` is built from.
 gems="
 minitest-6.1.0 ff373595aa8888631e8a5463986a76b3845346ae6d7fa46e139c1633d418076e
 minitest-mock-5.27.0 7040ed7185417a966920987eaa6eaf1be4ea1fc5b25bb03ff4703f98564a55b0

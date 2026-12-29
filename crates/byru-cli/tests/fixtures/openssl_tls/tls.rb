@@ -36,7 +36,7 @@ show("bad option") { OpenSSL::PKey.generate_key("RSA", "rsa_keygen_bits" => "x")
 
 # --- names --------------------------------------------------------------
 
-name = OpenSSL::X509::Name.parse("/DC=org/DC=example/CN=Rosicler Test CA")
+name = OpenSSL::X509::Name.parse("/DC=org/DC=example/CN=Byru Test CA")
 show("name") { [name.to_s, name.to_a, name.inspect] }
 show("name rfc2253") { [name.to_s(OpenSSL::X509::Name::RFC2253), name.to_utf8] }
 show("name cmp") { [name == OpenSSL::X509::Name.parse(name.to_s), name <=> OpenSSL::X509::Name.parse("/CN=a"), name.hash == OpenSSL::X509::Name.new(name.to_der).hash] }
@@ -130,7 +130,7 @@ show("callback sets error") do
   s.add_cert(ca)
   [s.verify(leaf) { |ok, ctx| ctx.error = OpenSSL::X509::V_ERR_CERT_REVOKED; false }, s.error]
 end
-show("store add_file missing") { OpenSSL::X509::Store.new.add_file("/nonexistent/rosicler-ca.pem") }
+show("store add_file missing") { OpenSSL::X509::Store.new.add_file("/nonexistent/byru-ca.pem") }
 show("store context") { c = OpenSSL::X509::StoreContext.new(store, leaf); [c.verify, c.error, c.chain.size, c.current_cert.subject.to_s] }
 
 # --- TLS over 127.0.0.1 ----------------------------------------------------
@@ -293,7 +293,7 @@ show("socket on a non-IO") { OpenSSL::SSL::SSLSocket.new(Object.new) }
 show("context frozen") { ctx = OpenSSL::SSL::SSLContext.new; OpenSSL::SSL::SSLSocket.new(IO.pipe[0], ctx); [ctx.frozen?, ctx.setup] }
 show("failed setup is tried again") do
   ctx = OpenSSL::SSL::SSLContext.new
-  ctx.set_params(ca_file: File.join(Dir.tmpdir, "rosicler-no-such-ca.pem"))
+  ctx.set_params(ca_file: File.join(Dir.tmpdir, "byru-no-such-ca.pem"))
   tries = 2.times.map do
     OpenSSL::SSL::SSLSocket.new(IO.pipe[0], ctx)
     :set_up
@@ -430,7 +430,7 @@ Dir.mktmpdir do |dir|
       http.use_ssl = true
       http.ca_file = ca_file
       http.verify_mode = OpenSSL::SSL::VERIFY_PEER
-      res = http.start { |h| h.get("/rosicler") }
+      res = http.start { |h| h.get("/byru") }
       [res.code, res["content-type"], res.body]
     end
   end

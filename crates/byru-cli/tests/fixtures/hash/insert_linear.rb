@@ -35,8 +35,8 @@ ratio("env-to-h", 40) do |n|
   ENV.clear
   i = 0
   while i < n
-    ENV["ROSICLER_729_#{i}"] = "v"
+    ENV["BYRU_729_#{i}"] = "v"
     i += 1
   end
-  seconds { ENV["ROSICLER_729"] = "v"; ENV.to_h }
+  seconds { ENV["BYRU_729"] = "v"; ENV.to_h }
 end

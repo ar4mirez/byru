@@ -1,11 +1,11 @@
 //! The vendored stdlib at runtime (#47): `require` finds it with no network
-//! and no gem install, extracted once to `$ROSICLER_HOME/stdlib/`, and first
+//! and no gem install, extracted once to `$BYRU_HOME/stdlib/`, and first
 //! runs that race each other all succeed and leave one copy.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 fn fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -13,26 +13,24 @@ fn fixture(name: &str) -> PathBuf {
         .join(name)
 }
 
-/// A `ROSICLER_HOME` no run has used yet.
+/// A `BYRU_HOME` no run has used yet.
 fn fresh_home(test: &str) -> PathBuf {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos());
-    let home = std::env::temp_dir().join(format!(
-        "rosicler-stdlib-{test}-{}-{nanos}",
-        std::process::id()
-    ));
+    let home =
+        std::env::temp_dir().join(format!("byru-stdlib-{test}-{}-{nanos}", std::process::id()));
     let _ = std::fs::remove_dir_all(&home);
     home
 }
 
 fn run(home: &Path, script: &Path) -> Output {
-    Command::new(ROSICLER)
+    Command::new(BYRU)
         .arg("run")
         .arg(script)
-        .env("ROSICLER_HOME", home)
+        .env("BYRU_HOME", home)
         .output()
-        .expect("rosicler runs")
+        .expect("byru runs")
 }
 
 /// The copies under `home`, and anything a run left half written.
@@ -79,18 +77,18 @@ fn racing_first_runs_all_succeed_and_leave_one_copy() {
     let home = fresh_home("race");
     let children: Vec<_> = (0..8)
         .map(|_| {
-            Command::new(ROSICLER)
+            Command::new(BYRU)
                 .arg("run")
                 .arg(fixture("uses_stdlib.rb"))
-                .env("ROSICLER_HOME", &home)
+                .env("BYRU_HOME", &home)
                 .stdout(std::process::Stdio::piped())
                 .stderr(std::process::Stdio::piped())
                 .spawn()
-                .expect("rosicler starts")
+                .expect("byru starts")
         })
         .collect();
     for child in children {
-        let output = child.wait_with_output().expect("rosicler finishes");
+        let output = child.wait_with_output().expect("byru finishes");
         assert!(
             output.status.success(),
             "stderr: {}",
@@ -109,14 +107,14 @@ fn a_home_that_cannot_be_written_only_loses_the_stdlib() {
     // under it, and a program that needs no stdlib still runs.
     let home = fresh_home("unwritable");
     std::fs::write(&home, "not a directory").expect("the temp dir is writable");
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .args([
             "-e",
             "p $LOAD_PATH.size; begin; require 'ipaddr'; rescue LoadError => e; p e.class; end",
         ])
-        .env("ROSICLER_HOME", &home)
+        .env("BYRU_HOME", &home)
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert!(output.status.success());
     assert_eq!(String::from_utf8_lossy(&output.stdout), "0\nLoadError\n");
     let _ = std::fs::remove_file(&home);

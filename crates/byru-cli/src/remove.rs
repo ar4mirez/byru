@@ -1,5 +1,5 @@
-//! `rosicler remove` (#86, docs/package-manager.md, "10. `rosicler remove`"):
-//! `bundle remove`, the inverse of `rosicler add`. Each gem's `gem` lines are
+//! `byru remove` (#86, docs/package-manager.md, "10. `byru remove`"):
+//! `bundle remove`, the inverse of `byru add`. Each gem's `gem` lines are
 //! taken out of the Gemfile, as `Injector#remove` takes them out, and the
 //! project installed from the Gemfile as it then reads, the lockfile held
 //! (#79), so the gems removed and those only they needed leave the lockfile
@@ -24,7 +24,7 @@ const EXIT_GEMFILE_ERROR: u8 = 4;
 /// The exit status of Bundler's `InvalidOption`.
 const EXIT_INVALID_OPTION: u8 = 15;
 
-/// `rosicler remove GEM...`.
+/// `byru remove GEM...`.
 pub fn run(gems: &[String]) -> ExitCode {
     match remove(gems) {
         Ok(()) => ExitCode::SUCCESS,

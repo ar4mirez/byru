@@ -4,7 +4,7 @@
 //! What Ruby cannot say for `ext/openssl`'s `ossl_pkey*.c`, `ossl_x509*.c`,
 //! `ossl_ssl.c` and `ossl_ssl_session.c`: the OpenSSL objects and the calls
 //! on them, made in the C's order so a failure reads as it does on CRuby.
-//! Everything above that is `lib/openssl/rosicler/*.rb`, over one primitive,
+//! Everything above that is `lib/openssl/byru/*.rb`, over one primitive,
 //! `__openssl_tls__(op, *args)`, which `interp.rs` turns into [`call`]: an
 //! operation's name, its [`Arg`]s, and an [`Out`] or a [`Failure`].
 //!
@@ -405,7 +405,7 @@ impl Drop for WriteBio {
 /// `p` was allocated by OpenSSL, and is freed once.
 unsafe fn openssl_free(p: *mut c_void) {
     // SAFETY: the caller's contract.
-    unsafe { ffi::CRYPTO_free(p, c"rosicler".as_ptr(), 0) };
+    unsafe { ffi::CRYPTO_free(p, c"byru".as_ptr(), 0) };
 }
 
 /// The DER an `i2d_*` function writes for `x`.

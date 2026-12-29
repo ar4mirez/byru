@@ -1,5 +1,5 @@
 //! How far a read through an IO's stateful converter goes on a long file, on
-//! the `rosicler` binary: CRuby's call is given 128KB and has 128KB of room, so
+//! the `byru` binary: CRuby's call is given 128KB and has 128KB of room, so
 //! `pos` after a `getc` is where those run out, whatever read filled the
 //! buffer first (#513).
 //!
@@ -9,19 +9,19 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 #[test]
 fn one_read_goes_as_far_as_cruby_buffers() {
     let script = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/io/read_buffer.rb");
-    let dir = std::env::temp_dir().join(format!("rosicler-io-read-buffer-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("byru-io-read-buffer-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("a scratch directory");
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .arg("run")
         .arg(&script)
         .arg(&dir)
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     std::fs::remove_dir_all(&dir).ok();
     assert!(
         output.status.success(),

@@ -2,17 +2,17 @@
 //!
 //! CRuby's `configure` bakes the platform in at build time, and RubyGems reads it
 //! back through `RbConfig::CONFIG["arch"]` to decide which native gems fit
-//! (`Gem::Platform.local`). So Rosicler spells it the same way and also decides it
+//! (`Gem::Platform.local`). So Byru spells it the same way and also decides it
 //! when it is built: `x86_64-linux`, `aarch64-linux`, `x86_64-linux-musl`,
-//! `arm64-darwin24`. The result reaches `lib.rs` as `ROSICLER_RUBY_PLATFORM`.
+//! `arm64-darwin24`. The result reaches `lib.rs` as `BYRU_RUBY_PLATFORM`.
 //!
 //! It also checks the OpenSSL `openssl-sys` found (#106, `src/openssl.rs`):
 //! OpenSSL 3.0 or later, not LibreSSL, whose headers' version reaches
-//! `lib.rs`'s `OPENSSL_VERSION_NUMBER` as `ROSICLER_OPENSSL_VERSION_NUMBER`.
+//! `lib.rs`'s `OPENSSL_VERSION_NUMBER` as `BYRU_OPENSSL_VERSION_NUMBER`.
 //!
 //! It also fingerprints the compiler for the bytecode cache (#40,
 //! `src/sbc.rs`): a hash of every source that decides what a file compiles
-//! to, as `ROSICLER_BYTECODE_FINGERPRINT`. A cache file written by a build with
+//! to, as `BYRU_BYTECODE_FINGERPRINT`. A cache file written by a build with
 //! another fingerprint is stale and is parsed again.
 
 use std::env;
@@ -29,15 +29,15 @@ fn main() {
     let target_env = var("CARGO_CFG_TARGET_ENV");
     let native = var("HOST") == var("TARGET");
     println!(
-        "cargo:rustc-env=ROSICLER_RUBY_PLATFORM={}",
+        "cargo:rustc-env=BYRU_RUBY_PLATFORM={}",
         platform(&arch, &os, &target_env, native)
     );
     println!(
-        "cargo:rustc-env=ROSICLER_BYTECODE_FINGERPRINT={}",
+        "cargo:rustc-env=BYRU_BYTECODE_FINGERPRINT={}",
         bytecode_fingerprint()
     );
     println!(
-        "cargo:rustc-env=ROSICLER_OPENSSL_VERSION_NUMBER={}",
+        "cargo:rustc-env=BYRU_OPENSSL_VERSION_NUMBER={}",
         openssl_version()
     );
 }
@@ -52,13 +52,13 @@ fn openssl_version() -> String {
     let install = "install OpenSSL 3 and its headers (libssl-dev, openssl-devel, \
                    or Homebrew's openssl@3), or point OPENSSL_DIR at one";
     if env::var("DEP_OPENSSL_LIBRESSL_VERSION_NUMBER").is_ok() {
-        panic!("Rosicler's `openssl` needs OpenSSL 3, not LibreSSL: {install}");
+        panic!("Byru's `openssl` needs OpenSSL 3, not LibreSSL: {install}");
     }
     let version = env::var("DEP_OPENSSL_VERSION_NUMBER").unwrap_or_default();
     let number = u64::from_str_radix(&version, 16).unwrap_or(0);
     assert!(
         number >= 0x3000_0000,
-        "Rosicler's `openssl` needs OpenSSL 3.0 or later, found {version:?}: {install}"
+        "Byru's `openssl` needs OpenSSL 3.0 or later, found {version:?}: {install}"
     );
     // From 3.4 the headers make `EVP_MD_CTX_size` the context's own size,
     // `EVP_MD_CTX_get_size_ex`, rather than its algorithm's; CRuby calls the
@@ -156,7 +156,7 @@ fn platform(arch: &str, os: &str, target_env: &str, native: bool) -> String {
             }
         }
         // ponytail: other targets keep Rust's names (`x86_64-freebsd`), which RubyGems
-        // parses but may not spell as CRuby does there. Rosicler's CI builds Linux and
+        // parses but may not spell as CRuby does there. Byru's CI builds Linux and
         // macOS; a new target adds its row here with the platform its CRuby reports.
         os => format!("{arch}-{os}"),
     }

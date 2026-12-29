@@ -8,7 +8,7 @@
 #   versions locked below, the `created_at:` requirement dropped as
 #   `../resolver/snapshot.sh` drops it. `versions` lists them as rubygems.org
 #   lays it out, each line ending in the MD5 of its `info/` file.
-#   concurrent-ruby-rosicler is not in it: the test builds that gem and adds
+#   concurrent-ruby-byru is not in it: the test builds that gem and adds
 #   its line.
 # - `../install/gems/` gets rubygems.org's `.gem` of each: RSpec's, which run
 #   concurrent-ruby's specs, and upstream concurrent-ruby, which only stock
@@ -22,7 +22,7 @@
 #
 # Opt-in, never run by CI: it needs the network, Ruby and Bundler. The files it
 # writes are committed. `app/spec/` is not its:
-# `gems/concurrent-ruby-rosicler/vendor.sh` vendors it.
+# `gems/concurrent-ruby-byru/vendor.sh` vendors it.
 
 require "digest"
 require "fileutils"

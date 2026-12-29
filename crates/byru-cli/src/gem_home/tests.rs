@@ -12,13 +12,13 @@ fn fixture(name: &str) -> String {
 #[test]
 fn bin_stubs_are_the_ones_rubygems_writes() {
     assert_eq!(
-        app_script_text("rosicler", "alpha", "alpha"),
+        app_script_text("byru", "alpha", "alpha"),
         fixture("bin/alpha")
     );
     // Bundler's own stub sets BUNDLER_VERSION and skips `Gem.use_gemdeps`;
     // the executable's name is escaped for its single quotes.
     assert_eq!(
-        app_script_text("rosicler", "bundler", "it's\\x"),
+        app_script_text("byru", "bundler", "it's\\x"),
         fixture("bundler-stub")
     );
 }
@@ -42,7 +42,7 @@ fn entry(store_gems: &Path, name: &str, version: &str) -> (GemId, std::path::Pat
 
 #[test]
 fn an_executable_two_gems_share_is_written_once_for_the_later() {
-    let dir = std::env::temp_dir().join(format!("rosicler-gem-home-unit-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("byru-gem-home-unit-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let store_gems = dir.join("store/gems");
     let home = dir.join("home");
@@ -57,7 +57,7 @@ fn an_executable_two_gems_share_is_written_once_for_the_later() {
     );
     assert_eq!(
         std::fs::read_to_string(home.join("bin/shared")).unwrap(),
-        app_script_text("rosicler", "two", "shared")
+        app_script_text("byru", "two", "shared")
     );
     let again = link(&home, &gems).unwrap();
     let outcomes: Vec<String> = again
@@ -68,14 +68,14 @@ fn an_executable_two_gems_share_is_written_once_for_the_later() {
     assert_eq!(outcomes, ["one-1.0: current", "two-1.0: current"]);
     assert_eq!(
         std::fs::read_to_string(home.join("bin/shared")).unwrap(),
-        app_script_text("rosicler", "two", "shared")
+        app_script_text("byru", "two", "shared")
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
-fn a_scope_view_links_each_subdirectory_and_keeps_what_is_not_rosiclers() {
-    let dir = std::env::temp_dir().join(format!("rosicler-gem-home-scope-{}", std::process::id()));
+fn a_scope_view_links_each_subdirectory_and_keeps_what_is_not_byrus() {
+    let dir = std::env::temp_dir().join(format!("byru-gem-home-scope-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let home = dir.join("gem_home");
     let store_gems = dir.join("store/gems");
@@ -89,7 +89,7 @@ fn a_scope_view_links_each_subdirectory_and_keeps_what_is_not_rosiclers() {
     assert_eq!(
         warnings,
         [format!(
-            "{}: already there, and not Rosicler's; Bundler reading ruby/4.0.0 will not see the gems Rosicler installs",
+            "{}: already there, and not Byru's; Bundler reading ruby/4.0.0 will not see the gems Byru installs",
             home.join("ruby/4.0.0/doc").display()
         )]
     );
@@ -113,20 +113,20 @@ fn a_scope_view_links_each_subdirectory_and_keeps_what_is_not_rosiclers() {
         std::fs::read_to_string(home.join("ruby/4.0.0/specifications/one-1.0.gemspec")).unwrap(),
         std::fs::read_to_string(home.join("specifications/one-1.0.gemspec")).unwrap()
     );
-    // CRuby's view has CRuby's stubs; Rosicler's view, Rosicler's.
+    // CRuby's view has CRuby's stubs; Byru's view, Byru's.
     assert_eq!(
         std::fs::read_to_string(home.join("ruby/4.0.0/bin/shared")).unwrap(),
         app_script_text("ruby", "one", "shared")
     );
-    scope_view(&home, "rosicler/4.0.0").unwrap();
+    scope_view(&home, "byru/4.0.0").unwrap();
     assert_eq!(
-        std::fs::read_link(home.join("rosicler/4.0.0/bin")).unwrap(),
+        std::fs::read_link(home.join("byru/4.0.0/bin")).unwrap(),
         Path::new("../../bin")
     );
     // A stub of CRuby's own is kept; one for a gem no longer there goes.
     std::fs::write(home.join("ruby/4.0.0/bin/theirs"), "#!/bin/sh\n").unwrap();
     // As is the stub CRuby's `bundle install` wrote for a gem it installed
-    // into the shared GEM_HOME and Rosicler did not link.
+    // into the shared GEM_HOME and Byru did not link.
     std::fs::write(home.join("specifications/foo-2.0.gemspec"), "").unwrap();
     std::fs::write(
         home.join("ruby/4.0.0/bin/foo"),

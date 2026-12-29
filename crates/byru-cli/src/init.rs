@@ -1,22 +1,22 @@
-//! `rosicler init`: scaffold a project in the current directory.
+//! `byru init`: scaffold a project in the current directory.
 //!
-//! Writes a `Gemfile`, a `.rosicler-version` naming this Rosicler, a `test/`
-//! directory, and `.gitignore` entries for `.rosicler/` and `.bundle/`
+//! Writes a `Gemfile`, a `.byru-version` naming this Byru, a `test/`
+//! directory, and `.gitignore` entries for `.byru/` and `.bundle/`
 //! (docs/cli.md). It never overwrites: a file that is already there is kept as
 //! it is, so running it in an existing project, or twice, is safe. The one
-//! file it may change is `.gitignore`, and only by appending the `.rosicler/` or
+//! file it may change is `.gitignore`, and only by appending the `.byru/` or
 //! `.bundle/` line when no line already decides about that directory.
 //!
 //! It writes no `.ruby-version`: mise, rbenv, asdf and chruby read that file
-//! as a request for a CRuby, and fail on `rosicler-<version>` (#902). The
-//! Rosicler a project was made with goes in `.rosicler-version`, which only
-//! Rosicler reads (`ruby_version.rs`).
+//! as a request for a CRuby, and fail on `byru-<version>` (#902). The
+//! Byru a project was made with goes in `.byru-version`, which only
+//! Byru reads (`ruby_version.rs`).
 
 use std::fs::OpenOptions;
 use std::io::{self, Write};
 use std::path::Path;
 
-use crate::ruby_version::{ROSICLER_VERSION_FILE, rosicler_version_file_contents};
+use crate::ruby_version::{BYRU_VERSION_FILE, byru_version_file_contents};
 
 /// What `bundle init` writes, so the file reads the same to a Bundler user.
 const GEMFILE: &str = "\
@@ -28,10 +28,10 @@ source \"https://rubygems.org\"
 ";
 
 /// The directories `.gitignore` should ignore, both machine-local and so never
-/// committed: `.rosicler/`, which every Rosicler artifact lives under (the gem
+/// committed: `.byru/`, which every Byru artifact lives under (the gem
 /// home, the bytecode cache, the require map), and `.bundle/`, where
-/// `rosicler install` writes the `.bundle/config` that points Bundler at it.
-const IGNORED: [&str; 2] = [".rosicler", ".bundle"];
+/// `byru install` writes the `.bundle/config` that points Bundler at it.
+const IGNORED: [&str; 2] = [".byru", ".bundle"];
 
 /// What `init` did with one path, printed one per line.
 enum Outcome {
@@ -55,11 +55,8 @@ impl Outcome {
 pub fn run(dir: &Path) -> io::Result<()> {
     report("Gemfile", create_new(&dir.join("Gemfile"), GEMFILE)?);
     report(
-        ROSICLER_VERSION_FILE,
-        create_new(
-            &dir.join(ROSICLER_VERSION_FILE),
-            &rosicler_version_file_contents(),
-        )?,
+        BYRU_VERSION_FILE,
+        create_new(&dir.join(BYRU_VERSION_FILE), &byru_version_file_contents())?,
     );
     report("test/", create_dir(&dir.join("test"))?);
     report(".gitignore", ignore_local_dirs(&dir.join(".gitignore"))?);
@@ -133,7 +130,7 @@ fn ignore_local_dirs(path: &Path) -> io::Result<Outcome> {
 
 /// Whether one `.gitignore` line already decides about the top-level directory
 /// `dir`: `dir`, with or without a leading or trailing slash. A negation,
-/// `!.rosicler/`, counts too: the project chose to commit it, and an appended
+/// `!.byru/`, counts too: the project chose to commit it, and an appended
 /// line after it would silently undo that choice.
 fn decides_about(line: &[u8], dir: &str) -> bool {
     let line = line.strip_prefix(b"!").unwrap_or(line);
@@ -147,24 +144,12 @@ mod tests {
     use super::decides_about;
 
     #[test]
-    fn spellings_of_the_rosicler_directory_count_as_deciding_it() {
-        for line in [
-            ".rosicler",
-            ".rosicler/",
-            "/.rosicler",
-            "/.rosicler/",
-            "!.rosicler/",
-        ] {
-            assert!(decides_about(line.as_bytes(), ".rosicler"), "{line}");
+    fn spellings_of_the_byru_directory_count_as_deciding_it() {
+        for line in [".byru", ".byru/", "/.byru", "/.byru/", "!.byru/"] {
+            assert!(decides_about(line.as_bytes(), ".byru"), "{line}");
         }
-        for line in [
-            "rosicler/",
-            ".rosicler/gem_home",
-            "# .rosicler/",
-            ".rosiclerx",
-            ".bundle/",
-        ] {
-            assert!(!decides_about(line.as_bytes(), ".rosicler"), "{line}");
+        for line in ["byru/", ".byru/gem_home", "# .byru/", ".byrux", ".bundle/"] {
+            assert!(!decides_about(line.as_bytes(), ".byru"), "{line}");
         }
         for line in [".bundle", "/.bundle/", "!.bundle/"] {
             assert!(decides_about(line.as_bytes(), ".bundle"), "{line}");

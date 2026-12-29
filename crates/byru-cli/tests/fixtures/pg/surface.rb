@@ -2,15 +2,15 @@
 # or the exception it raised, class and message. `surface.txt` is what CRuby
 # 4.0 printed with upstream pg 1.7.0 built from source against the system's
 # libpq (`build.rb` records it); `crates/byru-cli/tests/pg.rs` runs this on
-# Rosicler with pg-rosicler installed in pg's place and compares, line for line.
+# Byru with pg-byru installed in pg's place and compares, line for line.
 #
-# The server is the one `ROSICLER_PG_TEST_URL` names. What depends on where it
+# The server is the one `BYRU_PG_TEST_URL` names. What depends on where it
 # runs (host, port, user, pids, oids, the server's minor version) is printed
 # as whether it is what it should be, and the tables are temporary, so that
 # any server of the same major version prints the same.
 require "pg"
 
-URL = ENV.fetch("ROSICLER_PG_TEST_URL")
+URL = ENV.fetch("BYRU_PG_TEST_URL")
 
 # One line, an object's address masked.
 def show(label)

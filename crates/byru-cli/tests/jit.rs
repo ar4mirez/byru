@@ -1,4 +1,4 @@
-//! `ROSICLER_JIT=force` (#120): `rosicler run` compiles every body the first time
+//! `BYRU_JIT=force` (#120): `byru run` compiles every body the first time
 //! it runs, and a program prints what it prints without it. The fixture's
 //! methods each leave compiled code a different way: at a send, an overflow
 //! into a Bignum, a non-fixnum operand, a `NewArray` with six answers on the
@@ -8,20 +8,20 @@
 use std::path::Path;
 use std::process::Command;
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 fn run(jit: Option<&str>) -> String {
     let program = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/jit/program.rb");
-    let mut command = Command::new(ROSICLER);
-    command.arg(&program).env_remove("ROSICLER_JIT");
+    let mut command = Command::new(BYRU);
+    command.arg(&program).env_remove("BYRU_JIT");
     if let Some(mode) = jit {
-        command.env("ROSICLER_JIT", mode);
+        command.env("BYRU_JIT", mode);
     }
-    let out = command.output().expect("rosicler runs");
+    let out = command.output().expect("byru runs");
     let stdout = String::from_utf8(out.stdout).expect("utf-8");
     assert!(
         out.status.success(),
-        "ROSICLER_JIT={jit:?}\nstdout: {stdout}\nstderr: {}",
+        "BYRU_JIT={jit:?}\nstdout: {stdout}\nstderr: {}",
         String::from_utf8_lossy(&out.stderr)
     );
     stdout

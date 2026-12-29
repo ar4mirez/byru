@@ -9,7 +9,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 const EXPECTED: &str = r##"plain: "<ul>\n\n  <li>apple</li>\n\n  <li>pear</li>\n\n</ul>\n"
 trim <>: "<ul>\n  <li>apple</li>\n  <li>pear</li>\n</ul>\n"
@@ -46,16 +46,16 @@ const WARNING: &str = "erb.rb:73: warning: Invalid ERB trim mode: \"z\" (trim_mo
 #[test]
 fn erb_renders_as_ruby_does() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/erb");
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .arg("run")
         .arg("erb.rb")
         .current_dir(&dir)
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
 
     assert!(
         output.status.success(),
-        "rosicler failed: {}",
+        "byru failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     assert_eq!(String::from_utf8_lossy(&output.stdout), EXPECTED);

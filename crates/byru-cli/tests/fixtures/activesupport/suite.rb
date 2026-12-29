@@ -4,7 +4,7 @@
 #   suite.rb GROUP     every file of the group, all of it
 #
 # `build.rb` runs it on CRuby, which is what `cruby/GROUP.txt` holds, and
-# `tests/activesupport.rs` on Rosicler. The groups are every file there is: a
+# `tests/activesupport.rs` on Byru. The groups are every file there is: a
 # file no group takes is an error.
 #
 # How each test ended goes to the file `ACTIVESUPPORT_SUITE_RESULTS` names, one

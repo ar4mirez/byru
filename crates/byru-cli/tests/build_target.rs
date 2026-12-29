@@ -1,11 +1,11 @@
-//! `rosicler build --target <triple>` (#102, docs/build.md "Cross-compiling"):
-//! the payload is written into the `rosicler` release binary of this version
-//! for the target, fetched from `ROSICLER_RELEASES_URL` (here a `file://`
+//! `byru build --target <triple>` (#102, docs/build.md "Cross-compiling"):
+//! the payload is written into the `byru` release binary of this version
+//! for the target, fetched from `BYRU_RELEASES_URL` (here a `file://`
 //! directory standing in for the GitHub release) and kept under
-//! `$ROSICLER_HOME/targets/<version>/<triple>/rosicler`, so a second build
+//! `$BYRU_HOME/targets/<version>/<triple>/byru`, so a second build
 //! fetches nothing.
 //!
-//! The host's "release" is a copy of the `rosicler` under test, so its app
+//! The host's "release" is a copy of the `byru` under test, so its app
 //! runs; another platform's is a crafted ELF header, which proves the
 //! payload is written after the target's bytes and that the binary's
 //! platform is checked before it is used.
@@ -15,10 +15,10 @@ use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// Variables a test's `rosicler` must not inherit from the shell running it.
+/// Variables a test's `byru` must not inherit from the shell running it.
 const SCRUBBED: [&str; 10] = [
     "GEM_HOME",
     "GEM_PATH",
@@ -29,7 +29,7 @@ const SCRUBBED: [&str; 10] = [
     "RUBYOPT",
     "RUBYLIB",
     "XDG_CACHE_HOME",
-    "ROSICLER_RELEASES_URL",
+    "BYRU_RELEASES_URL",
 ];
 
 /// The platform this test runs on, as `--target` spells it.
@@ -62,7 +62,7 @@ fn elf_for(triple: &str) -> Vec<u8> {
     bytes[16..18].copy_from_slice(&3u16.to_le_bytes()); // ET_DYN
     bytes[18..20].copy_from_slice(&machine.to_le_bytes());
     bytes.extend(
-        format!("a stand-in rosicler for {triple}\n")
+        format!("a stand-in byru for {triple}\n")
             .bytes()
             .cycle()
             .take(4000),
@@ -87,7 +87,7 @@ impl Sandbox {
         fs::create_dir_all(root.join("releases").join(format!("v{VERSION}")))
             .expect("the release directory is made");
         let sandbox = Sandbox(fs::canonicalize(&root).expect("the copy exists"));
-        ok(&sandbox.rosicler(&["install"], &[]), "rosicler install");
+        ok(&sandbox.byru(&["install"], &[]), "byru install");
         sandbox
     }
 
@@ -100,7 +100,7 @@ impl Sandbox {
         self.0
             .join("releases")
             .join(format!("v{VERSION}"))
-            .join(format!("rosicler-{triple}"))
+            .join(format!("byru-{triple}"))
     }
 
     fn publish(&self, triple: &str, bytes: &[u8]) {
@@ -115,14 +115,14 @@ impl Sandbox {
             .join("home/targets")
             .join(VERSION)
             .join(triple)
-            .join("rosicler")
+            .join("byru")
     }
 
     fn command(&self, program: &Path, dir: &Path) -> Command {
         let mut command = Command::new(program);
         command
             .current_dir(dir)
-            .env("ROSICLER_HOME", self.0.join("home"))
+            .env("BYRU_HOME", self.0.join("home"))
             .env("HOME", self.0.join("user"));
         for var in SCRUBBED {
             command.env_remove(var);
@@ -130,22 +130,22 @@ impl Sandbox {
         command
     }
 
-    /// `rosicler`, in the project, with the stand-in release as its
-    /// `ROSICLER_RELEASES_URL` unless `env` names another.
-    fn rosicler(&self, args: &[&str], env: &[(&str, &str)]) -> Output {
-        let mut command = self.command(Path::new(ROSICLER), &self.project());
+    /// `byru`, in the project, with the stand-in release as its
+    /// `BYRU_RELEASES_URL` unless `env` names another.
+    fn byru(&self, args: &[&str], env: &[(&str, &str)]) -> Output {
+        let mut command = self.command(Path::new(BYRU), &self.project());
         command.env(
-            "ROSICLER_RELEASES_URL",
+            "BYRU_RELEASES_URL",
             format!("file://{}", self.0.join("releases").display()),
         );
         for (key, value) in env {
             command.env(key, value);
         }
-        command.args(args).output().expect("rosicler runs")
+        command.args(args).output().expect("byru runs")
     }
 
     fn build(&self, out: &str, target: &str) -> Output {
-        self.rosicler(
+        self.byru(
             &[
                 "build",
                 "--compile",
@@ -227,18 +227,15 @@ fn failed(out: &Output, what: &str) -> String {
 fn the_target_binary_is_fetched_once_and_the_app_runs() {
     let sandbox = Sandbox::new("host");
     let host = host();
-    let rosicler = fs::read(ROSICLER).expect("the rosicler under test reads");
-    sandbox.publish(&host, &rosicler);
+    let byru = fs::read(BYRU).expect("the byru under test reads");
+    sandbox.publish(&host, &byru);
 
-    ok(
-        &sandbox.build("out/mytool", &host),
-        "rosicler build --target",
-    );
+    ok(&sandbox.build("out/mytool", &host), "byru build --target");
     assert_eq!(
         fs::read(sandbox.cached(&host)).expect("the binary is cached"),
-        rosicler
+        byru
     );
-    assert_eq!(sandbox.cache_dir(&host), ["rosicler"]);
+    assert_eq!(sandbox.cache_dir(&host), ["byru"]);
     let app = sandbox.project().join("out/mytool");
     let out = ok(&sandbox.run(&app, &["one"]), "the app");
     assert!(out.contains("shout: ONE"), "{out}");
@@ -249,7 +246,7 @@ fn the_target_binary_is_fetched_once_and_the_app_runs() {
     fs::remove_file(sandbox.release(&host)).expect("the release is removed");
     ok(
         &sandbox.build("again/mytool", &host),
-        "rosicler build --target from the cache",
+        "byru build --target from the cache",
     );
     let again = sandbox.project().join("again/mytool");
     let out = ok(&sandbox.run(&again, &["two"]), "the second app");
@@ -268,19 +265,16 @@ fn a_foreign_target_gets_the_payload_after_its_binary() {
     let binary = elf_for(triple);
     sandbox.publish(triple, &binary);
 
-    let out = ok(
-        &sandbox.build("out/mytool", triple),
-        "rosicler build --target",
-    );
+    let out = ok(&sandbox.build("out/mytool", triple), "byru build --target");
     let app = fs::read(sandbox.project().join("out/mytool")).expect("the app reads");
     assert!(
         app.starts_with(&binary),
         "the app is the target's binary first"
     );
 
-    // `[ binary ][ payload ][ sha256 ][ length LE ][ "ROSICL01" ]`
+    // `[ binary ][ payload ][ sha256 ][ length LE ][ "BYRU0001" ]`
     let trailer = &app[app.len() - 48..];
-    assert_eq!(&trailer[40..], b"ROSICL01");
+    assert_eq!(&trailer[40..], b"BYRU0001");
     let len = u64::from_le_bytes(trailer[32..40].try_into().expect("8 bytes"));
     assert_eq!(app.len() as u64, binary.len() as u64 + len + 48);
     assert!(out.contains(&format!("{len} byte payload")), "{out}");
@@ -304,16 +298,16 @@ fn a_binary_for_another_platform_is_refused_and_not_kept() {
     let err = failed(&sandbox.build("out/mytool", triple), "a wrong binary");
     assert!(
         err.contains(&format!(
-            "the rosicler for {triple} is an executable for {other}"
+            "the byru for {triple} is an executable for {other}"
         )),
         "{err}"
     );
 
-    sandbox.publish(triple, b"#!/bin/sh\necho not rosicler\n");
+    sandbox.publish(triple, b"#!/bin/sh\necho not byru\n");
     let err = failed(&sandbox.build("out/mytool", triple), "a script");
     assert!(
         err.contains(&format!(
-            "the rosicler for {triple} is not a Linux or macOS executable"
+            "the byru for {triple} is not a Linux or macOS executable"
         )),
         "{err}"
     );
@@ -332,13 +326,10 @@ fn a_missing_release_names_the_target_and_the_version() {
     let triple = foreign();
     let err = failed(&sandbox.build("out/mytool", triple), "no release");
     assert!(
-        err.contains(&format!("no rosicler {VERSION} for {triple}")),
+        err.contains(&format!("no byru {VERSION} for {triple}")),
         "{err}"
     );
-    assert!(
-        err.contains(&format!("v{VERSION}/rosicler-{triple}")),
-        "{err}"
-    );
+    assert!(err.contains(&format!("v{VERSION}/byru-{triple}")), "{err}");
     assert!(!sandbox.project().join("out/mytool").exists());
     assert!(sandbox.cache_dir(triple).is_empty());
 }
@@ -356,7 +347,7 @@ fn an_unknown_target_and_a_plain_http_mirror_are_refused() {
     );
 
     let err = failed(
-        &sandbox.rosicler(
+        &sandbox.byru(
             &[
                 "build",
                 "--compile",
@@ -366,7 +357,7 @@ fn an_unknown_target_and_a_plain_http_mirror_are_refused() {
                 "--target",
                 foreign(),
             ],
-            &[("ROSICLER_RELEASES_URL", "http://127.0.0.1:9/releases")],
+            &[("BYRU_RELEASES_URL", "http://127.0.0.1:9/releases")],
         ),
         "an http mirror",
     );
@@ -395,11 +386,11 @@ fn a_gem_with_a_native_extension_stops_a_cross_build() {
 
     // Without `--target` the build is what it was: for this machine.
     ok(
-        &sandbox.rosicler(
+        &sandbox.byru(
             &["build", "--compile", "bin/mytool", "-o", "out/mytool"],
             &[],
         ),
-        "rosicler build",
+        "byru build",
     );
 }
 

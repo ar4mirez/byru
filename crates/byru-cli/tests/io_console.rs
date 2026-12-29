@@ -1,4 +1,4 @@
-//! `io/console` on a terminal, on the `rosicler` binary (#110): the window size,
+//! `io/console` on a terminal, on the `byru` binary (#110): the window size,
 //! raw, cooked and no-echo modes and their round trips, `getch`, `getpass`,
 //! `ttyname`, `IO.console` and the cursor query. Measured on ruby 4.0.9.
 //!
@@ -13,7 +13,7 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 /// Runs a fixture on a terminal fed `input`, and gives what it left in the file
 /// named by its argument and what reached the terminal.
@@ -22,17 +22,13 @@ fn on_a_terminal(fixture: &str, input: &[u8]) -> (String, String) {
         .join("tests/fixtures/io_console")
         .join(fixture);
     let base = std::env::temp_dir().join(format!(
-        "rosicler-io-console-{}-{}",
+        "byru-io-console-{}-{}",
         std::process::id(),
         fixture.file_stem().expect("a name").to_string_lossy()
     ));
     let out = base.with_extension("answer");
     let typescript = base.with_extension("typescript");
-    let command = format!(
-        "'{ROSICLER}' run '{}' '{}'",
-        fixture.display(),
-        out.display()
-    );
+    let command = format!("'{BYRU}' run '{}' '{}'", fixture.display(), out.display());
     let mut script = Command::new("script")
         .args(["-qec", &command])
         .arg(&typescript)

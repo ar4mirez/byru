@@ -192,7 +192,7 @@ fn image() -> &'static [Arc<Iseq>] {
 }
 
 /// The libraries `require` finds inside the binary rather than on the load
-/// path: the built-in gems whose C half is Rosicler's to write, in Ruby where
+/// path: the built-in gems whose C half is Byru's to write, in Ruby where
 /// Ruby can say it (`docs/engine.md`, "Built-in gems"). Loaded on `require`,
 /// not at boot, as CRuby loads them.
 const LIBRARIES: &[(&str, &str)] = &[
@@ -234,50 +234,41 @@ const LIBRARIES: &[(&str, &str)] = &[
     ("zlib", include_str!("../../../lib/zlib.rb")),
     ("prism/prism", include_str!("../../../lib/prism/prism.rb")),
     ("ripper", include_str!("../../../lib/ripper.rb")),
-    ("rosicler/ffi", include_str!("../../../lib/rosicler/ffi.rb")),
+    ("byru/ffi", include_str!("../../../lib/byru/ffi.rb")),
+    ("fiddle/byru", include_str!("../../../lib/fiddle/byru.rb")),
+    ("openssl/byru", include_str!("../../../lib/openssl/byru.rb")),
     (
-        "fiddle/rosicler",
-        include_str!("../../../lib/fiddle/rosicler.rb"),
+        "openssl/byru/asn1",
+        include_str!("../../../lib/openssl/byru/asn1.rb"),
     ),
     (
-        "openssl/rosicler",
-        include_str!("../../../lib/openssl/rosicler.rb"),
+        "openssl/byru/bn",
+        include_str!("../../../lib/openssl/byru/bn.rb"),
     ),
     (
-        "openssl/rosicler/asn1",
-        include_str!("../../../lib/openssl/rosicler/asn1.rb"),
+        "openssl/byru/pkey",
+        include_str!("../../../lib/openssl/byru/pkey.rb"),
     ),
     (
-        "openssl/rosicler/bn",
-        include_str!("../../../lib/openssl/rosicler/bn.rb"),
+        "openssl/byru/x509",
+        include_str!("../../../lib/openssl/byru/x509.rb"),
     ),
     (
-        "openssl/rosicler/pkey",
-        include_str!("../../../lib/openssl/rosicler/pkey.rb"),
+        "openssl/byru/ssl",
+        include_str!("../../../lib/openssl/byru/ssl.rb"),
     ),
     (
-        "openssl/rosicler/x509",
-        include_str!("../../../lib/openssl/rosicler/x509.rb"),
+        "openssl/byru/cipher",
+        include_str!("../../../lib/openssl/byru/cipher.rb"),
     ),
     (
-        "openssl/rosicler/ssl",
-        include_str!("../../../lib/openssl/rosicler/ssl.rb"),
+        "openssl/byru/kdf",
+        include_str!("../../../lib/openssl/byru/kdf.rb"),
     ),
+    ("psych/byru", include_str!("../../../lib/psych/byru.rb")),
     (
-        "openssl/rosicler/cipher",
-        include_str!("../../../lib/openssl/rosicler/cipher.rb"),
-    ),
-    (
-        "openssl/rosicler/kdf",
-        include_str!("../../../lib/openssl/rosicler/kdf.rb"),
-    ),
-    (
-        "psych/rosicler",
-        include_str!("../../../lib/psych/rosicler.rb"),
-    ),
-    (
-        "bigdecimal/rosicler",
-        include_str!("../../../lib/bigdecimal/rosicler.rb"),
+        "bigdecimal/byru",
+        include_str!("../../../lib/bigdecimal/byru.rb"),
     ),
 ];
 
@@ -454,7 +445,7 @@ pub fn cleanup(scope: &mut HandleScope<'_>) {
 }
 
 /// A file as `require` and `load` parse it, through the same hook: what
-/// `rosicler build --compile` (#100) compiles to warm a compiled app's
+/// `byru build --compile` (#100) compiles to warm a compiled app's
 /// bytecode cache, so each entry is what a `require` of the file would write.
 pub fn parse_required(path: &str, source: &[u8]) -> Result<ParsedSource, ParseFailure> {
     parse_eval(path, source, 1, false, None, &[])

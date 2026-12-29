@@ -1,4 +1,4 @@
-//! The boundary itself: what crosses between a `rosicler` and an extension.
+//! The boundary itself: what crosses between a `byru` and an extension.
 //!
 //! Everything here is `#[repr(C)]` and every function is `extern "C"`,
 //! because Rust's own ABI is not stable across compiler versions and an
@@ -11,14 +11,14 @@
 //! # What may change, and how
 //!
 //! [`Header`] is frozen: its layout is the same in every ABI version, past
-//! and future, because it is what a `rosicler` reads to decide whether the rest
+//! and future, because it is what a `byru` reads to decide whether the rest
 //! of the library speaks its ABI at all. Everything else is versioned by
 //! [`ABI`](crate::ABI). Within one ABI version, [`Api`] only ever grows at the
-//! end, and its `size` field says how much of it the running `rosicler` filled
+//! end, and its `size` field says how much of it the running `byru` filled
 //! in; changing or removing an entry, or the meaning of one, is a new ABI.
 //! [`Api`]'s first two fields, `abi` and `size`, are frozen like the header,
 //! so an extension can tell a table of another ABI before it reads further.
-//! A `rosicler` that still loads an older ABI hands each extension a table of
+//! A `byru` that still loads an older ABI hands each extension a table of
 //! the ABI its header names.
 //!
 //! # Values
@@ -32,20 +32,20 @@
 use std::ffi::c_void;
 
 /// The first eight bytes of every [`Header`].
-pub const MAGIC: [u8; 8] = *b"ROSICLX\0";
+pub const MAGIC: [u8; 8] = *b"BYRU00X\0";
 
 /// The exported symbol holding an extension's [`Header`].
-pub const HEADER_SYMBOL: &str = "rosicler_ext_header";
+pub const HEADER_SYMBOL: &str = "byru_ext_header";
 
 /// The exported symbol of an extension's [`InitFn`].
-pub const INIT_SYMBOL: &str = "rosicler_ext_init";
+pub const INIT_SYMBOL: &str = "byru_ext_init";
 
 /// How many bytes of an extension's crate name and version [`Header`] keeps.
 pub const NAME_LEN: usize = 64;
 
 /// What an extension says about itself before any of its code runs.
 ///
-/// Frozen across ABI versions (see the module documentation): a `rosicler`
+/// Frozen across ABI versions (see the module documentation): a `byru`
 /// reads `magic` and `abi` from a library built against any `byru-ext`,
 /// older or newer, and only then decides whether to call its
 /// [`INIT_SYMBOL`]. `name` and `version` are the extension crate's own,
@@ -129,7 +129,7 @@ impl Status {
     /// extension's init when the host's [`Api`] is of another ABI, which a
     /// host that checks the [`Header`] first never lets happen, or is shorter
     /// than the one the extension was built against: the same ABI, from a
-    /// `rosicler` older than its `byru-ext`.
+    /// `byru` older than its `byru-ext`.
     pub const ABI_MISMATCH: Status = Status(2);
 }
 

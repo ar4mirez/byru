@@ -35,7 +35,7 @@
 //! > OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 //! > WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 //!
-//! The last two tables, `REAL_MATCHES` and `ROSICLER`, are not RubyGems': they
+//! The last two tables, `REAL_MATCHES` and `BYRU`, are not RubyGems': they
 //! were recorded from `Gem::Platform#===` and `Gem::Platform.match_platforms?`
 //! on ruby 4.0.9 (RubyGems 4.0.20).
 
@@ -896,192 +896,192 @@ fn real_platforms_match_as_rubygems_does() {
     }
 }
 
-/// `<cpu>-<os>-rosicler`, the platform Rosicler-native gems were first to be
+/// `<cpu>-<os>-byru`, the platform Byru-native gems were first to be
 /// published under: how RubyGems reads it, what `gem build` names it (`to_s`),
 /// and which runtimes' `Gem.platforms` (`ruby` and the local platform) accept
 /// it. RubyGems had to accept none for that scheme to be safe; only the linux
 /// and mingw spellings without a libc pass. Every darwin one is read as plain
 /// `<cpu>-darwin` and installs on every version of macOS. This is why
-/// Rosicler-native gems are named `<gem>-rosicler` instead, with standard platforms
+/// Byru-native gems are named `<gem>-byru` instead, with standard platforms
 /// (docs/package-manager.md, section 6; `gem_substitute`). The table stays as
 /// the record of that, and of RubyGems' reading of these strings.
-const ROSICLER: &[(&str, Parts, &str, &[&str])] = &[
+const BYRU: &[(&str, Parts, &str, &[&str])] = &[
     (
-        "x86_64-linux-rosicler",
-        (Some("x86_64"), "linux", Some("rosicler")),
-        "x86_64-linux-rosicler",
+        "x86_64-linux-byru",
+        (Some("x86_64"), "linux", Some("byru")),
+        "x86_64-linux-byru",
         &[],
     ),
     (
-        "x86_64-linux-gnu-rosicler",
+        "x86_64-linux-gnu-byru",
         (Some("x86_64"), "linux", Some("gnu")),
         "x86_64-linux-gnu",
         &["x86_64-linux", "x86_64-linux-gnu"],
     ),
     (
-        "x86_64-linux-musl-rosicler",
+        "x86_64-linux-musl-byru",
         (Some("x86_64"), "linux", Some("musl")),
         "x86_64-linux-musl",
         &["x86_64-linux-musl"],
     ),
     (
-        "x86_64-darwin-rosicler",
+        "x86_64-darwin-byru",
         (Some("x86_64"), "darwin", None),
         "x86_64-darwin",
         &["x86_64-darwin-21", "x86_64-darwin-23"],
     ),
     (
-        "x86_64-freebsd-rosicler",
+        "x86_64-freebsd-byru",
         (Some("x86_64"), "freebsd", None),
         "x86_64-freebsd",
         &["x86_64-freebsd-14"],
     ),
     (
-        "x86_64-openbsd-rosicler",
+        "x86_64-openbsd-byru",
         (Some("x86_64"), "openbsd", None),
         "x86_64-openbsd",
         &["x86_64-openbsd-7.5"],
     ),
     (
-        "x86_64-mingw-rosicler",
-        (Some("x86_64"), "mingw", Some("rosicler")),
-        "x86_64-mingw-rosicler",
+        "x86_64-mingw-byru",
+        (Some("x86_64"), "mingw", Some("byru")),
+        "x86_64-mingw-byru",
         &[],
     ),
     (
-        "x86_64-mingw32-rosicler",
+        "x86_64-mingw32-byru",
         (Some("x86_64"), "mingw32", None),
         "x86_64-mingw32",
         &[],
     ),
     (
-        "x86_64-mswin64-rosicler",
+        "x86_64-mswin64-byru",
         (Some("x86_64"), "mswin64", None),
         "x86_64-mswin64",
         &[],
     ),
     (
-        "x86_64-java-rosicler",
+        "x86_64-java-byru",
         (Some("x86_64"), "java", None),
         "x86_64-java",
         &["java", "universal-java-21"],
     ),
     (
-        "x86_64-solaris-rosicler",
+        "x86_64-solaris-byru",
         (Some("x86_64"), "solaris", None),
         "x86_64-solaris",
         &["x86_64-solaris-2.11"],
     ),
     (
-        "x86_64-aix-rosicler",
+        "x86_64-aix-byru",
         (Some("x86_64"), "aix", None),
         "x86_64-aix",
         &[],
     ),
     (
-        "x86_64-cygwin-rosicler",
+        "x86_64-cygwin-byru",
         (Some("x86_64"), "cygwin", None),
         "x86_64-cygwin",
         &["x86_64-cygwin"],
     ),
     (
-        "aarch64-linux-rosicler",
-        (Some("aarch64"), "linux", Some("rosicler")),
-        "aarch64-linux-rosicler",
+        "aarch64-linux-byru",
+        (Some("aarch64"), "linux", Some("byru")),
+        "aarch64-linux-byru",
         &[],
     ),
     (
-        "aarch64-linux-gnu-rosicler",
+        "aarch64-linux-gnu-byru",
         (Some("aarch64"), "linux", Some("gnu")),
         "aarch64-linux-gnu",
         &["aarch64-linux", "aarch64-linux-gnu"],
     ),
     (
-        "aarch64-linux-musl-rosicler",
+        "aarch64-linux-musl-byru",
         (Some("aarch64"), "linux", Some("musl")),
         "aarch64-linux-musl",
         &["aarch64-linux-musl"],
     ),
     (
-        "aarch64-darwin-rosicler",
+        "aarch64-darwin-byru",
         (Some("aarch64"), "darwin", None),
         "aarch64-darwin",
         &[],
     ),
     (
-        "aarch64-freebsd-rosicler",
+        "aarch64-freebsd-byru",
         (Some("aarch64"), "freebsd", None),
         "aarch64-freebsd",
         &[],
     ),
     (
-        "aarch64-openbsd-rosicler",
+        "aarch64-openbsd-byru",
         (Some("aarch64"), "openbsd", None),
         "aarch64-openbsd",
         &[],
     ),
     (
-        "aarch64-mingw-rosicler",
-        (Some("aarch64"), "mingw", Some("rosicler")),
-        "aarch64-mingw-rosicler",
+        "aarch64-mingw-byru",
+        (Some("aarch64"), "mingw", Some("byru")),
+        "aarch64-mingw-byru",
         &[],
     ),
     (
-        "aarch64-mingw32-rosicler",
+        "aarch64-mingw32-byru",
         (Some("aarch64"), "mingw32", None),
         "aarch64-mingw32",
         &[],
     ),
     (
-        "aarch64-mswin64-rosicler",
+        "aarch64-mswin64-byru",
         (Some("aarch64"), "mswin64", None),
         "aarch64-mswin64",
         &[],
     ),
     (
-        "aarch64-java-rosicler",
+        "aarch64-java-byru",
         (Some("aarch64"), "java", None),
         "aarch64-java",
         &["java", "universal-java-21"],
     ),
     (
-        "aarch64-solaris-rosicler",
+        "aarch64-solaris-byru",
         (Some("aarch64"), "solaris", None),
         "aarch64-solaris",
         &[],
     ),
     (
-        "aarch64-aix-rosicler",
+        "aarch64-aix-byru",
         (Some("aarch64"), "aix", None),
         "aarch64-aix",
         &[],
     ),
     (
-        "aarch64-cygwin-rosicler",
+        "aarch64-cygwin-byru",
         (Some("aarch64"), "cygwin", None),
         "aarch64-cygwin",
         &[],
     ),
     (
-        "arm64-linux-rosicler",
-        (Some("arm64"), "linux", Some("rosicler")),
-        "arm64-linux-rosicler",
+        "arm64-linux-byru",
+        (Some("arm64"), "linux", Some("byru")),
+        "arm64-linux-byru",
         &[],
     ),
     (
-        "arm64-linux-gnu-rosicler",
+        "arm64-linux-gnu-byru",
         (Some("arm64"), "linux", Some("gnu")),
         "arm64-linux-gnu",
         &[],
     ),
     (
-        "arm64-linux-musl-rosicler",
+        "arm64-linux-musl-byru",
         (Some("arm64"), "linux", Some("musl")),
         "arm64-linux-musl",
         &[],
     ),
     (
-        "arm64-darwin-rosicler",
+        "arm64-darwin-byru",
         (Some("arm64"), "darwin", None),
         "arm64-darwin",
         &[
@@ -1092,289 +1092,274 @@ const ROSICLER: &[(&str, Parts, &str, &[&str])] = &[
         ],
     ),
     (
-        "arm64-freebsd-rosicler",
+        "arm64-freebsd-byru",
         (Some("arm64"), "freebsd", None),
         "arm64-freebsd",
         &[],
     ),
     (
-        "arm64-openbsd-rosicler",
+        "arm64-openbsd-byru",
         (Some("arm64"), "openbsd", None),
         "arm64-openbsd",
         &[],
     ),
     (
-        "arm64-mingw-rosicler",
-        (Some("arm64"), "mingw", Some("rosicler")),
-        "arm64-mingw-rosicler",
+        "arm64-mingw-byru",
+        (Some("arm64"), "mingw", Some("byru")),
+        "arm64-mingw-byru",
         &[],
     ),
     (
-        "arm64-mingw32-rosicler",
+        "arm64-mingw32-byru",
         (Some("arm64"), "mingw32", None),
         "arm64-mingw32",
         &[],
     ),
     (
-        "arm64-mswin64-rosicler",
+        "arm64-mswin64-byru",
         (Some("arm64"), "mswin64", None),
         "arm64-mswin64",
         &[],
     ),
     (
-        "arm64-java-rosicler",
+        "arm64-java-byru",
         (Some("arm64"), "java", None),
         "arm64-java",
         &["java", "universal-java-21"],
     ),
     (
-        "arm64-solaris-rosicler",
+        "arm64-solaris-byru",
         (Some("arm64"), "solaris", None),
         "arm64-solaris",
         &[],
     ),
     (
-        "arm64-aix-rosicler",
+        "arm64-aix-byru",
         (Some("arm64"), "aix", None),
         "arm64-aix",
         &[],
     ),
     (
-        "arm64-cygwin-rosicler",
+        "arm64-cygwin-byru",
         (Some("arm64"), "cygwin", None),
         "arm64-cygwin",
         &[],
     ),
     (
-        "arm-linux-rosicler",
-        (Some("arm"), "linux", Some("rosicler")),
-        "arm-linux-rosicler",
+        "arm-linux-byru",
+        (Some("arm"), "linux", Some("byru")),
+        "arm-linux-byru",
         &[],
     ),
     (
-        "arm-linux-gnu-rosicler",
+        "arm-linux-gnu-byru",
         (Some("arm"), "linux", Some("gnu")),
         "arm-linux-gnu",
         &["arm-linux-gnueabihf"],
     ),
     (
-        "arm-linux-musl-rosicler",
+        "arm-linux-musl-byru",
         (Some("arm"), "linux", Some("musl")),
         "arm-linux-musl",
         &[],
     ),
     (
-        "arm-darwin-rosicler",
+        "arm-darwin-byru",
         (Some("arm"), "darwin", None),
         "arm-darwin",
         &[],
     ),
     (
-        "arm-freebsd-rosicler",
+        "arm-freebsd-byru",
         (Some("arm"), "freebsd", None),
         "arm-freebsd",
         &[],
     ),
     (
-        "arm-openbsd-rosicler",
+        "arm-openbsd-byru",
         (Some("arm"), "openbsd", None),
         "arm-openbsd",
         &[],
     ),
     (
-        "arm-mingw-rosicler",
-        (Some("arm"), "mingw", Some("rosicler")),
-        "arm-mingw-rosicler",
+        "arm-mingw-byru",
+        (Some("arm"), "mingw", Some("byru")),
+        "arm-mingw-byru",
         &[],
     ),
     (
-        "arm-mingw32-rosicler",
+        "arm-mingw32-byru",
         (Some("arm"), "mingw32", None),
         "arm-mingw32",
         &[],
     ),
     (
-        "arm-mswin64-rosicler",
+        "arm-mswin64-byru",
         (Some("arm"), "mswin64", None),
         "arm-mswin64",
         &[],
     ),
     (
-        "arm-java-rosicler",
+        "arm-java-byru",
         (Some("arm"), "java", None),
         "arm-java",
         &["java", "universal-java-21"],
     ),
     (
-        "arm-solaris-rosicler",
+        "arm-solaris-byru",
         (Some("arm"), "solaris", None),
         "arm-solaris",
         &[],
     ),
+    ("arm-aix-byru", (Some("arm"), "aix", None), "arm-aix", &[]),
     (
-        "arm-aix-rosicler",
-        (Some("arm"), "aix", None),
-        "arm-aix",
-        &[],
-    ),
-    (
-        "arm-cygwin-rosicler",
+        "arm-cygwin-byru",
         (Some("arm"), "cygwin", None),
         "arm-cygwin",
         &[],
     ),
     (
-        "x86-linux-rosicler",
-        (Some("x86"), "linux", Some("rosicler")),
-        "x86-linux-rosicler",
+        "x86-linux-byru",
+        (Some("x86"), "linux", Some("byru")),
+        "x86-linux-byru",
         &[],
     ),
     (
-        "x86-linux-gnu-rosicler",
+        "x86-linux-gnu-byru",
         (Some("x86"), "linux", Some("gnu")),
         "x86-linux-gnu",
         &[],
     ),
     (
-        "x86-linux-musl-rosicler",
+        "x86-linux-musl-byru",
         (Some("x86"), "linux", Some("musl")),
         "x86-linux-musl",
         &[],
     ),
     (
-        "x86-darwin-rosicler",
+        "x86-darwin-byru",
         (Some("x86"), "darwin", None),
         "x86-darwin",
         &[],
     ),
     (
-        "x86-freebsd-rosicler",
+        "x86-freebsd-byru",
         (Some("x86"), "freebsd", None),
         "x86-freebsd",
         &[],
     ),
     (
-        "x86-openbsd-rosicler",
+        "x86-openbsd-byru",
         (Some("x86"), "openbsd", None),
         "x86-openbsd",
         &[],
     ),
     (
-        "x86-mingw-rosicler",
-        (Some("x86"), "mingw", Some("rosicler")),
-        "x86-mingw-rosicler",
+        "x86-mingw-byru",
+        (Some("x86"), "mingw", Some("byru")),
+        "x86-mingw-byru",
         &[],
     ),
     (
-        "x86-mingw32-rosicler",
+        "x86-mingw32-byru",
         (Some("x86"), "mingw32", None),
         "x86-mingw32",
         &["x86-mingw32"],
     ),
     (
-        "x86-mswin64-rosicler",
+        "x86-mswin64-byru",
         (Some("x86"), "mswin64", None),
         "x86-mswin64",
         &[],
     ),
     (
-        "x86-java-rosicler",
+        "x86-java-byru",
         (Some("x86"), "java", None),
         "x86-java",
         &["java", "universal-java-21"],
     ),
     (
-        "x86-solaris-rosicler",
+        "x86-solaris-byru",
         (Some("x86"), "solaris", None),
         "x86-solaris",
         &[],
     ),
+    ("x86-aix-byru", (Some("x86"), "aix", None), "x86-aix", &[]),
     (
-        "x86-aix-rosicler",
-        (Some("x86"), "aix", None),
-        "x86-aix",
-        &[],
-    ),
-    (
-        "x86-cygwin-rosicler",
+        "x86-cygwin-byru",
         (Some("x86"), "cygwin", None),
         "x86-cygwin",
         &[],
     ),
     (
-        "x64-linux-rosicler",
-        (Some("x64"), "linux", Some("rosicler")),
-        "x64-linux-rosicler",
+        "x64-linux-byru",
+        (Some("x64"), "linux", Some("byru")),
+        "x64-linux-byru",
         &[],
     ),
     (
-        "x64-linux-gnu-rosicler",
+        "x64-linux-gnu-byru",
         (Some("x64"), "linux", Some("gnu")),
         "x64-linux-gnu",
         &[],
     ),
     (
-        "x64-linux-musl-rosicler",
+        "x64-linux-musl-byru",
         (Some("x64"), "linux", Some("musl")),
         "x64-linux-musl",
         &[],
     ),
     (
-        "x64-darwin-rosicler",
+        "x64-darwin-byru",
         (Some("x64"), "darwin", None),
         "x64-darwin",
         &[],
     ),
     (
-        "x64-freebsd-rosicler",
+        "x64-freebsd-byru",
         (Some("x64"), "freebsd", None),
         "x64-freebsd",
         &[],
     ),
     (
-        "x64-openbsd-rosicler",
+        "x64-openbsd-byru",
         (Some("x64"), "openbsd", None),
         "x64-openbsd",
         &[],
     ),
     (
-        "x64-mingw-rosicler",
-        (Some("x64"), "mingw", Some("rosicler")),
-        "x64-mingw-rosicler",
+        "x64-mingw-byru",
+        (Some("x64"), "mingw", Some("byru")),
+        "x64-mingw-byru",
         &[],
     ),
     (
-        "x64-mingw32-rosicler",
+        "x64-mingw32-byru",
         (Some("x64"), "mingw32", None),
         "x64-mingw32",
         &["x64-mingw32"],
     ),
     (
-        "x64-mswin64-rosicler",
+        "x64-mswin64-byru",
         (Some("x64"), "mswin64", None),
         "x64-mswin64",
         &["x64-mswin64-140"],
     ),
     (
-        "x64-java-rosicler",
+        "x64-java-byru",
         (Some("x64"), "java", None),
         "x64-java",
         &["java", "universal-java-21"],
     ),
     (
-        "x64-solaris-rosicler",
+        "x64-solaris-byru",
         (Some("x64"), "solaris", None),
         "x64-solaris",
         &[],
     ),
+    ("x64-aix-byru", (Some("x64"), "aix", None), "x64-aix", &[]),
     (
-        "x64-aix-rosicler",
-        (Some("x64"), "aix", None),
-        "x64-aix",
-        &[],
-    ),
-    (
-        "x64-cygwin-rosicler",
+        "x64-cygwin-byru",
         (Some("x64"), "cygwin", None),
         "x64-cygwin",
         &[],
@@ -1409,8 +1394,8 @@ const LOCALS: &[&str] = &[
 ];
 
 #[test]
-fn rosicler_platforms_read_and_match_as_rubygems_does() {
-    for &(arch, expected, to_s, matching) in ROSICLER {
+fn byru_platforms_read_and_match_as_rubygems_does() {
+    for &(arch, expected, to_s, matching) in BYRU {
         let local = Platform::local("x86_64-linux");
         let platform = GemPlatform::new(Some(arch), &local);
         let GemPlatform::Platform(parsed) = &platform else {
@@ -1427,20 +1412,20 @@ fn rosicler_platforms_read_and_match_as_rubygems_does() {
     }
 }
 
-/// What makes a `<cpu>-<os>-rosicler` spelling safe: `rosicler` survives as the
+/// What makes a `<cpu>-<os>-byru` spelling safe: `byru` survives as the
 /// version, which only the linux and mingw rules keep, and only straight after
-/// the os (`linux-gnu-rosicler` is `linux-gnu`) (`linux-?(\w+)?`,
+/// the os (`linux-gnu-byru` is `linux-gnu`) (`linux-?(\w+)?`,
 /// `mingw-?(\w+)?`), and no runtime has that version. Everywhere else the
 /// suffix is dropped and the gem is an ordinary `<cpu>-<os>` gem.
 #[test]
-fn a_rosicler_suffix_survives_only_on_linux_and_mingw() {
+fn a_byru_suffix_survives_only_on_linux_and_mingw() {
     let local = Platform::local("x86_64-linux");
-    for &(arch, (_, _, version), to_s, matching) in ROSICLER {
+    for &(arch, (_, _, version), to_s, matching) in BYRU {
         let (_, os) = arch.split_once('-').unwrap();
-        let survives = version == Some("rosicler");
+        let survives = version == Some("byru");
         assert_eq!(
             survives,
-            matches!(os, "linux-rosicler" | "mingw-rosicler"),
+            matches!(os, "linux-byru" | "mingw-byru"),
             "{arch}"
         );
         assert_eq!(survives, to_s == arch, "{arch} builds as {to_s}");
@@ -1452,11 +1437,11 @@ fn a_rosicler_suffix_survives_only_on_linux_and_mingw() {
             }
         }
     }
-    let unsafe_count = ROSICLER
+    let unsafe_count = BYRU
         .iter()
         .filter(|(.., matching)| !matching.is_empty())
         .count();
-    assert_eq!((unsafe_count, ROSICLER.len()), (20, 78));
+    assert_eq!((unsafe_count, BYRU.len()), (20, 78));
 }
 
 /// Lines and their ends: Ruby's `^` and `$` match at every newline, not only

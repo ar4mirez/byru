@@ -1,17 +1,17 @@
-//! `rosicler run -S <exe>` (#896, docs/cli.md, "What `rosicler run` sets up"):
-//! `-S` looks on the `PATH` `rosicler run` makes, with the project's
-//! `.rosicler/gem_home/bin/` first, so a gem's executable runs by name as
+//! `byru run -S <exe>` (#896, docs/cli.md, "What `byru run` sets up"):
+//! `-S` looks on the `PATH` `byru run` makes, with the project's
+//! `.byru/gem_home/bin/` first, so a gem's executable runs by name as
 //! `bundle exec ruby -S <exe>` runs it on CRuby. The gem is
 //! `tests/fixtures/run_search_path/greeter/`, a path gem with an executable,
-//! installed with `rosicler install`; nothing touches the network.
+//! installed with `byru install`; nothing touches the network.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
-/// What the test gives `rosicler` as PATH: nothing from the machine running
+/// What the test gives `byru` as PATH: nothing from the machine running
 /// the tests that could hold a `greeter`.
 const PATH: &str = "/usr/bin:/bin";
 
@@ -32,7 +32,7 @@ fn copy_dir(from: &Path, to: &Path) {
 }
 
 /// A project whose Gemfile takes `greeter` from a path beside it, with a
-/// Rosicler home of its own.
+/// Byru home of its own.
 struct Sandbox {
     root: PathBuf,
 }
@@ -57,11 +57,11 @@ impl Sandbox {
         self.root.join("project")
     }
 
-    fn rosicler_in(&self, dir: &Path, args: &[&str]) -> Output {
-        let mut command = Command::new(ROSICLER);
+    fn byru_in(&self, dir: &Path, args: &[&str]) -> Output {
+        let mut command = Command::new(BYRU);
         command
             .current_dir(dir)
-            .env("ROSICLER_HOME", self.root.join("home"))
+            .env("BYRU_HOME", self.root.join("home"))
             .env("PATH", PATH)
             .args(args);
         for var in [
@@ -76,17 +76,13 @@ impl Sandbox {
         ] {
             command.env_remove(var);
         }
-        command.output().expect("rosicler runs")
+        command.output().expect("byru runs")
     }
 
     fn install(&self) {
-        let out = self.rosicler_in(&self.project(), &["install"]);
-        assert_eq!(ok(&out, "rosicler install"), "+ greeter 0.1.0\n");
-        assert!(
-            self.project()
-                .join(".rosicler/gem_home/bin/greeter")
-                .is_file()
-        );
+        let out = self.byru_in(&self.project(), &["install"]);
+        assert_eq!(ok(&out, "byru install"), "+ greeter 0.1.0\n");
+        assert!(self.project().join(".byru/gem_home/bin/greeter").is_file());
     }
 }
 
@@ -104,25 +100,25 @@ fn ok(out: &Output, what: &str) -> String {
 }
 
 #[test]
-fn rosicler_run_dash_s_finds_the_project_gem_home_stub() {
+fn byru_run_dash_s_finds_the_project_gem_home_stub() {
     let sandbox = Sandbox::new("stub");
     sandbox.install();
     // The stub is found by name, and the words after it are its own.
     assert_eq!(
         ok(
-            &sandbox.rosicler_in(&sandbox.project(), &["run", "-S", "greeter", "--version"]),
-            "rosicler run -S greeter --version"
+            &sandbox.byru_in(&sandbox.project(), &["run", "-S", "greeter", "--version"]),
+            "byru run -S greeter --version"
         ),
         "greeter 0.1.0 --version\n"
     );
     // From a subdirectory, as the setup shim finds the gem home upward.
     assert_eq!(
         ok(
-            &sandbox.rosicler_in(
+            &sandbox.byru_in(
                 &sandbox.project().join("app"),
                 &["run", "-S", "greeter", "a", "b"]
             ),
-            "rosicler run -S greeter in a subdirectory"
+            "byru run -S greeter in a subdirectory"
         ),
         "greeter 0.1.0 a b\n"
     );
@@ -133,10 +129,10 @@ fn ruby_command_line_dash_s_looks_for_no_project() {
     // `ruby -S` outside `bundle exec` sees only the PATH it was given.
     let sandbox = Sandbox::new("ruby");
     sandbox.install();
-    let out = sandbox.rosicler_in(&sandbox.project(), &["-S", "greeter"]);
+    let out = sandbox.byru_in(&sandbox.project(), &["-S", "greeter"]);
     assert_eq!(out.status.code(), Some(1));
     assert_eq!(
         String::from_utf8_lossy(&out.stderr),
-        "rosicler: No such file or directory -- greeter (LoadError)\n"
+        "byru: No such file or directory -- greeter (LoadError)\n"
     );
 }

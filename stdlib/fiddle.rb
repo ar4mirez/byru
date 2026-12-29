@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-if RUBY_ENGINE == 'ruby' || RUBY_ENGINE == 'rosicler'
-  require RUBY_ENGINE == 'rosicler' ? 'fiddle/rosicler' : 'fiddle.so'
+if RUBY_ENGINE == 'ruby' || RUBY_ENGINE == 'byru'
+  require RUBY_ENGINE == 'byru' ? 'fiddle/byru' : 'fiddle.so'
 else
   require 'fiddle/ffi_backend'
 end
@@ -10,7 +10,7 @@ require 'fiddle/function'
 require 'fiddle/version'
 
 module Fiddle
-  if RUBY_ENGINE != 'ruby' && RUBY_ENGINE != 'rosicler' # FFI backend
+  if RUBY_ENGINE != 'ruby' && RUBY_ENGINE != 'byru' # FFI backend
     def self.last_error
       FFI.errno
     end

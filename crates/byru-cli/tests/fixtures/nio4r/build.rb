@@ -8,7 +8,7 @@
 #   versions locked below, the `created_at:` requirement dropped as
 #   `../resolver/snapshot.sh` drops it. `versions` lists them as rubygems.org
 #   lays it out, each line ending in the MD5 of its `info/` file.
-#   nio4r-rosicler is not in it: the test builds that gem and adds its line.
+#   nio4r-byru is not in it: the test builds that gem and adds its line.
 # - `../install/gems/` gets rubygems.org's `.gem` of each locked gem but
 #   nio4r, which is never fetched: RSpec's, which run nio4r's suite.
 # - `app/Gemfile.lock` is what Bundler (4.0.20) locks for `app/Gemfile`
@@ -21,7 +21,7 @@
 #
 # Opt-in, never run by CI: it needs the network, Ruby, Bundler and a C
 # compiler. The files it writes are committed. `app/spec/` is not its:
-# `gems/nio4r-rosicler/vendor.sh` vendors it.
+# `gems/nio4r-byru/vendor.sh` vendors it.
 
 require "digest"
 require "fileutils"

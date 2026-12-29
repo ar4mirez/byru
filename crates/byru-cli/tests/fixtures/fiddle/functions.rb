@@ -98,10 +98,10 @@ digits = Pointer["123abc"]
 strtol = function(libc, "strtol", [TYPE_VOIDP, TYPE_VOIDP, TYPE_INT], TYPE_LONG)
 puts "out parameter: #{strtol.call(digits, end_pointer, 10)} rest #{end_pointer.ptr.to_s.inspect}"
 getenv = function(libc, "getenv", [TYPE_CONST_STRING], TYPE_CONST_STRING)
-ENV["ROSICLER_FIDDLE_PROBE"] = "found it"
+ENV["BYRU_FIDDLE_PROBE"] = "found it"
 setenv = function(libc, "setenv", [TYPE_CONST_STRING, TYPE_CONST_STRING, TYPE_INT], TYPE_INT)
-setenv.call("ROSICLER_FIDDLE_SET", "from C", 1)
-puts "const string return: #{getenv.call('ROSICLER_FIDDLE_SET').inspect} #{getenv.call('ROSICLER_FIDDLE_SURELY_UNSET').inspect} #{getenv.call('ROSICLER_FIDDLE_SET').encoding}"
+setenv.call("BYRU_FIDDLE_SET", "from C", 1)
+puts "const string return: #{getenv.call('BYRU_FIDDLE_SET').inspect} #{getenv.call('BYRU_FIDDLE_SURELY_UNSET').inspect} #{getenv.call('BYRU_FIDDLE_SET').encoding}"
 strdup = function(libc, "strdup", [TYPE_CONST_STRING], TYPE_VOIDP)
 copy = strdup.call("duplicate")
 puts "pointer return: #{copy.class} #{copy.to_s.inspect} size #{copy.size} free #{copy.free.inspect}"

@@ -1,13 +1,13 @@
 # The bytecode cache (#40): a project of 500 required files, run cold — no
-# `.rosicler/bytecode/`, so every file is parsed, compiled and written — and
+# `.byru/bytecode/`, so every file is parsed, compiled and written — and
 # warm, where every `require` reads its file's bytecode back instead. The
 # difference is what the cache saves a second run.
 #
 #   scripts/bench.sh bytecode_cache
-#   target/release/rosicler run bench/bytecode_cache.rb
+#   target/release/byru run bench/bytecode_cache.rb
 #   ruby --yjit bench/bytecode_cache.rb
 #
-# Either way it times the release `rosicler` (or $ROSICLER) as a child process,
+# Either way it times the release `byru` (or $BYRU) as a child process,
 # since what is measured is a whole run; on Ruby it also times `ruby --yjit`
 # on the same project for comparison, which has no cache to warm. Numbers go
 # in the pull request, not here (`docs/roadmap.md`, rule 7).
@@ -16,7 +16,7 @@ require "tmpdir"
 
 FILES = 500
 RUNS = 7
-ROSICLER = ENV.fetch("ROSICLER") { File.expand_path("../target/release/rosicler", __dir__) }
+BYRU = ENV.fetch("BYRU") { File.expand_path("../target/release/byru", __dir__) }
 
 # One required file: a module with a class, a few methods, blocks, string
 # and symbol literals, a regexp and a constant — an ordinary library file.
@@ -86,7 +86,7 @@ def run(dir, *command)
   elapsed
 end
 
-Dir.mktmpdir("rosicler-bench-bytecode-cache") do |dir|
+Dir.mktmpdir("byru-bench-bytecode-cache") do |dir|
   Dir.mkdir(File.join(dir, "lib"))
   FILES.times { |n| File.write(File.join(dir, "lib", "lib#{n}.rb"), library(n)) }
   main = FILES.times.map { |n| "require_relative \"lib/lib#{n}\"\n" }.join
@@ -94,10 +94,10 @@ Dir.mktmpdir("rosicler-bench-bytecode-cache") do |dir|
   main += FILES.times.map { |n| "total += Lib#{n}.checksum\n" }.join
   main += "File.write(File.join(__dir__, \"total\"), total.to_s)\n"
   File.write(File.join(dir, "main.rb"), main)
-  # What `rosicler install` leaves, which is what makes this a project.
-  Dir.mkdir(File.join(dir, ".rosicler"))
-  Dir.mkdir(File.join(dir, ".rosicler", "gem_home"))
-  cache = File.join(dir, ".rosicler", "bytecode")
+  # What `byru install` leaves, which is what makes this a project.
+  Dir.mkdir(File.join(dir, ".byru"))
+  Dir.mkdir(File.join(dir, ".byru", "gem_home"))
+  cache = File.join(dir, ".byru", "bytecode")
 
   clear = lambda do
     next unless File.directory?(cache)
@@ -107,15 +107,15 @@ Dir.mktmpdir("rosicler-bench-bytecode-cache") do |dir|
 
   cold = RUNS.times.map do
     clear.call
-    run(dir, ROSICLER, "run", "main.rb")
+    run(dir, BYRU, "run", "main.rb")
   end
   written = Dir.children(cache).length
-  warm = RUNS.times.map { run(dir, ROSICLER, "run", "main.rb") }
+  warm = RUNS.times.map { run(dir, BYRU, "run", "main.rb") }
   total = File.read(File.join(dir, "total"))
 
   puts "#{FILES} required files, #{written} cache files, total #{total}"
-  puts "rosicler cold (parse, compile, write): #{median(cold).round(1)} ms (median of #{RUNS})"
-  puts "rosicler warm (read the cache):        #{median(warm).round(1)} ms (median of #{RUNS})"
+  puts "byru cold (parse, compile, write): #{median(cold).round(1)} ms (median of #{RUNS})"
+  puts "byru warm (read the cache):        #{median(warm).round(1)} ms (median of #{RUNS})"
   puts "warm is #{(median(cold) / median(warm)).round(2)}x faster"
   if RUBY_ENGINE == "ruby"
     yjit = RUNS.times.map { run(dir, RbConfig.ruby, "--yjit", "main.rb") }

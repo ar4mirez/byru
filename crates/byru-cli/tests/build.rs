@@ -1,13 +1,13 @@
-//! `rosicler build --compile` (#100, docs/build.md): the payload a compiled app
+//! `byru build --compile` (#100, docs/build.md): the payload a compiled app
 //! carries is `manifest.json`, `app/`, `gem_home/` and `bytecode/`, and
 //! nothing else — every symlink a real copy, only the gems of the lockfile's
 //! `default` group and the groups asked for, and none of the standard library
-//! or core image the `rosicler` binary already holds.
+//! or core image the `byru` binary already holds.
 //!
 //! Each test copies `fixtures/build` into a directory of its own, installs
-//! its path gems offline with `rosicler install`, builds, and reads the payload
+//! its path gems offline with `byru install`, builds, and reads the payload
 //! back out of the app through its trailer: from the end of the file on
-//! Linux, from the `__ROSICLER,__payload` section on macOS.
+//! Linux, from the `__BYRU,__payload` section on macOS.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
@@ -17,10 +17,10 @@ use std::process::{Command, Output};
 
 use sha2::{Digest, Sha256};
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 /// A fresh directory for one test, under Cargo's scratch directory, removed
-/// again when it drops: each app is a copy of the whole `rosicler`.
+/// again when it drops: each app is a copy of the whole `byru`.
 struct Sandbox(PathBuf);
 
 impl Sandbox {
@@ -40,11 +40,11 @@ impl Sandbox {
         self.0.join("project")
     }
 
-    fn rosicler(&self, dir: &Path, args: &[&str]) -> Output {
-        let mut command = Command::new(ROSICLER);
+    fn byru(&self, dir: &Path, args: &[&str]) -> Output {
+        let mut command = Command::new(BYRU);
         command
             .current_dir(dir)
-            .env("ROSICLER_HOME", self.0.join("home"))
+            .env("BYRU_HOME", self.0.join("home"))
             .args(args);
         for var in [
             "GEM_HOME",
@@ -58,19 +58,16 @@ impl Sandbox {
         ] {
             command.env_remove(var);
         }
-        command.output().expect("rosicler runs")
+        command.output().expect("byru runs")
     }
 
-    /// `rosicler install`, then the files and symlinks the fixture cannot keep
+    /// `byru install`, then the files and symlinks the fixture cannot keep
     /// in git: an ignored directory and file, and symlinks to a file and to
     /// a directory outside the project.
     fn installed(name: &str) -> Sandbox {
         let sandbox = Sandbox::new(name);
         let project = sandbox.project();
-        ok(
-            &sandbox.rosicler(&project, &["install"]),
-            "rosicler install",
-        );
+        ok(&sandbox.byru(&project, &["install"]), "byru install");
         fs::create_dir_all(project.join("tmp")).unwrap();
         fs::write(project.join("tmp/keep.txt"), "kept by --include\n").unwrap();
         fs::write(project.join("tmp/scratch.txt"), "left out\n").unwrap();
@@ -152,7 +149,7 @@ fn payload(path: &Path) -> Vec<u8> {
     let mut trailer = [0; 48];
     file.seek(SeekFrom::Start(start + len - 48)).unwrap();
     file.read_exact(&mut trailer).unwrap();
-    assert_eq!(&trailer[40..], b"ROSICL01", "the trailer's magic");
+    assert_eq!(&trailer[40..], b"BYRU0001", "the trailer's magic");
     let payload_len = u64::from_le_bytes(trailer[32..40].try_into().unwrap());
     let mut bytes = vec![0; usize::try_from(payload_len).unwrap()];
     file.seek(SeekFrom::Start(start + len - 48 - payload_len))
@@ -166,7 +163,7 @@ fn payload(path: &Path) -> Vec<u8> {
     bytes
 }
 
-/// The file offset and size of `__ROSICLER,__payload`, from the load commands.
+/// The file offset and size of `__BYRU,__payload`, from the load commands.
 fn payload_section(head: &[u8]) -> (u64, u64) {
     let u32_at = |at: usize| u32::from_le_bytes(head[at..at + 4].try_into().unwrap());
     let u64_at = |at: usize| u64::from_le_bytes(head[at..at + 8].try_into().unwrap());
@@ -174,13 +171,13 @@ fn payload_section(head: &[u8]) -> (u64, u64) {
     let mut at = 32;
     for _ in 0..u32_at(16) {
         let (cmd, size) = (u32_at(at), u32_at(at + 4) as usize);
-        if cmd == 0x19 && head[at + 8..at + 24].starts_with(b"__ROSICLER\0") {
+        if cmd == 0x19 && head[at + 8..at + 24].starts_with(b"__BYRU\0") {
             let section = at + 72;
             return (u64::from(u32_at(section + 48)), u64_at(section + 40));
         }
         at += size;
     }
-    panic!("no __ROSICLER segment");
+    panic!("no __BYRU segment");
 }
 
 /// One entry of the payload's archive.
@@ -250,7 +247,7 @@ fn top_level(entries: &BTreeMap<String, Entry>) -> BTreeSet<&str> {
 }
 
 /// The cache file names the payload's `.rb` files compile to: one per
-/// distinct source, named by its sha256, as `.rosicler/bytecode/` names them.
+/// distinct source, named by its sha256, as `.byru/bytecode/` names them.
 fn expected_bytecode(entries: &BTreeMap<String, Entry>) -> BTreeSet<String> {
     entries
         .iter()
@@ -283,7 +280,7 @@ fn the_payload_holds_the_documented_directories_and_nothing_else() {
         "--verbose",
         "serve",
     ];
-    let printed = ok(&sandbox.rosicler(&project, &args), "rosicler build");
+    let printed = ok(&sandbox.byru(&project, &args), "byru build");
     let app = project.join("out/mytool");
     let payload = payload(&app);
     assert_eq!(
@@ -315,15 +312,15 @@ fn the_payload_holds_the_documented_directories_and_nothing_else() {
         manifest,
         serde_json::json!({
             "entry": "bin/mytool",
-            "rosicler_version": env!("CARGO_PKG_VERSION"),
-            "rosicler_ext_abi": byru_ext::ABI,
+            "byru_version": env!("CARGO_PKG_VERSION"),
+            "byru_ext_abi": byru_ext::ABI,
             "argv": ["--verbose", "serve"],
             "env": {"APP_ENV": "production"},
         })
     );
 
     // What `.gitignore` keeps, `tmp/keep.txt` taken back by `--include`,
-    // `lib/skip.rb` dropped by `--exclude`, and neither `.rosicler/` nor the
+    // `lib/skip.rb` dropped by `--exclude`, and neither `.byru/` nor the
     // app being written. Symlinks are copies of what they lead to.
     assert_eq!(
         files_under(&entries, "app"),
@@ -406,11 +403,11 @@ fn the_payload_holds_the_documented_directories_and_nothing_else() {
     assert_eq!(cached, expected_bytecode(&entries));
     assert_eq!(cached.len(), 5);
 
-    // The app is this `rosicler` with the payload, and runs its entry point
+    // The app is this `byru` with the payload, and runs its entry point
     // (#101; `tests/app.rs` has the rest).
     let ran = Command::new(&app)
         .env("XDG_CACHE_HOME", sandbox.0.join("cache"))
-        .env("ROSICLER_HOME", sandbox.0.join("home"))
+        .env("BYRU_HOME", sandbox.0.join("home"))
         .env_remove("GEM_HOME")
         .env_remove("GEM_PATH")
         .output()
@@ -418,7 +415,7 @@ fn the_payload_holds_the_documented_directories_and_nothing_else() {
     assert_eq!(ok(&ran, "the app"), "hello from alpha\n");
 
     // The same project builds the same payload, byte for byte.
-    ok(&sandbox.rosicler(&project, &args), "rosicler build again");
+    ok(&sandbox.byru(&project, &args), "byru build again");
     assert!(
         self::payload(&app) == payload,
         "the payload is deterministic"
@@ -436,7 +433,7 @@ fn a_requested_group_brings_its_gems() {
     let sandbox = Sandbox::installed("group");
     let project = sandbox.project();
     ok(
-        &sandbox.rosicler(
+        &sandbox.byru(
             &project,
             &[
                 "build",
@@ -448,7 +445,7 @@ fn a_requested_group_brings_its_gems() {
                 "development",
             ],
         ),
-        "rosicler build --group development",
+        "byru build --group development",
     );
     let entries = unpack(&payload(&sandbox.0.join("mytool")));
     let gems: BTreeSet<&str> = files_under(&entries, "gem_home")
@@ -478,8 +475,8 @@ fn a_program_with_no_gemfile_has_an_empty_gem_home() {
     let sandbox = Sandbox::new("plain");
     let dir = sandbox.0.join("plain");
     ok(
-        &sandbox.rosicler(&dir, &["build", "--compile", "hello.rb", "-o", "hello"]),
-        "rosicler build",
+        &sandbox.byru(&dir, &["build", "--compile", "hello.rb", "-o", "hello"]),
+        "byru build",
     );
     let entries = unpack(&payload(&dir.join("hello")));
     let paths: Vec<&str> = entries.keys().map(String::as_str).collect();
@@ -513,21 +510,18 @@ fn what_cannot_be_packed_is_refused_and_nothing_is_written() {
 
     // Not installed: there is no lockfile to say which gems the app needs.
     let stderr = failed(
-        &sandbox.rosicler(&project, &["build", "--compile", "bin/mytool", "-o", "app"]),
-        "rosicler build before rosicler install",
+        &sandbox.byru(&project, &["build", "--compile", "bin/mytool", "-o", "app"]),
+        "byru build before byru install",
     );
     assert!(
-        stderr.contains("Gemfile.lock is missing; run `rosicler install` first"),
+        stderr.contains("Gemfile.lock is missing; run `byru install` first"),
         "{stderr}"
     );
 
-    ok(
-        &sandbox.rosicler(&project, &["install"]),
-        "rosicler install",
-    );
+    ok(&sandbox.byru(&project, &["install"]), "byru install");
     // An entry point the app's files leave out.
     let stderr = failed(
-        &sandbox.rosicler(
+        &sandbox.byru(
             &project,
             &[
                 "build",
@@ -539,17 +533,17 @@ fn what_cannot_be_packed_is_refused_and_nothing_is_written() {
                 "bin/",
             ],
         ),
-        "rosicler build of an excluded entry",
+        "byru build of an excluded entry",
     );
     assert!(
         stderr.contains("--compile bin/mytool: .gitignore or --exclude leaves it out of the app"),
         "{stderr}"
     );
     // A gem the lockfile needs that the GEM_HOME has lost.
-    fs::remove_file(project.join(".rosicler/gem_home/gems/gamma-1.0.0")).unwrap();
+    fs::remove_file(project.join(".byru/gem_home/gems/gamma-1.0.0")).unwrap();
     let stderr = failed(
-        &sandbox.rosicler(&project, &["build", "--compile", "bin/mytool", "-o", "app"]),
-        "rosicler build with a gem missing",
+        &sandbox.byru(&project, &["build", "--compile", "bin/mytool", "-o", "app"]),
+        "byru build with a gem missing",
     );
     assert!(stderr.contains("gamma not installed in"), "{stderr}");
 
@@ -568,19 +562,16 @@ fn a_gemspec_project_never_packs_its_app_or_its_ignored_files() {
     // and its staging directory are written.
     let sandbox = Sandbox::new("gemspec");
     let project = sandbox.0.join("gemspec");
-    ok(
-        &sandbox.rosicler(&project, &["install"]),
-        "rosicler install",
-    );
+    ok(&sandbox.byru(&project, &["install"]), "byru install");
     fs::create_dir_all(project.join("tmp")).unwrap();
     fs::write(project.join("tmp/scratch.txt"), "left out\n").unwrap();
     let args = ["build", "--compile", "exe/mytool", "-o", "mytool"];
 
-    ok(&sandbox.rosicler(&project, &args), "rosicler build");
+    ok(&sandbox.byru(&project, &args), "byru build");
     let first = payload(&project.join("mytool"));
     let entries = unpack(&first);
     assert!(
-        !entries.keys().any(|path| path.contains(".rosicler-build-")),
+        !entries.keys().any(|path| path.contains(".byru-build-")),
         "the staging directory is packed: {:?}",
         entries.keys()
     );
@@ -599,11 +590,11 @@ fn a_gemspec_project_never_packs_its_app_or_its_ignored_files() {
     assert_eq!(
         files_under(&entries, "gem_home/gems/mytool-1.0.0"),
         files_under(&entries, "app"),
-        "the gem holds what app/ does: no tmp/, .rosicler/ or app"
+        "the gem holds what app/ does: no tmp/, .byru/ or app"
     );
 
     // A second build, with the first app in the project, packs the same.
-    ok(&sandbox.rosicler(&project, &args), "rosicler build again");
+    ok(&sandbox.byru(&project, &args), "byru build again");
     assert!(
         payload(&project.join("mytool")) == first,
         "the second build's payload equals the first"
@@ -618,11 +609,11 @@ fn an_entry_point_an_include_takes_back_from_gitignore_builds() {
 
     // `/tmp/` is ignored, so without `--include` the entry is refused.
     let stderr = failed(
-        &sandbox.rosicler(
+        &sandbox.byru(
             &project,
             &["build", "--compile", "tmp/main.rb", "-o", "../app"],
         ),
-        "rosicler build of an ignored entry",
+        "byru build of an ignored entry",
     );
     assert!(
         stderr.contains("--compile tmp/main.rb: .gitignore or --exclude leaves it out of the app"),
@@ -630,7 +621,7 @@ fn an_entry_point_an_include_takes_back_from_gitignore_builds() {
     );
 
     ok(
-        &sandbox.rosicler(
+        &sandbox.byru(
             &project,
             &[
                 "build",
@@ -642,7 +633,7 @@ fn an_entry_point_an_include_takes_back_from_gitignore_builds() {
                 "../app",
             ],
         ),
-        "rosicler build --include of an ignored entry",
+        "byru build --include of an ignored entry",
     );
     let entries = unpack(&payload(&sandbox.0.join("app")));
     let manifest: serde_json::Value =

@@ -10,8 +10,8 @@
 # RubyGems 1.3's fields, a platform object, escapes), some copied from real
 # gems. `gemspec/<case>.gemspec` is what `gem install` would write for it:
 # `Gem::Specification.from_yaml`, `installed_by_version` set, and
-# `to_ruby_for_cache`, run by CRuby (which has Psych) on the RubyGems Rosicler
-# ships in `stdlib/`, so the RubyGems is the one Rosicler's port follows.
+# `to_ruby_for_cache`, run by CRuby (which has Psych) on the RubyGems Byru
+# ships in `stdlib/`, so the RubyGems is the one Byru's port follows.
 # `SOURCE_DATE_EPOCH` fixes the date of a gemspec that has none.
 
 set -euo pipefail

@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 const EXPECTED: &str = r#"["a.txt", "sub"]
 ["a.txt", "sub"]
@@ -27,28 +27,26 @@ fn pathname_lists_finds_and_removes_a_tree() {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos());
-    let tree = std::env::temp_dir().join(format!(
-        "rosicler-pathname-dir-{}-{nanos}",
-        std::process::id()
-    ));
+    let tree =
+        std::env::temp_dir().join(format!("byru-pathname-dir-{}-{nanos}", std::process::id()));
     std::fs::create_dir_all(tree.join("sub")).expect("the tree is made");
     std::fs::write(tree.join("a.txt"), "a").expect("a.txt is written");
     std::fs::write(tree.join("sub/.b"), "b").expect("sub/.b is written");
 
     let script =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/pathname/dir_listing.rb");
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .arg("run")
         .arg(&script)
         .arg(&tree)
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     let removed = !tree.exists();
     let _ = std::fs::remove_dir_all(&tree);
 
     assert!(
         output.status.success(),
-        "rosicler failed: {}",
+        "byru failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     assert_eq!(String::from_utf8_lossy(&output.stdout), EXPECTED);

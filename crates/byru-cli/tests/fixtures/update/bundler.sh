@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# Record what Bundler writes for the `rosicler update` fixtures (#87), which
-# `crates/byru-cli/tests/update.rs` compares Rosicler's lockfiles with:
+# Record what Bundler writes for the `byru update` fixtures (#87), which
+# `crates/byru-cli/tests/update.rs` compares Byru's lockfiles with:
 #
 #   crates/byru-cli/tests/fixtures/update/bundler.sh
 #   git diff --exit-code crates/byru-cli/tests/fixtures/update/bundler
@@ -22,7 +22,7 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 out="$here/bundler"
-work="$(mktemp -d "${TMPDIR:-/tmp}/rosicler-update-bundler.XXXXXX")"
+work="$(mktemp -d "${TMPDIR:-/tmp}/byru-update-bundler.XXXXXX")"
 server=""
 cleanup() {
   [[ -n "$server" ]] && kill "$server" 2>/dev/null

@@ -1,9 +1,9 @@
 # The client `TestPumaServerSSLKeyUpdate` floods Puma's server with TLS 1.3
 # KeyUpdates from, built by cargo in place of the C one the test compiles
-# with `RbConfig::CONFIG["CC"]`: Rosicler builds no C and names no `CC`
-# (#867). `gems/puma-rosicler/ext/puma_rosicler/examples/key_update_peer.rs` makes
+# with `RbConfig::CONFIG["CC"]`: Byru builds no C and names no `CC`
+# (#867). `gems/puma-byru/ext/puma_byru/examples/key_update_peer.rs` makes
 # the C's OpenSSL calls in the C's order, so the test runs as it is and
-# checks what it checks, on Rosicler (`tests/puma.rs`) and on the CRuby run that
+# checks what it checks, on Byru (`tests/puma.rs`) and on the CRuby run that
 # recorded `suite.txt` (`build.rb --suite`) alike.
 #
 # Loaded with `-r` before Puma's `test/runner`, beside `results.rb`. Puma's
@@ -12,7 +12,7 @@
 # test file has loaded, as minitest starts its plugins, and with no
 # `LD_LIBRARY_PATH` (the test's `peer_env`, for a C client linked against
 # the OpenSSL CRuby was configured with): the client is linked against the
-# system's, as puma-rosicler is.
+# system's, as puma-byru is.
 require "minitest"
 
 module Minitest

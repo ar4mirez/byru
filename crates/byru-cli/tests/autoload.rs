@@ -1,20 +1,20 @@
-//! `autoload` edges ruby/spec has no example for, on the `rosicler` binary
+//! `autoload` edges ruby/spec has no example for, on the `byru` binary
 //! (#709, #130). Each expectation is CRuby 4.0.9's output for the same fixture.
 
 use std::path::PathBuf;
 use std::process::Command;
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 fn run(fixture: &str) -> String {
     let script = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/autoload")
         .join(fixture);
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .arg("run")
         .arg(&script)
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert!(
         output.status.success(),
         "stderr: {}",

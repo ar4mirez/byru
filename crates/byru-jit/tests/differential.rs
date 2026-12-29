@@ -138,7 +138,7 @@ fn the_override_table_answers_the_same_with_the_jit_forced() {
     /// Where `unicode_normalize` finds the file its first call requires.
     const STDLIB: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../stdlib");
     let source = format!(
-        "$LOAD_PATH.unshift({STDLIB:?})\n{RECORDER}\nOverrides.disagreements(<<'END_OF_TABLE', 'rosicler').join(\"\\n\")\n{TABLE}\n\
+        "$LOAD_PATH.unshift({STDLIB:?})\n{RECORDER}\nOverrides.disagreements(<<'END_OF_TABLE', 'byru').join(\"\\n\")\n{TABLE}\n\
          END_OF_TABLE\n"
     );
     let (wrong, stats) = run(&source, true, None);

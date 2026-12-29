@@ -170,7 +170,7 @@ fn area() -> Option<Area> {
 }
 
 /// ponytail: no title on another system, where CRuby has one through
-/// `setproctitle(3)` on the BSDs. Rosicler is built for Linux and macOS.
+/// `setproctitle(3)` on the BSDs. Byru is built for Linux and macOS.
 #[cfg(not(any(target_os = "linux", target_vendor = "apple")))]
 fn area() -> Option<Area> {
     None

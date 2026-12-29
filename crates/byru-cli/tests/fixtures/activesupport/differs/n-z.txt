@@ -1,7 +1,7 @@
-# How a test ends on CRuby 4.0.9, how on Rosicler (`-`: it does not run; `L`: the
+# How a test ends on CRuby 4.0.9, how on Byru (`-`: it does not run; `L`: the
 # file does not load), and its name, for each that differs.
 
-# `nokogiri` has no Rosicler build yet: the file defines its tests only where it loads.
+# `nokogiri` has no Byru build yet: the file defines its tests only where it loads.
 . - NokogiriEngineTest#test_array_type_makes_an_array
 . - NokogiriEngineTest#test_blank_returns_empty_hash
 . - NokogiriEngineTest#test_children_with_blank_text

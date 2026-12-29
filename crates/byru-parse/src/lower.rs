@@ -7,7 +7,7 @@
 //! - **Exhaustive.** [`Lower::expr`] matches every variant of Prism's `Node`.
 //!   A Prism upgrade that adds a node breaks the build here, which is the point.
 //! - **Never panics.** A file this cannot lower produces a diagnostic and an
-//!   [`ExprKind::Missing`] hole, so `rosicler parse` over a corpus reports rather
+//!   [`ExprKind::Missing`] hole, so `byru parse` over a corpus reports rather
 //!   than aborts.
 //! - **Folds keep meaning.** Where 31 Prism assignment nodes become one
 //!   [`Assign`], the distinction moves into [`Target`] and [`AssignOp`], it does

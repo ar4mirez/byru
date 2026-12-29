@@ -12,7 +12,7 @@ repository.workspace = true
 # can suspend it and hand Ruby the arguments (#105, `src/ffi.rs`).
 corosensei = "0.3.4"
 libc = "0.2.189"
-# `Rosicler::FFI` (#105): libffi, built from the copy the crate vendors, so
+# `Byru::FFI` (#105): libffi, built from the copy the crate vendors, so
 # neither a system libffi nor its headers are needed.
 libffi = "5.2.0"
 md-5 = "0.11.0"

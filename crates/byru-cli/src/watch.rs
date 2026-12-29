@@ -2,13 +2,13 @@
 //! docs/cli.md).
 //!
 //! The process that was asked to watch never runs Ruby itself. It is a
-//! supervisor: it starts `rosicler` again, without `--watch`, as a child in a
+//! supervisor: it starts `byru` again, without `--watch`, as a child in a
 //! process group of its own, watches the project directory with `notify`, and
 //! on a change that `.gitignore` does not exclude it ends that group and
 //! starts a fresh child. Nothing is reloaded in place; Zeitwerk and its kind
 //! already do that inside an app. What the child is, and what a change runs
-//! next, is a [`Target`]'s: `rosicler run --watch` runs the same program again
-//! ([`Program`]), and `rosicler test --watch` the tests a change maps to
+//! next, is a [`Target`]'s: `byru run --watch` runs the same program again
+//! ([`Program`]), and `byru test --watch` the tests a change maps to
 //! (`test_watch.rs`).
 
 use std::collections::HashMap;
@@ -48,7 +48,7 @@ enum Message {
 }
 
 /// What a change, or Enter, runs next: the line the supervisor prints, and
-/// the child's command line after `rosicler`, or `None` to start nothing and
+/// the child's command line after `byru`, or `None` to start nothing and
 /// leave a running child be.
 pub(crate) struct Next {
     pub(crate) line: String,
@@ -57,7 +57,7 @@ pub(crate) struct Next {
 
 /// What the supervisor runs, and what each change runs next.
 pub(crate) trait Target {
-    /// The first child's command line, after `rosicler`.
+    /// The first child's command line, after `byru`.
     fn first(&mut self) -> Vec<OsString>;
 
     /// What the paths in `changed`, each under `root` and kept by
@@ -89,7 +89,7 @@ pub(crate) trait Target {
     fn ended(&mut self, status: ExitStatus) -> String;
 }
 
-/// `rosicler run --watch`: the same program, started again on any change.
+/// `byru run --watch`: the same program, started again on any change.
 pub(crate) struct Program {
     pub(crate) args: Vec<OsString>,
 }
@@ -101,16 +101,13 @@ impl Target for Program {
 
     fn changed(&mut self, root: &Path, changed: &[PathBuf], _running: bool) -> Next {
         Next {
-            line: format!("rosicler: restarting: {}", describe(root, changed)),
+            line: format!("byru: restarting: {}", describe(root, changed)),
             args: Some(self.args.clone()),
         }
     }
 
     fn ended(&mut self, status: ExitStatus) -> String {
-        format!(
-            "rosicler: the program {}; waiting for a change",
-            ended(status)
-        )
+        format!("byru: the program {}; waiting for a change", ended(status))
     }
 }
 
@@ -121,14 +118,14 @@ pub(crate) fn run<T: Target>(root: &Path, mut target: T) -> ExitCode {
     let root = match root.canonicalize() {
         Ok(root) => root,
         Err(err) => {
-            eprintln!("rosicler: cannot watch `{}`: {err}", root.display());
+            eprintln!("byru: cannot watch `{}`: {err}", root.display());
             return ExitCode::FAILURE;
         }
     };
     let program = match std::env::current_exe() {
         Ok(program) => program,
         Err(err) => {
-            eprintln!("rosicler: cannot find the rosicler binary to restart: {err}");
+            eprintln!("byru: cannot find the byru binary to restart: {err}");
             return ExitCode::FAILURE;
         }
     };
@@ -137,7 +134,7 @@ pub(crate) fn run<T: Target>(root: &Path, mut target: T) -> ExitCode {
     let mut signals = match signal_hook::iterator::Signals::new([SIGINT, SIGTERM, SIGHUP]) {
         Ok(signals) => signals,
         Err(err) => {
-            eprintln!("rosicler: cannot handle signals for --watch: {err}");
+            eprintln!("byru: cannot handle signals for --watch: {err}");
             return ExitCode::FAILURE;
         }
     };
@@ -175,7 +172,7 @@ pub(crate) fn run<T: Target>(root: &Path, mut target: T) -> ExitCode {
     }) {
         Ok(watcher) => watcher,
         Err(err) => {
-            eprintln!("rosicler: cannot watch `{}`: {err}", root.display());
+            eprintln!("byru: cannot watch `{}`: {err}", root.display());
             return ExitCode::FAILURE;
         }
     };
@@ -184,7 +181,7 @@ pub(crate) fn run<T: Target>(root: &Path, mut target: T) -> ExitCode {
     // enough to hit the inotify watch limit needs a watch per directory that
     // `.gitignore` keeps, added as directories appear.
     if let Err(err) = watcher.watch(&root, RecursiveMode::Recursive) {
-        eprintln!("rosicler: cannot watch `{}`: {err}", root.display());
+        eprintln!("byru: cannot watch `{}`: {err}", root.display());
         return ExitCode::FAILURE;
     }
 
@@ -192,7 +189,7 @@ pub(crate) fn run<T: Target>(root: &Path, mut target: T) -> ExitCode {
     // After the watch begins, so a change this misses has an event, and
     // before the first child starts, so that child sees what this holds.
     let mut baseline = LATE_EVENTS.then(|| Baseline::take(&mut ignored));
-    eprintln!("rosicler: watching {} for changes", root.display());
+    eprintln!("byru: watching {} for changes", root.display());
     let stdin = !target.reads_enter();
     let mut child = Running::start(&program, &target.first(), &root, stdin);
     let mut changed: Vec<PathBuf> = Vec::new();
@@ -222,7 +219,7 @@ pub(crate) fn run<T: Target>(root: &Path, mut target: T) -> ExitCode {
                     deadline = Some(Instant::now() + DEBOUNCE);
                 }
             }
-            Ok(Message::Changed(Err(err))) => eprintln!("rosicler: warning: watching: {err}"),
+            Ok(Message::Changed(Err(err))) => eprintln!("byru: warning: watching: {err}"),
             Ok(Message::Enter) => {
                 reap(&mut child, &mut target);
                 // What Enter runs takes in whatever changed before it.
@@ -236,7 +233,7 @@ pub(crate) fn run<T: Target>(root: &Path, mut target: T) -> ExitCode {
             }
             Err(mpsc::RecvTimeoutError::Timeout) => {}
             Err(mpsc::RecvTimeoutError::Disconnected) => {
-                eprintln!("rosicler: the file watcher stopped");
+                eprintln!("byru: the file watcher stopped");
                 child.stop();
                 return ExitCode::FAILURE;
             }
@@ -438,7 +435,7 @@ struct Running {
 }
 
 impl Running {
-    /// Start `rosicler <args>` in `dir`, with the supervisor's standard input
+    /// Start `byru <args>` in `dir`, with the supervisor's standard input
     /// when `stdin`, else none.
     fn start(program: &Path, args: &[OsString], dir: &Path, stdin: bool) -> Running {
         // ponytail: the child's group is not the terminal's foreground group,
@@ -454,7 +451,7 @@ impl Running {
         match spawned {
             Ok(child) => Running { child: Some(child) },
             Err(err) => {
-                eprintln!("rosicler: cannot start `{}`: {err}", program.display());
+                eprintln!("byru: cannot start `{}`: {err}", program.display());
                 Running { child: None }
             }
         }
@@ -475,7 +472,7 @@ impl Running {
             }
             Ok(None) => None,
             Err(err) => {
-                eprintln!("rosicler: warning: cannot wait for the program: {err}");
+                eprintln!("byru: warning: cannot wait for the program: {err}");
                 self.child = None;
                 None
             }
@@ -538,7 +535,7 @@ pub(crate) fn ended(status: ExitStatus) -> String {
 /// path is ignored when it, or a directory on the way to it, is matched by the
 /// nearest rule — `.gitignore` files from deepest to the project's own, then
 /// `.git/info/exclude`, then the user's global excludes file. `.git/` itself
-/// is always ignored, as git never tracks it. `rosicler build` (#100) collects
+/// is always ignored, as git never tracks it. `byru build` (#100) collects
 /// the project's files by it too.
 pub(crate) struct Ignored {
     root: PathBuf,
@@ -633,8 +630,7 @@ mod tests {
     use std::fs;
 
     fn scratch(name: &str) -> PathBuf {
-        let dir =
-            std::env::temp_dir().join(format!("rosicler-watch-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("byru-watch-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).expect("scratch dir");
         dir.canonicalize().expect("canonical")

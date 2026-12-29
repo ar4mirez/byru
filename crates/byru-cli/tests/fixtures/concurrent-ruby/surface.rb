@@ -1,7 +1,7 @@
-# What the parts of concurrent-ruby that concurrent-ruby-rosicler patches
+# What the parts of concurrent-ruby that concurrent-ruby-byru patches
 # answer: `surface.txt` is this script's output on CRuby 4.0.9 with upstream
 # concurrent-ruby 1.3.8 (`build.rb`), and `tests/concurrent_ruby.rs` compares
-# Rosicler's with it, line for line.
+# Byru's with it, line for line.
 require "bundler/setup"
 require "concurrent/map"
 require "concurrent/set"

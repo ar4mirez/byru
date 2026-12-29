@@ -13,7 +13,7 @@
 # files as rubygems.org lays `/versions` out, each gem's line ending in the
 # MD5 of its info file. `index/SOURCE` records when it was taken. `bundler`
 # is left out: Bundler resolves a dependency on it to itself, never to a
-# source, and so does Rosicler.
+# source, and so does Byru.
 #
 # Taking it again moves every gem to what rubygems.org has now, so run
 # `bundler.sh` after it: that rewrites every case's `Gemfile.lock`.

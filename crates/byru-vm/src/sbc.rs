@@ -1,4 +1,4 @@
-//! The bytecode cache (#40): compiled files in `.rosicler/bytecode/`, keyed by
+//! The bytecode cache (#40): compiled files in `.byru/bytecode/`, keyed by
 //! the SHA-256 of their source, so a second run of a program reads its
 //! required files' bytecode back instead of parsing and compiling them.
 //!
@@ -16,7 +16,7 @@
 //!
 //! - the format and [`FINGERPRINT`], a hash of every source that decides
 //!   what a file compiles to (`build.rs`), so a cache written by another
-//!   build of Rosicler is stale;
+//!   build of Byru is stale;
 //! - the source's own hash, again, for a file renamed into place by hand;
 //! - the path the file was compiled under, which `__FILE__`, `__dir__` and
 //!   every backtrace line carry, and the `frozen_string_literal` setting;
@@ -43,7 +43,7 @@ use crate::bytecode::{
 };
 
 /// The first bytes of every cache file.
-const MAGIC: &[u8; 8] = b"ROSICLBC";
+const MAGIC: &[u8; 8] = b"BYRU00BC";
 
 /// The layout of the header and payload below. The fingerprint already
 /// changes whenever this file does; the number is for a reader that wants to
@@ -53,7 +53,7 @@ const FORMAT: u32 = 1;
 /// The compiler's identity, from `build.rs`: hex SHA-256 over the sources of
 /// `byru-vm`, `byru-parse`, `byru-ast` and `byru-regex`, the parse
 /// hook in `byru-core`, and the lock file.
-pub const FINGERPRINT: &str = env!("ROSICLER_BYTECODE_FINGERPRINT");
+pub const FINGERPRINT: &str = env!("BYRU_BYTECODE_FINGERPRINT");
 
 /// The deepest nesting of bodies the cache writes or reads. A real program's
 /// blocks nest a handful deep; the bound keeps a hostile file from recursing

@@ -8,7 +8,7 @@ use std::process::Command;
 fn prints_what_ruby_does(name: &str) {
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/recorded");
     // From the script's own directory: `warn` prints the path it was given.
-    let output = Command::new(env!("CARGO_BIN_EXE_rosicler"))
+    let output = Command::new(env!("CARGO_BIN_EXE_byru"))
         .current_dir(&fixtures)
         .arg("run")
         .arg(format!("{name}.rb"))
@@ -17,7 +17,7 @@ fn prints_what_ruby_does(name: &str) {
         // needs no zone file.
         .env("TZ", "EST5")
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(output.status.success(), "{name}.rb failed: {stderr}");
     let expected = std::fs::read(fixtures.join(format!("{name}.out"))).expect("the .out reads");
@@ -29,9 +29,7 @@ fn prints_what_ruby_does(name: &str) {
         .enumerate()
         .filter(|(_, (ruby, ours))| ruby != ours)
         .take(20)
-        .map(|(at, (ruby, ours))| {
-            format!("line {}:\n  ruby:     {ruby}\n  rosicler: {ours}", at + 1)
-        })
+        .map(|(at, (ruby, ours))| format!("line {}:\n  ruby:     {ruby}\n  byru: {ours}", at + 1))
         .collect();
     assert!(differing.is_empty(), "{name}.rb:\n{}", differing.join("\n"));
     assert_eq!(

@@ -1,4 +1,4 @@
-//! The write buffer as another process sees it, on the `rosicler` binary
+//! The write buffer as another process sees it, on the `byru` binary
 //! (#41). An IO that is neither `sync` nor a terminal holds what it writes,
 //! up to 8 KiB, as CRuby's `wbuf` does, so the order its bytes reach a file
 //! in is the order of the flushes, not of the writes.
@@ -9,7 +9,7 @@
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 /// stdout and stderr share one open file, as `> f 2>&1` makes them. stderr
 /// writes at once; stdout's lines wait for `fork`, `system` and `spawn`, which
@@ -20,18 +20,18 @@ const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 fn stdout_and_stderr_to_one_file_keep_rubys_order_across_fork() {
     let script =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/io/fork_output_order.rb");
-    let path = std::env::temp_dir().join(format!("rosicler-fork-order-{}", std::process::id()));
+    let path = std::env::temp_dir().join(format!("byru-fork-order-{}", std::process::id()));
     let file = std::fs::File::create(&path).expect("a scratch file");
     // One file description for both, so they share its offset.
     let both = file.try_clone().expect("a second descriptor for the file");
-    let status = Command::new(ROSICLER)
+    let status = Command::new(BYRU)
         .arg("run")
         .arg(&script)
         .stdin(Stdio::null())
         .stdout(file)
         .stderr(both)
         .status()
-        .expect("rosicler runs");
+        .expect("byru runs");
     let written = std::fs::read_to_string(&path).expect("the file was written");
     std::fs::remove_file(&path).ok();
     assert!(status.success(), "output: {written}");
@@ -56,7 +56,7 @@ fn stdout_and_stderr_to_one_file_keep_rubys_order_across_fork() {
 /// write. ruby/spec's `IO#flush` example asks only that each raise.
 #[test]
 fn a_broken_pipe_surfaces_at_flush_and_again_at_close() {
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .arg("-e")
         .arg(
             "r, w = IO.pipe; w.sync = false; w.write('foo'); r.close; \
@@ -64,7 +64,7 @@ fn a_broken_pipe_surfaces_at_flush_and_again_at_close() {
              p [a, b, w.closed?]",
         )
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert!(
         output.status.success(),
         "stderr: {}",

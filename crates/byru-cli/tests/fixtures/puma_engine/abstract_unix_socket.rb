@@ -4,7 +4,7 @@
 # masked in what is printed.
 require "socket"
 
-name = "\0rosicler.abstract.#{$$}"
+name = "\0byru.abstract.#{$$}"
 show = ->(v) { p(v.is_a?(Array) ? v.map { |x| String === x ? x.sub($$.to_s, "PID") : x } : (String === v ? v.sub($$.to_s, "PID") : v)) }
 show.(Socket.sockaddr_un("\0abc").bytesize)
 show.(Socket.sockaddr_un("abc").bytesize)
@@ -21,7 +21,7 @@ client.write "hi"
 show.(accepted.read(2))
 [client, accepted, server].each(&:close)
 begin
-  UNIXSocket.new("\0rosicler.abstract.none.#{$$}")
+  UNIXSocket.new("\0byru.abstract.none.#{$$}")
 rescue SystemCallError => e
   show.([e.class.to_s, e.message])
 end

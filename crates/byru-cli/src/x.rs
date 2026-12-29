@@ -1,19 +1,19 @@
-//! `rosicler x <gem>[@req] [args]` (#68, docs/cli.md, "`rosicler x`"): run a
-//! gem's executable from a GEM_HOME of its own under `~/.rosicler/x/`, leaving
+//! `byru x <gem>[@req] [args]` (#68, docs/cli.md, "`byru x`"): run a
+//! gem's executable from a GEM_HOME of its own under `~/.byru/x/`, leaving
 //! the project untouched.
 //!
 //! RubyGems' `gem exec` and uv's `uvx` are the models. As `gem exec` does,
 //! every run resolves the gem afresh against the source, so an unpinned gem
 //! is its newest version, and the executable is chosen as its `load!`
 //! chooses it. As `uvx` does, the environment is kept between runs, named by
-//! what was resolved: the GEM_HOME is `<rosicler home>/x/<gem>-<version>-<key>/`,
+//! what was resolved: the GEM_HOME is `<byru home>/x/<gem>-<version>-<key>/`,
 //! the key a hash of every gem's full name and `.gem` checksum, so a second
 //! run that resolves to the same gems fetches nothing and links nothing.
 //!
-//! Every step is a piece `rosicler install` uses: the compact index read
+//! Every step is a piece `byru install` uses: the compact index read
 //! ([`install::read_index`]), the resolver, the global store and the GEM_HOME
 //! link. Nothing is read from or written to the current directory: no
-//! Gemfile, no lockfile, no `.rosicler/`.
+//! Gemfile, no lockfile, no `.byru/`.
 
 use std::os::unix::process::CommandExt as _;
 use std::path::{Path, PathBuf};
@@ -29,23 +29,23 @@ use crate::{compact_index, gem_home, gem_requirement, gem_store, home, resolver}
 /// (`Gem::GemNotFoundException`, `UnsatisfiableDependencyError`).
 const EXIT_NOT_FOUND: u8 = 2;
 
-/// Why `rosicler x` stopped before running anything: the exit status, after
+/// Why `byru x` stopped before running anything: the exit status, after
 /// what to say was printed.
 struct Stop(ExitCode);
 
 impl Stop {
     fn failure(message: impl std::fmt::Display) -> Stop {
-        eprintln!("rosicler: x: {message}");
+        eprintln!("byru: x: {message}");
         Stop(ExitCode::FAILURE)
     }
 
     fn not_found(message: impl std::fmt::Display) -> Stop {
-        eprintln!("rosicler: x: {message}");
+        eprintln!("byru: x: {message}");
         Stop(ExitCode::from(EXIT_NOT_FOUND))
     }
 }
 
-/// What to run: `command` is the first word after `rosicler x`, `gem[@req]`;
+/// What to run: `command` is the first word after `byru x`, `gem[@req]`;
 /// `gem`, from `--gem`, names the gem when the executable is named otherwise,
 /// as `gem exec -g` does, and then the requirement in `command` is the gem's.
 pub struct Request<'a> {
@@ -55,7 +55,7 @@ pub struct Request<'a> {
     pub args: &'a [String],
 }
 
-/// `rosicler x`. Returns only when the executable could not be started; once
+/// `byru x`. Returns only when the executable could not be started; once
 /// it starts, it replaces this process, so its exit status is the command's.
 pub fn run(request: &Request) -> ExitCode {
     match prepare(request) {
@@ -80,10 +80,10 @@ fn prepare(request: &Request) -> Result<(PathBuf, PathBuf), Stop> {
     let gem = request.gem.unwrap_or(executable);
     if executable.is_empty() {
         return Err(Stop::failure(
-            "name an executable to run (e.g. rosicler x rubocop)",
+            "name an executable to run (e.g. byru x rubocop)",
         ));
     }
-    // Only the words before the gem are `rosicler x`'s, so an option in its
+    // Only the words before the gem are `byru x`'s, so an option in its
     // place is one it does not have, not a gem.
     if gem.starts_with('-') {
         return Err(Stop::not_found(format!(
@@ -115,15 +115,15 @@ fn prepare(request: &Request) -> Result<(PathBuf, PathBuf), Stop> {
         }],
     };
     let mut prepared = install::prepare(&gemfile, &[], None, None).map_err(|message| {
-        eprintln!("rosicler: x: {message}");
+        eprintln!("byru: x: {message}");
         Stop(ExitCode::from(EXIT_NOT_FOUND))
     })?;
     // The root of the resolver's explanations, where a Gemfile is named.
-    prepared.request.gemfile = "rosicler x".to_owned();
+    prepared.request.gemfile = "byru x".to_owned();
     let requirement = prepared.request.dependencies[0].requirement.clone();
 
-    let Some(home) = home::rosicler_home() else {
-        return Err(Stop::failure("neither ROSICLER_HOME nor HOME is set"));
+    let Some(home) = home::byru_home() else {
+        return Err(Stop::failure("neither BYRU_HOME nor HOME is set"));
     };
     // The request above names a rubygems source.
     let remote = prepared.remote.clone().unwrap_or_default();
@@ -175,7 +175,7 @@ fn prepare(request: &Request) -> Result<(PathBuf, PathBuf), Stop> {
         match sha {
             Some(sha) => wants.push((id, sha.to_ascii_lowercase())),
             // ponytail: a gem with no checksum is refused, since the store
-            // is keyed by it, as `rosicler install` refuses one. Upgrade: hash
+            // is keyed by it, as `byru install` refuses one. Upgrade: hash
             // the `.gem` as it arrives and key the entry by that.
             None => {
                 return Err(Stop::failure(format!(
@@ -194,12 +194,12 @@ fn prepare(request: &Request) -> Result<(PathBuf, PathBuf), Stop> {
         match result {
             Ok(fetched) => {
                 for warning in fetched.warnings {
-                    eprintln!("rosicler: x: warning: {warning}");
+                    eprintln!("byru: x: warning: {warning}");
                 }
                 stored.push((gem, absolute(&fetched.path)));
             }
             Err(err) => {
-                eprintln!("rosicler: x: {err}");
+                eprintln!("byru: x: {err}");
                 ok = false;
             }
         }
@@ -216,7 +216,7 @@ fn prepare(request: &Request) -> Result<(PathBuf, PathBuf), Stop> {
     let gem_home = absolute(&home.join("x").join(directory_name(root, &wants)));
     // ponytail: a built-in gem is fetched and linked as the gem itself, so
     // one with an `ext/` (`json`, which `rubocop` needs) is not activated.
-    // Upgrade: substitute the built-ins here as `rosicler install` does
+    // Upgrade: substitute the built-ins here as `byru install` does
     // (`crate::builtin_gem`, #83).
     let report = gem_home::link(&gem_home, &stored).map_err(Stop::failure)?;
     let choice = choose_executable(&report.executables, gem, executable);
@@ -233,7 +233,7 @@ fn prepare(request: &Request) -> Result<(PathBuf, PathBuf), Stop> {
         let run_from = choice.as_ref().map(|(_, exe)| format!("bin/{exe}: ")).ok();
         for warning in &report.warnings {
             if run_from.as_ref().is_none_or(|p| !warning.starts_with(p)) {
-                eprintln!("rosicler: x: warning: {warning}");
+                eprintln!("byru: x: warning: {warning}");
             }
         }
     }
@@ -346,7 +346,7 @@ fn choose_executable(
                     Err(format!(
                         "ambiguous which executable from gem `{executable}` should be run: \
                          the options are {}; name one, with the gem in --gem \
-                         (rosicler x --gem {executable} {})",
+                         (byru x --gem {executable} {})",
                         options.join(", "),
                         options[0]
                     ))
@@ -361,17 +361,17 @@ fn choose_executable(
     }
 }
 
-/// Replace this process with the stub run by this `rosicler`, with the
+/// Replace this process with the stub run by this `byru`, with the
 /// GEM_HOME as the whole of GEM_HOME and GEM_PATH and its `bin/` first on
-/// PATH, as `rosicler run` sets up a project's. The stub is run as `ruby`'s
-/// command line runs a script, `rosicler -- <stub>`, so the project setup
-/// (docs/cli.md, "What `rosicler run` sets up") does not put the current
+/// PATH, as `byru run` sets up a project's. The stub is run as `ruby`'s
+/// command line runs a script, `byru -- <stub>`, so the project setup
+/// (docs/cli.md, "What `byru run` sets up") does not put the current
 /// directory's gems in place of these.
 fn exec(gem_home: &Path, stub: &Path, args: &[String]) -> ExitCode {
     let exe = match std::env::current_exe() {
         Ok(exe) => exe,
         Err(err) => {
-            eprintln!("rosicler: x: cannot find the rosicler executable: {err}");
+            eprintln!("byru: x: cannot find the byru executable: {err}");
             return ExitCode::FAILURE;
         }
     };
@@ -383,7 +383,7 @@ fn exec(gem_home: &Path, stub: &Path, args: &[String]) -> ExitCode {
     let path = match std::env::join_paths(path) {
         Ok(path) => path,
         Err(err) => {
-            eprintln!("rosicler: x: PATH: {err}");
+            eprintln!("byru: x: PATH: {err}");
             return ExitCode::FAILURE;
         }
     };
@@ -395,7 +395,7 @@ fn exec(gem_home: &Path, stub: &Path, args: &[String]) -> ExitCode {
         .env("GEM_PATH", gem_home)
         .env("PATH", path)
         .exec();
-    eprintln!("rosicler: x: cannot run {}: {err}", stub.display());
+    eprintln!("byru: x: cannot run {}: {err}", stub.display());
     ExitCode::FAILURE
 }
 

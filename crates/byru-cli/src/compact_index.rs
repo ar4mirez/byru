@@ -3,7 +3,7 @@
 //! rubygems.org's compact index is the API Bundler resolves against: `/versions`
 //! (every gem and version, append-only), `/info/<gem>` (one line per version
 //! with its dependencies and checksum) and `/names`. Each is cached under
-//! `<rosicler home>/index/<host>/` and brought up to date the way Bundler's
+//! `<byru home>/index/<host>/` and brought up to date the way Bundler's
 //! `CompactIndexClient::Updater` does it:
 //!
 //! - With a non-empty cached copy, ask for the bytes from one before its end
@@ -27,7 +27,7 @@
 //! requests are in flight at once.
 //!
 //! Every file is written to a temporary name beside it and renamed into
-//! place, so a reader (another `rosicler` running now) sees the old copy or the
+//! place, so a reader (another `byru` running now) sees the old copy or the
 //! new one, never half of one.
 //!
 //! A private source (#89) is the same API behind HTTP Basic credentials
@@ -221,7 +221,7 @@ impl Client {
         // `Remote#apply_auth`: the configured ones only when the URL has none.
         let auth = own.or_else(|| settings.credentials_for(&base));
         let http = reqwest::Client::builder()
-            .user_agent(concat!("rosicler/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("byru/", env!("CARGO_PKG_VERSION")))
             .build()
             .map_err(|e| Error::Http(base.clone(), e))?;
         let dir = home.join("index").join(cache_name(&base));

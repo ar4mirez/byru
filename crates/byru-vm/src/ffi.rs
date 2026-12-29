@@ -1,10 +1,10 @@
-//! `Rosicler::FFI` (#105): calling C from Ruby, on libffi.
+//! `Byru::FFI` (#105): calling C from Ruby, on libffi.
 //!
 //! What Ruby cannot say for `fiddle`: `dlopen(3)` and `dlsym(3)`, the C heap
 //! (`malloc`, `realloc`, `free`), reading and writing bytes at an address, a
 //! call through libffi, and a closure — a C function pointer that calls back
 //! into Ruby. Everything above that, the types and conversions, `Fiddle` and
-//! the `Rosicler::FFI` module, is `lib/rosicler/ffi.rb` and `lib/fiddle/rosicler.rb`
+//! the `Byru::FFI` module, is `lib/byru/ffi.rb` and `lib/fiddle/byru.rb`
 //! over the `__ffi_*__` primitives `interp.rs` makes of these.
 //!
 //! Values cross as *slots*: eight bytes each, an integer's two's-complement
@@ -43,7 +43,7 @@ use corosensei::{Coroutine, CoroutineResult, Yielder};
 use libffi::low;
 use libffi::middle::{Cif, Type};
 
-// Fiddle's type codes (`fiddle.h`), which `lib/rosicler/ffi.rb` uses too. A
+// Fiddle's type codes (`fiddle.h`), which `lib/byru/ffi.rb` uses too. A
 // negative code is the unsigned form of the positive one.
 pub const VOID: i64 = 0;
 pub const VOIDP: i64 = 1;
@@ -78,7 +78,7 @@ pub fn ffi_type(code: i64) -> Result<Type, i64> {
         LONG_LONG => pick(Type::c_longlong(), Type::c_ulonglong()),
         FLOAT => Type::f32(),
         DOUBLE => Type::f64(),
-        // `sizeof(bool)` is 1 on every platform Rosicler builds for.
+        // `sizeof(bool)` is 1 on every platform Byru builds for.
         BOOL => Type::u8(),
         _ => return Err(code),
     })
@@ -175,7 +175,7 @@ unsafe fn load_return(code: i64, place: *const c_void) -> u64 {
     unsafe {
         match code.abs() {
             CHAR | SHORT | INT | BOOL => {
-                // `ffi_arg` is 64 bits wherever Rosicler builds.
+                // `ffi_arg` is 64 bits wherever Byru builds.
                 #[allow(clippy::useless_conversion)]
                 let wide = u64::from(place.cast::<low::ffi_arg>().read());
                 let mut narrow = [0u64; 1];
@@ -201,7 +201,7 @@ unsafe fn store_return(code: i64, slot: u64, place: *mut c_void) {
                 let mut narrow = [0u64; 1];
                 store(code, slot, narrow.as_mut_ptr().cast());
                 let widened = load(code, narrow.as_ptr().cast());
-                // `ffi_arg` is a register: 64 bits on every platform Rosicler
+                // `ffi_arg` is a register: 64 bits on every platform Byru
                 // builds for, where this is no cast at all.
                 #[allow(clippy::unnecessary_cast)]
                 place.cast::<low::ffi_arg>().write(widened as low::ffi_arg);

@@ -10,7 +10,7 @@ module Comparable
     return true if __identical__(other)
     comparing = Fiber.current.__comparing__
     unless comparing.empty?
-      throw :__rosicler_comparable_recursion__ if comparing.__holds__?(self, other)
+      throw :__byru_comparable_recursion__ if comparing.__holds__?(self, other)
       comparing.push(self, other)
       begin
         return __equal_cmp__(other)
@@ -21,7 +21,7 @@ module Comparable
     comparing.push(self, other)
     begin
       finished = false
-      equal = catch(:__rosicler_comparable_recursion__) do
+      equal = catch(:__byru_comparable_recursion__) do
         answer = __equal_cmp__(other)
         finished = true
         answer

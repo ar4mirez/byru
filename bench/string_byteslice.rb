@@ -3,7 +3,7 @@
 # whatever the length of the String it is taken from.
 #
 #   scripts/bench.sh string_byteslice
-#   target/release/rosicler run bench/string_byteslice.rb
+#   target/release/byru run bench/string_byteslice.rb
 #   ruby --yjit bench/string_byteslice.rb
 #
 # One file for both sides, so neither can quietly measure something else.

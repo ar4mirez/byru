@@ -1,5 +1,5 @@
 //! Private gem sources (#89, docs/package-manager.md, "Index client"):
-//! `rosicler install` against gem servers on 127.0.0.1 that `fixtures/
+//! `byru install` against gem servers on 127.0.0.1 that `fixtures/
 //! private_source/` holds (`snapshot.rb` built them from the real `.gem`s in
 //! `fixtures/install/gems/`): a compact index behind HTTP Basic credentials,
 //! taken from the source's URL, the environment or `.bundle/config`; a
@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::{Arc, Mutex};
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 const SECRET: &str = "s3cret-pw";
 
 /// Each request's path and `Authorization` header.
@@ -161,7 +161,7 @@ fn base64(bytes: &[u8]) -> String {
     out
 }
 
-/// A project and a Rosicler home of its own.
+/// A project and a Byru home of its own.
 struct Sandbox {
     root: PathBuf,
 }
@@ -191,7 +191,7 @@ impl Sandbox {
         fs::read_to_string(self.project().join(name)).unwrap()
     }
 
-    /// `rosicler install`, with nothing of the environment's gems, proxies or
+    /// `byru install`, with nothing of the environment's gems, proxies or
     /// Bundler settings, and `env` added.
     fn install(&self, env: &[(&str, &str)]) -> Output {
         self.install_with(&[], env)
@@ -199,12 +199,12 @@ impl Sandbox {
 
     /// [`Sandbox::install`] with `args` after `install`.
     fn install_with(&self, args: &[&str], env: &[(&str, &str)]) -> Output {
-        let mut command = Command::new(ROSICLER);
+        let mut command = Command::new(BYRU);
         command
             .arg("install")
             .args(args)
             .current_dir(self.project())
-            .env("ROSICLER_HOME", self.root.join("home"))
+            .env("BYRU_HOME", self.root.join("home"))
             .env("HOME", self.root.join("user"));
         for (var, _) in std::env::vars() {
             if var.starts_with("BUNDLE_")
@@ -215,11 +215,11 @@ impl Sandbox {
             }
         }
         command.envs(env.iter().copied());
-        command.output().expect("rosicler runs")
+        command.output().expect("byru runs")
     }
 
     fn linked(&self) -> Vec<String> {
-        let mut names: Vec<String> = fs::read_dir(self.project().join(".rosicler/gem_home/gems"))
+        let mut names: Vec<String> = fs::read_dir(self.project().join(".byru/gem_home/gems"))
             .map(|dir| {
                 dir.flatten()
                     .map(|e| e.file_name().to_string_lossy().into_owned())

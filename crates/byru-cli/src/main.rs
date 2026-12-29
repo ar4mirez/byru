@@ -1,7 +1,7 @@
-//! The `rosicler` binary.
+//! The `byru` binary.
 //!
 //! Phase 0 ships the skeleton: argument parsing, a version banner, and
-//! `rosicler parse`, which is the debugging window onto `byru_ast` that every
+//! `byru parse`, which is the debugging window onto `byru_ast` that every
 //! later phase is built through. Subcommands land one issue at a time; see
 //! `docs/cli.md` for the full surface.
 
@@ -57,26 +57,26 @@ use std::time::Instant;
 
 use clap::{Parser, Subcommand, ValueEnum};
 
-const MILESTONES: &str = "https://github.com/ar4mirez/rosicler/milestones";
+const MILESTONES: &str = "https://github.com/ar4mirez/byru/milestones";
 
 /// Shown under the options list: what this build runs, and where to read what
 /// works today, which the README keeps current rather than this text.
 const AFTER_HELP: &str = "\
-Rosicler runs Ruby 4.0 programs; see https://github.com/ar4mirez/rosicler for what
+Byru runs Ruby 4.0 programs; see https://github.com/ar4mirez/byru for what
 works today.
 
-Progress: https://github.com/ar4mirez/rosicler/milestones";
+Progress: https://github.com/ar4mirez/byru/milestones";
 
 #[derive(Parser, Debug)]
 #[command(
-    name = "rosicler",
+    name = "byru",
     about = "A Ruby engine and toolchain, in one binary.",
     disable_version_flag = true,
     arg_required_else_help = true,
-    // `rosicler app.rb x`: once a file is named, the words after it are its
+    // `byru app.rb x`: once a file is named, the words after it are its
     // `ARGV`, never a subcommand.
     args_conflicts_with_subcommands = true,
-    override_usage = "rosicler [OPTIONS] [COMMAND]",
+    override_usage = "byru [OPTIONS] [COMMAND]",
     after_help = AFTER_HELP,
 )]
 struct Cli {
@@ -90,7 +90,7 @@ struct Cli {
     version: bool,
 
     /// Hidden so `--help` does not advertise a surface that is not built. It exists
-    /// only to turn `rosicler app.rb` from "unexpected argument" into a real answer.
+    /// only to turn `byru app.rb` from "unexpected argument" into a real answer.
     #[arg(hide = true)]
     file: Option<String>,
 
@@ -112,13 +112,13 @@ enum Command {
 
         /// Print the compiled bytecode instead of running it.
         ///
-        /// The debugging window onto the compiler that `rosicler parse` is onto
+        /// The debugging window onto the compiler that `byru parse` is onto
         /// the syntax tree.
         #[arg(long)]
         dump_bytecode: bool,
 
-        /// Fail when the project's `.rosicler-version`, `.ruby-version` or
-        /// Gemfile `ruby` directive asks for a Rosicler or Ruby this build does
+        /// Fail when the project's `.byru-version`, `.ruby-version` or
+        /// Gemfile `ruby` directive asks for a Byru or Ruby this build does
         /// not implement.
         ///
         /// Without it the mismatch is a warning and the program runs.
@@ -140,13 +140,13 @@ enum Command {
     /// `test/test_helper.rb` once, then forks the workers, so what the helper
     /// boots is booted once. Each worker is handed one file at a time, the
     /// longest first by the times the last run kept in
-    /// `.rosicler/test_timings.json`. A worker that dies while running a file
+    /// `.byru/test_timings.json`. A worker that dies while running a file
     /// is reported with that file.
     /// `spec/**/*_spec.rb` files run after them the same way, `rspec/core`
     /// and `spec/spec_helper.rb` required once, each worker running its
     /// files' examples through RSpec's own runner. Prints a dot for each
     /// test as it passes, then each failure with its `file:line` and
-    /// backtrace, gem frames folded, a summary line, and a `rosicler test
+    /// backtrace, gem frames folded, a summary line, and a `byru test
     /// file:line` command to run each failure again. Exits 1 when anything
     /// failed. `--reporter json` prints one JSON object per event instead,
     /// for tools, and `--reporter junit` JUnit XML, for CI.
@@ -171,7 +171,7 @@ enum Command {
         /// `app/**/NAME.rb` or `lib/**/NAME.rb` runs `test/**/NAME_test.rb`
         /// and `spec/**/NAME_spec.rb`; any other change runs what failed
         /// last. Enter runs every test, whatever paths were given. Paths
-        /// `.gitignore` excludes do not count, nor does `.rosicler/`.
+        /// `.gitignore` excludes do not count, nor does `.byru/`.
         #[arg(long)]
         watch: bool,
         /// Where `--watch` has each run record what failed.
@@ -179,7 +179,7 @@ enum Command {
         record_failures: Option<PathBuf>,
     },
 
-    /// Install the Gemfile's gems into the project's `.rosicler/gem_home/`.
+    /// Install the Gemfile's gems into the project's `.byru/gem_home/`.
     ///
     /// Resolves the Gemfile, keeping to `Gemfile.lock` as Bundler does when
     /// no update is asked for, fetches each gem into the global store once
@@ -199,7 +199,7 @@ enum Command {
     /// Writes a `gem` line for each, as `bundle add` writes it: at the end
     /// of the Gemfile, or at the end of a `group` block naming exactly the
     /// groups given, with the requirement `~>` the version resolved (`~> 4.2`
-    /// for 4.2.1) unless one is given after `@`. Then installs, as `rosicler
+    /// for 4.2.1) unless one is given after `@`. Then installs, as `byru
     /// install` does. Nothing is written when the gems do not resolve or
     /// install: the Gemfile and the lockfile stay as they were. A gem the
     /// Gemfile already lists with the same requirement is not added again.
@@ -223,7 +223,7 @@ enum Command {
     ///
     /// Takes each gem's `gem` lines out of the Gemfile, as `bundle remove`
     /// does, with a `group` block left empty; every other byte of the file
-    /// stays. Then installs, as `rosicler install` does, keeping every other
+    /// stays. Then installs, as `byru install` does, keeping every other
     /// locked version, so only the gems removed and those nothing else needs
     /// leave the lockfile. Nothing is written when that fails.
     Remove {
@@ -238,7 +238,7 @@ enum Command {
     /// locked gem it depends on, and moved to the newest version the Gemfile
     /// allows; every other gem keeps its locked version. With no gems, every
     /// gem is unlocked. No gem goes below its locked version unless a
-    /// conflict takes it there. Then installs, as `rosicler install` does.
+    /// conflict takes it there. Then installs, as `byru install` does.
     /// Nothing is written when that fails: the lockfile stays as it was.
     Update {
         /// The gems to update; every gem when none is named.
@@ -274,10 +274,10 @@ enum Command {
     ///
     /// Resolves the gem afresh, as `gem exec` does, fetches it and its
     /// dependencies into the global store, links them into a GEM_HOME of
-    /// their own under `~/.rosicler/x/`, named by what was resolved so a
+    /// their own under `~/.byru/x/`, named by what was resolved so a
     /// second run reuses it, and runs the executable there with the
     /// arguments that follow. The current directory's Gemfile, lockfile and
-    /// `.rosicler/` are neither read nor written. Exits with the command's
+    /// `.byru/` are neither read nor written. Exits with the command's
     /// status.
     X {
         /// The source to resolve against and fetch from.
@@ -285,7 +285,7 @@ enum Command {
         source: String,
 
         /// The gem to run the executable from, when it is named otherwise:
-        /// `rosicler x --gem rspec-core rspec`. The requirement after `@` is
+        /// `byru x --gem rspec-core rspec`. The requirement after `@` is
         /// then this gem's.
         #[arg(short = 'g', long, value_name = "GEM")]
         gem: Option<String>,
@@ -305,8 +305,8 @@ enum Command {
 
     /// Scaffold a project in the current directory.
     ///
-    /// Writes a Gemfile, a `.rosicler-version` naming this Rosicler, a `test/`
-    /// directory and `.gitignore` entries for `.rosicler/` and `.bundle/`.
+    /// Writes a Gemfile, a `.byru-version` naming this Byru, a `test/`
+    /// directory and `.gitignore` entries for `.byru/` and `.bundle/`.
     /// Anything already there is kept: nothing is overwritten.
     Init,
 
@@ -315,7 +315,7 @@ enum Command {
     ///
     /// The debugging window onto the index client the resolver reads through
     /// (docs/package-manager.md, "Index client"): `/versions` always, `/names`
-    /// with `--names`, and `/info/<gem>` for each gem named. Hidden: `rosicler
+    /// with `--names`, and `/info/<gem>` for each gem named. Hidden: `byru
     /// install` is the command that uses the index.
     #[command(hide = true)]
     Index {
@@ -333,11 +333,11 @@ enum Command {
 
     /// Fetch gems into the global store, and print what each one needed.
     ///
-    /// The debugging window onto the store `rosicler install` links
+    /// The debugging window onto the store `byru install` links
     /// projects to (docs/package-manager.md, "Global store"): each gem's
     /// checksum is read from the source's compact index, which is brought up
     /// to date first, and a gem already stored with that checksum is not
-    /// fetched again. Hidden: `rosicler install` is the command that uses the
+    /// fetched again. Hidden: `byru install` is the command that uses the
     /// store.
     #[command(hide = true)]
     Fetch {
@@ -360,12 +360,12 @@ enum Command {
     /// Resolve a Gemfile's dependencies against its source's compact index,
     /// and print the gems chosen.
     ///
-    /// The debugging window onto the resolver `rosicler install` runs
+    /// The debugging window onto the resolver `byru install` runs
     /// (docs/package-manager.md, "Resolver"): it reads the dependency JSON
     /// `shims/gemfile_eval.rb` prints, brings the index up to date for every
     /// gem those dependencies can reach, and prints one line per gem as a
     /// lockfile's `specs:` lists it, or Bundler's explanation of why there
-    /// is no resolution. Hidden: `rosicler install` is the command that
+    /// is no resolution. Hidden: `byru install` is the command that
     /// resolves.
     #[command(hide = true)]
     Resolve {
@@ -407,12 +407,12 @@ enum Command {
         update: Option<Vec<String>>,
 
         /// The Ruby to resolve for, which `required_ruby_version` is checked
-        /// against. Rosicler's `RUBY_VERSION` when not given.
+        /// against. Byru's `RUBY_VERSION` when not given.
         #[arg(long, value_name = "VERSION")]
         ruby_version: Option<String>,
 
         /// The RubyGems to resolve for, which `required_rubygems_version` is
-        /// checked against. The RubyGems Rosicler ships when not given.
+        /// checked against. The RubyGems Byru ships when not given.
         #[arg(long, value_name = "VERSION")]
         rubygems_version: Option<String>,
     },
@@ -421,7 +421,7 @@ enum Command {
     ///
     /// The debugging window onto the lockfile reader and writer
     /// (docs/package-manager.md, "Lockfile"): a lockfile Bundler wrote comes
-    /// back byte for byte. Hidden: `rosicler install` is the command that
+    /// back byte for byte. Hidden: `byru install` is the command that
     /// reads and writes lockfiles.
     #[command(hide = true)]
     Lockfile {
@@ -432,14 +432,14 @@ enum Command {
     /// Write a require map of the standard library and the directories
     /// given.
     ///
-    /// The debugging window onto the map `rosicler install` writes for the
+    /// The debugging window onto the map `byru install` writes for the
     /// installed gems' `require_paths` (docs/cli.md, "Bytecode cache and
     /// require map"), for a GEM_HOME made some other way, and for
-    /// `bench/require_map.rb`. Hidden: `rosicler install` is the command that
+    /// `bench/require_map.rb`. Hidden: `byru install` is the command that
     /// writes the map.
     #[command(hide = true)]
     RequireMap {
-        /// Where to write it: a project's `.rosicler/require_map.bin` is the
+        /// Where to write it: a project's `.byru/require_map.bin` is the
         /// one its programs read.
         out: PathBuf,
 
@@ -447,7 +447,7 @@ enum Command {
         dirs: Vec<PathBuf>,
     },
 
-    /// Build a single executable: this `rosicler` with a project packed in.
+    /// Build a single executable: this `byru` with a project packed in.
     ///
     /// The payload (docs/build.md) holds the project's files as `.gitignore`
     /// keeps them, the gems of the lockfile's `default` group and of each
@@ -481,9 +481,9 @@ enum Command {
         env: Vec<String>,
 
         /// Write the app for another platform: x86_64-linux, aarch64-linux,
-        /// x86_64-macos or aarch64-macos. The `rosicler` release binary of
+        /// x86_64-macos or aarch64-macos. The `byru` release binary of
         /// this version for it is downloaded once, into
-        /// `~/.rosicler/targets/`, and the payload written into it.
+        /// `~/.byru/targets/`, and the payload written into it.
         #[arg(long, value_name = "TRIPLE")]
         target: Option<String>,
 
@@ -492,13 +492,13 @@ enum Command {
         argv: Vec<String>,
     },
 
-    /// Write a compiled app: a `rosicler` with a payload and its trailer.
+    /// Write a compiled app: a `byru` with a payload and its trailer.
     ///
-    /// The debugging window onto the writer `rosicler build --compile` packs
+    /// The debugging window onto the writer `byru build --compile` packs
     /// its payload with (docs/build.md, "Format"): on Linux the payload and
-    /// trailer are appended, and on macOS they go in the `__ROSICLER,__payload`
+    /// trailer are appended, and on macOS they go in the `__BYRU,__payload`
     /// section and the result is signed again ad hoc with `codesign`. Hidden:
-    /// `rosicler build` is the command that makes apps.
+    /// `byru build` is the command that makes apps.
     #[command(hide = true)]
     Pack {
         /// The payload, any bytes, written as they are.
@@ -540,8 +540,8 @@ fn main() -> ExitCode {
         return code;
     }
 
-    // `rosicler -e CODE`, `rosicler -w script.rb`: a `ruby` command line, parsed
-    // as `ruby` parses one (#62). `rosicler`'s own `-h` and `-V` stay clap's.
+    // `byru -e CODE`, `byru -w script.rb`: a `ruby` command line, parsed
+    // as `ruby` parses one (#62). `byru`'s own `-h` and `-V` stay clap's.
     // The words as bytes, so a `-e` in another encoding arrives unmangled,
     // and as UTF-8 for everything else.
     let raw: Vec<Vec<u8>> = std::env::args_os()
@@ -558,8 +558,8 @@ fn main() -> ExitCode {
     {
         return ruby_command(&words, &raw, false);
     }
-    // `rosicler run -e CODE`, `rosicler run -w app.rb`: `ruby`'s command line,
-    // with the project's gems visible as `rosicler run` makes them. `run`'s
+    // `byru run -e CODE`, `byru run -w app.rb`: `ruby`'s command line,
+    // with the project's gems visible as `byru run` makes them. `run`'s
     // own flags stay clap's.
     if words.first().is_some_and(|w| w == "run")
         && words.get(1).is_some_and(|second| {
@@ -574,12 +574,12 @@ fn main() -> ExitCode {
         return ruby_command(&words[1..], &raw[1..], true);
     }
 
-    // `arg_required_else_help` means a bare `rosicler` never reaches this point: clap
+    // `arg_required_else_help` means a bare `byru` never reaches this point: clap
     // prints help and exits non-zero, so a typo is never a silent success.
     // Every word after the program's file is its `ARGV`, `--version`, `-h`
     // and `--` included, as `ruby show.rb --help` gives `["--help"]` (#895).
     // Clap reads only the words before them, so none can be taken for
-    // `rosicler`'s or `run`'s own flags; the program gets the rest as they are.
+    // `byru`'s or `run`'s own flags; the program gets the rest as they are.
     let cli = match program_args_start(&words) {
         Some(start) => {
             // `start + 1`: the program name comes first in `args_os`.
@@ -729,7 +729,7 @@ fn main() -> ExitCode {
             return match byru_vm::require_map::write(&out, &roots) {
                 Ok(()) => ExitCode::SUCCESS,
                 Err(err) => {
-                    eprintln!("rosicler: require-map: {}: {err}", out.display());
+                    eprintln!("byru: require-map: {}: {err}", out.display());
                     ExitCode::FAILURE
                 }
             };
@@ -761,16 +761,16 @@ fn main() -> ExitCode {
         // of it; anything else is a script, as `ruby` takes it, and a missing
         // one is `ruby`'s LoadError.
         if looks_like_a_ruby_file(&argument) || !looks_like_a_subcommand_typo(&argument) {
-            // The same as `rosicler run`, which reads the project's Ruby.
+            // The same as `byru run`, which reads the project's Ruby.
             project_ruby_version_ok(false);
             let mut words = vec![argument];
             words.extend(cli.args);
             let raw: Vec<Vec<u8>> = words.iter().map(|w| w.clone().into_bytes()).collect();
             return ruby_command(&words, &raw, true);
         }
-        eprintln!("rosicler: unknown subcommand `{argument}`.");
+        eprintln!("byru: unknown subcommand `{argument}`.");
         eprintln!(
-            "        This build has: run, init, install, add, remove, update, x, test, build, parse. Try `rosicler --help`."
+            "        This build has: run, init, install, add, remove, update, x, test, build, parse. Try `byru --help`."
         );
         return ExitCode::from(EXIT_USAGE);
     }
@@ -779,7 +779,7 @@ fn main() -> ExitCode {
 }
 
 /// What this executable does when it is a compiled app: `None` when it is
-/// a plain `rosicler`, which costs one seek and one 48-byte read of its own file,
+/// a plain `byru`, which costs one seek and one 48-byte read of its own file,
 /// after reading its load commands on macOS to find the payload section.
 /// A compiled app runs its entry point (`app.rs`), hashing its payload only
 /// when it first extracts it.
@@ -790,45 +790,45 @@ fn compiled_app() -> Option<ExitCode> {
     if let Ok(None) = found {
         return None;
     }
-    let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("rosicler"));
+    let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("byru"));
     match found {
         Ok(None) => None,
         Ok(Some(found)) => Some(app::run(&mut file, found, &exe)),
         Err(err) => {
-            eprintln!("rosicler: `{}`: {err}", exe.display());
+            eprintln!("byru: `{}`: {err}", exe.display());
             Some(ExitCode::FAILURE)
         }
     }
 }
 
-/// `rosicler pack`: write `payload` into a copy of this `rosicler` at `output`.
+/// `byru pack`: write `payload` into a copy of this `byru` at `output`.
 fn pack_command(payload: &Path, output: &Path) -> ExitCode {
     let binary = match std::env::current_exe() {
         Ok(binary) => binary,
         Err(err) => {
-            eprintln!("rosicler: pack: cannot find this executable: {err}");
+            eprintln!("byru: pack: cannot find this executable: {err}");
             return ExitCode::FAILURE;
         }
     };
     let mut payload = match trailer::Payload::from_file(payload) {
         Ok(payload) => payload,
         Err(err) => {
-            eprintln!("rosicler: pack: {}: {err}", payload.display());
+            eprintln!("byru: pack: {}: {err}", payload.display());
             return ExitCode::FAILURE;
         }
     };
     match trailer::write(&binary, &mut payload, output) {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
-            eprintln!("rosicler: pack: {}: {err}", output.display());
+            eprintln!("byru: pack: {}: {err}", output.display());
             ExitCode::FAILURE
         }
     }
 }
 
-/// Where the program's `ARGV` starts in `rosicler`'s words (the program name
+/// Where the program's `ARGV` starts in `byru`'s words (the program name
 /// left out), when they name a program file: the word after the file in
-/// `rosicler <file>`, and in `rosicler run [--watch|--dump-bytecode|
+/// `byru <file>`, and in `byru run [--watch|--dump-bytecode|
 /// --strict-ruby-version]... [--] <file>`. `None` for every other command
 /// line, which clap reads whole, as it does `run -h` before the file.
 fn program_args_start(words: &[String]) -> Option<usize> {
@@ -848,14 +848,14 @@ fn program_args_start(words: &[String]) -> Option<usize> {
         return None;
     }
     // A subcommand's words are its own; a first word starting with `-` is
-    // `rosicler`'s own flag, as `ruby`'s were handled before this.
+    // `byru`'s own flag, as `ruby`'s were handled before this.
     let subcommand = first == "help" || Cli::command().find_subcommand(first).is_some();
     (!first.starts_with('-') && !subcommand).then_some(1)
 }
 
 /// Whether a bare argument is a Ruby file rather than a mistyped subcommand.
-/// Named `.rb`, or on disk under any name — `rosicler Rakefile` should be read as
-/// a file, and `rosicler pasre` should not.
+/// Named `.rb`, or on disk under any name — `byru Rakefile` should be read as
+/// a file, and `byru pasre` should not.
 fn looks_like_a_subcommand_typo(argument: &str) -> bool {
     ["run", "init", "install", "build", "parse", "help"]
         .iter()
@@ -885,31 +885,31 @@ fn looks_like_a_ruby_file(argument: &str) -> bool {
 }
 
 // ---------------------------------------------------------------------------
-// rosicler init
+// byru init
 // ---------------------------------------------------------------------------
 
 fn init_command() -> ExitCode {
     let dir = match std::env::current_dir() {
         Ok(dir) => dir,
         Err(err) => {
-            eprintln!("rosicler: cannot read the current directory: {err}");
+            eprintln!("byru: cannot read the current directory: {err}");
             return ExitCode::from(EXIT_USAGE);
         }
     };
     match init::run(&dir) {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
-            eprintln!("rosicler: init failed in `{}`: {err}", dir.display());
+            eprintln!("byru: init failed in `{}`: {err}", dir.display());
             ExitCode::FAILURE
         }
     }
 }
 
 // ---------------------------------------------------------------------------
-// rosicler fetch
+// byru fetch
 // ---------------------------------------------------------------------------
 
-/// Fetch each gem into the store under the Rosicler home and print the store's
+/// Fetch each gem into the store under the Byru home and print the store's
 /// directory, then one line per gem: `rack-3.1.8: fetched 89088 bytes`, or
 /// `rack-3.1.8: in the store`. The checksum each is verified against is its
 /// `/info` line's, after the index is brought up to date. With a `gem_home`,
@@ -921,19 +921,19 @@ fn fetch_command(source: &str, gem_home: Option<&Path>, specs: &[String]) -> Exi
         match gem_store::GemId::parse(spec) {
             Ok(gem) => gems.push(gem),
             Err(err) => {
-                eprintln!("rosicler: fetch: {err}");
+                eprintln!("byru: fetch: {err}");
                 return ExitCode::from(EXIT_USAGE);
             }
         }
     }
-    let Some(home) = home::rosicler_home() else {
-        eprintln!("rosicler: fetch: neither ROSICLER_HOME nor HOME is set");
+    let Some(home) = home::byru_home() else {
+        eprintln!("byru: fetch: neither BYRU_HOME nor HOME is set");
         return ExitCode::FAILURE;
     };
     let client = match compact_index::Client::new(source, &home) {
         Ok(client) => client,
         Err(err) => {
-            eprintln!("rosicler: fetch: {err}");
+            eprintln!("byru: fetch: {err}");
             return ExitCode::from(EXIT_USAGE);
         }
     };
@@ -943,14 +943,14 @@ fn fetch_command(source: &str, gem_home: Option<&Path>, specs: &[String]) -> Exi
     {
         Ok(runtime) => runtime,
         Err(err) => {
-            eprintln!("rosicler: fetch: cannot start the async runtime: {err}");
+            eprintln!("byru: fetch: cannot start the async runtime: {err}");
             return ExitCode::FAILURE;
         }
     };
     runtime.block_on(async {
         let mut ok = true;
         if let Err(err) = client.versions().await {
-            eprintln!("rosicler: fetch: {err}");
+            eprintln!("byru: fetch: {err}");
             return ExitCode::FAILURE;
         }
         let names: Vec<String> = gems.iter().map(|g| g.name.clone()).collect();
@@ -958,13 +958,13 @@ fn fetch_command(source: &str, gem_home: Option<&Path>, specs: &[String]) -> Exi
             Ok(results) => {
                 for (_, result) in results {
                     if let Err(err) = result {
-                        eprintln!("rosicler: fetch: {err}");
+                        eprintln!("byru: fetch: {err}");
                         ok = false;
                     }
                 }
             }
             Err(err) => {
-                eprintln!("rosicler: fetch: {err}");
+                eprintln!("byru: fetch: {err}");
                 return ExitCode::FAILURE;
             }
         }
@@ -978,14 +978,14 @@ fn fetch_command(source: &str, gem_home: Option<&Path>, specs: &[String]) -> Exi
                     // refused, since the store is keyed by it. Upgrade: take
                     // the lockfile's CHECKSUMS entry (#80) when there is one.
                     eprintln!(
-                        "rosicler: fetch: {}: {source} lists no checksum for it",
+                        "byru: fetch: {}: {source} lists no checksum for it",
                         gem.full_name()
                     );
                     ok = false;
                 }
                 None => {
                     eprintln!(
-                        "rosicler: fetch: {}: {source} does not list it",
+                        "byru: fetch: {}: {source} does not list it",
                         gem.full_name()
                     );
                     ok = false;
@@ -1010,11 +1010,11 @@ fn fetch_command(source: &str, gem_home: Option<&Path>, specs: &[String]) -> Exi
                         entry.display()
                     );
                     for warning in fetched.warnings {
-                        eprintln!("rosicler: fetch: warning: {warning}");
+                        eprintln!("byru: fetch: warning: {warning}");
                     }
                 }
                 Err(err) => {
-                    eprintln!("rosicler: fetch: {err}");
+                    eprintln!("byru: fetch: {err}");
                     ok = false;
                 }
             }
@@ -1035,7 +1035,7 @@ fn fetch_command(source: &str, gem_home: Option<&Path>, specs: &[String]) -> Exi
 /// Link stored gems into `gem_home` and print it, then one line per gem
 /// (`linked` or `current`) and per gem removed.
 fn link_gem_home(gem_home: &Path, stored: &[(gem_store::GemId, PathBuf)]) -> bool {
-    // Symlinks name the store by an absolute path, whatever ROSICLER_HOME is.
+    // Symlinks name the store by an absolute path, whatever BYRU_HOME is.
     let absolute = |p: &Path| std::path::absolute(p).unwrap_or_else(|_| p.to_owned());
     let stored: Vec<_> = stored
         .iter()
@@ -1052,19 +1052,19 @@ fn link_gem_home(gem_home: &Path, stored: &[(gem_store::GemId, PathBuf)]) -> boo
                 println!("{gem}: removed");
             }
             for warning in &report.warnings {
-                eprintln!("rosicler: fetch: warning: {warning}");
+                eprintln!("byru: fetch: warning: {warning}");
             }
             true
         }
         Err(err) => {
-            eprintln!("rosicler: fetch: {err}");
+            eprintln!("byru: fetch: {err}");
             false
         }
     }
 }
 
 // ---------------------------------------------------------------------------
-// rosicler resolve
+// byru resolve
 // ---------------------------------------------------------------------------
 
 /// Resolve the dependency JSON at `deps` (`-`: standard input) and print one
@@ -1082,7 +1082,7 @@ fn resolve_command(
     rubygems_version: Option<&str>,
 ) -> ExitCode {
     let usage = |message: String| {
-        eprintln!("rosicler: resolve: {message}");
+        eprintln!("byru: resolve: {message}");
         ExitCode::from(EXIT_USAGE)
     };
     let text = if deps == Path::new("-") {
@@ -1112,13 +1112,13 @@ fn resolve_command(
         Ok(prepared) => prepared,
         Err(message) => return usage(message),
     };
-    // ponytail: git and path sources are read by `rosicler install`, which
+    // ponytail: git and path sources are read by `byru install`, which
     // clones and evaluates them, and so are scoped rubygems sources; this
     // tool resolves against one index only. Upgrade by reading them here as
     // `Session::resolve` does.
     if !sources.is_empty() || !scoped.is_empty() {
         return usage(
-            "git, path and scoped rubygems sources are resolved by `rosicler install`".to_owned(),
+            "git, path and scoped rubygems sources are resolved by `byru install`".to_owned(),
         );
     }
     let Some(remote) = remote else {
@@ -1166,8 +1166,8 @@ fn resolve_command(
         definition = Some(def);
     }
 
-    let Some(home) = home::rosicler_home() else {
-        eprintln!("rosicler: resolve: neither ROSICLER_HOME nor HOME is set");
+    let Some(home) = home::byru_home() else {
+        eprintln!("byru: resolve: neither BYRU_HOME nor HOME is set");
         return ExitCode::FAILURE;
     };
     let client = match compact_index::Client::new(&remote, &home) {
@@ -1180,7 +1180,7 @@ fn resolve_command(
     {
         Ok(runtime) => runtime,
         Err(err) => {
-            eprintln!("rosicler: resolve: cannot start the async runtime: {err}");
+            eprintln!("byru: resolve: cannot start the async runtime: {err}");
             return ExitCode::FAILURE;
         }
     };
@@ -1192,7 +1192,7 @@ fn resolve_command(
     let index = match runtime.block_on(install::read_index(&client, roots, &local)) {
         Ok(index) => index,
         Err(err) => {
-            eprintln!("rosicler: resolve: {err}");
+            eprintln!("byru: resolve: {err}");
             return ExitCode::FAILURE;
         }
     };
@@ -1278,7 +1278,7 @@ fn print_resolution(
 }
 
 // ---------------------------------------------------------------------------
-// rosicler lockfile
+// byru lockfile
 // ---------------------------------------------------------------------------
 
 /// Read the lockfile at `path` (`-`: standard input) and print it as Bundler
@@ -1287,7 +1287,7 @@ fn lockfile_command(path: &Path) -> ExitCode {
     let (text, name) = if path == Path::new("-") {
         let mut text = String::new();
         if let Err(err) = std::io::Read::read_to_string(&mut std::io::stdin(), &mut text) {
-            eprintln!("rosicler: lockfile: standard input: {err}");
+            eprintln!("byru: lockfile: standard input: {err}");
             return ExitCode::FAILURE;
         }
         (text, "Gemfile.lock".to_owned())
@@ -1295,7 +1295,7 @@ fn lockfile_command(path: &Path) -> ExitCode {
         match std::fs::read_to_string(path) {
             Ok(text) => (text, path.display().to_string()),
             Err(err) => {
-                eprintln!("rosicler: lockfile: {}: {err}", path.display());
+                eprintln!("byru: lockfile: {}: {err}", path.display());
                 return ExitCode::FAILURE;
             }
         }
@@ -1314,21 +1314,21 @@ fn lockfile_command(path: &Path) -> ExitCode {
 }
 
 // ---------------------------------------------------------------------------
-// rosicler index
+// byru index
 // ---------------------------------------------------------------------------
 
 /// Update the compact index cache for `source` and print its directory, then
 /// one line per file: `versions: appended 120 bytes`, `info/rack: current`. Exits 1 if any
 /// request failed, after reporting every one.
 fn index_command(source: &str, names: bool, gems: &[String]) -> ExitCode {
-    let Some(home) = home::rosicler_home() else {
-        eprintln!("rosicler: index: neither ROSICLER_HOME nor HOME is set");
+    let Some(home) = home::byru_home() else {
+        eprintln!("byru: index: neither BYRU_HOME nor HOME is set");
         return ExitCode::FAILURE;
     };
     let client = match compact_index::Client::new(source, &home) {
         Ok(client) => client,
         Err(err) => {
-            eprintln!("rosicler: index: {err}");
+            eprintln!("byru: index: {err}");
             return ExitCode::from(EXIT_USAGE);
         }
     };
@@ -1338,7 +1338,7 @@ fn index_command(source: &str, names: bool, gems: &[String]) -> ExitCode {
     {
         Ok(runtime) => runtime,
         Err(err) => {
-            eprintln!("rosicler: index: cannot start the async runtime: {err}");
+            eprintln!("byru: index: cannot start the async runtime: {err}");
             return ExitCode::FAILURE;
         }
     };
@@ -1349,7 +1349,7 @@ fn index_command(source: &str, names: bool, gems: &[String]) -> ExitCode {
             {
                 Ok(outcome) => println!("{what}: {outcome}"),
                 Err(err) => {
-                    eprintln!("rosicler: index: {err}");
+                    eprintln!("byru: index: {err}");
                     ok = false;
                 }
             };
@@ -1377,7 +1377,7 @@ fn index_command(source: &str, names: bool, gems: &[String]) -> ExitCode {
 }
 
 // ---------------------------------------------------------------------------
-// rosicler run
+// byru run
 // ---------------------------------------------------------------------------
 
 /// Report each Ruby the project asks for that this build does not implement
@@ -1391,26 +1391,23 @@ fn project_ruby_version_ok(strict: bool) -> bool {
     for mismatch in &mismatches {
         let file = mismatch.file.display();
         if strict {
-            eprintln!(
-                "rosicler: {file} {} (--strict-ruby-version)",
-                mismatch.message
-            );
+            eprintln!("byru: {file} {} (--strict-ruby-version)", mismatch.message);
         } else {
-            eprintln!("rosicler: warning: {file} {}", mismatch.message);
+            eprintln!("byru: warning: {file} {}", mismatch.message);
         }
     }
     !(strict && !mismatches.is_empty())
 }
 
 /// Exit code for a Ruby program that ended in an uncaught exception. Ruby exits
-/// 1, and a script wrapping `rosicler run` should not have to tell the two apart.
+/// 1, and a script wrapping `byru run` should not have to tell the two apart.
 const EXIT_RAISED: u8 = 1;
 
 fn run_command(path: &Path, args: &[String], dump_bytecode: bool) -> ExitCode {
     let source = match std::fs::read(path) {
         Ok(source) => source,
         Err(err) => {
-            eprintln!("rosicler: cannot read `{}`: {err}", path.display());
+            eprintln!("byru: cannot read `{}`: {err}", path.display());
             return ExitCode::from(EXIT_USAGE);
         }
     };
@@ -1421,14 +1418,14 @@ fn run_command(path: &Path, args: &[String], dump_bytecode: bool) -> ExitCode {
     run_program(path, &source, args, dump_bytecode, around)
 }
 
-/// `rosicler run --watch`: the same `rosicler run`, without `--watch`, as a child
+/// `byru run --watch`: the same `byru run`, without `--watch`, as a child
 /// the supervisor restarts when the current directory changes. The child reads
 /// the project's Ruby version itself, so each run reports it afresh.
 fn watch_run(path: &Path, args: &[String], dump_bytecode: bool, strict: bool) -> ExitCode {
     let root = match std::env::current_dir() {
         Ok(dir) => dir,
         Err(err) => {
-            eprintln!("rosicler: cannot read the current directory: {err}");
+            eprintln!("byru: cannot read the current directory: {err}");
             return ExitCode::from(EXIT_USAGE);
         }
     };
@@ -1446,9 +1443,9 @@ fn watch_run(path: &Path, args: &[String], dump_bytecode: bool, strict: bool) ->
     watch::run(&root, watch::Program { args: child })
 }
 
-/// `rosicler` given `ruby`'s flags: the prelude they mean, then the program
+/// `byru` given `ruby`'s flags: the prelude they mean, then the program
 /// from `-e`, standard input or a file, as `ruby` would run it. `setup` is
-/// for `rosicler <file>`, which is `rosicler run` and so finds the project's gems;
+/// for `byru <file>`, which is `byru run` and so finds the project's gems;
 /// `ruby`'s own command line does not.
 fn ruby_command(words: &[String], raw: &[Vec<u8>], setup: bool) -> ExitCode {
     let parsed = ruby_args::parse(words).and_then(|mut args| {
@@ -1469,16 +1466,16 @@ fn ruby_command(words: &[String], raw: &[Vec<u8>], setup: bool) -> ExitCode {
     let mut args = match parsed {
         Ok(args) => args,
         Err(message) => {
-            eprintln!("rosicler: {message} (RuntimeError)");
+            eprintln!("byru: {message} (RuntimeError)");
             return ExitCode::from(EXIT_RAISED);
         }
     };
     for warning in &args.warnings {
-        eprintln!("rosicler: {warning}");
+        eprintln!("byru: {warning}");
     }
     if args.help {
-        eprintln!("Usage: rosicler [switches] [--] [programfile] [arguments]");
-        eprintln!("       rosicler --help for Rosicler's own commands");
+        eprintln!("Usage: byru [switches] [--] [programfile] [arguments]");
+        eprintln!("       byru --help for Byru's own commands");
         return ExitCode::SUCCESS;
     }
     if args.print_version {
@@ -1491,14 +1488,14 @@ fn ruby_command(words: &[String], raw: &[Vec<u8>], setup: bool) -> ExitCode {
     if let Some(Some(dir)) = &args.skip_to_ruby
         && let Err(err) = std::env::set_current_dir(dir)
     {
-        eprintln!("rosicler: Can't chdir to {dir} ({err}) (fatal)");
+        eprintln!("byru: Can't chdir to {dir} ({err}) (fatal)");
         return ExitCode::from(EXIT_RAISED);
     }
     // `-C` changes directory before the program is even read.
     if let Some(dir) = &args.chdir
         && let Err(err) = std::env::set_current_dir(dir)
     {
-        eprintln!("rosicler: Can't chdir to {dir} ({err}) (fatal)");
+        eprintln!("byru: Can't chdir to {dir} ({err}) (fatal)");
         return ExitCode::from(EXIT_RAISED);
     }
     let (name, mut source) = if args.code.is_some() {
@@ -1514,7 +1511,7 @@ fn ruby_command(words: &[String], raw: &[Vec<u8>], setup: bool) -> ExitCode {
     } else {
         let mut script = args.script.clone().unwrap_or_else(|| "-".to_owned());
         // `-S`: a bare name is looked for on `RUBYPATH`, then `PATH`. Under
-        // `rosicler run` that is the `PATH` the setup shim makes, with the
+        // `byru run` that is the `PATH` the setup shim makes, with the
         // project's `bin/` first; the shim runs only once the program is
         // read, so that `bin/` is looked in here, where it would come.
         if args.search_path && !script.contains('/') && script != "-" {
@@ -1545,15 +1542,15 @@ fn ruby_command(words: &[String], raw: &[Vec<u8>], setup: bool) -> ExitCode {
         match read {
             Ok(bytes) => (script, bytes),
             Err(_) => {
-                eprintln!("rosicler: No such file or directory -- {script} (LoadError)");
+                eprintln!("byru: No such file or directory -- {script} (LoadError)");
                 return ExitCode::from(EXIT_RAISED);
             }
         }
     };
     // A first line that is a `#!` for something other than ruby means the
     // program starts further down, as if `-x` had been given. CRuby looks
-    // for its engine's name, `ruby`; Rosicler's is `rosicler`, the name its bin
-    // stubs start with (`#!/usr/bin/env rosicler`), and it runs scripts
+    // for its engine's name, `ruby`; Byru's is `byru`, the name its bin
+    // stubs start with (`#!/usr/bin/env byru`), and it runs scripts
     // written for `ruby` too, so either name marks a Ruby line.
     if args.skip_to_ruby.is_none()
         && args.code.is_none()
@@ -1577,7 +1574,7 @@ fn ruby_command(words: &[String], raw: &[Vec<u8>], setup: bool) -> ExitCode {
             offset += line.len();
         }
         let Some(start) = found else {
-            eprintln!("rosicler: no Ruby script found in input (LoadError)");
+            eprintln!("byru: no Ruby script found in input (LoadError)");
             return ExitCode::from(EXIT_RAISED);
         };
         source = source[start..].to_vec();
@@ -1635,30 +1632,30 @@ fn ruby_command(words: &[String], raw: &[Vec<u8>], setup: bool) -> ExitCode {
     )
 }
 
-/// The `bin/` of the nearest `.rosicler/gem_home/` from the current directory
+/// The `bin/` of the nearest `.byru/gem_home/` from the current directory
 /// upward: the directory `shims/setup.rb` puts first on `PATH`, found the way
 /// it finds it.
 fn project_gem_bin() -> Option<PathBuf> {
     let start = std::env::current_dir().ok()?;
     start
         .ancestors()
-        .map(|dir| dir.join(".rosicler").join("gem_home"))
+        .map(|dir| dir.join(".byru").join("gem_home"))
         .find(|gem_home| gem_home.is_dir())
         .map(|gem_home| gem_home.join("bin"))
 }
 
 /// What a `ruby` command line adds around a program; all of it absent for
-/// `rosicler run`.
+/// `byru run`.
 #[derive(Default)]
 struct Around<'a> {
     /// Ruby the flags mean, run first.
     prelude: Option<&'a str>,
     /// The flags' `-r` libraries, as Ruby, run after the gem prelude.
     requires: Option<&'a str>,
-    /// One of Rosicler's own libraries, by the name its backtraces give and as
+    /// One of Byru's own libraries, by the name its backtraces give and as
     /// Ruby, run after the `-r` libraries, as one more would be.
     library: Option<(&'a str, &'a str)>,
-    /// What `shims/gem_prelude.rb` loads; everything for `rosicler run`.
+    /// What `shims/gem_prelude.rb` loads; everything for `byru run`.
     gem_features: ruby_args::GemFeatures,
     /// `-K`'s source encoding, for a script without a magic comment.
     source_encoding: Option<&'a str>,
@@ -1669,15 +1666,15 @@ struct Around<'a> {
     /// `--enable=frozen-string-literal` or `--disable=frozen-string-literal`;
     /// `None` when neither is given.
     frozen_string_literal: Option<bool>,
-    /// Run `shims/setup.rb` first: the project's gems, for `rosicler run` and
-    /// `rosicler <file>`.
+    /// Run `shims/setup.rb` first: the project's gems, for `byru run` and
+    /// `byru <file>`.
     setup: bool,
 }
 
-/// Rosicler's setup shim (docs/cli.md, "What `rosicler run` sets up").
+/// Byru's setup shim (docs/cli.md, "What `byru run` sets up").
 const SETUP: &str = include_str!("../../../shims/setup.rb");
 
-/// CRuby's `gem_prelude.rb`, Rosicler's (docs/cli.md, "What every program
+/// CRuby's `gem_prelude.rb`, Byru's (docs/cli.md, "What every program
 /// starts with").
 const GEM_PRELUDE: &str = include_str!("../../../shims/gem_prelude.rb");
 
@@ -1773,11 +1770,11 @@ fn run_program(
     scope.set_argv(&path.to_string_lossy(), args);
     scope.set_budget(None);
     byru_core::boot(&mut scope);
-    // `ROSICLER_JIT=force` (#120): from here on every body is compiled the
+    // `BYRU_JIT=force` (#120): from here on every body is compiled the
     // first time it runs, the core library's methods too. No threshold and
     // no `--jit` yet: those are #121's. Unset, nothing is compiled and
     // nothing changes.
-    if std::env::var_os("ROSICLER_JIT").is_some_and(|mode| mode == "force") {
+    if std::env::var_os("BYRU_JIT").is_some_and(|mode| mode == "force") {
         byru_jit::install(&mut scope);
     }
     byru_vm::signal::install_ruby_defaults();
@@ -1805,7 +1802,7 @@ fn run_program(
     if outcome.is_ok()
         && let Some(prelude) = prelude.filter(|p| !p.is_empty())
     {
-        // Rosicler's own Ruby, so failing to compile it is a bug, not the
+        // Byru's own Ruby, so failing to compile it is a bug, not the
         // program's.
         let parsed = byru_parse::parse_file("<flags>", prelude.as_bytes());
         let compiled = byru_vm::compile::program(&parsed.program)
@@ -1828,7 +1825,7 @@ fn run_program(
         }
         let parsed = byru_parse::parse_file(name, code.as_bytes());
         let compiled =
-            byru_vm::compile::program(&parsed.program).expect("Rosicler's own prelude compiles");
+            byru_vm::compile::program(&parsed.program).expect("Byru's own prelude compiles");
         let mut frame = byru_vm::interp::Frame::new(0);
         outcome = byru_vm::interp::eval_in(&mut scope, &mut frame, &compiled)
             .map(|_| byru_vm::Value::NIL);
@@ -1944,12 +1941,12 @@ fn run_program(
     {
         if matches!(err, byru_vm::Error::Uncaught { .. }) && byru_core::report_uncaught(&mut scope)
         {
-            // The one hint Rosicler adds to Ruby's report: a missing method may
+            // The one hint Byru adds to Ruby's report: a missing method may
             // be its own, while the core library is still growing.
             if matches!(err, byru_vm::Error::Uncaught { class, .. } if class == "NoMethodError") {
                 let _ = writeln!(
                     std::io::stderr(),
-                    "        Rosicler's core library is still minimal, so this may be Rosicler rather than your program.\n        What exists: {MILESTONES}"
+                    "        Byru's core library is still minimal, so this may be Byru rather than your program.\n        What exists: {MILESTONES}"
                 );
             }
         } else {
@@ -1994,7 +1991,7 @@ fn loop_around(program: &mut byru_ast::Program, template: &str) {
         let mut statements = Vec::with_capacity(node.body.len() + rest.len());
         let mut rest = Some(rest);
         for statement in node.body.drain(..) {
-            let placeholder = matches!(&statement.kind, byru_ast::ExprKind::Call(call) if call.name.as_ref() == "__rosicler_body__");
+            let placeholder = matches!(&statement.kind, byru_ast::ExprKind::Call(call) if call.name.as_ref() == "__byru_body__");
             if placeholder {
                 statements.extend(rest.take().unwrap_or_default());
             } else {
@@ -2043,14 +2040,11 @@ fn report_syntax_errors(path: &Path, source: &[u8], parsed: &byru_parse::Parsed)
 }
 
 /// A construct the compiler does not implement yet is not a syntax error
-/// and must not be reported as one: the file is valid Ruby and Rosicler is the
+/// and must not be reported as one: the file is valid Ruby and Byru is the
 /// thing that is unfinished. Saying which construct is what makes the next
 /// slice choosable.
 fn cannot_run(path: &Path, unsupported: &impl std::fmt::Display) -> ExitCode {
-    eprintln!(
-        "rosicler: cannot run `{}` yet: {unsupported}",
-        path.display()
-    );
+    eprintln!("byru: cannot run `{}` yet: {unsupported}", path.display());
     eprintln!("        Progress: {MILESTONES}");
     ExitCode::from(EXIT_USAGE)
 }
@@ -2092,11 +2086,11 @@ fn describe_error(err: &byru_vm::Error) -> String {
     // Since #170 a missing method is an ordinary rescuable raise, so an
     // uncaught one is indistinguishable from a program's own `NoMethodError`.
     // The hint the issue asked to keep lives here, on the outcome rather than
-    // on an error variant: it says *may* be Rosicler, which is the truth now.
+    // on an error variant: it says *may* be Byru, which is the truth now.
     if class == "NoMethodError" {
         return format!(
             "{line}\n\
-             \x20       Rosicler's core library is still minimal, so this may be Rosicler \
+             \x20       Byru's core library is still minimal, so this may be Byru \
              rather than your program.\n\
              \x20       What exists: {MILESTONES}"
         );
@@ -2105,11 +2099,11 @@ fn describe_error(err: &byru_vm::Error) -> String {
 }
 
 // ---------------------------------------------------------------------------
-// rosicler parse
+// byru parse
 // ---------------------------------------------------------------------------
 
 /// Exit code for a file that did not parse. Ruby exits 1 on a syntax error, so
-/// a script wrapping `rosicler parse` can treat both the same way.
+/// a script wrapping `byru parse` can treat both the same way.
 const EXIT_SYNTAX: u8 = 1;
 /// Exit code for a problem with the invocation itself: no such file, unreadable.
 const EXIT_USAGE: u8 = 2;
@@ -2125,7 +2119,7 @@ fn parse_one(path: &Path, format: Format) -> ExitCode {
     let source = match std::fs::read(path) {
         Ok(source) => source,
         Err(err) => {
-            eprintln!("rosicler: cannot read `{}`: {err}", path.display());
+            eprintln!("byru: cannot read `{}`: {err}", path.display());
             return ExitCode::from(EXIT_USAGE);
         }
     };
@@ -2177,7 +2171,7 @@ fn sweep(root: &Path) -> ExitCode {
 
     let mut files = Vec::new();
     if let Err(err) = collect_ruby_files(root, &mut files) {
-        eprintln!("rosicler: cannot read `{}`: {err}", root.display());
+        eprintln!("byru: cannot read `{}`: {err}", root.display());
         return ExitCode::from(EXIT_USAGE);
     }
     files.sort();
@@ -2218,7 +2212,7 @@ fn sweep(root: &Path) -> ExitCode {
         started.elapsed().as_secs_f64(),
     );
     if unreadable > 0 {
-        eprintln!("rosicler: {unreadable} files could not be read and were skipped");
+        eprintln!("byru: {unreadable} files could not be read and were skipped");
     }
 
     if unhandled.is_empty() {

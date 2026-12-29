@@ -1,18 +1,18 @@
-//! Rosicler-native substitution at install time (#112, docs/package-manager.md,
+//! Byru-native substitution at install time (#112, docs/package-manager.md,
 //! section 6, step 2): `fixtures/substitute/app` locks `widget 1.0.0` as
-//! Bundler 4.0.20 locked it, against a source that also has `widget-rosicler`,
-//! Rosicler's substitute for it. With `widget` on Rosicler's list of substitutes
-//! (`ROSICLER_SUBSTITUTES`, as the built-in list owns no name yet),
-//! `rosicler install` fetches `widget-rosicler 1.0.0.2`, never `widget` itself,
+//! Bundler 4.0.20 locked it, against a source that also has `widget-byru`,
+//! Byru's substitute for it. With `widget` on Byru's list of substitutes
+//! (`BYRU_SUBSTITUTES`, as the built-in list owns no name yet),
+//! `byru install` fetches `widget-byru 1.0.0.2`, never `widget` itself,
 //! links it into the GEM_HOME as `widget-1.0.0`, records it in
-//! `.rosicler/substitutions.json`, and leaves the lockfile byte for byte as
+//! `.byru/substitutions.json`, and leaves the lockfile byte for byte as
 //! Bundler wrote it, `ruby` platform entry and all. A gem off the list is
 //! installed as itself; a substitute that needs a gem upstream does not
-//! fails the install; a Gemfile that names `widget-rosicler` gets it as an
+//! fails the install; a Gemfile that names `widget-byru` gets it as an
 //! ordinary gem, with a warning; and a gem on the list whose source has no
 //! substitute for it is installed as itself, with a warning. And stock Bundler on the same Gemfile and
-//! lockfile (CRuby's, when `ROSICLER_CRUBY_BUNDLER` says it is on `PATH`)
-//! installs `widget` itself, never asks for `widget-rosicler`, and leaves the
+//! lockfile (CRuby's, when `BYRU_CRUBY_BUNDLER` says it is on `PATH`)
+//! installs `widget` itself, never asks for `widget-byru`, and leaves the
 //! lockfile as it was.
 //!
 //! The source is a server on 127.0.0.1 that serves `fixtures/substitute/`'s
@@ -26,7 +26,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::{Arc, Mutex};
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 const RUBYGEMS: &str = "https://rubygems.org";
 
 fn fixture() -> PathBuf {
@@ -96,7 +96,7 @@ fn serve(stream: TcpStream, asked: &Mutex<Vec<String>>) {
     let _ = stream.write_all(&body);
 }
 
-/// A project and a Rosicler home of its own, under the test's scratch
+/// A project and a Byru home of its own, under the test's scratch
 /// directory.
 struct Sandbox {
     root: PathBuf,
@@ -129,7 +129,7 @@ impl Sandbox {
     }
 
     fn gem_home(&self) -> PathBuf {
-        self.project().join(".rosicler/gem_home")
+        self.project().join(".byru/gem_home")
     }
 
     fn read(&self, name: &str) -> String {
@@ -142,7 +142,7 @@ impl Sandbox {
         let mut command = Command::new(program);
         command
             .current_dir(self.project())
-            .env("ROSICLER_HOME", self.root.join("home"));
+            .env("BYRU_HOME", self.root.join("home"));
         for var in [
             "http_proxy",
             "HTTP_PROXY",
@@ -158,29 +158,29 @@ impl Sandbox {
             "BUNDLE_FROZEN",
             "RUBYOPT",
             "RUBYLIB",
-            "ROSICLER_SUBSTITUTES",
+            "BYRU_SUBSTITUTES",
         ] {
             command.env_remove(var);
         }
         command
     }
 
-    /// `rosicler install`, with `substitutes` as `ROSICLER_SUBSTITUTES` when
+    /// `byru install`, with `substitutes` as `BYRU_SUBSTITUTES` when
     /// given.
     fn install(&self, substitutes: Option<&str>) -> Output {
-        let mut command = self.command(ROSICLER);
+        let mut command = self.command(BYRU);
         command.arg("install");
         if let Some(names) = substitutes {
-            command.env("ROSICLER_SUBSTITUTES", names);
+            command.env("BYRU_SUBSTITUTES", names);
         }
-        command.output().expect("rosicler runs")
+        command.output().expect("byru runs")
     }
 
     /// `require "bundler/setup"`, then `widget`: which one loaded, and the
     /// spec Bundler activated for it.
     fn load_widget(&self) -> String {
         let out = self
-            .command(ROSICLER)
+            .command(BYRU)
             .args([
                 "run",
                 "-e",
@@ -191,7 +191,7 @@ puts Gem.loaded_specs.values.reject { |s| s.name == "bundler" }.map(&:full_name)
             ])
             .output()
             .unwrap();
-        ok(&out, "rosicler run -e")
+        ok(&out, "byru run -e")
     }
 
     /// Where `gems/<full name>` in the GEM_HOME leads.
@@ -256,7 +256,7 @@ const WIDGET_SUBSTITUTED: &str = r#"{
       "kind": "native",
       "name": "widget",
       "platform": "ruby",
-      "substitute": "widget-rosicler",
+      "substitute": "widget-byru",
       "substitute_platform": "ruby",
       "substitute_version": "1.0.0.2",
       "version": "1.0.0"
@@ -272,30 +272,24 @@ fn a_listed_gem_is_installed_as_its_substitute_and_the_lock_is_untouched() {
     let server = Server::start();
     let sandbox = Sandbox::new("app", "listed", &server);
     let lock = sandbox.read("Gemfile.lock");
-    // Bundler's lockfile: widget's `ruby` build, nothing of Rosicler's.
+    // Bundler's lockfile: widget's `ruby` build, nothing of Byru's.
     assert!(lock.contains("    widget (1.0.0)\n"), "{lock}");
     assert!(lock.contains("PLATFORMS\n  ruby\n"), "{lock}");
-    assert!(!lock.contains("rosicler"), "{lock}");
+    assert!(!lock.contains("byru"), "{lock}");
 
     let out = sandbox.install(Some("widget"));
-    assert_eq!(
-        ok(&out, "rosicler install"),
-        "+ gizmo 1.0.0\n+ widget 1.0.0\n"
-    );
+    assert_eq!(ok(&out, "byru install"), "+ gizmo 1.0.0\n+ widget 1.0.0\n");
     assert_eq!(String::from_utf8_lossy(&out.stderr), "");
     assert_eq!(sandbox.read("Gemfile.lock"), lock, "the lockfile changed");
-    assert_eq!(
-        sandbox.read(".rosicler/substitutions.json"),
-        WIDGET_SUBSTITUTED
-    );
+    assert_eq!(sandbox.read(".byru/substitutions.json"), WIDGET_SUBSTITUTED);
 
     // The substitute, under the locked identity: `widget-1.0.0` leads to
-    // widget-rosicler 1.0.0.2's files, and nothing is named widget-rosicler.
-    let sha = checksum("widget-rosicler", "1.0.0.2");
+    // widget-byru 1.0.0.2's files, and nothing is named widget-byru.
+    let sha = checksum("widget-byru", "1.0.0.2");
     assert!(
         sandbox
             .link_target("widget-1.0.0")
-            .ends_with(format!("store/gems/widget-rosicler-1.0.0.2-ruby-{sha}/gem")),
+            .ends_with(format!("store/gems/widget-byru-1.0.0.2-ruby-{sha}/gem")),
         "{}",
         sandbox.link_target("widget-1.0.0").display()
     );
@@ -304,7 +298,7 @@ fn a_listed_gem_is_installed_as_its_substitute_and_the_lock_is_untouched() {
         sandbox.listed("specifications"),
         ["gizmo-1.0.0.gemspec", "widget-1.0.0.gemspec"]
     );
-    let gemspec = sandbox.read(".rosicler/gem_home/specifications/widget-1.0.0.gemspec");
+    let gemspec = sandbox.read(".byru/gem_home/specifications/widget-1.0.0.gemspec");
     assert!(
         gemspec.contains("# stub: widget 1.0.0 ruby lib\n"),
         "{gemspec}"
@@ -314,7 +308,7 @@ fn a_listed_gem_is_installed_as_its_substitute_and_the_lock_is_untouched() {
         "{gemspec}"
     );
 
-    // widget itself was never fetched; of widget-rosicler, only the build
+    // widget itself was never fetched; of widget-byru, only the build
     // installed.
     let gems: Vec<String> = server
         .asked()
@@ -327,7 +321,7 @@ fn a_listed_gem_is_installed_as_its_substitute_and_the_lock_is_untouched() {
         "{gems:?}"
     );
     assert!(
-        gems.contains(&"/gems/widget-rosicler-1.0.0.2.gem".to_owned()),
+        gems.contains(&"/gems/widget-byru-1.0.0.2.gem".to_owned()),
         "{gems:?}"
     );
 
@@ -335,23 +329,20 @@ fn a_listed_gem_is_installed_as_its_substitute_and_the_lock_is_untouched() {
     // files are the substitute's.
     assert_eq!(
         sandbox.load_widget(),
-        "widget-rosicler 1.0.0.2\ngizmo\ngizmo-1.0.0,widget-1.0.0\n"
+        "widget-byru 1.0.0.2\ngizmo\ngizmo-1.0.0,widget-1.0.0\n"
     );
 
     // Again: nothing changes, and the lockfile is still Bundler's.
     let out = sandbox.install(Some("widget"));
-    assert_eq!(ok(&out, "rosicler install"), "Nothing to change\n");
+    assert_eq!(ok(&out, "byru install"), "Nothing to change\n");
     assert_eq!(sandbox.read("Gemfile.lock"), lock);
 
     // Off the list, widget is installed as itself and nothing is
-    // substituted: a gem named `-rosicler` is never trusted on its name.
+    // substituted: a gem named `-byru` is never trusted on its name.
     let out = sandbox.install(None);
-    assert_eq!(ok(&out, "rosicler install"), "Nothing to change\n");
+    assert_eq!(ok(&out, "byru install"), "Nothing to change\n");
     assert_eq!(sandbox.read("Gemfile.lock"), lock);
-    assert_eq!(
-        sandbox.read(".rosicler/substitutions.json"),
-        NONE_SUBSTITUTED
-    );
+    assert_eq!(sandbox.read(".byru/substitutions.json"), NONE_SUBSTITUTED);
     assert!(
         sandbox.link_target("widget-1.0.0").ends_with(format!(
             "store/gems/widget-1.0.0-ruby-{}/gem",
@@ -381,17 +372,11 @@ fn a_fresh_resolution_locks_what_bundler_locks() {
     fs::remove_file(sandbox.project().join("Gemfile.lock")).unwrap();
 
     let out = sandbox.install(Some("widget"));
-    assert_eq!(
-        ok(&out, "rosicler install"),
-        "+ gizmo 1.0.0\n+ widget 1.0.0\n"
-    );
+    assert_eq!(ok(&out, "byru install"), "+ gizmo 1.0.0\n+ widget 1.0.0\n");
     // The resolver never sees the substitute: the lockfile is the one
     // Bundler wrote for the same Gemfile, byte for byte.
     assert_eq!(sandbox.read("Gemfile.lock"), bundlers);
-    assert_eq!(
-        sandbox.read(".rosicler/substitutions.json"),
-        WIDGET_SUBSTITUTED
-    );
+    assert_eq!(sandbox.read(".byru/substitutions.json"), WIDGET_SUBSTITUTED);
 }
 
 #[test]
@@ -403,7 +388,7 @@ fn a_substitute_that_needs_a_gem_upstream_does_not_fails_the_install() {
     assert_eq!(String::from_utf8_lossy(&out.stdout), "");
     assert_eq!(
         String::from_utf8_lossy(&out.stderr),
-        "rosicler: install: gadget-rosicler-2.0.0.1 cannot stand in for gadget 2.0.0: it depends \
+        "byru: install: gadget-byru-2.0.0.1 cannot stand in for gadget 2.0.0: it depends \
          on gizmo (>= 0), which gadget does not, so Gemfile.lock locks nothing for it\n"
     );
     // Failed before anything was fetched or written.
@@ -417,7 +402,7 @@ fn a_substitute_that_needs_a_gem_upstream_does_not_fails_the_install() {
 
     // Off the list, gadget installs as itself.
     let out = sandbox.install(None);
-    assert_eq!(ok(&out, "rosicler install"), "+ gadget 2.0.0\n");
+    assert_eq!(ok(&out, "byru install"), "+ gadget 2.0.0\n");
 }
 
 /// A gem on the list whose source has no substitute for the locked version:
@@ -429,7 +414,7 @@ fn a_listed_gem_with_no_substitute_for_its_version_is_installed_with_a_warning()
     let server = Server::start();
     let sandbox = Sandbox::new("other-version", "other-version", &server);
     let out = sandbox.install(None);
-    assert_eq!(ok(&out, "rosicler install"), "+ flange 3.0.0\n");
+    assert_eq!(ok(&out, "byru install"), "+ flange 3.0.0\n");
     assert_eq!(String::from_utf8_lossy(&out.stderr), "");
     let lock = sandbox.read("Gemfile.lock");
     let link = sandbox.link_target("flange-3.0.0");
@@ -437,19 +422,16 @@ fn a_listed_gem_with_no_substitute_for_its_version_is_installed_with_a_warning()
     let sandbox = Sandbox::new("other-version", "other-version", &server);
     for changes in ["+ flange 3.0.0\n", "Nothing to change\n"] {
         let out = sandbox.install(Some("flange"));
-        assert_eq!(ok(&out, "rosicler install"), changes);
+        assert_eq!(ok(&out, "byru install"), changes);
         assert_eq!(
             String::from_utf8_lossy(&out.stderr),
-            "rosicler: install: warning: flange 3.0.0 is installed as itself, not substituted: \
-             its source has no flange-rosicler for that version on this platform, only for 3.0.1, \
+            "byru: install: warning: flange 3.0.0 is installed as itself, not substituted: \
+             its source has no flange-byru for that version on this platform, only for 3.0.1, \
              3.0.2\n"
         );
         assert_eq!(sandbox.read("Gemfile.lock"), lock);
         assert_eq!(sandbox.link_target("flange-3.0.0"), link);
-        assert_eq!(
-            sandbox.read(".rosicler/substitutions.json"),
-            NONE_SUBSTITUTED
-        );
+        assert_eq!(sandbox.read(".byru/substitutions.json"), NONE_SUBSTITUTED);
     }
 }
 
@@ -461,23 +443,17 @@ fn a_listed_gem_whose_source_lists_no_substitute_is_installed_with_a_warning() {
     // widget gets its substitute and flange is not in the bundle: neither
     // is warned of.
     let out = sandbox.install(Some("widget,gizmo,flange"));
-    assert_eq!(
-        ok(&out, "rosicler install"),
-        "+ gizmo 1.0.0\n+ widget 1.0.0\n"
-    );
+    assert_eq!(ok(&out, "byru install"), "+ gizmo 1.0.0\n+ widget 1.0.0\n");
     assert_eq!(
         String::from_utf8_lossy(&out.stderr),
-        "rosicler: install: warning: gizmo 1.0.0 is installed as itself, not substituted: its \
-         source does not list gizmo-rosicler\n"
+        "byru: install: warning: gizmo 1.0.0 is installed as itself, not substituted: its \
+         source does not list gizmo-byru\n"
     );
     assert_eq!(sandbox.read("Gemfile.lock"), lock);
-    assert_eq!(
-        sandbox.read(".rosicler/substitutions.json"),
-        WIDGET_SUBSTITUTED
-    );
+    assert_eq!(sandbox.read(".byru/substitutions.json"), WIDGET_SUBSTITUTED);
     assert_eq!(
         sandbox.load_widget(),
-        "widget-rosicler 1.0.0.2\ngizmo\ngizmo-1.0.0,widget-1.0.0\n"
+        "widget-byru 1.0.0.2\ngizmo\ngizmo-1.0.0,widget-1.0.0\n"
     );
 }
 
@@ -486,38 +462,35 @@ fn a_gemfile_naming_a_substitute_gets_it_as_an_ordinary_gem() {
     let server = Server::start();
     let sandbox = Sandbox::new("direct", "direct", &server);
     let out = sandbox.install(Some("widget"));
-    assert_eq!(ok(&out, "rosicler install"), "+ widget-rosicler 1.0.1.1\n");
+    assert_eq!(ok(&out, "byru install"), "+ widget-byru 1.0.1.1\n");
     assert_eq!(
         String::from_utf8_lossy(&out.stderr),
-        "rosicler: install: warning: the Gemfile names widget-rosicler, Rosicler's substitute for \
+        "byru: install: warning: the Gemfile names widget-byru, Byru's substitute for \
          widget: it is installed as an ordinary gem, not in widget's place; `gem \"widget\"` \
          gets it in widget's place\n"
     );
     let lock = sandbox.read("Gemfile.lock");
-    assert!(lock.contains("    widget-rosicler (1.0.1.1)\n"), "{lock}");
-    assert_eq!(sandbox.listed("gems"), ["widget-rosicler-1.0.1.1"]);
-    assert_eq!(
-        sandbox.read(".rosicler/substitutions.json"),
-        NONE_SUBSTITUTED
-    );
+    assert!(lock.contains("    widget-byru (1.0.1.1)\n"), "{lock}");
+    assert_eq!(sandbox.listed("gems"), ["widget-byru-1.0.1.1"]);
+    assert_eq!(sandbox.read(".byru/substitutions.json"), NONE_SUBSTITUTED);
 
-    // A `-rosicler` gem whose upstream is not listed is anybody's: no
+    // A `-byru` gem whose upstream is not listed is anybody's: no
     // warning.
     let out = sandbox.install(None);
-    assert_eq!(ok(&out, "rosicler install"), "Nothing to change\n");
+    assert_eq!(ok(&out, "byru install"), "Nothing to change\n");
     assert_eq!(String::from_utf8_lossy(&out.stderr), "");
 }
 
-/// Stock Bundler on the Gemfile and lockfile `rosicler install` substituted
-/// for: CRuby's `bundle`, which `ROSICLER_CRUBY_BUNDLER` says is on `PATH`
+/// Stock Bundler on the Gemfile and lockfile `byru install` substituted
+/// for: CRuby's `bundle`, which `BYRU_CRUBY_BUNDLER` says is on `PATH`
 /// (CI sets up Ruby 4.0 for it), installs `widget` itself into a path of
-/// its own, never asks the source for `widget-rosicler`, and leaves the
+/// its own, never asks the source for `widget-byru`, and leaves the
 /// lockfile byte for byte as it was.
 #[test]
 fn stock_bundler_ignores_the_substitute_and_keeps_the_lock() {
-    if std::env::var_os("ROSICLER_CRUBY_BUNDLER").is_none() {
+    if std::env::var_os("BYRU_CRUBY_BUNDLER").is_none() {
         eprintln!(
-            "skipped: set ROSICLER_CRUBY_BUNDLER, with CRuby 4.0's bundle on PATH, to run stock \
+            "skipped: set BYRU_CRUBY_BUNDLER, with CRuby 4.0's bundle on PATH, to run stock \
              Bundler against the substituted project"
         );
         return;
@@ -525,11 +498,11 @@ fn stock_bundler_ignores_the_substitute_and_keeps_the_lock() {
     let server = Server::start();
     let sandbox = Sandbox::new("app", "stock-bundler", &server);
     let lock = sandbox.read("Gemfile.lock");
-    ok(&sandbox.install(Some("widget")), "rosicler install");
+    ok(&sandbox.install(Some("widget")), "byru install");
     assert_eq!(sandbox.read("Gemfile.lock"), lock);
-    let rosicler_asked = server.asked().len();
+    let byru_asked = server.asked().len();
 
-    // Bundler's own settings, path and caches, away from Rosicler's
+    // Bundler's own settings, path and caches, away from Byru's
     // `.bundle/config`, so it installs where it alone looks.
     let bundle = |args: &[&str]| {
         let out = sandbox
@@ -549,13 +522,13 @@ fn stock_bundler_ignores_the_substitute_and_keeps_the_lock() {
         lock,
         "bundle install changed the lockfile"
     );
-    let bundler_asked: Vec<String> = server.asked()[rosicler_asked..].to_vec();
+    let bundler_asked: Vec<String> = server.asked()[byru_asked..].to_vec();
     assert!(
         bundler_asked.iter().any(|p| p == "/info/widget"),
         "{bundler_asked:?}"
     );
     assert!(
-        !bundler_asked.iter().any(|p| p.contains("rosicler")),
+        !bundler_asked.iter().any(|p| p.contains("byru")),
         "{bundler_asked:?}"
     );
     assert_eq!(

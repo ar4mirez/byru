@@ -1,4 +1,4 @@
-//! How the time filling a `Hash` takes grows with the `Hash`, on the `rosicler`
+//! How the time filling a `Hash` takes grows with the `Hash`, on the `byru`
 //! binary: each example in #729, where every store scanned the keys already
 //! there, takes about eight times as long for eight times the keys.
 //!
@@ -8,7 +8,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 // Room for a loaded machine above 8, well short of what a scan of every key
 // costs.
@@ -17,11 +17,11 @@ const BOUND: f64 = 16.0;
 fn ratios() -> (Vec<(String, f64)>, String) {
     let script =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/hash/insert_linear.rb");
-    let output = Command::new(ROSICLER)
+    let output = Command::new(BYRU)
         .arg("run")
         .arg(&script)
         .output()
-        .expect("rosicler runs");
+        .expect("byru runs");
     assert!(
         output.status.success(),
         "stderr: {}",

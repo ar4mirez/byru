@@ -1,8 +1,8 @@
 Gem::Specification.new do |s|
   s.name = "clash"
   s.version = "1.0.0"
-  s.summary = "A `rosicler x` fixture: its executable's name is a dependency's too."
-  s.authors = ["Rosicler"]
+  s.summary = "A `byru x` fixture: its executable's name is a dependency's too."
+  s.authors = ["Byru"]
   s.license = "MIT"
   s.files = ["lib/clash.rb", "exe/clash"]
   s.bindir = "exe"

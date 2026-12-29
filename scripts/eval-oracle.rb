@@ -4,7 +4,7 @@
 # The oracle behind `crates/byru-vm/tests/eval.txt`.
 #
 # The table is a list of Ruby snippets and the value CRuby produces for each.
-# `crates/byru-vm/tests/eval.rs` runs the same snippets through Rosicler's
+# `crates/byru-vm/tests/eval.rs` runs the same snippets through Byru's
 # compiler and interpreter and holds them to the same answers, which makes the
 # expectations a measurement rather than one engineer's belief about what Ruby
 # does — and Ruby's answers for floored division, modulo sign, truthiness of 0,

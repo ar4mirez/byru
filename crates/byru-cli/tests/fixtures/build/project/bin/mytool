@@ -1,4 +1,4 @@
-#!/usr/bin/env rosicler
+#!/usr/bin/env byru
 require_relative "../lib/greet"
 require "alpha"
 

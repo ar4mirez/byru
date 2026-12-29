@@ -1,5 +1,5 @@
 //! Ractors (#117), what may be shared between them (#118), and their running
-//! in parallel (#119), on the `rosicler` binary: each case under
+//! in parallel (#119), on the `byru` binary: each case under
 //! `tests/fixtures/ractor/` runs and writes, byte for byte, what CRuby 4.0.9
 //! wrote for it, recorded beside it as `<case>.stdout` and `<case>.stderr`.
 //! The one thing normalised is an object's address in a thread's report,
@@ -66,7 +66,7 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
+const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 
 /// How long a case may run: minutes more than any takes on a loaded machine.
 const DEADLINE: Duration = Duration::from_secs(120);
@@ -95,14 +95,14 @@ fn drain(mut pipe: impl Read + Send + 'static) -> std::thread::JoinHandle<Vec<u8
 
 fn case(name: &str, stdout: &str, stderr: &str) {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/ractor");
-    let mut child = Command::new(ROSICLER)
+    let mut child = Command::new(BYRU)
         .current_dir(&dir)
         .arg("run")
         .arg(format!("{name}.rb"))
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("rosicler runs");
+        .expect("byru runs");
     // Both pipes are read on threads of their own, so a case that writes
     // more than a pipe holds is not stopped by it while it is waited for.
     let stdout_reader = drain(child.stdout.take().expect("stdout is piped"));

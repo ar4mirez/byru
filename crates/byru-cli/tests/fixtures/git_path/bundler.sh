@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Record what Bundler writes for the git and path source fixtures (#88),
-# which `crates/byru-cli/tests/git_path.rs` compares Rosicler's lockfiles and
+# which `crates/byru-cli/tests/git_path.rs` compares Byru's lockfiles and
 # Gemfiles with:
 #
 #   crates/byru-cli/tests/fixtures/git_path/bundler.sh
@@ -17,7 +17,7 @@
 # - in a project whose Gemfile names no source, only `gadget` from its
 #   path, `bundle lock` writes `nosource.lock`;
 # - `widget-1.1.0/` is committed on top, and `bundle update widget` from
-#   `installed.lock` writes `updated.lock` (`bundle update`, which `rosicler
+#   `installed.lock` writes `updated.lock` (`bundle update`, which `byru
 #   update` is: Bundler 4.0.20's `bundle lock --update widget` locks widget
 #   1.1.0 at the old revision, where `bundle update widget` moves the
 #   revision with it);
@@ -41,7 +41,7 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 out="$here/bundler"
 gems="$here/../update"
-work="$(mktemp -d "${TMPDIR:-/tmp}/rosicler-git-path-bundler.XXXXXX")"
+work="$(mktemp -d "${TMPDIR:-/tmp}/byru-git-path-bundler.XXXXXX")"
 server=""
 cleanup() {
   [[ -n "$server" ]] && kill "$server" 2>/dev/null
@@ -93,8 +93,8 @@ commit() {
     git rm -rq --ignore-unmatch . >/dev/null
     cp -R "$here/$1/." .
     find . -path ./.git -prune -o -type f -exec chmod 0644 {} +
-    export GIT_AUTHOR_NAME=Rosicler GIT_AUTHOR_EMAIL=rosicler@example.invalid
-    export GIT_COMMITTER_NAME=Rosicler GIT_COMMITTER_EMAIL=rosicler@example.invalid
+    export GIT_AUTHOR_NAME=Byru GIT_AUTHOR_EMAIL=byru@example.invalid
+    export GIT_COMMITTER_NAME=Byru GIT_COMMITTER_EMAIL=byru@example.invalid
     export GIT_AUTHOR_DATE="2026-01-0$((commits + 1))T00:00:00Z"
     export GIT_COMMITTER_DATE="$GIT_AUTHOR_DATE"
     git add -A

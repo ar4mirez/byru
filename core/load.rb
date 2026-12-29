@@ -8,7 +8,7 @@ $LOAD_PATH = []
 alias $: $LOAD_PATH
 alias $-I $LOAD_PATH
 # What CRuby 4.0 has provided before a program starts, recorded as it
-# records them: here, the classes Rosicler defines in `core/`. `pathname.so`
+# records them: here, the classes Byru defines in `core/`. `pathname.so`
 # is only `Pathname`'s core half, so `require "pathname"` still loads
 # `pathname.rb` from the standard library.
 $LOADED_FEATURES = %w[
@@ -21,7 +21,7 @@ alias $" $LOADED_FEATURES
 def $LOAD_PATH.resolve_feature_path(feature)
   Kernel.__resolve_feature_path__(feature)
 end
-# The command line's `-a`, `-l` and `-p`, which Rosicler does not take.
+# The command line's `-a`, `-l` and `-p`, which Byru does not take.
 $-a = false
 $-l = false
 $-p = false
@@ -66,7 +66,7 @@ module Kernel
   module_function :require, :require_relative, :load
 
   # Features CRuby loads from a file of its architecture directory when
-  # asked, and Rosicler defines in `core/` before a program starts: the names
+  # asked, and Byru defines in `core/` before a program starts: the names
   # `require` takes for each, and the file CRuby records for it.
   def self.__core_features__
     @__core_features__ ||= {
@@ -153,7 +153,7 @@ module Kernel
       raise LoadError.__cannot_load__(name) if found.nil?
       # Provided already, by a file that finished loading.
       return false if path.nil?
-      __native_extension__(path) if found == :s && !path.end_with?(".rosicler")
+      __native_extension__(path) if found == :s && !path.end_with?(".byru")
       # Another thread is part-way through loading it: wait for it to finish,
       # as CRuby does, rather than answer as if it had (#45). Then look again,
       # since a load that raised leaves the file to load here.
@@ -298,24 +298,24 @@ module Kernel
   # run. Upgrade: the index, kept beside `@__features_snapshot__`.
 
   # The extensions a name without one is tried with, in order: Ruby, then a
-  # Rosicler extension, then a CRuby one, which is found only to say so.
+  # Byru extension, then a CRuby one, which is found only to say so.
   def self.__loadable_ext__
     @__loadable_ext__ ||= [".rb", *__native_ext__].freeze
   end
 
   # A shared object's extensions, in the order they are looked for: a name
-  # that asks for `foo.so` is answered by `foo.rosicler` first.
+  # that asks for `foo.so` is answered by `foo.byru` first.
   def self.__native_ext__
-    @__native_ext__ ||= [".rosicler", __dlext__].freeze
+    @__native_ext__ ||= [".byru", __dlext__].freeze
   end
 
   # A shared object `require` found and cannot load: a CRuby C extension.
   # Like CRuby's failed `dlopen`, the `LoadError` has no `path`, since the
-  # file is there. A `.rosicler` one is loaded (#104), by `__load_extension__`
+  # file is there. A `.byru` one is loaded (#104), by `__load_extension__`
   # where a Ruby file is run, so it is recorded and waited for alike.
   def self.__native_extension__(path)
-    raise LoadError, "#{path} is a CRuby C extension, which Rosicler cannot load; " \
-                     "the gem needs a Rosicler version - #{path}"
+    raise LoadError, "#{path} is a CRuby C extension, which Byru cannot load; " \
+                     "the gem needs a Byru version - #{path}"
   end
 
   # A name a shared object provides is searched for as Ruby only.
@@ -329,10 +329,10 @@ module Kernel
     @__dlext__ ||= RUBY_PLATFORM.include?("darwin") ? ".bundle" : ".so"
   end
 
-  # `.rosicler` is one too, so `foo.so` and `foo.rosicler` each answer for the
+  # `.byru` is one too, so `foo.so` and `foo.byru` each answer for the
   # other when `require` asks whether a feature is loaded.
   def self.__so_exts__
-    @__so_exts__ ||= [".so", ".o", __dlext__, ".rosicler"].uniq.freeze
+    @__so_exts__ ||= [".so", ".o", __dlext__, ".byru"].uniq.freeze
   end
 
   # CRuby's `search_required`: what kind of file `name` is (`:r` for Ruby,
@@ -361,7 +361,7 @@ module Kernel
         ft, loading = __feature_p__(path, found[0], false, true)
         return [:s, ft.nil? || loading ? path : nil]
       elsif ext == ".bundle" || ext == ".dll"
-        # Another platform's shared object: never one Rosicler loads.
+        # Another platform's shared object: never one Byru loads.
         return nil
       end
     else
@@ -483,7 +483,7 @@ module Kernel
     end
     return nil if plen > 0 && name[plen - 1] != "/"
     rest = name[(plen + len)..]
-    return nil if type == :s && rest != __dlext__ && rest != ".rosicler"
+    return nil if type == :s && rest != __dlext__ && rest != ".byru"
     return nil if type == :r && rest != ".rb"
     plen -= 1 if plen > 0
     prefix = name[0, plen]

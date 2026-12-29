@@ -27,7 +27,7 @@ use crate::resolver::Spec;
 /// `Source::Path::DEFAULT_GLOB`, `Source::Git`'s too.
 pub const DEFAULT_GLOB: &str = "{,*,*/*}.gemspec";
 
-/// Rosicler's gemspec evaluator, run on the VM by a child `rosicler`.
+/// Byru's gemspec evaluator, run on the VM by a child `byru`.
 const GEMSPEC_EVAL: &str = include_str!("../../../shims/gemspec_eval.rb");
 
 /// A git or path source as the Gemfile declares it.
@@ -546,14 +546,14 @@ impl Evaluated {
 }
 
 /// Evaluate the gemspecs each `(dir, glob, serialize)` finds, in a child
-/// `rosicler` running `shims/gemspec_eval.rb`. An error is the evaluator's
+/// `byru` running `shims/gemspec_eval.rb`. An error is the evaluator's
 /// message, as Bundler words it.
 fn evaluate(sources: &[(&Path, &str, bool)]) -> Result<Vec<Vec<Evaluated>>, String> {
     if sources.is_empty() {
         return Ok(Vec::new());
     }
-    let exe = std::env::current_exe()
-        .map_err(|err| format!("cannot find the rosicler executable: {err}"))?;
+    let exe =
+        std::env::current_exe().map_err(|err| format!("cannot find the byru executable: {err}"))?;
     let input: Vec<serde_json::Value> = sources
         .iter()
         .map(|(dir, glob, serialize)| {
@@ -566,7 +566,7 @@ fn evaluate(sources: &[(&Path, &str, bool)]) -> Result<Vec<Vec<Evaluated>>, Stri
         .collect();
     let input = serde_json::to_string(&input).expect("JSON of strings");
     let script = format!(
-        "require \"json\"\n$rosicler_gemspec_sources = JSON.parse(String.new({}, encoding: \"UTF-8\"))\n{GEMSPEC_EVAL}",
+        "require \"json\"\n$byru_gemspec_sources = JSON.parse(String.new({}, encoding: \"UTF-8\"))\n{GEMSPEC_EVAL}",
         crate::gemfile_edit::dump_bytes(input.as_bytes())
     );
     let mut child = Command::new(exe)
@@ -604,7 +604,7 @@ pub struct Materialized {
     pub gems: Vec<LocalGem>,
 }
 
-/// Read each path source's gemspecs where they are, in one child `rosicler`.
+/// Read each path source's gemspecs where they are, in one child `byru`.
 // ponytail: a path with no gemspec has no gems, where Bundler makes a
 // stand-in gemspec from the source's `name` and `version`. Upgrade by passing
 // those to the evaluator.

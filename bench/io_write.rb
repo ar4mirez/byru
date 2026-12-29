@@ -5,7 +5,7 @@
 # to a file of its own and closes it, so the last flush is timed too.
 #
 #   scripts/bench.sh io_write
-#   target/release/rosicler run bench/io_write.rb
+#   target/release/byru run bench/io_write.rb
 #   ruby --yjit bench/io_write.rb
 #
 # One file for both sides, so neither can quietly measure something else.
@@ -27,7 +27,7 @@ def time(label, dir)
   end
 end
 
-Dir.mktmpdir("rosicler-bench-io-write") do |dir|
+Dir.mktmpdir("byru-bench-io-write") do |dir|
   time("write 1 arg", dir) { |f| N.times { f.write(LINE) } }
   time("write 3 args", dir) { |f| N.times { f.write(LINE, " ", LINE) } }
   time("puts", dir) { |f| N.times { f.puts(LINE) } }
