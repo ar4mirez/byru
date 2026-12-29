@@ -112,7 +112,8 @@ jobs:
       #   sqlite3-rosicler gem (#113) beside sqlite3: `bundle lock --update`,
       #   `bundle install` and `gem install sqlite3` resolve sqlite3 by name,
       #   never ask for sqlite3-rosicler, and leave the lockfile as it was. The
-      #   same for pg-rosicler (#114), nio4r-rosicler (#115) and puma-rosicler (#116).
+      #   same for pg-rosicler (#114), nio4r-rosicler (#115), puma-rosicler (#116)
+      #   and concurrent-ruby-rosicler (#130).
       #
       # After the steps above, so no other test sees this Ruby on PATH; on
       # Linux only, as what they check does not depend on the platform. The
@@ -127,10 +128,10 @@ jobs:
           filter='package(rosicler-cli) & (
             (binary(=bundler_setup) & test(plain_bundle_exec))
             + (binary(=substitute) & test(stock_bundler))
-            + (binary(/^(sqlite3|pg|nio4r|puma)$/) & test(stock_rubygems_and_bundler)))'
+            + (binary(/^(sqlite3|pg|nio4r|puma|concurrent_ruby)$/) & test(stock_rubygems_and_bundler)))'
           cargo nextest run --workspace --cargo-profile ci --no-fail-fast -E "$filter" 2>&1 | tee stock.txt
-          if ! grep -q ' 7 tests run: 7 passed' <(sed 's/\x1b\[[0-9;]*m//g' stock.txt); then
-            echo "::error::expected the seven stock Bundler and RubyGems tests to run"
+          if ! grep -q ' 8 tests run: 8 passed' <(sed 's/\x1b\[[0-9;]*m//g' stock.txt); then
+            echo "::error::expected the eight stock Bundler and RubyGems tests to run"
             exit 1
           fi
         shell: bash
@@ -479,6 +480,12 @@ jobs:
       # and `puma.gemspec`, from the release tag's source archive, which
       # `tests/puma.rs` runs.
       - run: ./gems/puma-rosicler/vendor.sh --check
+      # And for the concurrent-ruby-rosicler gem (#130): upstream
+      # concurrent-ruby 1.3.8's `lib/`, from its packaged gem, with the gem's
+      # `patches/` applied and nothing else changed, and the specs of the
+      # patched parts, from the release tag's source archive, which
+      # `tests/concurrent_ruby.rs` runs.
+      - run: ./gems/concurrent-ruby-rosicler/vendor.sh --check
       # And for Zeitwerk (#130): upstream 2.8.3's `lib/` and `test/`, from the
       # release tag's source archive, which `tests/zeitwerk.rs` runs.
       - run: ./crates/rosicler-cli/tests/fixtures/zeitwerk/vendor.sh --check

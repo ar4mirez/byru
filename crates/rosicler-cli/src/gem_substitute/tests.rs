@@ -233,6 +233,29 @@ fn pick_never_moves_the_locked_version() {
 }
 
 #[test]
+fn upstream_versions_are_those_pick_finds_a_build_for() {
+    let builds = [
+        build("1.10.0.1", "ruby"),
+        build("1.5.0.2", "x86_64-linux-gnu"),
+        build("1.5.0.1", "x86_64-linux-gnu"),
+        build("1.5.1", "ruby"),
+        build("2.0.0.pre.rc1.1", "ruby"),
+        build("1.6.0.1", "arm64-darwin"),
+        build("1.7.0.0", "ruby"),
+        build("1.7.0.a", "ruby"),
+        build("3", "ruby"),
+    ];
+    let local = Platform::parse("x86_64-linux");
+    let versions = upstream_versions(&builds, &local);
+    let strings: Vec<&str> = versions.iter().map(Version::as_str).collect();
+    assert_eq!(strings, ["1.5", "1.5.0", "1.10.0", "2.0.0.pre.rc1"]);
+    for version in &versions {
+        assert!(pick(version, &builds, &local).is_some(), "{version}");
+    }
+    assert!(upstream_versions(&[], &local).is_empty());
+}
+
+#[test]
 fn only_listed_gems_are_substituted() {
     let list = List::new(Some(" widget, ,gadget,widget"));
     assert!(list.contains("widget"));

@@ -225,5 +225,24 @@ pub fn pick<'a>(upstream: &Version, builds: &'a [Build], local: &Platform) -> Op
     best.first().copied()
 }
 
+/// The upstream versions `builds` has a substitute for on `local`, lowest
+/// first: those for which [`pick`] finds a build.
+pub fn upstream_versions(builds: &[Build], local: &Platform) -> Vec<Version> {
+    let platforms = [GemPlatform::Ruby, GemPlatform::Platform(local.clone())];
+    let mut versions: Vec<Version> = builds
+        .iter()
+        .filter(|build| match_platforms(&build.platform, &platforms))
+        .filter_map(|build| {
+            let (upstream, _) = build.version.as_str().rsplit_once('.')?;
+            let upstream = Version::new(upstream).ok()?;
+            revision_of(&upstream, &build.version)?;
+            Some(upstream)
+        })
+        .collect();
+    versions.sort_by(|a, b| a.cmp(b).then_with(|| a.as_str().cmp(b.as_str())));
+    versions.dedup_by(|a, b| a.as_str() == b.as_str());
+    versions
+}
+
 #[cfg(test)]
 mod tests;

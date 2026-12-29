@@ -80,6 +80,26 @@ fn an_io_the_collector_frees_is_finalized() {
     );
 }
 
+/// A finalizer waits for the core library's method that is running to return,
+/// so it never finds, nor leaves, a Hash half changed (#130).
+#[test]
+fn finalizers_do_not_run_inside_a_core_method() {
+    let script =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/gc/finalizer_in_core.rb");
+    let output = Command::new(ROSICLER)
+        .arg("run")
+        .arg(&script)
+        .output()
+        .expect("rosicler runs");
+    assert_eq!(String::from_utf8_lossy(&output.stderr), "");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "finalizers ran during the rounds: true, and by the end: true\n\
+         stores or deletes lost: 0, keys of dead objects left: 0\n"
+    );
+    assert!(output.status.success());
+}
+
 /// `dup` and `clone` copy an object's finalizers (#36), but for `dup` of a
 /// bare String, as CRuby's `String#dup` skips `init_copy`; an IO's copy does
 /// not take the finalizer that closes the original's descriptor.

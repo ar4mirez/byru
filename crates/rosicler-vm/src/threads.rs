@@ -1105,7 +1105,7 @@ pub(super) fn turn_owed(scope: &HandleScope<'_>) -> bool {
 }
 
 /// Whether the top frame is the core library's, which `preempt` does not
-/// interleave with another thread.
+/// interleave with another thread, nor the interpreter loop with a finalizer.
 pub(super) fn in_core_library(frames: &[Call]) -> bool {
     frames
         .last()

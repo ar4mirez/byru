@@ -2943,7 +2943,10 @@ fn run<'h>(
                 // than inside its native, once the handles taken for
                 // finished instructions are let go, so an object only they
                 // named is freed. Finalizers a collection queued run here
-                // too, as a call pushed on top of whatever was running.
+                // too, as a call pushed on top of whatever was running, but
+                // the core library: one of its methods is whole to a finalizer,
+                // as to another thread (`threads::in_core_library`) and as
+                // CRuby's C ones are, so it waits for the return that leaves it.
                 if scope.take_collection_request() {
                     release_roots(scope, &mut stack, &frames, floor);
                     root_limit = floor + ROOT_SLACK.max(2 * (scope.rooted() - floor));
@@ -2957,7 +2960,7 @@ fn run<'h>(
                     trace_floor = u64::MAX;
                     traced_top = frames.len().saturating_sub(1);
                 }
-                if scope.has_pending_finalizers() {
+                if scope.has_pending_finalizers() && !threads::in_core_library(&frames) {
                     let list = take_finalizers(scope, false);
                     let kernel = scope.class_object(Builtin::Kernel.id());
                     if let Some(unwind) = call_from_loop(
