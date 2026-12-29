@@ -383,6 +383,13 @@ fn a_private_key_exported_with_a_cipher_is_never_written_unencrypted() {
             puts pem.lines.first
             p pem.lines[1..-2].join.unpack1("m") == key.to_der
           end
+          # A public key has nothing to encrypt, so the cipher is ignored.
+          public_key = OpenSSL::PKey.read(key.public_to_der)
+          names.each do |name|
+            pem = public_key.public_send(name, OpenSSL::Cipher.new("aes-256-cbc"), "secret")
+            puts "public #{public_key.class}##{name} #{pem.lines.first}"
+            p pem == public_key.export
+          end
         end
         "##,
     );
@@ -397,6 +404,11 @@ fn a_private_key_exported_with_a_cipher_is_never_written_unencrypted() {
                 "OpenSSL::PKey::{class}#{name} nothing \
                  encrypted PEM export is not supported on Rosicler yet\n\
                  -----BEGIN {class} PRIVATE KEY-----\ntrue\n"
+            ));
+        }
+        for name in names {
+            expected.push_str(&format!(
+                "public OpenSSL::PKey::{class}#{name} -----BEGIN PUBLIC KEY-----\ntrue\n"
             ));
         }
     }

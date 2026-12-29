@@ -174,10 +174,11 @@ module OpenSSL
 
       def __export__(form, der) = __pkey__("pkey_export", __pkey_id__, form, der)
 
-      # `#export` of RSA, DSA and EC. A cipher is refused, never ignored: the
-      # caller asked for an encrypted key and must not get a plain one.
+      # `#export` of RSA, DSA and EC. A private key refuses a cipher: the
+      # caller asked for an encrypted key and must not get a plain one. A
+      # public key ignores it, as on CRuby.
       def __export_pem__(cipher)
-        unless cipher.nil?
+        if private? && !cipher.nil?
           raise NotImplementedError, "encrypted PEM export is not supported on Rosicler yet"
         end
         __export__(private? ? 0 : 2, false)
