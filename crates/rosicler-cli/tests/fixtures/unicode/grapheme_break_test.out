@@ -1,0 +1,13 @@
+UTF-16LE: ÷ 06DD ÷ 000D ÷ is ["\"\\u06DD\\r\""]
+UTF-16BE: ÷ 06DD ÷ 000D ÷ is ["\"\\u06DD\\r\""]
+UTF-32LE: ÷ 06DD ÷ 000D ÷ is ["\"\\u06DD\\r\""]
+UTF-32BE: ÷ 06DD ÷ 000D ÷ is ["\"\\u06DD\\r\""]
+UTF-16LE: ÷ 06DD ÷ 000A ÷ is ["\"\\u06DD\\n\""]
+UTF-16BE: ÷ 06DD ÷ 000A ÷ is ["\"\\u06DD\\n\""]
+UTF-32LE: ÷ 06DD ÷ 000A ÷ is ["\"\\u06DD\\n\""]
+UTF-32BE: ÷ 06DD ÷ 000A ÷ is ["\"\\u06DD\\n\""]
+UTF-16LE: ÷ 06DD ÷ 0000 ÷ is ["\"\\u06DD\\x00\""]
+UTF-16BE: ÷ 06DD ÷ 0000 ÷ is ["\"\\u06DD\\x00\""]
+UTF-32LE: ÷ 06DD ÷ 0000 ÷ is ["\"\\u06DD\\x00\""]
+UTF-32BE: ÷ 06DD ÷ 0000 ÷ is ["\"\\u06DD\\x00\""]
+766 lines, 12 failures

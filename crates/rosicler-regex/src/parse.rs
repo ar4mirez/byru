@@ -108,10 +108,10 @@ pub enum Anchor {
     TextEnd,
     /// `\Z` — end of the subject, or before a final newline.
     TextEndNewline,
-    /// `\b`
-    WordBoundary,
-    /// `\B`
-    NotWordBoundary,
+    /// `\b`, or `\B` when `negated`. The words it reads are the encoding's,
+    /// Unicode's in UTF-8, unless `(?a)` cuts them down to ASCII: unlike
+    /// `\w`, which is ASCII by default.
+    WordBoundary { negated: bool, ascii: bool },
     /// `\G` — where this match attempt started.
     MatchStart,
 }
@@ -135,6 +135,11 @@ pub enum ClassItem {
     Perl(Perl, bool),
     /// `[[:alpha:]]` and friends. Unicode-aware.
     Posix(Posix, bool),
+    /// The same bracket under `(?a)`.
+    AsciiPosix(Posix, bool),
+    /// `\w` or `\W` under `(?u)` and outside a bracket: what `\b` asks, which
+    /// is not quite `[[:word:]]`.
+    Word(bool),
     /// `\p{L}` and its negations, in a UTF-8 pattern: a measured Unicode
     /// property, which `(?a)` leaves alone.
     Property(Property, bool),
@@ -1271,8 +1276,10 @@ impl Parser {
             'A' => Ast::Anchor(Anchor::TextStart),
             'z' => Ast::Anchor(Anchor::TextEnd),
             'Z' => Ast::Anchor(Anchor::TextEndNewline),
-            'b' => Ast::Anchor(Anchor::WordBoundary),
-            'B' => Ast::Anchor(Anchor::NotWordBoundary),
+            'b' | 'B' => Ast::Anchor(Anchor::WordBoundary {
+                negated: c == 'B',
+                ascii: self.flags.range == CharRange::Ascii,
+            }),
             'G' => Ast::Anchor(Anchor::MatchStart),
             'w' | 'W' | 'd' | 'D' | 's' | 'S' | 'h' | 'H' => Ast::Class(self.shorthand_class(c)),
             'k' => return self.named_backref(),
@@ -1433,25 +1440,14 @@ impl Parser {
         Ast::Atomic(Box::new(Ast::Alt(vec![pair, single])))
     }
 
-    /// A shorthand or POSIX bracket as `(?a)` or `(?u)` reads it. Under `(?a)`
-    /// a bracket is cut down to ASCII before it is negated, so `[[:^alpha:]]`
-    /// still matches `あ`; under `(?u)` the shorthands read as the brackets
-    /// of the same name. `\h` is ASCII under every option.
+    /// A shorthand or POSIX bracket as `(?a)` or `(?u)` reads it. Under
+    /// `(?a)` a bracket is cut down to ASCII, where the encoding lets it be;
+    /// under `(?u)` the shorthands read as the brackets of the same name. `\h`
+    /// is ASCII under every option.
     fn ranged(&self, item: ClassItem) -> ClassItem {
         match (self.flags.range, item) {
             (CharRange::Ascii, ClassItem::Posix(kind, negated)) => {
-                let ascii = Class {
-                    negated: false,
-                    icase: false,
-                    items: vec![ClassItem::Posix(Posix::Ascii, false)],
-                    intersect: Vec::new(),
-                };
-                ClassItem::Nested(Box::new(Class {
-                    negated,
-                    icase: self.flags.icase,
-                    items: vec![ClassItem::Posix(kind, false)],
-                    intersect: vec![ascii],
-                }))
+                ClassItem::AsciiPosix(kind, negated)
             }
             (CharRange::Unicode, ClassItem::Perl(kind, negated)) => match kind {
                 Perl::Word => ClassItem::Posix(Posix::Word, negated),
@@ -1477,10 +1473,14 @@ impl Parser {
         // Outside a bracket a shorthand is a character type to Onigmo, which
         // `/i` does not fold: `/(?i)\w/` misses `"ſ"` and `/(?i)\W/` misses
         // `"s"`, though `ſ` folds to `s`. Measured.
+        let item = match (kind, self.flags.range) {
+            (Perl::Word, CharRange::Unicode) => ClassItem::Word(negated),
+            _ => self.ranged(ClassItem::Perl(kind, negated)),
+        };
         Class {
             negated: false,
             icase: false,
-            items: vec![self.ranged(ClassItem::Perl(kind, negated))],
+            items: vec![item],
             intersect: Vec::new(),
         }
     }

@@ -28,6 +28,19 @@ reads.
 
 ### Added
 
+- **Unicode normalization and grapheme clusters**
+  ([#130](https://github.com/ar4mirez/rosicler/issues/130)).
+  `String#unicode_normalize`, `unicode_normalize!`, `unicode_normalized?`,
+  `each_grapheme_cluster` and `grapheme_clusters` answer as CRuby 4.0's do, for
+  Unicode 17.0.0, which `Encoding::UNICODE_VERSION` now names. In a regexp `\b`
+  and `\B` see letters past ASCII, so `/\bé/` finds `"é"`, and character
+  classes under `/i` and `(?a)` hold what CRuby's do. A literal in a file
+  whose magic comment is not UTF-8 is UTF-8 when an adjacent or interpolated
+  part of it has a `\u` escape past ASCII. `upcase`, `downcase`, `swapcase`,
+  `capitalize` and `casecmp` work in GB18030, EUC-JP, Shift_JIS and the other
+  encodings where they change ASCII letters alone, instead of ending the
+  program, and `gsub` over text past ASCII takes time in proportion to it.
+
 - **`concurrent-ruby-rosicler`, a concurrent-ruby that does not deadlock**
   ([#130](https://github.com/ar4mirez/rosicler/issues/130)). concurrent-ruby
   1.3.8 does not know Rosicler, and its `Concurrent::Map` raised "deadlock;

@@ -19,6 +19,8 @@ use rosicler_vm::interp;
 
 const RECORDER: &str = include_str!("fixtures/overrides.rb");
 const TABLE: &str = include_str!("overrides.txt");
+/// Where `unicode_normalize` finds the file its first call requires.
+const STDLIB: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../stdlib");
 
 #[test]
 fn core_methods_call_the_overrides_ruby_calls() {
@@ -29,7 +31,7 @@ fn core_methods_call_the_overrides_ruby_calls() {
     // own objects. The rows that differ come back as the message of a raise,
     // which is text as it stands where a value would be inspected.
     let source = format!(
-        "{RECORDER}\nwrong = Overrides.disagreements(<<'END_OF_TABLE', 'rosicler')\n{TABLE}\n\
+        "$LOAD_PATH.unshift({STDLIB:?})\n{RECORDER}\nwrong = Overrides.disagreements(<<'END_OF_TABLE', 'rosicler')\n{TABLE}\n\
          END_OF_TABLE\nraise wrong.join(\"\\n\") unless wrong.empty?\n"
     );
     let parsed = rosicler_parse::parse(source.as_bytes());

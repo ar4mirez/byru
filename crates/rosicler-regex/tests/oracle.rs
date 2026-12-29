@@ -358,3 +358,76 @@ fn capture_restore_records() {
     // way through the iteration, which therefore never committed.
     assert_eq!(caps("((a)x|a)*", "aa"), vec![Some("a"), None]);
 }
+
+/// Replay `words.txt`: which characters `\b`, the shorthands and the brackets
+/// take, under each range option and `/i`, in each kind of encoding (#130).
+#[test]
+fn agrees_with_cruby_on_what_a_character_is() {
+    let bytes = |hex: &str| -> Vec<u8> {
+        hex.as_bytes()
+            .chunks(2)
+            .map(|pair| {
+                u8::from_str_radix(std::str::from_utf8(pair).expect("hex"), 16).expect("hex")
+            })
+            .collect()
+    };
+    let mut chars: Vec<Vec<u8>> = Vec::new();
+    let mut wrong = Vec::new();
+    let mut lines = 0;
+    for line in include_str!("words.txt").lines() {
+        if line.starts_with('#') || line.is_empty() {
+            continue;
+        }
+        let fields: Vec<&str> = line.split('\t').collect();
+        let [name, pattern, hits] = fields[..] else {
+            panic!("words.txt: three fields, not {line:?}")
+        };
+        if pattern == "chars" {
+            chars = hits.split(' ').map(bytes).collect();
+            continue;
+        }
+        lines += 1;
+        let encoding = match name {
+            "UTF-8" => Encoding::Utf8,
+            "ASCII-8BIT" => Encoding::Binary,
+            "EUC-JP" => Encoding::EucJp,
+            "Windows-31J" => Encoding::ShiftJis,
+            _ => Encoding::multibyte(name)
+                .or_else(|| Encoding::single_byte(name))
+                .expect("an encoding the engine reads"),
+        };
+        let regex = Regex::with_encoding(pattern, Flags::default(), encoding)
+            .unwrap_or_else(|e| panic!("{name} {pattern}: {e:?}"));
+        let wanted: Vec<(u32, u32)> = hits
+            .split(';')
+            .filter(|range| !range.is_empty())
+            .map(|range| {
+                let (low, high) = range.split_once('-').unwrap_or((range, range));
+                let code = |hex| u32::from_str_radix(hex, 16).expect("hex");
+                (code(low), code(high))
+            })
+            .collect();
+        for text in &chars {
+            let code = text.iter().fold(0, |code, &b| code << 8 | u32::from(b));
+            let want = wanted
+                .iter()
+                .any(|&(low, high)| (low..=high).contains(&code));
+            let got = regex
+                .find_in(text, 0, encoding)
+                .expect("a match runs")
+                .is_some();
+            if got != want {
+                wrong.push(format!(
+                    "{name} {pattern} on {text:02X?}: {got}, ruby {want}"
+                ));
+            }
+        }
+    }
+    assert!(lines > 2_000, "only {lines} lines");
+    assert!(
+        wrong.is_empty(),
+        "{} answers differ from CRuby's:\n{}",
+        wrong.len(),
+        wrong[..wrong.len().min(400)].join("\n")
+    );
+}

@@ -48,10 +48,6 @@ struct Char {
     pictographic: bool,
 }
 
-fn has(name: &str, c: char) -> bool {
-    property::named(name).is_some_and(|p: Property| property::contains(p, c))
-}
-
 fn classify(c: char) -> Char {
     if c.is_ascii() {
         let gcb = match c {
@@ -66,31 +62,35 @@ fn classify(c: char) -> Char {
             pictographic: false,
         };
     }
-    const BREAKS: &[(&str, Break)] = &[
-        ("graphemeclusterbreak=extend", Break::Extend),
-        ("graphemeclusterbreak=zwj", Break::Zwj),
-        ("graphemeclusterbreak=spacingmark", Break::SpacingMark),
-        ("graphemeclusterbreak=control", Break::Control),
+    const BREAKS: &[(Property, Break)] = &[
+        (property::GRAPHEMECLUSTERBREAK_EXTEND, Break::Extend),
+        (property::GRAPHEMECLUSTERBREAK_ZWJ, Break::Zwj),
         (
-            "graphemeclusterbreak=regionalindicator",
+            property::GRAPHEMECLUSTERBREAK_SPACINGMARK,
+            Break::SpacingMark,
+        ),
+        (property::GRAPHEMECLUSTERBREAK_CONTROL, Break::Control),
+        (
+            property::GRAPHEMECLUSTERBREAK_REGIONALINDICATOR,
             Break::RegionalIndicator,
         ),
-        ("graphemeclusterbreak=prepend", Break::Prepend),
-        ("graphemeclusterbreak=l", Break::L),
-        ("graphemeclusterbreak=v", Break::V),
-        ("graphemeclusterbreak=t", Break::T),
-        ("graphemeclusterbreak=lv", Break::Lv),
-        ("graphemeclusterbreak=lvt", Break::Lvt),
+        (property::GRAPHEMECLUSTERBREAK_PREPEND, Break::Prepend),
+        (property::GRAPHEMECLUSTERBREAK_L, Break::L),
+        (property::GRAPHEMECLUSTERBREAK_V, Break::V),
+        (property::GRAPHEMECLUSTERBREAK_T, Break::T),
+        (property::GRAPHEMECLUSTERBREAK_LV, Break::Lv),
+        (property::GRAPHEMECLUSTERBREAK_LVT, Break::Lvt),
     ];
+    let has = |set| property::contains(set, c);
     let gcb = BREAKS
         .iter()
-        .find(|(name, _)| has(name, c))
+        .find(|(set, _)| has(*set))
         .map_or(Break::Other, |&(_, gcb)| gcb);
-    let incb = if has("incb=linker", c) {
+    let incb = if has(property::INCB_LINKER) {
         Incb::Linker
-    } else if has("incb=consonant", c) {
+    } else if has(property::INCB_CONSONANT) {
         Incb::Consonant
-    } else if has("incb=extend", c) {
+    } else if has(property::INCB_EXTEND) {
         Incb::Extend
     } else {
         Incb::None
@@ -98,7 +98,7 @@ fn classify(c: char) -> Char {
     Char {
         gcb,
         incb,
-        pictographic: has("extendedpictographic", c),
+        pictographic: has(property::EXTENDEDPICTOGRAPHIC),
     }
 }
 
@@ -106,15 +106,37 @@ fn classify(c: char) -> Char {
 /// subject. Outside UTF-8 a cluster is a CRLF pair or one character, which is
 /// Onigmo's `\X` for an encoding without Unicode's tables.
 pub(crate) fn grapheme_end(haystack: Subject<'_>, sp: usize) -> Option<usize> {
-    let (first, width) = haystack.next_char(sp)?;
-    let mut end = sp + width;
     if haystack.enc != Encoding::Utf8 {
-        if first == '\r' && haystack.bytes.get(end) == Some(&b'\n') {
-            end += 1;
-        }
-        return Some(end);
+        let (first, width) = haystack.next_char(sp)?;
+        let end = sp + width;
+        let crlf = first == '\r' && haystack.bytes.get(end) == Some(&b'\n');
+        return Some(end + usize::from(crlf));
     }
-    let mut prev = classify(first);
+    cluster_end(
+        |at| haystack.next_char(at).map(|(c, width)| (Some(c), width)),
+        sp,
+        false,
+    )
+}
+
+/// Where the cluster that starts at `sp` ends, by UAX #29's rules, or `None`
+/// when no character does. `next_char` reads the character at an offset and
+/// how many bytes it takes, in whatever encoding holds the text, with `None`
+/// for bytes that are no character, which join nothing before them: this is
+/// `String#each_grapheme_cluster`'s way in as well as `\X`'s, and CRuby's
+/// splits UTF-16 and UTF-32 too.
+///
+/// `wide` is those two. There Onigmo's `Prepend` takes any character after it,
+/// a control or a CR included, and what extends that one follows: `U+0600 LF`
+/// is one cluster in UTF-16 and two in UTF-8. Measured on ruby 4.0.9.
+pub fn cluster_end(
+    next_char: impl Fn(usize) -> Option<(Option<char>, usize)>,
+    sp: usize,
+    wide: bool,
+) -> Option<usize> {
+    let (first, width) = next_char(sp)?;
+    let mut end = sp + width;
+    let mut prev = classify(first.unwrap_or('\0'));
     // GB12 and GB13: how many regional indicators run back from here.
     let mut indicators = usize::from(prev.gcb == Break::RegionalIndicator);
     // GB11: an `Extended_Pictographic` then `Extend*`, and whether a ZWJ
@@ -125,8 +147,17 @@ pub(crate) fn grapheme_end(haystack: Subject<'_>, sp: usize) -> Option<usize> {
     // whether a linker has been among them.
     let mut consonant = prev.incb == Incb::Consonant;
     let mut linked = false;
-    while let Some((c, width)) = haystack.next_char(end) {
-        let next = classify(c);
+    while let Some((c, width)) = next_char(end) {
+        let mut next = classify(c.unwrap_or('\0'));
+        if wide
+            && prev.gcb == Break::Prepend
+            && matches!(next.gcb, Break::Control | Break::Cr | Break::Lf)
+        {
+            next.gcb = Break::Other;
+        }
+        if prev.gcb == Break::Prepend && c.is_none() {
+            break;
+        }
         if !joins(prev, next, indicators, joined, linked) {
             break;
         }

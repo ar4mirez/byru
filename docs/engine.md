@@ -490,7 +490,15 @@ recursive group's end finds the start it pairs with. A call that can reach
 itself before matching a character is Onigmo's `never ending recursion`.
 `(?~absent)` is `OP_ABSENT` step for step, and `\X` is UAX #29's rules over
 the `Grapheme_Cluster_Break`, `InCB` and `Extended_Pictographic` sets in
-`tests/properties.txt`.
+`tests/properties.txt`. `String#each_grapheme_cluster` and `grapheme_clusters`
+are the same rules over the same sets (`rosicler_regex::cluster_end`), reading
+UTF-16, UTF-32 and CESU-8 as well; in an encoding that is not Unicode's a
+cluster is a character, as in CRuby. `String#unicode_normalize` is CRuby's own
+Ruby, `stdlib/unicode_normalize/`, required by the first call, so a program
+that never normalizes reads none of its tables. All of them are Unicode
+17.0.0's, `Encoding::UNICODE_VERSION`, and `rosicler-cli/tests/unicode.rs`
+checks them against Unicode's `NormalizationTest.txt` and
+`GraphemeBreakTest.txt`, vendored beside it (#130).
 
 A quantifier on a quantifier — `(?:a?)+`, `a**`, and `a{0,1}+`, since only
 `?+`, `*+` and `++` are possessive — is reduced to the one it means by
@@ -527,7 +535,27 @@ comparing the rest folded (`regcomp.c`'s `expand_case_fold_string`); a class
 adds the strings its characters fold to, `s{2}` is the string `ss`, and a
 look-behind expands nothing. `src/fold.rs` is that rewrite, and
 `tests/folds.txt` measures it against subjects of its own. Every other
-encoding folds one character to one.
+encoding folds one character to one here; in the single-byte ones that have a
+`ß`, ISO-8859-1 among them, Onigmo folds it to `ss` too.
+
+A class folds as a whole: Onigmo makes its set first, nested, intersected and
+negated parts in it, and then adds the other cases of what is there, so
+`/(?i)[A-Z&&[a-z]]/` matches nothing. The cases are those the encoding has:
+`/(?i)[[:^alpha:]]/` finds nothing in `"k"`, whose Kelvin sign is not in ASCII.
+
+`\b` and `\B` ask for Unicode's word characters in UTF-8 although `\w` is
+ASCII's, so `/\bé/` matches `"é"` and `/\w/` does not; `(?a)` makes them
+ASCII's and `(?u)` makes `\w` Unicode's. `(?a)` cuts every POSIX bracket down to
+ASCII except in the single-byte encodings with a table, where Onigmo cuts only
+`[[:word:]]`, `[[:graph:]]` and `[[:print:]]`. `tests/words.txt` measures which
+characters each of them takes, under every range option and `/i`, in eight
+encodings (#130). Two answers of Onigmo's are left out of it and not followed:
+
+- A class that holds nothing past one byte is asked of a longer character's
+  first byte, so `[[:^graph:]]` and `[[:^print:]]` match every character past
+  ASCII in EUC-JP, Big5 and GB18030, and `[[:^word:]]` and `(?u)[\W]` do in the
+  last two.
+- Windows-1251's `[[:print:]]` holds the tab.
 
 The engine follows Onigmo's matcher here, not its search, and the two
 disagree in CRuby itself:

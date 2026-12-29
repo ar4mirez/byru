@@ -1320,6 +1320,9 @@ pub enum StrOp {
     AsciiOnly,
     /// `()` → each character's starting byte offset, then the bytesize.
     CharOffsets,
+    /// `()` → each grapheme cluster's starting byte offset, then where the
+    /// last one ends: the bytesize, unless a character cut short follows it.
+    GraphemeOffsets,
     /// `()` → whether the receiver is a character cut short, the start of
     /// one that more bytes would finish.
     CutShort,
@@ -1350,8 +1353,9 @@ pub enum StrOp {
     /// boundaries: IO's read buffer, which is bytes (#41).
     TakeLine,
     /// `(kind, ascii_only, turkic)` → a new String, case-mapped: kind 0 is
-    /// upcase, 1 downcase, 2 swapcase, 3 capitalize, 4 fold. Unicode for a
-    /// UTF-8 string, ASCII for US-ASCII and BINARY.
+    /// upcase, 1 downcase, 2 swapcase, 3 capitalize, 4 fold, 5 `casecmp`'s
+    /// downcase. Unicode for a UTF-8 string, ASCII for the encodings CRuby
+    /// cases no other letter in.
     CaseMap,
     /// `()` → never answers: `pack`/`unpack`'s `p` and `P` read and write
     /// raw pointers, which a Rosicler program has no way to hold.

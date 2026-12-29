@@ -15,6 +15,12 @@ class Encoding
   # UTF-8 locale, UTF-8 (#41). Measured on 4.0.9.
   RUNTIME_ALIASES = ["locale", "external", "filesystem"].freeze
 
+  # The version of Unicode every table of the engine is made from: the
+  # classes, case folds and grapheme rules `scripts/regexp-oracle.rb` measures,
+  # and the normalization tables in `stdlib/unicode_normalize`, which refuse to
+  # load beside any other.
+  UNICODE_VERSION = "17.0.0".freeze
+
   def __index__
     @__index__
   end
