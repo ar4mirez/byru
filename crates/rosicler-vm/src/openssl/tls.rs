@@ -510,8 +510,7 @@ fn bn_from_hex(hex: &[u8]) -> Result<*mut sys::BIGNUM, Failure> {
 
 impl Contexts {
     fn add(&mut self, object: Object) -> u64 {
-        let id = self.next;
-        self.next += 1;
+        let id = self.next_id();
         self.objects.insert(id, object);
         id
     }

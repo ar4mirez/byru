@@ -232,13 +232,70 @@ fn contexts_are_freed_once_however_their_objects_end() {
     assert_eq!(out, "freed\n");
 }
 
-/// Threads of a Ractor share a cipher as they share any object, and a
-/// cipher sent to another Ractor arrives without its context, as a digest
-/// does: the context stays with the heap that made it.
+/// Threads of a Ractor share a cipher as they share any object. A cipher,
+/// a digest or an HMAC sent to another Ractor arrives without its context,
+/// which stays with the heap that made it: using it, a copy of it or a call
+/// given it raises, and never reaches one of the receiver's own objects,
+/// however many of them there are.
 #[test]
 fn threads_and_ractors() {
     let out = rosicler(
         r##"
+        def cipher(key)
+          c = OpenSSL::Cipher.new("aes-256-ctr").encrypt
+          c.key = key
+          c.iv = "i" * 16
+          c
+        end
+
+        def make(kind)
+          case kind
+          when :cipher then cipher("r" * 32)
+          when :digest then OpenSSL::Digest.new("sha256")
+          when :hmac then OpenSSL::HMAC.new("r", "sha256")
+          end
+        end
+
+        def feed(kind, object, data) = kind == :cipher ? object.update(data) : object.update(data).digest
+
+        def refusals(kind, got)
+          calls =
+            case kind
+            when :cipher
+              [-> { got.update("abc") }, -> { got.final }, -> { got.key = "x" * 32 }, -> { got.iv = "x" * 16 },
+               -> { got.decrypt }, -> { got.reset }, -> { got.dup }, -> { OpenSSL::Cipher.new(got) }]
+            when :digest
+              [-> { got.update("abc") }, -> { got.digest }, -> { got.reset }, -> { got.dup },
+               -> { OpenSSL::Digest.new(got) }, -> { OpenSSL::HMAC.new("k", got) },
+               -> { cipher("k" * 32).pkcs5_keyivgen("p", nil, 1, got) },
+               -> { OpenSSL::KDF.hkdf("k", salt: "", info: "", length: 8, hash: got) },
+               -> { OpenSSL::KDF.pbkdf2_hmac("k", salt: "", iterations: 1, length: 8, hash: got) }]
+            when :hmac
+              [-> { got.update("abc") }, -> { got.digest }, -> { got.reset }, -> { got.dup }]
+            end
+          calls.map do |call|
+            call.call
+            "answered"
+          rescue => e
+            "#{e.class}: #{e.message}"
+          end
+        end
+
+        sent = { cipher: cipher("m" * 32), digest: OpenSSL::Digest.new("sha256"), hmac: OpenSSL::HMAC.new("m", "sha256") }
+        sent.each do |kind, object|
+          receiver = Ractor.new(kind) do |kind|
+            own = Array.new(64) { make(kind) }
+            before = own.map { |o| feed(kind, o, "before") }
+            refused = refusals(kind, Ractor.receive)
+            [refused, before, own.map { |o| feed(kind, o, "after") }]
+          end
+          receiver.send(object)
+          refused, *outputs = receiver.value
+          alone = make(kind)
+          puts refused.tally.map { |message, times| "#{times} #{message}" }
+          p outputs == ["before", "after"].map { |data| [feed(kind, alone, data)] * 64 }
+        end
+
         key, iv = "k" * 32, "n" * 12
         seal = lambda do |text|
           c = OpenSSL::Cipher.new("aes-256-gcm").encrypt
@@ -264,15 +321,15 @@ fn threads_and_ractors() {
           end
         end
         p in_ractors.map(&:value).uniq == [[seal.("message 0")]]
-        sent = Ractor.new { c = Ractor.receive; c.final rescue "#{$!.class}: #{$!.message}" }
-        sent.send(shared) rescue puts("not sent")
-        puts sent.value
-        p shared.update("abc").bytesize
         "##,
     );
     assert_eq!(
         out,
-        "true\n4800\ntrue\nRuntimeError: Cipher not initialized!\n3\n"
+        "1 OpenSSL::Cipher::CipherError: key not set\n\
+         7 RuntimeError: Cipher not initialized!\ntrue\n\
+         9 RuntimeError: Digest CTX wasn't initialized!\ntrue\n\
+         4 RuntimeError: HMAC wasn't initialized\ntrue\n\
+         true\n4800\ntrue\n"
     );
 }
 

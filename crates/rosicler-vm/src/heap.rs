@@ -987,6 +987,7 @@ impl Heap {
         self.vm.lock().join(&self.class_lock);
         let mut heap = Heap::with_vm(Arc::clone(&self.vm), false);
         heap.foreign.program = Arc::clone(&self.foreign.program);
+        heap.openssl = self.openssl.for_ractor();
         heap.budget = self.budget;
         heap.parser = self.parser;
         heap.prism = self.prism;

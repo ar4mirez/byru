@@ -32,6 +32,10 @@
 //!   derives, or with a digest OpenSSL will not derive from (SHAKE, since
 //!   3.4): the rest of the key or iv, or all of it, would be uninitialised
 //!   memory.
+//!
+//! A cipher, as a digest or an HMAC, sent to another Ractor arrives without
+//! its context, and using it there raises as an uninitialised one does. CRuby
+//! raises `Ractor::Error` from the send.
 
 use std::alloc::{Layout, alloc_zeroed};
 use std::ffi::{c_char, c_int, c_ulong, c_void};
@@ -620,8 +624,7 @@ impl Contexts {
     }
 
     fn add_cipher(&mut self, cipher: Cipher) -> Out {
-        let id = self.next;
-        self.next += 1;
+        let id = self.next_id();
         self.ciphers.insert(id, cipher);
         Out::Int(i64::try_from(id).unwrap_or(i64::MAX))
     }

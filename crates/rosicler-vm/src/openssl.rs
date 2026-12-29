@@ -18,8 +18,11 @@
 //! implemented here; OpenSSL computes every byte.
 //!
 //! A context lives in its heap's [`Contexts`], under an id that is never
-//! handed out twice, so a finalizer that runs late can only miss. Ruby holds
-//! the id and frees it when the object holding it is collected. Nothing here
+//! handed out twice in a program, so a finalizer that runs late can only
+//! miss, and so does an object copied to another Ractor, whose heap has no
+//! context of that id: using one raises what an uninitialised object does,
+//! where CRuby refuses to send it (`Ractor::Error`). Ruby holds the id and
+//! frees it when the object holding it is collected. Nothing here
 //! is process-global but OpenSSL's own library state, which CRuby shares the
 //! same way.
 //!
@@ -29,6 +32,8 @@
 use std::collections::HashMap;
 use std::ffi::{CStr, CString, c_char, c_int, c_long, c_void};
 use std::ptr::{self, NonNull};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use openssl_sys as sys;
 
@@ -342,17 +347,29 @@ pub struct Contexts {
     objects: HashMap<u64, tls::Object>,
     /// `OpenSSL::Cipher`'s contexts ([`cipher`]), likewise.
     ciphers: HashMap<u64, cipher::Cipher>,
-    next: u64,
+    /// The next id, counted for every heap of the program.
+    next: Arc<AtomicU64>,
 }
 
 impl Contexts {
+    /// No contexts, for the heap of a new Ractor of this one's program.
+    pub(crate) fn for_ractor(&self) -> Contexts {
+        Contexts {
+            next: Arc::clone(&self.next),
+            ..Contexts::default()
+        }
+    }
+
+    fn next_id(&self) -> u64 {
+        self.next.fetch_add(1, Ordering::Relaxed)
+    }
+
     fn get(&self, id: u64, kind: Kind) -> Option<&Context> {
         self.live.get(&id).filter(|context| context.kind == kind)
     }
 
     fn insert(&mut self, context: Context) -> u64 {
-        let id = self.next;
-        self.next += 1;
+        let id = self.next_id();
         self.live.insert(id, context);
         id
     }
@@ -599,7 +616,10 @@ impl Contexts {
     fn live_ctx(&self, id: u64, kind: Kind) -> Result<*mut sys::EVP_MD_CTX, Failure> {
         self.get(id, kind)
             .map(Context::ptr)
-            .ok_or_else(uninitialized)
+            .ok_or_else(|| match kind {
+                Kind::Digest => uninitialized(),
+                Kind::Hmac => plain(Class::Runtime, "HMAC wasn't initialized"),
+            })
     }
 }
 
