@@ -30,7 +30,8 @@ the loop is running. Every native is handed both vectors by `&mut`, so
 swap with two `mem::take`s, and nothing above them knows a switch happened. No
 Rust coroutine is involved: the `corosensei` half of this issue's title is for
 *primitives* that must call Ruby mid-operation (a definition hook, the binder
-calling `to_ary`), which is #28's work and stays there.
+calling `to_ary`), which is #28's work and stays there. (The binder's `to_ary`
+needed none in the end: #130 made it instructions of the block's own frame.)
 
 - **`FiberTable`, per heap**, holds every fiber: its object, its block, its
   state (created, resumed, suspended with its vectors, resuming another,

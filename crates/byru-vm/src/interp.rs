@@ -539,6 +539,27 @@ struct Rare {
     /// On a call the program did not make, which was lent room near a limit:
     /// see [`lend_to_call`].
     loan: Option<Loan>,
+    /// The block this frame is for, while it asks its argument for `to_ary`:
+    /// see [`Spread`].
+    spread: Option<Spread>,
+}
+
+/// A block's frame whose parameters are not bound yet, because the one object
+/// it was given may answer `to_ary` (#130).
+///
+/// The binder cannot call Ruby, so the frame, which is otherwise the block's,
+/// runs [`Iseq::spread`] first: `AskSpread` calls, and `BindSpread` binds the
+/// answer and puts the block's body in the frame. It is the block's frame from
+/// the start, so whoever pushed it may set what it likes on it, but not the
+/// block's body, so no `rescue` of the block's takes what `to_ary` raises.
+#[derive(Clone, Copy)]
+struct Spread {
+    /// The block's body, and where its run of inline caches starts.
+    iseq: Entered,
+    cache_base: u32,
+    object: Value,
+    /// What the block was passed as its own block, for a `&b` parameter.
+    block: Value,
 }
 
 impl Call {
@@ -575,9 +596,23 @@ impl Call {
         }
     }
 
-    /// See [`Rare::shown`].
+    /// See [`Rare::shown`]. CRuby asks a block's argument for `to_ary` before
+    /// the block has a frame, so until it is bound one does not show.
     fn shown(&self) -> Shown {
-        self.rare.as_ref().map_or(Shown::Own, |rare| rare.shown)
+        self.rare
+            .as_ref()
+            .map_or(Shown::Own, |rare| match rare.spread {
+                None => rare.shown,
+                Some(_) => Shown::Hidden,
+            })
+    }
+
+    /// See [`Rare::spread`]. Only the instructions of [`Iseq::spread`] ask.
+    fn spread(&self) -> &Spread {
+        self.rare
+            .as_deref()
+            .and_then(|rare| rare.spread.as_ref())
+            .expect("only a frame with a block to bind runs `Iseq::spread`")
     }
 
     /// Set [`Rare::shown`]; `Own`, which is every frame's to start with,
@@ -1821,22 +1856,7 @@ fn reflect_native(
         ReflectOp::Funcall => {
             let object = arg(0);
             let class = class_of(scope, object).ok_or_else(|| no_class(object))?;
-            let own = |scope: &mut HandleScope<'_>, name| {
-                let name = crate::shared::symbols::intern(name);
-                scope.lookup_method(class, name).is_some_and(|method| {
-                    method.owner != Builtin::Kernel.id()
-                        && method.owner != Builtin::BasicObject.id()
-                })
-            };
-            if own(scope, "respond_to?") {
-                Value::NIL
-            } else if scope.lookup_method(class, symbol_arg(1)?).is_some() {
-                Value::TRUE
-            } else if own(scope, "respond_to_missing?") || own(scope, "method_missing") {
-                Value::NIL
-            } else {
-                Value::FALSE
-            }
+            check_funcall(scope, class, symbol_arg(1)?).map_or(Value::NIL, bool_value)
         }
         ReflectOp::MethodArity => {
             let found = match (class_of(scope, arg(0)), arg(1).as_symbol()) {
@@ -3582,6 +3602,40 @@ fn run<'h>(
                                 return Ok(Step::Unwind(unwind));
                             }
                         }
+                    }
+
+                    Insn::AskSpread => {
+                        let object = frames[top].spread().object;
+                        let call = Pending {
+                            cache: None,
+                            name: crate::shared::symbols::intern("__check_array__"),
+                            receiver: scope.class_object(Builtin::Array.id()),
+                            args: vec![object],
+                            keywords: Vec::new(),
+                            block: Value::NIL,
+                            block_is_literal: false,
+                            cref: CrefId::ROOT,
+                            implicit_self: false,
+                            variable_call: false,
+                            public_only: false,
+                            target: Target::Method,
+                            owner: None,
+                            defined_as: None,
+                        };
+                        if let Some(unwind) =
+                            dispatch(scope, &mut stack, &mut frames, call, proc_class, &mut ids)?
+                        {
+                            return Ok(Step::Unwind(unwind));
+                        }
+                    }
+
+                    Insn::BindSpread => {
+                        bind_spread(scope, &mut stack, &mut frames[top])?;
+                        // The frame has run nothing of its body yet, so the
+                        // frame-change block enters its compiled code, and a
+                        // `TracePoint` has stepped none of it.
+                        seen_frames = usize::MAX;
+                        traced_last = (0, 0);
                     }
 
                     Insn::GetIvar(name, site) => {
@@ -5428,6 +5482,10 @@ fn frame_roots(frame: &Call, f: &mut impl FnMut(Value)) {
         }
         if let Some(unwind) = rare.trace_unwind {
             unwind_roots(unwind, f);
+        }
+        if let Some(spread) = rare.spread {
+            f(spread.object);
+            f(spread.block);
         }
     }
 }
@@ -8702,7 +8760,7 @@ fn bind_and_push(
     let ruby2_keywords = !call.keywords.is_empty()
         && iseq.params.rest.is_some()
         && scope.definitions().is_ruby2_keywords(iseq);
-    bind(
+    let asks = bind(
         scope,
         locals,
         &iseq.params,
@@ -8743,6 +8801,64 @@ fn bind_and_push(
         returns_plainly: false,
         rare: None,
     });
+    if let Some(object) = asks {
+        ask_first(
+            scope,
+            frames.last_mut().expect("just pushed"),
+            object,
+            call.block,
+        );
+    }
+    Ok(())
+}
+
+/// Have the block's frame just pushed, whose parameters [`bind`] left alone,
+/// ask `object` for `to_ary` before its body runs: see [`Spread`].
+#[cold]
+#[inline(never)]
+fn ask_first(scope: &mut HandleScope<'_>, frame: &mut Call, object: Value, block: Value) {
+    let (cache_base, asking) = scope.call_caches_mut().enter_spread();
+    frame.rare_mut().spread = Some(Spread {
+        iseq: std::mem::replace(&mut frame.iseq, asking),
+        cache_base: std::mem::replace(&mut frame.cache_base, cache_base),
+        object,
+        block,
+    });
+}
+
+/// [`Insn::BindSpread`]: bind the parameters of the block `frame` is for from
+/// what its argument answered, and put the block's body in the frame.
+///
+/// What this raises, a missing keyword, is raised with the frame as it was:
+/// the block has not started.
+fn bind_spread(
+    scope: &mut HandleScope<'_>,
+    stack: &mut Stack,
+    frame: &mut Call,
+) -> Result<(), Error> {
+    let Spread {
+        iseq,
+        cache_base,
+        object,
+        block,
+    } = *frame.spread();
+    // Off the stack, where only the root the loop took for it keeps it alive:
+    // that lasts until the next instruction.
+    let answer = stack.pop().expect("what `AskSpread` left");
+    let args = array_elements(scope, answer).unwrap_or_else(|| vec![object]);
+    let mut locals = if frame.locals_on_stack {
+        Locals::Stack(&mut stack.values[frame.floor..frame.base])
+    } else {
+        Locals::Env(frame.env)
+    };
+    let symbols = iseq.symbol_ids();
+    bind_arguments(scope, &mut locals, &iseq.params, symbols, &args, &[], block)?;
+    // The locals now hold what nothing else may.
+    stack.unsettle(frame.floor);
+    frame.rare_mut().spread = None;
+    frame.iseq = iseq;
+    frame.cache_base = cache_base;
+    frame.pc = 0;
     Ok(())
 }
 
@@ -8777,6 +8893,10 @@ fn frame_env(scope: &mut HandleScope<'_>, stack: &Stack, frame: &mut Call) -> Va
 /// `ruby2_keywords` is a body `Module#ruby2_keywords` or `Proc#ruby2_keywords`
 /// marked: the Hash its caller's keywords become is flagged, so that splatting
 /// it out again passes them as keywords (#200).
+///
+/// Answers the argument when it has to be asked for `to_ary` first, with
+/// nothing bound: see [`Spread`].
+#[inline(always)]
 fn bind(
     scope: &mut HandleScope<'_>,
     env: &mut Locals<'_>,
@@ -8785,9 +8905,10 @@ fn bind(
     call: &Pending,
     binding: Binding,
     ruby2_keywords: bool,
-) -> Result<(), Error> {
+) -> Result<Option<Value>, Error> {
     let lambda = binding == Binding::Strict;
     let mut args = call.args.clone();
+    let mut keywords = call.keywords.as_slice();
 
     // A callee that declares no keywords takes keywords as one trailing
     // positional Hash (#22): `def m(h) = h; m(a: 1)` is `{a: 1}`, and it counts
@@ -8806,32 +8927,41 @@ fn bind(
         }
         args = rooted.iter().map(|&handle| scope.get(handle)).collect();
         args.push(hash);
+        keywords = &[];
     }
 
     // A block with room for more than one value spreads a single Array across
     // its parameters; `{ |a| }` and `{ |*a| }` do not. This is most of what
-    // `block_spec.rb` checks.
-    if !lambda && args.len() == 1 && spreads(spec) {
+    // `block_spec.rb` checks. One passed beside keywords the block takes is
+    // not spread, measured on 4.0.9: `{ |a, b, k: 1| }` given `[1, 2], k: 3`
+    // has `[1, 2]` in `a`.
+    if !lambda && args.len() == 1 && keywords.is_empty() && spreads(spec) {
         if let Some(elements) = array_elements(scope, args[0]) {
             args = elements;
-        } else if defines_to_ary(scope, args[0]) {
-            // Ruby spreads anything that answers `#to_ary`, not just an Array,
-            // and calling it means dispatching from inside the binder — which
-            // is on the Rust stack, not the interpreter loop, and cannot push a
-            // frame. Binding `a` to the object and `b` to `nil` instead would
-            // be a wrong answer where Ruby has a right one, and worse, it hides
-            // a `#to_ary` that raises: `block_spec.rb` asserts on exactly that.
-            return Err(Error::Unknowable {
-                what: "a block parameter list spreading an object with `#to_ary`",
-                needs: "the binder can call Ruby, which re-entrant primitives bring with fibers (#16)",
-            });
+        } else if may_spread(scope, args[0]) {
+            return Ok(Some(args[0]));
         }
     }
 
     if lambda {
         check_arity(spec, args.len())?;
     }
+    bind_arguments(scope, env, spec, symbols, &args, keywords, call.block)?;
+    Ok(None)
+}
 
+/// [`bind`] once it is settled which values the parameters take. Inlined, for
+/// `bind` is on the way into every call that has no plan.
+#[inline(always)]
+fn bind_arguments(
+    scope: &mut HandleScope<'_>,
+    env: &mut Locals<'_>,
+    spec: &ParamSpec,
+    symbols: &[SymbolId],
+    args: &[Value],
+    keywords: &[(Value, Value)],
+    block: Value,
+) -> Result<(), Error> {
     let required = spec.required.len();
     let post = spec.post.len();
     let optional = spec.optional.len();
@@ -8898,33 +9028,35 @@ fn bind(
         env.set(scope, slot as usize, value);
     }
 
-    bind_keywords(scope, env, spec, symbols, call)?;
+    bind_keywords(scope, env, spec, symbols, keywords)?;
 
     if let Some(slot) = spec.block {
-        env.set(scope, slot as usize, call.block);
+        env.set(scope, slot as usize, block);
     }
     Ok(())
 }
 
 /// Whether a block spreads a single `Array` argument across its parameters.
 ///
-/// More than one place to put a value, or one place plus a splat: `{ |a, b| }`
-/// and `{ |a,| }` spread, `{ |a| }` and `{ |*a| }` and `{ |a = 1| }` do not.
+/// More than one place to put a value, or one that has to be filled plus a
+/// splat: `{ |a, b| }`, `{ |a, *b| }` and `{ |a,| }` spread, `{ |a| }`,
+/// `{ |*a| }`, `{ |a = 1| }` and `{ |a = 1, *b| }` do not. Measured on 4.0.9.
 fn spreads(spec: &ParamSpec) -> bool {
-    let places = spec.required.len() + spec.optional.len() + spec.post.len();
-    places > 1 || ((spec.rest.is_some() || spec.trailing_comma) && places > 0)
+    let filled = spec.required.len() + spec.post.len();
+    filled + spec.optional.len() > 1 || ((spec.rest.is_some() || spec.trailing_comma) && filled > 0)
 }
 
+#[inline(always)]
 fn bind_keywords(
     scope: &mut HandleScope<'_>,
     env: &mut Locals<'_>,
     spec: &ParamSpec,
     symbols: &[SymbolId],
-    call: &Pending,
+    keywords: &[(Value, Value)],
 ) -> Result<(), Error> {
     // `def m(**nil)`: the method says it takes none, and one is an error rather
     // than something to collect. Measured: "no keywords accepted".
-    if spec.no_keywords && !call.keywords.is_empty() {
+    if spec.no_keywords && !keywords.is_empty() {
         return Err(Error::raise("ArgumentError", "no keywords accepted"));
     }
     // A callee that declares no keywords at all does not *reject* them: Ruby
@@ -8935,7 +9067,7 @@ fn bind_keywords(
 
     for keyword in &spec.keywords {
         let name = Value::symbol(symbols[keyword.name as usize]);
-        let supplied = call.keywords.iter().find(|(k, _)| *k == name);
+        let supplied = keywords.iter().find(|(k, _)| *k == name);
         match (supplied, keyword.required) {
             (Some((_, value)), _) => env.set(scope, keyword.slot as usize, *value),
             (None, true) => {
@@ -8956,7 +9088,7 @@ fn bind_keywords(
             .any(|k| Value::symbol(symbols[k.name as usize]) == name)
     };
     let Some(slot) = spec.kwrest else {
-        for (name, _) in &call.keywords {
+        for (name, _) in keywords {
             if !declared(*name) {
                 return Err(Error::raise(
                     "ArgumentError",
@@ -8973,7 +9105,7 @@ fn bind_keywords(
     // a call that could write one was lowered to a hash literal, which already
     // resolved them.
     let mut rest = Vec::new();
-    for (name, value) in &call.keywords {
+    for (name, value) in keywords {
         if !declared(*name) {
             rest.push(new_array(scope, &[*name, *value]));
         }
@@ -14720,7 +14852,7 @@ fn native_call<'h>(
                 // which `Array#__aset_other__` does.
                 let replacement = match array_elements(scope, value) {
                     Some(elements) => elements,
-                    None if defines_to_ary(scope, value) => {
+                    None if may_spread(scope, value) => {
                         return forward_to_ruby(
                             scope,
                             stack,
@@ -18702,22 +18834,49 @@ fn raise_argument(
     Ok(exception)
 }
 
-/// Whether `value`'s class defines `#to_ary`, which is what decides whether
-/// Ruby would spread it across a block's parameters — or might answer it
-/// through its own `respond_to_missing?`, which only running it can tell. The
-/// callers refuse either way rather than bind the object whole.
-fn defines_to_ary(scope: &mut HandleScope<'_>, value: Value) -> bool {
+/// Whether `value`, no Array, has to be asked what it spreads as: its class
+/// has a `to_ary`, or something of its own that `rb_check_funcall` asks on the
+/// way. Only running it can tell what the answer is.
+#[inline]
+fn may_spread(scope: &mut HandleScope<'_>, value: Value) -> bool {
     let Some(class) = class_of(scope, value) else {
         return false;
     };
-    let name = crate::shared::symbols::intern("to_ary");
-    if scope.lookup_method(class, name).is_some() {
+    let serial = scope.classes().serial(class);
+    !scope.call_caches().is_unspread(class, serial) && may_spread_uncached(scope, class, serial)
+}
+
+/// [`may_spread`] for a class not remembered as having nothing to ask.
+#[inline(never)]
+fn may_spread_uncached(scope: &mut HandleScope<'_>, class: ClassId, serial: u64) -> bool {
+    let to_ary = crate::shared::symbols::intern("to_ary");
+    if check_funcall(scope, class, to_ary) != Some(false) {
         return true;
     }
-    let missing = crate::shared::symbols::intern("respond_to_missing?");
-    scope
-        .lookup_method(class, missing)
-        .is_some_and(|method| method.owner != Builtin::Kernel.id())
+    scope.call_caches_mut().set_unspread(class, serial);
+    false
+}
+
+/// What `rb_check_funcall` would do with a call of `name` on an instance of
+/// `class`: `Some(true)` when there is a method to call, `Some(false)` when
+/// there is nothing to call or to ask, and `None` when a `respond_to?`, a
+/// `respond_to_missing?` or a `method_missing` of the class's own decides.
+fn check_funcall(scope: &mut HandleScope<'_>, class: ClassId, name: SymbolId) -> Option<bool> {
+    let own = |scope: &mut HandleScope<'_>, name| {
+        let name = crate::shared::symbols::intern(name);
+        scope.lookup_method(class, name).is_some_and(|method| {
+            method.owner != Builtin::Kernel.id() && method.owner != Builtin::BasicObject.id()
+        })
+    };
+    if own(scope, "respond_to?") {
+        None
+    } else if scope.lookup_method(class, name).is_some() {
+        Some(true)
+    } else if own(scope, "respond_to_missing?") || own(scope, "method_missing") {
+        None
+    } else {
+        Some(false)
+    }
 }
 
 /// Whether the class `id` names is `Exception` or below it.
@@ -33568,6 +33727,11 @@ mod tests {
         assert!(!spreads(&splat));
         assert!(spreads(&trailing_comma));
         assert!(!spreads(&one_optional));
+        // `{ |a = 1, *b| }`, where nothing has to be filled.
+        assert!(!spreads(&ParamSpec {
+            rest: Some(1),
+            ..one_optional
+        }));
     }
 
     #[test]
@@ -33804,6 +33968,128 @@ mod tests {
 
         let value = eval_in(&mut scope, &mut frame, &caller).expect("should run");
         assert_eq!(inspect(&mut scope, value), "14");
+    }
+
+    /// A block with two parameters yielded an object with a `to_ary` (#130):
+    /// its frame runs `Iseq::spread` first, which puts the block's body in the
+    /// frame once the answer is bound, with its locals on the stack. The
+    /// `Array` the answer is lives only on that stack, and every allocation
+    /// collects. Built by hand for miri, with an `__check_array__` that calls
+    /// `to_ary` and nothing else.
+    #[test]
+    fn a_block_binds_what_to_ary_answers_under_miri() {
+        let send = |argc: u16, block: crate::bytecode::BlockRef| crate::bytecode::CallSite {
+            name: 0,
+            argc,
+            splats: Vec::new(),
+            keywords: Vec::new(),
+            block,
+            implicit_self: false,
+            variable_call: false,
+            kwsplat: false,
+        };
+        // def to_ary = ["ab", "cd"]
+        let to_ary = Arc::new(Iseq {
+            name: "to_ary".into(),
+            insns: vec![
+                Insn::PushLit(0),
+                Insn::PushLit(1),
+                Insn::NewArray(2),
+                Insn::Leave,
+            ],
+            literals: vec![
+                Literal::Str(Box::from(&b"ab"[..]), crate::strings::UTF_8),
+                Literal::Str(Box::from(&b"cd"[..]), crate::strings::UTF_8),
+            ],
+            max_stack: 2,
+            scope_barrier: true,
+            ..Iseq::default()
+        });
+        // def self.__check_array__(object) = object.to_ary
+        let check = Arc::new(Iseq {
+            name: "__check_array__".into(),
+            insns: vec![Insn::GetLocal(0, 0), Insn::Send(0), Insn::Leave],
+            symbols: vec!["to_ary".into()],
+            locals: vec!["object".into()],
+            call_sites: vec![send(0, crate::bytecode::BlockRef::None)],
+            max_stack: 1,
+            scope_barrier: true,
+            params: ParamSpec {
+                required: vec![0],
+                ..ParamSpec::default()
+            },
+            ..Iseq::default()
+        });
+        // def yielder(object) = yield(object)
+        let yielder = Arc::new(Iseq {
+            name: "yielder".into(),
+            insns: vec![Insn::GetLocal(0, 0), Insn::Yield(0), Insn::Leave],
+            symbols: vec!["yield".into()],
+            locals: vec!["object".into()],
+            call_sites: vec![send(1, crate::bytecode::BlockRef::None)],
+            max_stack: 1,
+            scope_barrier: true,
+            uses_block: true,
+            params: ParamSpec {
+                required: vec![0],
+                ..ParamSpec::default()
+            },
+            ..Iseq::default()
+        });
+        // { |a, *b| [b, a] }
+        let block = Arc::new(Iseq {
+            name: "block".into(),
+            insns: vec![
+                Insn::GetLocal(1, 0),
+                Insn::GetLocal(0, 0),
+                Insn::NewArray(2),
+                Insn::Leave,
+            ],
+            locals: vec!["a".into(), "b".into()],
+            max_stack: 2,
+            params: ParamSpec {
+                required: vec![0],
+                rest: Some(1),
+                ..ParamSpec::default()
+            },
+            block_level: 1,
+            ..Iseq::default()
+        });
+        // yielder(self) { |a, *b| [b, a] }
+        let caller = Iseq {
+            name: "<test>".into(),
+            insns: vec![Insn::PushSelf, Insn::PushSelf, Insn::Send(0), Insn::Leave],
+            symbols: vec!["yielder".into()],
+            children: vec![block],
+            call_sites: vec![crate::bytecode::CallSite {
+                implicit_self: true,
+                ..send(1, crate::bytecode::BlockRef::Literal(0))
+            }],
+            max_stack: 2,
+            ..Iseq::default()
+        };
+
+        let mut heap = Heap::new();
+        let mut frame = Frame::new(0);
+        let mut scope = heap.scope();
+        scope.bootstrap();
+        let array = scope.singleton_class(Builtin::Array.id());
+        for (class, iseq) in [
+            (Builtin::Object.id(), &to_ary),
+            (Builtin::Object.id(), &yielder),
+            (array, &check),
+        ] {
+            let name = crate::shared::symbols::intern(&iseq.name);
+            let body = scope
+                .definitions_mut()
+                .intern_iseq(iseq, Arc::as_ptr(iseq) as usize);
+            scope.classes_mut().define_method(class, name, body);
+        }
+
+        scope.set_gc_stress(true);
+        let value = eval_in(&mut scope, &mut frame, &caller).expect("should run");
+        scope.set_gc_stress(false);
+        assert_eq!(inspect(&mut scope, value), r#"[["cd"], "ab"]"#);
     }
 
     /// `String#<<` in a loop (#749): the first call fills the site's cache

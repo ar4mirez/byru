@@ -1,0 +1,471 @@
+== parameter lists
+|a| call: pair asked=0
+|a| (): pair asked=0
+|a| []: pair asked=0
+|a| ===: pair asked=0
+|a| yield: pair asked=0
+|a| yield splat: pair asked=0
+|a| two: pair asked=0
+|a| an Array: [1, 2, 3] asked=0
+|a,| call: 1 asked=1
+|a,| (): 1 asked=1
+|a,| []: 1 asked=1
+|a,| ===: 1 asked=1
+|a,| yield: 1 asked=1
+|a,| yield splat: 1 asked=1
+|a,| two: pair asked=0
+|a,| an Array: 1 asked=0
+|a, b| call: [1, 2] asked=1
+|a, b| (): [1, 2] asked=1
+|a, b| []: [1, 2] asked=1
+|a, b| ===: [1, 2] asked=1
+|a, b| yield: [1, 2] asked=1
+|a, b| yield splat: [1, 2] asked=1
+|a, b| two: [pair, 7] asked=0
+|a, b| an Array: [1, 2] asked=0
+|a, b, c, d| call: [1, 2, 3, nil] asked=1
+|a, b, c, d| (): [1, 2, 3, nil] asked=1
+|a, b, c, d| []: [1, 2, 3, nil] asked=1
+|a, b, c, d| ===: [1, 2, 3, nil] asked=1
+|a, b, c, d| yield: [1, 2, 3, nil] asked=1
+|a, b, c, d| yield splat: [1, 2, 3, nil] asked=1
+|a, b, c, d| two: [pair, 7, nil, nil] asked=0
+|a, b, c, d| an Array: [1, 2, 3, nil] asked=0
+|*a| call: [pair] asked=0
+|*a| (): [pair] asked=0
+|*a| []: [pair] asked=0
+|*a| ===: [pair] asked=0
+|*a| yield: [pair] asked=0
+|*a| yield splat: [pair] asked=0
+|*a| two: [pair, 7] asked=0
+|*a| an Array: [[1, 2, 3]] asked=0
+|a, *b| call: [1, [2, 3]] asked=1
+|a, *b| (): [1, [2, 3]] asked=1
+|a, *b| []: [1, [2, 3]] asked=1
+|a, *b| ===: [1, [2, 3]] asked=1
+|a, *b| yield: [1, [2, 3]] asked=1
+|a, *b| yield splat: [1, [2, 3]] asked=1
+|a, *b| two: [pair, [7]] asked=0
+|a, *b| an Array: [1, [2, 3]] asked=0
+|a = 5, *b, k: 9| call: [pair, [], 9] asked=0
+|a = 5, *b, k: 9| (): [pair, [], 9] asked=0
+|a = 5, *b, k: 9| []: [pair, [], 9] asked=0
+|a = 5, *b, k: 9| ===: [pair, [], 9] asked=0
+|a = 5, *b, k: 9| yield: [pair, [], 9] asked=0
+|a = 5, *b, k: 9| yield splat: [pair, [], 9] asked=0
+|a = 5, *b, k: 9| two: [pair, [7], 9] asked=0
+|a = 5, *b, k: 9| an Array: [[1, 2, 3], [], 9] asked=0
+|a = 5, b = 6, *c| call: [1, 2, [3]] asked=1
+|a = 5, b = 6, *c| (): [1, 2, [3]] asked=1
+|a = 5, b = 6, *c| []: [1, 2, [3]] asked=1
+|a = 5, b = 6, *c| ===: [1, 2, [3]] asked=1
+|a = 5, b = 6, *c| yield: [1, 2, [3]] asked=1
+|a = 5, b = 6, *c| yield splat: [1, 2, [3]] asked=1
+|a = 5, b = 6, *c| two: [pair, 7, []] asked=0
+|a = 5, b = 6, *c| an Array: [1, 2, [3]] asked=0
+|a = 5, *b, c| call: [1, [2], 3] asked=1
+|a = 5, *b, c| (): [1, [2], 3] asked=1
+|a = 5, *b, c| []: [1, [2], 3] asked=1
+|a = 5, *b, c| ===: [1, [2], 3] asked=1
+|a = 5, *b, c| yield: [1, [2], 3] asked=1
+|a = 5, *b, c| yield splat: [1, [2], 3] asked=1
+|a = 5, *b, c| two: [pair, [], 7] asked=0
+|a = 5, *b, c| an Array: [1, [2], 3] asked=0
+|a, *| call: 1 asked=1
+|a, *| (): 1 asked=1
+|a, *| []: 1 asked=1
+|a, *| ===: 1 asked=1
+|a, *| yield: 1 asked=1
+|a, *| yield splat: 1 asked=1
+|a, *| two: pair asked=0
+|a, *| an Array: 1 asked=0
+|*a, b| call: [[1, 2], 3] asked=1
+|*a, b| (): [[1, 2], 3] asked=1
+|*a, b| []: [[1, 2], 3] asked=1
+|*a, b| ===: [[1, 2], 3] asked=1
+|*a, b| yield: [[1, 2], 3] asked=1
+|*a, b| yield splat: [[1, 2], 3] asked=1
+|*a, b| two: [[pair], 7] asked=0
+|*a, b| an Array: [[1, 2], 3] asked=0
+|*, b| call: 3 asked=1
+|*, b| (): 3 asked=1
+|*, b| []: 3 asked=1
+|*, b| ===: 3 asked=1
+|*, b| yield: 3 asked=1
+|*, b| yield splat: 3 asked=1
+|*, b| two: 7 asked=0
+|*, b| an Array: 3 asked=0
+|a = 5| call: pair asked=0
+|a = 5| (): pair asked=0
+|a = 5| []: pair asked=0
+|a = 5| ===: pair asked=0
+|a = 5| yield: pair asked=0
+|a = 5| yield splat: pair asked=0
+|a = 5| two: pair asked=0
+|a = 5| an Array: [1, 2, 3] asked=0
+|a = 5, b = 6| call: [1, 2] asked=1
+|a = 5, b = 6| (): [1, 2] asked=1
+|a = 5, b = 6| []: [1, 2] asked=1
+|a = 5, b = 6| ===: [1, 2] asked=1
+|a = 5, b = 6| yield: [1, 2] asked=1
+|a = 5, b = 6| yield splat: [1, 2] asked=1
+|a = 5, b = 6| two: [pair, 7] asked=0
+|a = 5, b = 6| an Array: [1, 2] asked=0
+|a, b = 6| call: [1, 2] asked=1
+|a, b = 6| (): [1, 2] asked=1
+|a, b = 6| []: [1, 2] asked=1
+|a, b = 6| ===: [1, 2] asked=1
+|a, b = 6| yield: [1, 2] asked=1
+|a, b = 6| yield splat: [1, 2] asked=1
+|a, b = 6| two: [pair, 7] asked=0
+|a, b = 6| an Array: [1, 2] asked=0
+|a = 5, b| call: [1, 2] asked=1
+|a = 5, b| (): [1, 2] asked=1
+|a = 5, b| []: [1, 2] asked=1
+|a = 5, b| ===: [1, 2] asked=1
+|a = 5, b| yield: [1, 2] asked=1
+|a = 5, b| yield splat: [1, 2] asked=1
+|a = 5, b| two: [pair, 7] asked=0
+|a = 5, b| an Array: [1, 2] asked=0
+|a = 5, *b| call: [pair, []] asked=0
+|a = 5, *b| (): [pair, []] asked=0
+|a = 5, *b| []: [pair, []] asked=0
+|a = 5, *b| ===: [pair, []] asked=0
+|a = 5, *b| yield: [pair, []] asked=0
+|a = 5, *b| yield splat: [pair, []] asked=0
+|a = 5, *b| two: [pair, [7]] asked=0
+|a = 5, *b| an Array: [[1, 2, 3], []] asked=0
+|a, b = 5, *c, d| call: [1, 2, [], 3] asked=1
+|a, b = 5, *c, d| (): [1, 2, [], 3] asked=1
+|a, b = 5, *c, d| []: [1, 2, [], 3] asked=1
+|a, b = 5, *c, d| ===: [1, 2, [], 3] asked=1
+|a, b = 5, *c, d| yield: [1, 2, [], 3] asked=1
+|a, b = 5, *c, d| yield splat: [1, 2, [], 3] asked=1
+|a, b = 5, *c, d| two: [pair, 5, [], 7] asked=0
+|a, b = 5, *c, d| an Array: [1, 2, [], 3] asked=0
+|(a, b)| call: [1, 2] asked=1
+|(a, b)| (): [1, 2] asked=1
+|(a, b)| []: [1, 2] asked=1
+|(a, b)| ===: [1, 2] asked=1
+|(a, b)| yield: [1, 2] asked=1
+|(a, b)| yield splat: [1, 2] asked=1
+|(a, b)| two: [1, 2] asked=1
+|(a, b)| an Array: [1, 2] asked=0
+|(a, b), c| call: [1, nil, 2] asked=1
+|(a, b), c| (): [1, nil, 2] asked=1
+|(a, b), c| []: [1, nil, 2] asked=1
+|(a, b), c| ===: [1, nil, 2] asked=1
+|(a, b), c| yield: [1, nil, 2] asked=1
+|(a, b), c| yield splat: [1, nil, 2] asked=1
+|(a, b), c| two: [1, 2, 7] asked=1
+|(a, b), c| an Array: [1, nil, 2] asked=0
+|a, (b, c)| call: [1, 2, nil] asked=1
+|a, (b, c)| (): [1, 2, nil] asked=1
+|a, (b, c)| []: [1, 2, nil] asked=1
+|a, (b, c)| ===: [1, 2, nil] asked=1
+|a, (b, c)| yield: [1, 2, nil] asked=1
+|a, (b, c)| yield splat: [1, 2, nil] asked=1
+|a, (b, c)| two: [pair, 7, nil] asked=0
+|a, (b, c)| an Array: [1, 2, nil] asked=0
+|a, b: 9| call: [pair, 9] asked=0
+|a, b: 9| (): [pair, 9] asked=0
+|a, b: 9| []: [pair, 9] asked=0
+|a, b: 9| ===: [pair, 9] asked=0
+|a, b: 9| yield: [pair, 9] asked=0
+|a, b: 9| yield splat: [pair, 9] asked=0
+|a, b: 9| two: [pair, 9] asked=0
+|a, b: 9| an Array: [[1, 2, 3], 9] asked=0
+|a, **k| call: [pair, {}] asked=0
+|a, **k| (): [pair, {}] asked=0
+|a, **k| []: [pair, {}] asked=0
+|a, **k| ===: [pair, {}] asked=0
+|a, **k| yield: [pair, {}] asked=0
+|a, **k| yield splat: [pair, {}] asked=0
+|a, **k| two: [pair, {}] asked=0
+|a, **k| an Array: [[1, 2, 3], {}] asked=0
+|a, b, k: 9| call: [1, 2, 9] asked=1
+|a, b, k: 9| (): [1, 2, 9] asked=1
+|a, b, k: 9| []: [1, 2, 9] asked=1
+|a, b, k: 9| ===: [1, 2, 9] asked=1
+|a, b, k: 9| yield: [1, 2, 9] asked=1
+|a, b, k: 9| yield splat: [1, 2, 9] asked=1
+|a, b, k: 9| two: [pair, 7, 9] asked=0
+|a, b, k: 9| an Array: [1, 2, 9] asked=0
+|a, b, **k| call: [1, 2, {}] asked=1
+|a, b, **k| (): [1, 2, {}] asked=1
+|a, b, **k| []: [1, 2, {}] asked=1
+|a, b, **k| ===: [1, 2, {}] asked=1
+|a, b, **k| yield: [1, 2, {}] asked=1
+|a, b, **k| yield splat: [1, 2, {}] asked=1
+|a, b, **k| two: [pair, 7, {}] asked=0
+|a, b, **k| an Array: [1, 2, {}] asked=0
+|a, *b, k: 9| call: [1, [2, 3], 9] asked=1
+|a, *b, k: 9| (): [1, [2, 3], 9] asked=1
+|a, *b, k: 9| []: [1, [2, 3], 9] asked=1
+|a, *b, k: 9| ===: [1, [2, 3], 9] asked=1
+|a, *b, k: 9| yield: [1, [2, 3], 9] asked=1
+|a, *b, k: 9| yield splat: [1, [2, 3], 9] asked=1
+|a, *b, k: 9| two: [pair, [7], 9] asked=0
+|a, *b, k: 9| an Array: [1, [2, 3], 9] asked=0
+|a, b, **nil| call: [1, 2] asked=1
+|a, b, **nil| (): [1, 2] asked=1
+|a, b, **nil| []: [1, 2] asked=1
+|a, b, **nil| ===: [1, 2] asked=1
+|a, b, **nil| yield: [1, 2] asked=1
+|a, b, **nil| yield splat: [1, 2] asked=1
+|a, b, **nil| two: [pair, 7] asked=0
+|a, b, **nil| an Array: [1, 2] asked=0
+|*a, **k| call: [[pair], {}] asked=0
+|*a, **k| (): [[pair], {}] asked=0
+|*a, **k| []: [[pair], {}] asked=0
+|*a, **k| ===: [[pair], {}] asked=0
+|*a, **k| yield: [[pair], {}] asked=0
+|*a, **k| yield splat: [[pair], {}] asked=0
+|*a, **k| two: [[pair, 7], {}] asked=0
+|*a, **k| an Array: [[[1, 2, 3]], {}] asked=0
+|a, b, &c| call: [1, 2, nil] asked=1
+|a, b, &c| (): [1, 2, nil] asked=1
+|a, b, &c| []: [1, 2, nil] asked=1
+|a, b, &c| ===: [1, 2, nil] asked=1
+|a, b, &c| yield: [1, 2, nil] asked=1
+|a, b, &c| yield splat: [1, 2, nil] asked=1
+|a, b, &c| two: [pair, 7, nil] asked=0
+|a, b, &c| an Array: [1, 2, nil] asked=0
+|a, &c| call: [pair, nil] asked=0
+|a, &c| (): [pair, nil] asked=0
+|a, &c| []: [pair, nil] asked=0
+|a, &c| ===: [pair, nil] asked=0
+|a, &c| yield: [pair, nil] asked=0
+|a, &c| yield splat: [pair, nil] asked=0
+|a, &c| two: [pair, nil] asked=0
+|a, &c| an Array: [[1, 2, 3], nil] asked=0
+|a, b; c| call: [1, 2, nil] asked=1
+|a, b; c| (): [1, 2, nil] asked=1
+|a, b; c| []: [1, 2, nil] asked=1
+|a, b; c| ===: [1, 2, nil] asked=1
+|a, b; c| yield: [1, 2, nil] asked=1
+|a, b; c| yield splat: [1, 2, nil] asked=1
+|a, b; c| two: [pair, 7, nil] asked=0
+|a, b; c| an Array: [1, 2, nil] asked=0
+_1 call: pair asked=0
+_1 (): pair asked=0
+_1 []: pair asked=0
+_1 ===: pair asked=0
+_1 yield: pair asked=0
+_1 yield splat: pair asked=0
+_1 two: pair asked=0
+_1 an Array: [1, 2, 3] asked=0
+_2 call: [1, 2] asked=1
+_2 (): [1, 2] asked=1
+_2 []: [1, 2] asked=1
+_2 ===: [1, 2] asked=1
+_2 yield: [1, 2] asked=1
+_2 yield splat: [1, 2] asked=1
+_2 two: [pair, 7] asked=0
+_2 an Array: [1, 2] asked=0
+_3 alone call: 3 asked=1
+_3 alone (): 3 asked=1
+_3 alone []: 3 asked=1
+_3 alone ===: 3 asked=1
+_3 alone yield: 3 asked=1
+_3 alone yield splat: 3 asked=1
+_3 alone two: nil asked=0
+_3 alone an Array: 3 asked=0
+it call: pair asked=0
+it (): pair asked=0
+it []: pair asked=0
+it ===: pair asked=0
+it yield: pair asked=0
+it yield splat: pair asked=0
+it two: pair asked=0
+it an Array: [1, 2, 3] asked=0
+none call: :none asked=0
+none (): :none asked=0
+none []: :none asked=0
+none ===: :none asked=0
+none yield: :none asked=0
+none yield splat: :none asked=0
+none two: :none asked=0
+none an Array: :none asked=0
+lambda |a, b| call: "ArgumentError: wrong number of arguments (given 1, expected 2)" asked=0
+lambda |a, b| (): "ArgumentError: wrong number of arguments (given 1, expected 2)" asked=0
+lambda |a, b| []: "ArgumentError: wrong number of arguments (given 1, expected 2)" asked=0
+lambda |a, b| ===: "ArgumentError: wrong number of arguments (given 1, expected 2)" asked=0
+lambda |a, b| yield: "ArgumentError: wrong number of arguments (given 1, expected 2)" asked=0
+lambda |a, b| yield splat: "ArgumentError: wrong number of arguments (given 1, expected 2)" asked=0
+lambda |a, b| two: [pair, 7] asked=0
+lambda |a, b| an Array: "ArgumentError: wrong number of arguments (given 1, expected 2)" asked=0
+lambda |a| call: pair asked=0
+lambda |a| (): pair asked=0
+lambda |a| []: pair asked=0
+lambda |a| ===: pair asked=0
+lambda |a| yield: pair asked=0
+lambda |a| yield splat: pair asked=0
+lambda |a| two: "ArgumentError: wrong number of arguments (given 2, expected 1)" asked=0
+lambda |a| an Array: [1, 2, 3] asked=0
+lambda |a, *b| call: [pair, []] asked=0
+lambda |a, *b| (): [pair, []] asked=0
+lambda |a, *b| []: [pair, []] asked=0
+lambda |a, *b| ===: [pair, []] asked=0
+lambda |a, *b| yield: [pair, []] asked=0
+lambda |a, *b| yield splat: [pair, []] asked=0
+lambda |a, *b| two: [pair, [7]] asked=0
+lambda |a, *b| an Array: [[1, 2, 3], []] asked=0
+== keywords in the call
+a b k: [pair, nil, 1] asked=0
+a b k yield: [pair, nil, 1] asked=0
+a b k array: [[1, 2], nil, 1] asked=0
+a b **k: [pair, nil, {k: 1}] asked=0
+a b **k array: [[1, 2], nil, {k: 1}] asked=0
+a b, no keywords: [pair, {k: 1}] asked=0
+a b k missing: "ArgumentError: missing keyword: :k" asked=1
+a b k missing yield: "ArgumentError: missing keyword: :k" asked=1
+a b k unknown: "ArgumentError: unknown keyword: :z" asked=0
+a b **nil: "ArgumentError: no keywords accepted" asked=0
+== what to_ary answers
+answer nil: [answers, nil] asked=0
+answer nil, rest: [answers, []] asked=0
+answer []: [nil, nil] asked=0
+answer [], rest: [nil, []] asked=0
+answer [nil]: [nil, nil] asked=0
+answer [nil], rest: [nil, []] asked=0
+answer [[1, 2], 3]: [[1, 2], 3] asked=0
+answer [[1, 2], 3], rest: [[1, 2], [3]] asked=0
+answer [4, 5]: [4, 5] asked=0
+answer [4, 5], rest: [4, [5]] asked=0
+answer false: "TypeError: can't convert Answers into Array (Answers#to_ary gives FalseClass)" asked=0
+answer false, rest: "TypeError: can't convert Answers into Array (Answers#to_ary gives FalseClass)" asked=0
+answer 1: "TypeError: can't convert Answers into Array (Answers#to_ary gives Integer)" asked=0
+answer 1, rest: "TypeError: can't convert Answers into Array (Answers#to_ary gives Integer)" asked=0
+answer "text": "TypeError: can't convert Answers into Array (Answers#to_ary gives String)" asked=0
+answer "text", rest: "TypeError: can't convert Answers into Array (Answers#to_ary gives String)" asked=0
+answer {a: 1}: "TypeError: can't convert Answers into Array (Answers#to_ary gives Hash)" asked=0
+answer {a: 1}, rest: "TypeError: can't convert Answers into Array (Answers#to_ary gives Hash)" asked=0
+answer Object: "TypeError: can't convert Answers into Array (Answers#to_ary gives Class)" asked=0
+answer Object, rest: "TypeError: can't convert Answers into Array (Answers#to_ary gives Class)" asked=0
+answer pair: "TypeError: can't convert Answers into Array (Answers#to_ary gives Pair)" asked=0
+answer pair, rest: "TypeError: can't convert Answers into Array (Answers#to_ary gives Pair)" asked=0
+nested: [1, 2, 3] asked=0
+an Array of one: [answers, nil] asked=0
+== how it is asked
+private: [1, 2] [":to_ary"]
+protected: [1, 2] [":to_ary"]
+singleton: [1, 2] [":to_ary"]
+undefined: [:whole, nil] []
+arity: "ArgumentError: wrong number of arguments (given 0, expected 1)" []
+optional: [5, 2] []
+define_method: [1, 2] [":to_ary"]
+attr_reader: [1, 2] []
+alias: [1, 2] []
+respond_to? no: [:whole, nil] [":respond_to? :to_ary true"]
+respond_to? yes: [1, 2] [":respond_to? :to_ary true"]
+respond_to? yes, no to_ary: [:whole, nil] [":respond_to? :to_ary true"]
+respond_to? of one: [1, 2] [":respond_to? :to_ary"]
+respond_to? raises: "RuntimeError: no" []
+respond_to_missing? no: [:whole, nil] [":missing? :to_ary true"]
+respond_to_missing? super: [:whole, nil] [":missing? :to_ary true"]
+respond_to_missing? yes alone: [:whole, nil] [":missing? :to_ary true"]
+respond_to_missing? raises: "RuntimeError: no" []
+respond_to_missing? and to_ary: [1, 2] []
+both missing: [1, 2] [":missing? :to_ary true", ":method_missing :to_ary"]
+missing? no, method_missing: [:whole, nil] [":missing? :to_ary true"]
+method_missing: [1, 2] [":method_missing :to_ary"]
+method_missing super: [:whole, nil] [":method_missing :to_ary"]
+method_missing nil: [:whole, nil] [":method_missing :to_ary"]
+method_missing raises: "RuntimeError: no" []
+method_missing NoMethodError, promised: "NoMethodError: undefined method 'to_ary' for an instance of #<Class:XX>" [":missing? :to_ary true", ":method_missing :to_ary"]
+BasicObject: true nil
+BasicObject to_ary: [1, 2]
+BasicObject method_missing: [[:to_ary], 2]
+plain: true nil
+plain: true nil
+plain: true nil
+plain: true nil
+plain: true nil
+plain: true nil
+plain: true nil
+plain: true nil
+plain: true nil
+plain: true nil
+plain: true nil
+MatchData: MatchData nil
+a String: ["text", nil] asked=1
+a String, rest: ["text", []] asked=1
+Dir.mktmpdir: true
+a String again: ["text", nil] asked=0
+== ways into a block
+each: [[1, 2]] asked=1
+map: [[1, 2], [1, 2]] asked=2
+each_with_index: [[pair, 0]] asked=0
+each_with_index nested: [[1, 2, 0]] asked=1
+each_with_object nested: [1, 2] asked=1
+inject: [pair, pair] asked=0
+inject nested: 3 asked=1
+select: [pair] asked=1
+reject: [] asked=1
+find: pair asked=1
+find_index: 0 asked=1
+partition: [[pair], []] asked=1
+group_by: {2 => [pair]} asked=1
+flat_map: [2, 1] asked=1
+filter_map: [2] asked=1
+sort_by: [pair, pair] asked=2
+min_by: pair asked=2
+max_by: pair asked=2
+sum: 3 asked=1
+count: 1 asked=1
+any?: true asked=1
+all?: true asked=1
+none?: false asked=1
+to_h: {1 => 2} asked=1
+uniq: [pair] asked=2
+take_while: [pair] asked=1
+each_slice: [[1, 2, 3]] asked=1
+each_entry: [[1, 2]] asked=1
+zip: [[1, 2, 3]] asked=1
+reverse_each: [[1, 2]] asked=1
+delete_if: [] asked=1
+Array.new: [[0, nil]] asked=0
+Hash#each: [[Pair, Pair]] asked=0
+Hash#each nested: [[1, 1, 2]] asked=1
+Hash#map nested: [[1, 1, 2]] asked=1
+Hash#each_value: [[1, 2]] asked=1
+Hash#transform_values: {1 => [1, 2]} asked=1
+Struct#each: [[1, 2], [5, nil]] asked=1
+Struct#each_pair: [[:left, 1, 2], [:right, 5, nil]] asked=1
+Enumerator: [[1, 2]] asked=1
+Enumerator.new: [[1, 2], [1, 2]] asked=2
+with_index: [[1, 2, 0]] asked=1
+Lazy map: [[1, 2]] asked=1
+Lazy select: [pair] asked=1
+Enumerable: [[1, 2]] asked=1
+instance_eval: [1, 2] asked=1
+instance_exec: [5, 1, 2] asked=1
+class_eval: [1, 2] asked=0
+class_exec: [String, 1, 2] asked=1
+define_method: "ArgumentError: wrong number of arguments (given 1, expected 2)" asked=0
+define_method of a proc: [Pair, 3] asked=0
+tap: [1, 2] asked=1
+then: [1, 2] asked=1
+Symbol proc: [Pair] asked=0
+Method proc: [Pair] asked=0
+Method proc of two: "ArgumentError: wrong number of arguments (given 1, expected 2)" asked=0
+Method proc optional: [[Pair, 0]] asked=0
+lambda: "ArgumentError: wrong number of arguments (given 1, expected 2)" asked=0
+lambda(&proc): "ArgumentError: the lambda method requires a literal block" asked=0
+curry: [1, 2] asked=1
+>>: [1, 2] asked=1
+catch: [1, 2] asked=1
+loop value: [1, 2] asked=1
+Thread: [1, 2] asked=1
+each in a Thread: [[1, 2]] asked=1
+each in a Fiber: [[1, 2]] asked=1
+Class.new: [Class, nil] asked=0
+Class.new with to_ary: [[:one, :two, true], 1, true] asked=0
+Struct.new: [Class, nil] asked=0
+gsub: "[\"a\", nil]b" asked=0
+Hash.new: [1, 2] asked=1
+Comparable sort: [pair, pair] asked=2
+each_cons: [[1, 2, 3]] asked=1
+ObjectSpace-free chunk_while: 1 asked=2
+for: [[1, 2]] asked=1

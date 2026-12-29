@@ -23,7 +23,7 @@ use std::ptr::NonNull;
 use std::sync::Arc;
 
 use crate::bytecode::Iseq;
-use crate::class::{ClassId, CrefId, Method};
+use crate::class::{Builtin, ClassId, CrefId, Method};
 use crate::method::Native;
 use crate::shape::ShapeId;
 use crate::value::{SymbolId, Value};
@@ -367,7 +367,16 @@ pub struct CallCaches {
     /// front of the `bases` probe: a recursive or loop-called method enters
     /// the same `Iseq` over and over. Sound for the reason `bases` is.
     recent: [(usize, u32); RECENT],
+    /// [`Iseq::spread`], from the first time a block needs it.
+    spread: Option<Arc<Iseq>>,
+    /// The classes last found to have nothing to ask for `to_ary`, by id and
+    /// the serial they had, direct-mapped by id: see
+    /// [`CallCaches::is_unspread`].
+    unspread: [(ClassId, u64); UNSPREAD],
 }
+
+/// How many classes [`CallCaches::is_unspread`] remembers.
+const UNSPREAD: usize = 32;
 
 /// How many bases [`CallCaches::base`] remembers without a probe.
 const RECENT: usize = 64;
@@ -386,6 +395,8 @@ impl Default for CallCaches {
             bases: HashMap::new(),
             iseqs: Vec::new(),
             recent: [(0, 0); RECENT],
+            spread: None,
+            unspread: [(Builtin::Object.id(), u64::MAX); UNSPREAD],
         }
     }
 }
@@ -456,6 +467,26 @@ impl CallCaches {
         self.iseqs.push(Arc::clone(iseq));
         self.recent[recent] = (key, base);
         (base, entered)
+    }
+
+    /// [`CallCaches::enter`] for [`Iseq::spread`].
+    pub fn enter_spread(&mut self) -> (u32, Entered) {
+        let iseq = Arc::clone(self.spread.get_or_insert_with(|| Arc::new(Iseq::spread())));
+        self.enter(&iseq)
+    }
+
+    /// Whether `class`, at this `serial`, was found to have nothing a block
+    /// would ask for `to_ary`. Any method the class gains or loses moves its
+    /// serial.
+    #[must_use]
+    #[inline]
+    pub fn is_unspread(&self, class: ClassId, serial: u64) -> bool {
+        self.unspread[class.index() % UNSPREAD] == (class, serial)
+    }
+
+    /// Remember that for [`CallCaches::is_unspread`].
+    pub fn set_unspread(&mut self, class: ClassId, serial: u64) {
+        self.unspread[class.index() % UNSPREAD] = (class, serial);
     }
 
     /// What `slot` resolved to, if it resolved to something for this exact
@@ -694,7 +725,6 @@ impl CallCaches {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Builtin;
     use crate::bytecode::{BlockRef, CallSite};
     use crate::class::Visibility;
     use crate::heap::Heap;

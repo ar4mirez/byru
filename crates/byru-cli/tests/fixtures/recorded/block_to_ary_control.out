@@ -1,0 +1,92 @@
+== raising
+rescued from to_ary
+block_to_ary_control.rb:9:in 'Raises#to_ary'
+block_to_ary_control.rb:4:in 'Object#one'
+block_to_ary_control.rb:12:in '<main>'
+nil
+outside: from to_ary
+block_to_ary_control.rb:9:in 'Raises#to_ary'
+block_to_ary_control.rb:28:in 'Array#each'
+block_to_ary_control.rb:28:in '<main>'
+block_to_ary_control.rb:9:in 'Raises#to_ary'
+block_to_ary_control.rb:33:in 'Kernel#tap'
+block_to_ary_control.rb:33:in '<main>'
+block_to_ary_control.rb:9:in 'Raises#to_ary'
+block_to_ary_control.rb:38:in '<main>'
+block_to_ary_control.rb:9:in 'Raises#to_ary'
+from to_ary
+TypeError
+block_to_ary_control.rb:4:in 'Object#one'
+block_to_ary_control.rb:53:in '<main>'
+missing keyword: :k
+"from to_ary"
+nil
+== where it was called from
+:to_ary
+block_to_ary_control.rb:4:in 'Object#one'
+block_to_ary_control.rb:69:in '<main>'
+[4]
+:to_ary
+block_to_ary_control.rb:72:in 'Array#each'
+block_to_ary_control.rb:72:in '<main>'
+:to_ary
+block_to_ary_control.rb:74:in 'Array#map'
+block_to_ary_control.rb:74:in 'block in <main>'
+block_to_ary_control.rb:74:in 'Array#each'
+block_to_ary_control.rb:74:in '<main>'
+:to_ary
+block_to_ary_control.rb:76:in 'Kernel#tap'
+block_to_ary_control.rb:76:in '<main>'
+== leaving
+:thrown
+[1, 2]
+[2, 1]
+[2, 1]
+:caught
+[[3, 4], 2]
+[20, [5, 6]]
+[[[[[:bottom, 0], 1], 2], 3], 4]
+[3, :ok]
+ensure ran
+1
+stack level too deep
+3
+== switching
+:asked
+[:back, 2]
+:asked
+:body
+[:back, 2, :end]
+:inside
+1
+2
+[:popped, 2]
+[0, 2, 4, 6]
+== changing things
+[:first, 1]
+[:second, 2]
+[1, [2, 3]]
+[true, nil]
+[false, 1]
+[true, nil]
+[true, nil]
+[:mixed, 1]
+[true, nil]
+[:object, 1]
+[5, nil]
+[nil, nil]
+[true, nil]
+== what is seen
+["inn", 2, "inn"]
+"inn"
+["first", 2, "first"]
+[11, true, 11, [:a, :b, :y]]
+[true, 2, true]
+[2, 2]
+[3, 2]
+[[1, 2, 1]]
+[1, 2]
+2
+[:super, [1, 2]]
+[2, -198, 2, 3, 4, 7]
+2001000
