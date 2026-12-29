@@ -47,7 +47,7 @@
 # bundles, as prism's does, with `fiddle/ffi_backend.rb`, the backend for
 # engines without the C extension, left out. Its C half is Rosicler's
 # `lib/fiddle/rosicler.rb` over `Rosicler::FFI` (`lib/rosicler/ffi.rb`), embedded,
-# and `fiddle.rb` and `fiddle/cparser.rb` are patched (see `patch_fiddle`).
+# and `fiddle.rb` is patched to load it (see `patch_fiddle`).
 #
 # `openssl` (#106) is a default gem like json: its Ruby half lives in
 # ruby/ruby's `ext/openssl/lib`, so it comes from ruby/openssl at the release
@@ -275,16 +275,9 @@ tar -xf "$work/fiddle-gem/fiddle.gem" -C "$work/fiddle-gem" data.tar.gz
 tar -xzf "$work/fiddle-gem/data.tar.gz" -C "$work/fiddle" lib "${FIDDLE_LICENSES[@]}"
 rm "$work/fiddle/lib/fiddle/ffi_backend.rb"
 
-# Two patches to fiddle, each the least that works:
-#
-# - `fiddle.rb` requires `fiddle.so` on CRuby and the FFI backend elsewhere.
-#   On Rosicler the C half is `fiddle/rosicler`, embedded, and `last_error` is
-#   kept as `fiddle.so` keeps it, so Rosicler takes CRuby's branches.
-# - `fiddle/cparser.rb` reads `$3` (and `$2`) after calling `parse_ctype`,
-#   whose own matches CRuby keeps out of the caller's `$~`. Rosicler's `$~` is
-#   one per heap, not per frame (the ponytail on `last_match` in
-#   `rosicler-vm/src/heap.rs`), so the count is read first. Drop this patch
-#   when `$~` is frame-local.
+# `fiddle.rb` requires `fiddle.so` on CRuby and the FFI backend elsewhere. On
+# Rosicler the C half is `fiddle/rosicler`, embedded, and `last_error` is kept as
+# `fiddle.so` keeps it, so Rosicler takes CRuby's branches.
 patch_fiddle() {
   local lib="$1"
   patch_line "$lib/fiddle.rb" \
@@ -296,12 +289,6 @@ patch_fiddle() {
   patch_line "$lib/fiddle.rb" \
     "  if RUBY_ENGINE != 'ruby' # FFI backend" \
     "  if RUBY_ENGINE != 'ruby' && RUBY_ENGINE != 'rosicler' # FFI backend"
-  patch_line "$lib/fiddle/cparser.rb" \
-    '          tys.push([parse_ctype($1.strip, tymap), $3.to_i])' \
-    '          count = $3.to_i; tys.push([parse_ctype($1.strip, tymap), count])'
-  patch_line "$lib/fiddle/cparser.rb" \
-    '          tys.push([parse_ctype($1.strip, tymap), $2.to_i])' \
-    '          count = $2.to_i; tys.push([parse_ctype($1.strip, tymap), count])'
 }
 patch_fiddle "$work/fiddle/lib"
 
@@ -351,6 +338,20 @@ patch_psych() {
     "  require RUBY_ENGINE == 'rosicler' ? 'psych/rosicler' : 'psych.so'"
 }
 patch_psych "$work/psych/lib/psych.rb"
+
+# RubyGems puts its own `Kernel#warn` in place of the engine's, for one whose
+# `uplevel:` would count RubyGems' `require` among the callers, and hides that
+# `require` as `<internal:` on an engine that leaves such frames out. Rosicler
+# leaves them out, as CRuby does. Upstream's own words, an engine added to its
+# condition: with the replacement, `Kernel.instance_method(:warn).parameters`
+# names no `category:`, and prism's polyfill then makes `warn` a public method
+# of every object.
+patch_rubygems() {
+  patch_line "$1" \
+    '   RUBY_ENGINE == "ruby"' \
+    '   RUBY_ENGINE == "ruby" || RUBY_ENGINE == "rosicler"'
+}
+patch_rubygems "$work/ruby/lib/rubygems.rb"
 
 # Assemble what `stdlib/` should look like, then either install it or diff
 # against it. Building it once and comparing keeps the two modes honest: the
@@ -402,7 +403,7 @@ lay_over prism "${PRISM_LICENSES[@]}"
 lay_over fiddle "${FIDDLE_LICENSES[@]}"
 lay_over bigdecimal "${BIGDECIMAL_LICENSES[@]}"
 cat > "$staged/UPSTREAM" <<EOF
-Ruby's pure-Ruby standard library, vendored verbatim.
+Ruby's pure-Ruby standard library, vendored verbatim but for the patches below.
 
     upstream  $RUBY_REPO
     tag       $RUBY_TAG
@@ -410,6 +411,9 @@ Ruby's pure-Ruby standard library, vendored verbatim.
     path      lib/ (flattened to this directory, so stdlib/ is a \$LOAD_PATH root)
               libexec/bundle (to libexec/, Bundler's executable,
               extracted beside the library rather than in it)
+
+One file of it is patched: rubygems.rb takes CRuby's branch when RUBY_ENGINE
+is "rosicler", which leaves Kernel#warn as the engine has it.
 
 Laid over it, also verbatim, the lib/ of three gems that are not in Ruby's
 lib/: webrick, which left the standard library, and json and io-console,
@@ -434,10 +438,9 @@ RUBY_ENGINE is "rosicler".
 Also laid over it, the bundled gem fiddle's lib/, from the packaged gem at
 the release Ruby bundles. Its C half is Rosicler's lib/fiddle/rosicler.rb, over
 Rosicler::FFI (lib/rosicler/ffi.rb), embedded in the binary; fiddle/ffi_backend.rb,
-the FFI backend, is left out. Two files are patched: fiddle.rb takes CRuby's
+the FFI backend, is left out. One file is patched: fiddle.rb takes CRuby's
 branches when RUBY_ENGINE is "rosicler", requiring fiddle/rosicler in place of
-fiddle.so, and fiddle/cparser.rb reads an array member's count before it
-calls parse_ctype, since Rosicler's $~ is not yet frame-local.
+fiddle.so.
 
 Also laid over it, the bundled gem bigdecimal's lib/, from the packaged gem
 at the release Ruby bundles. Its C half is Rosicler's lib/bigdecimal/rosicler.rb,
@@ -483,7 +486,7 @@ FFI backend, which is left out.
 
     upstream  $FIDDLE_URL
     sha256    $FIDDLE_SHA256
-    files     fiddle.rb (patched), fiddle/ (cparser.rb patched; not
+    files     fiddle.rb (patched), fiddle/ (not
               fiddle/ffi_backend.rb, the FFI backend)
 
     upstream  $BIGDECIMAL_URL

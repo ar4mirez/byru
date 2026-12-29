@@ -1,0 +1,80 @@
+# How a test ends on CRuby 4.0.9, how on Rosicler (`-`: it does not run; `L`: the
+# file does not load), and its name, for each that differs.
+
+# `ffi`, which rb-inotify and so listen need, has no Rosicler build yet.
+. E EventedFileUpdateCheckerTest#test_can_be_garbage_collected
+. E EventedFileUpdateCheckerTest#test_detects_files_in_new_subdirectories
+. E EventedFileUpdateCheckerTest#test_does_not_assume_files_exist_on_instantiation
+. E EventedFileUpdateCheckerTest#test_does_not_stop_other_checkers_when_nonexistent_directory_is_added_later
+. E EventedFileUpdateCheckerTest#test_looked_up_extensions_are_inherited_in_subdirectories_not_listening_to_them
+. E EventedFileUpdateCheckerTest#test_notifies_forked_processes
+. E EventedFileUpdateCheckerTest#test_should_be_robust_to_handle_files_with_wrong_modified_time
+. E EventedFileUpdateCheckerTest#test_should_cache_updated_result_until_execute
+. E EventedFileUpdateCheckerTest#test_should_detect_changes_through_symlink
+. E EventedFileUpdateCheckerTest#test_should_exclude_directories_in_gem_path
+. E EventedFileUpdateCheckerTest#test_should_exclude_files_in_gem_path
+. E EventedFileUpdateCheckerTest#test_should_execute_the_block_if_files_change_in_a_watched_directory_any_extensions
+. E EventedFileUpdateCheckerTest#test_should_execute_the_block_if_files_change_in_a_watched_directory_one_extension
+. E EventedFileUpdateCheckerTest#test_should_execute_the_block_if_files_change_in_a_watched_directory_several_extensions
+. E EventedFileUpdateCheckerTest#test_should_execute_the_block_once_when_files_are_created
+. E EventedFileUpdateCheckerTest#test_should_execute_the_block_once_when_files_are_deleted
+. E EventedFileUpdateCheckerTest#test_should_execute_the_block_once_when_files_are_modified
+. E EventedFileUpdateCheckerTest#test_should_not_execute_the_block_if_no_files_change
+. E EventedFileUpdateCheckerTest#test_should_not_execute_the_block_if_the_file_extension_is_not_watched
+. E EventedFileUpdateCheckerTest#test_should_return_max_time_for_files_with_mtime_=_Time.at(0)
+. E EventedFileUpdateCheckerTest#test_updated_should_become_true_when_nonexistent_directory_is_added_later
+. E EventedFileUpdateCheckerTest#test_updated_should_become_true_when_watched_files_are_created
+. E EventedFileUpdateCheckerTest#test_updated_should_become_true_when_watched_files_are_deleted
+. E EventedFileUpdateCheckerTest#test_updated_should_become_true_when_watched_files_are_modified
+
+# `msgpack` has no Rosicler build yet. The metadata tests load it before they
+# define anything, and the encryptor's need `OpenSSL::Cipher` as well.
+. E CacheSerializerWithFallbackTest#test_:marshal_7_0_serializer_can_load_:message_pack_dump
+. E CacheSerializerWithFallbackTest#test_:marshal_7_1_serializer_can_load_:message_pack_dump
+. E CacheSerializerWithFallbackTest#test_:message_pack_serializer_can_load_:marshal_7_0_dump
+. E CacheSerializerWithFallbackTest#test_:message_pack_serializer_can_load_:marshal_7_1_dump
+. E CacheSerializerWithFallbackTest#test_:message_pack_serializer_can_load_:message_pack_dump
+. E CacheSerializerWithFallbackTest#test_:message_pack_serializer_can_load_:passthrough_dump
+. E CacheSerializerWithFallbackTest#test_:message_pack_serializer_handles_missing_class_gracefully
+. E CacheSerializerWithFallbackTest#test_:message_pack_serializer_handles_unrecognized_payloads_gracefully
+. E CacheSerializerWithFallbackTest#test_:message_pack_serializer_logs_unrecognized_payloads
+. E CacheSerializerWithFallbackTest#test_:passthrough_serializer_can_load_:message_pack_dump
+. E FileStoreTest#test_serializer_can_be_:message_pack
+. E MemoryStoreTest#test_serializer_can_be_:message_pack
+
+# `OpenSSL::Cipher` and `OpenSSL::PKCS5`, which the message encryptor and the key
+# generator are written on, are not in Rosicler yet.
+. - EncryptedConfigurationTest#test_change_configuration_by_key_file
+. - EncryptedConfigurationTest#test_inspect_does_not_show_unencrypted_attributes
+. - EncryptedConfigurationTest#test_raises_helpful_error_when_loading_invalid_content
+. - EncryptedConfigurationTest#test_raises_helpful_error_when_loading_invalid_content_with_unsupported_keys
+. - EncryptedConfigurationTest#test_raises_helpful_error_when_validating_invalid_content
+. - EncryptedConfigurationTest#test_raises_helpful_error_when_validating_invalid_content_with_unsupported_keys
+. - EncryptedConfigurationTest#test_raises_key_error_when_accessing_config_via_bang_method
+. - EncryptedConfigurationTest#test_reading_comment-only_configuration
+. - EncryptedConfigurationTest#test_reading_configuration_by_env_key
+. - EncryptedConfigurationTest#test_reading_configuration_by_key_file
+. - EncryptedConfigurationTest#test_writing_with_dynamic_accessor_and_reading_with_element_reference
+. - EncryptedConfigurationTest#test_writing_with_element_assignment_and_reading_with_element_reference
+. - EncryptedFileTest#test_can_read_encrypted_file_after_changing_default_serializer
+. - EncryptedFileTest#test_change_content_by_key_file
+. - EncryptedFileTest#test_change_sets_restricted_permissions
+. - EncryptedFileTest#test_creates_new_content_path_symlink_if_it's_dead
+. - EncryptedFileTest#test_key?_is_false_and_does_not_raise_when_the_key_is_missing
+. - EncryptedFileTest#test_key?_is_true_when_env_key_is_present
+. - EncryptedFileTest#test_key?_is_true_when_key_file_exists
+. - EncryptedFileTest#test_key_can_be_added_after_MissingKeyError_raised
+. - EncryptedFileTest#test_raise_InvalidKeyLengthError_when_key_is_too_long
+. - EncryptedFileTest#test_raise_InvalidKeyLengthError_when_key_is_too_short
+. - EncryptedFileTest#test_raise_MissingKeyError_when_env_key_is_blank
+. - EncryptedFileTest#test_raise_MissingKeyError_when_key_is_missing
+. - EncryptedFileTest#test_reading_content_by_env_key
+. - EncryptedFileTest#test_reading_content_by_key_file
+. - EncryptedFileTest#test_respects_existing_content_path_symlink
+- L test/encrypted_configuration_test.rb
+- L test/encrypted_file_test.rb
+
+# Classes are never freed here: a class stays in the table every Ractor reads,
+# which is only ever added to, so a collection does not take one from its
+# superclass's descendants.
+. F DescendantsTrackerTest#test_.descendants_with_garbage_collected_classes

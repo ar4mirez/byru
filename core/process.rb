@@ -858,7 +858,7 @@ module Process
         # Read as bytes, as CRuby does: a line that is not valid in its
         # encoding is still a command.
         bytes = line.b
-        words = bytes.split(/[ \t]+/).reject(&:empty?).map { |word| word.force_encoding(line.encoding) }
+        words = bytes.tr("\t", " ").__split_string__(" ", 0).reject(&:empty?).map { |word| word.force_encoding(line.encoding) }
         # Measured: nothing to run is no file, not an empty shell.
         raise Errno::ENOENT, line if words.empty?
         if bytes.match?(META) || words.empty? || RESERVED.include?(words[0]) || BUILTINS.include?(words[0]) || words[0].include?("=")

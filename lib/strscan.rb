@@ -269,7 +269,7 @@ class StringScanner
               end
     digits = scan(pattern)
     return nil if digits.nil?
-    Integer(digits.delete_prefix("0x").sub(/\A([+-])0x/, '\1'), base)
+    Integer(digits.delete_prefix("0x").__quiet_sub__(/\A([+-])0x/, '\1'), base)
   end
 
   # --- what the last match was ---------------------------------------------------

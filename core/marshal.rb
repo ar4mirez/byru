@@ -330,9 +330,9 @@ module Marshal
       fraction = "" if fraction.nil?
       digits = whole + fraction
       point = whole.size + exponent
-      stripped = digits.sub(/\A0+/, "")
+      stripped = digits.__quiet_sub__(/\A0+/, "")
       point -= digits.size - stripped.size
-      digits = stripped.sub(/0+\z/, "")
+      digits = stripped.__quiet_sub__(/0+\z/, "")
       out = value < 0 ? "-" : ""
       if point < -3 || point > digits.size
         out = out + digits[0]

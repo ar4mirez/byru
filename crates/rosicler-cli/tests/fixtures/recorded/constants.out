@@ -1,0 +1,28 @@
+Addtl::Case::Dice
+Addtl::Case
+Addtl::Case
+"NameError: uninitialized constant M::Case"
+Addtl::Case
+Addtl::Case::Dice
+Addtl::Case
+true
+true
+["constants.rb", 6]
+5
+"uninitialized constant Foo::NOPE"
+[:cm, :ZIP]
+[:missing, :HERE, "Replacement"]
+[:missing, :Deep, "Replacement"]
+:own
+:own
+true
+:own
+:own
+:own
+:before
+:before
+"Object"
+"Object"
+"Object"
+"Kept"
+"Kept"

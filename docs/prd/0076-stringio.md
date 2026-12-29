@@ -36,7 +36,8 @@ time.
 
 ## Not done
 
-- A write copies the whole String: there is no `String#bytesplice` yet.
+- A write copies the whole String. `String#bytesplice`, which could write in
+  place, came later (#130) and is not used here yet.
   Marked `ponytail:`.
 - `-@` keeps what it interns for good, where CRuby's table is weak (#36). A
   frozen String *literal* is not the interned one; tagged.

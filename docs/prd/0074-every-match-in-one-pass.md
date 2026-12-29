@@ -34,8 +34,10 @@ re-searched after an empty match at the point the last piece ended. The same
 pieces come from the plain walk by passing over an empty match that begins
 where the last piece ended: it divides nothing.
 
-**`split` no longer changes `$~`.** Ruby's does not, and the old loop did, by
-calling `match`. Measured, and pinned in the oracle table.
+**`split` sets `$~` once.** Ruby's leaves nil after a whole split and the match
+the limit stopped at after a limited one; `//` and `/ /` are split as Strings
+and leave it alone. With a block, `$~` is the match that ended each piece.
+Measured on ruby 4.0.9, and pinned in `fixtures/recorded/last_match_scopes.rb`.
 
 ## Not done
 

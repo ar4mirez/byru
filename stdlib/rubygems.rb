@@ -1448,7 +1448,7 @@ require_relative "rubygems/core_ext/kernel_gem"
 path = File.join(__dir__, "rubygems/core_ext/kernel_require.rb")
 # When https://bugs.ruby-lang.org/issues/17259 is available, there is no need to override Kernel#warn
 if RUBY_ENGINE == "truffleruby" ||
-   RUBY_ENGINE == "ruby"
+   RUBY_ENGINE == "ruby" || RUBY_ENGINE == "rosicler"
   file = "<internal:#{path}>"
 else
   require_relative "rubygems/core_ext/kernel_warn"

@@ -1035,6 +1035,14 @@ pub struct Iseq {
     /// block may be ignored. A refused body counts, since what it would have
     /// done with one is not known.
     pub uses_block: bool,
+    /// Where the `$~` this body reads and sets is, `(slot, depth)` as in
+    /// [`Insn::GetLocal`]: a hidden local of the method, class body or script
+    /// it is written in, which the blocks inside share, as CRuby's do (#130).
+    /// Only a scope that can tell has one: one that names `$~`, `$1` or
+    /// another of them, here or in a block, or that calls something which
+    /// may read them for it, `Regexp.last_match`, `binding`,
+    /// `global_variables` or an `eval`.
+    pub match_slot: Option<(u16, u16)>,
     /// The encoding [`Self::symbols`] are names in: the source's, when that
     /// is not UTF-8 (#38). `Vπ` in a BINARY `eval` string names the BINARY
     /// Symbol `:"V\xCF\x80"`, not the UTF-8 `:Vπ`. An ASCII name is the same

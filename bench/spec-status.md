@@ -19,7 +19,7 @@ Guards are answered for the platform the run is on. CI generates this file on Li
 | `core/data` | 13 | 89 | 89 | 0 | 0 | 0 | 100% |
 | `core/dir` | 34 | 333 | 333 | 0 | 0 | 0 | 100% |
 | `core/encoding` | 45 | 637 | 632 | 0 | 5 | 0 | 99% |
-| `core/enumerable` | 61 | 536 | 527 | 0 | 6 | 3 | 98% |
+| `core/enumerable` | 61 | 536 | 528 | 0 | 5 | 3 | 99% |
 | `core/enumerator` | 73 | 432 | 432 | 0 | 0 | 0 | 100% |
 | `core/env` | 45 | 193 | 193 | 0 | 0 | 0 | 100% |
 | `core/exception` | 39 | 250 | 250 | 0 | 0 | 0 | 100% |
@@ -55,7 +55,7 @@ Guards are answered for the platform the run is on. CI generates this file on Li
 | `core/set` | 57 | 170 | 166 | 0 | 1 | 3 | 98% |
 | `core/signal` | 3 | 53 | 53 | 0 | 0 | 0 | 100% |
 | `core/sizedqueue` | 16 | 61 | 61 | 0 | 0 | 0 | 100% |
-| `core/string` | 151 | 3964 | 3825 | 0 | 126 | 13 | 96% |
+| `core/string` | 151 | 3964 | 3874 | 0 | 78 | 12 | 98% |
 | `core/struct` | 30 | 170 | 170 | 0 | 0 | 0 | 100% |
 | `core/symbol` | 29 | 270 | 269 | 0 | 0 | 1 | 100% |
 | `core/systemexit` | 2 | 6 | 6 | 0 | 0 | 0 | 100% |
@@ -66,7 +66,7 @@ Guards are answered for the platform the run is on. CI generates this file on Li
 | `core/true` | 9 | 13 | 11 | 0 | 2 | 0 | 85% |
 | `core/unboundmethod` | 21 | 109 | 109 | 0 | 0 | 0 | 100% |
 | `core/warning` | 5 | 31 | 31 | 0 | 0 | 0 | 100% |
-| `language` | 67 | 2669 | 2600 | 0 | 53 | 16 | 97% |
+| `language` | 67 | 2669 | 2601 | 0 | 52 | 16 | 97% |
 | `language/predefined` | 2 | 14 | 14 | 0 | 0 | 0 | 100% |
 | `language/regexp` | 11 | 258 | 258 | 0 | 0 | 0 | 100% |
 | `library/English` | 2 | 27 | 27 | 0 | 0 | 0 | 100% |
@@ -131,4 +131,4 @@ Guards are answered for the platform the run is on. CI generates this file on Li
 | `optional/capi` | 47 | 0 | 0 | 0 | 0 | 0 | — |
 | `optional/thread_safety` | 1 | 5 | 4 | 0 | 0 | 1 | 80% |
 | `security` | 13 | 34 | 32 | 0 | 2 | 0 | 94% |
-| **total** | 3841 | 33013 | 31329 | 0 | 1577 | 107 | 95% |
+| **total** | 3841 | 33013 | 31380 | 0 | 1527 | 106 | 95% |

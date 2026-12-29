@@ -635,7 +635,7 @@ class BigDecimal < Numeric
       # The common case, a plain number, read at once; anything else (an
       # underscore, `#`, NaN or Infinity, garbage) goes the long way, which
       # is VpAlloc byte for byte.
-      if strict && (plain = PLAIN.match(bytes)) && (!plain[2].empty? || (plain[3] && !plain[3].empty?))
+      if strict && (plain = PLAIN.__match__(bytes)) && (!plain[2].empty? || (plain[3] && !plain[3].empty?))
         return build(plain[1] == "-" ? -1 : 1, plain[2], plain[3] || "", plain[5] || "",
                      plain[4] == "-" ? -1 : 1, klass)
       end
@@ -1068,12 +1068,16 @@ class BigDecimal < Numeric
       end
     end
 
+    def self.grouped(digits, group)
+      (0...digits.bytesize).step(group).map { |at| digits.byteslice(at, group) }.join(" ")
+    end
+
     def self.to_e(value, group = 0, plus = 0)
       special = special_string(value, plus)
       return special if special
       digits = value.__m__.to_s
       if group > 0
-        digits = digits.scan(/.{1,#{group}}/).join(" ")
+        digits = grouped(digits, group)
       end
       "#{sign_prefix(value, plus)}0.#{digits}e#{value.__q__ + value.__n__}"
     end
@@ -1096,12 +1100,10 @@ class BigDecimal < Numeric
       if group > 0
         if point > 0
           head = whole.bytesize % group
-          parts = []
-          parts << whole.byteslice(0, head) if head > 0
-          whole.byteslice(head, whole.bytesize - head).scan(/.{#{group}}/) { |part| parts << part }
-          whole = parts.join(" ")
+          parts = [whole.byteslice(0, head), grouped(whole.byteslice(head, whole.bytesize - head), group)]
+          whole = parts.reject(&:empty?).join(" ")
         end
-        fraction = fraction.scan(/.{1,#{group}}/).join(" ")
+        fraction = grouped(fraction, group)
       end
       fraction = "0" if fraction.empty?
       "#{sign_prefix(value, plus)}#{whole}.#{fraction}"

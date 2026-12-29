@@ -678,6 +678,8 @@ fn make_proc_shareable(
             let value = scope.slot(cell, at);
             scope.set_slot(copy, at, value);
         }
+        // Not to be written: a match in the body sets no `$~` here.
+        scope.freeze(copy);
         parent = copy;
     }
     if !envs.is_empty() {

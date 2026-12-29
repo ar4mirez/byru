@@ -42,7 +42,7 @@ class Time
   def self.at(seconds, fraction = nil, unit = :microsecond, in: nil)
     zone = binding.local_variable_get(:in)
     if seconds.is_a?(Time)
-      time = __at__(seconds.to_i, seconds.nsec)
+      time = __at__(seconds.__seconds__, seconds.__nanoseconds__)
       time.__send__(:__copy_zone__, seconds)
     else
       whole, nanoseconds = __split__(seconds)

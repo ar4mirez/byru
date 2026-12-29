@@ -166,7 +166,7 @@ answers the string or `nil`. `$~` keeps its constant `"global-variable"`.
 
 Assigning `$~` becomes `Insn::SetLastMatch`, which type-checks its operand —
 `nil` or a `MatchData`, `TypeError` otherwise — and writes the heap's last
-match, so `$1` and `$&` follow it. `$~` stays one `Value` per heap, as
+match, so `$1` and `$&` follow it. `$~` stays one `Value` per heap (until #130 gave each method its own), as
 `Heap::last_match`'s existing `ponytail:` note says; this slice does not widen
 that and does not make it worse.
 

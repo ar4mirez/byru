@@ -592,7 +592,7 @@ class StringIO
     @__pos__ = stop
     if chomp && !separator.nil?
       if paragraph
-        line = line.sub(/\n+\z/, "")
+        line = line.__quiet_sub__(/\n+\z/, "")
       elsif line.end_with?(separator)
         line = line[0, line.length - separator.length]
         line = line.chomp("\r") if separator == "\n"
@@ -649,7 +649,7 @@ class StringIO
 
   # Replace `count` bytes at `at` with `bytes`, keeping the String's
   # encoding. ponytail: a copy of the whole String per write, where CRuby
-  # writes in place; String has no `bytesplice` here yet.
+  # writes in place; `String#bytesplice` could do so here.
   def __splice__(at, count, bytes)
     string = @__string__
     encoding = string.encoding

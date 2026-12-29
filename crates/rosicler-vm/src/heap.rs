@@ -493,14 +493,13 @@ pub struct Heap {
     /// Every fiber this heap has made, and the vectors of those not running
     /// (#16). Traced: a suspended fiber's frames hold values nothing else does.
     fibers: crate::interp::FiberTable,
-    /// The `MatchData` the last successful match produced, which is what `$~`
-    /// and `$1` read.
-    ///
-    /// ponytail: one per heap. Ruby scopes `$~` to the method frame and to the
-    /// thread; `back-references_spec.rb` has an example for the thread half.
-    /// Give it a frame slot when frames carry their own specials, and a
-    /// Ractor-local when threads arrive.
+    /// The `MatchData` of the running thread's last match in a body with no
+    /// [`Iseq::match_slot`](crate::Iseq::match_slot), and what `$~` reads in
+    /// one. The matcher also leaves its answer here, on its way to the slot.
     last_match: Value,
+    /// `$~` in the block the running thread or fiber runs: CRuby's
+    /// `root_svar`.
+    root_match: Value,
     /// Instance-variable storage for the objects flagged `SIDE_IVARS`, by
     /// address. An entry lives exactly as long as its object: traced from it
     /// in `mark`, dropped with it before `sweep`. Addresses are stable
@@ -514,8 +513,7 @@ pub struct Heap {
     /// protected body, and a frame restores it when it is popped — so a method
     /// called from inside a `rescue` sees it and nothing after the clause does.
     ///
-    /// ponytail: one per heap, like `last_match`. Ruby scopes it to the thread;
-    /// give it a Ractor-local when threads arrive.
+    /// The running thread's: threads swap it as they take turns.
     errinfo: Value,
     /// What the exception now on its way out is about: its message, then two
     /// values — a `NameError`'s `@name` and `@receiver` (#173), a
@@ -1063,6 +1061,7 @@ impl Heap {
             regexps: crate::regexp::Regexps::new(),
             fibers: crate::interp::FiberTable::default(),
             last_match: Value::NIL,
+            root_match: Value::NIL,
             side_ivars: HashMap::new(),
             name_error: None,
             pending_warning: None,
@@ -1693,6 +1692,7 @@ impl Heap {
         let (fibers, mark_stack) = (&self.fibers, &mut self.mark_stack);
         fibers.each_root(|value| Heap::shade(mark_stack, value));
         Heap::shade(&mut self.mark_stack, self.last_match);
+        Heap::shade(&mut self.mark_stack, self.root_match);
         if let Some((_, name, receiver)) = self.name_error {
             Heap::shade(&mut self.mark_stack, name);
             Heap::shade(&mut self.mark_stack, receiver);
@@ -3005,6 +3005,15 @@ impl<'h> HandleScope<'h> {
         self.heap.fibers_mut()
     }
 
+    pub(crate) fn root_match(&self) -> Value {
+        self.heap.root_match
+    }
+
+    /// See [`HandleScope::root_match`]; answers what it held.
+    pub(crate) fn swap_root_match(&mut self, value: Value) -> Value {
+        std::mem::replace(&mut self.heap.root_match, value)
+    }
+
     pub fn last_match(&self) -> Value {
         self.heap.last_match()
     }
@@ -3618,6 +3627,14 @@ impl<'h> HandleScope<'h> {
     pub fn len(&self, handle: Handle<'h>) -> u32 {
         // SAFETY: the handle roots a live object of this heap.
         unsafe { (*self.object(handle).header()).len }
+    }
+
+    /// How many slots `object` has, without a handle, under
+    /// [`HandleScope::slot_of`]'s rule.
+    pub(crate) fn len_of(&self, object: Value) -> usize {
+        let object = Obj(object.as_heap().expect("a heap object").cast());
+        // SAFETY: a heap `Value` the caller holds reachable is a live cell.
+        unsafe { (*object.header()).len as usize }
     }
 
     pub fn payload(&self, handle: Handle<'h>) -> Payload {

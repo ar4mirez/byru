@@ -236,8 +236,6 @@ module Kernel
   def global_variables
     names = __global_names__
     %i[$~ $& $` $' $+ $_].each { |name| names << name unless names.include?(name) }
-    # ponytail: `$~` is one per heap, so this is the caller's match. When it
-    # moves to the frame, read the caller's instead, as the C function does.
     match = $~
     (1...match.size).each { |group| names << :"$#{group}" } unless match.nil?
     names

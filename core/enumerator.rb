@@ -530,6 +530,10 @@ class Enumerator
       end
     end
 
+    # ponytail: without a block, `grep` and `grep_v` always set the caller's
+    # `$~`, as ruby/spec asks of the next block. CRuby 4.0.9 leaves it alone in
+    # a method that has made no Proc or Binding yet; following that takes
+    # knowing, when the link is made, whether the caller's scope has escaped.
     def grep(pattern, &block)
       __step__(nil, "grep") do
         ->(y, *values) do

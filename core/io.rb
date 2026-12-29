@@ -5115,7 +5115,7 @@ module Kernel
     values.size == 1 ? values[0] : values
   end
 
-  def warn(*messages, uplevel: nil, category: nil)
+  def warn(*msgs, uplevel: nil, category: nil)
     unless uplevel.nil?
       level = Integer.__index__(uplevel)
       raise ArgumentError, "negative level (#{level})" if level < 0
@@ -5124,7 +5124,7 @@ module Kernel
       raise TypeError, "no implicit conversion of #{category.class} into Symbol" unless category.respond_to?(:to_sym)
       category = category.to_sym
     end
-    return nil if $VERBOSE.nil? || messages.empty?
+    return nil if $VERBOSE.nil? || msgs.empty?
     return nil if !category.nil? && !Warning[category]
     text = +""
     unless uplevel.nil?
@@ -5133,7 +5133,7 @@ module Kernel
       here = __backtrace_here__[level]
       text << (here.nil? ? "warning: " : "#{here[0]}:#{here[1]}: warning: ")
     end
-    __warn_lines__(messages, text, [])
+    __warn_lines__(msgs, text, [])
     # `Kernel#warn` bound to `Warning` itself writes rather than asking
     # `Warning.warn`, which is what ends the recursion when a program's
     # `Warning#warn` calls `super`.

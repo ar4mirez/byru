@@ -305,12 +305,12 @@ module Prism
       return 0 if version.nil?
       __prism_check_string__(version)
       current = version == "current"
-      case current ? RUBY_VERSION : version
-      when "latest" then 0
-      when /\A3\.3(\.\d+)?\z/ then 1
-      when /\A3\.4(\.\d+)?\z/ then 2
-      when /\A3\.5(\.\d+)?\z/, /\A4\.0(\.\d+)?\z/ then 3
-      when /\A4\.1(\.\d+)?\z/ then 4
+      wanted = current ? RUBY_VERSION : version
+      if wanted == "latest" then 0
+      elsif /\A3\.3(\.\d+)?\z/.match?(wanted) then 1
+      elsif /\A3\.4(\.\d+)?\z/.match?(wanted) then 2
+      elsif /\A(?:3\.5|4\.0)(\.\d+)?\z/.match?(wanted) then 3
+      elsif /\A4\.1(\.\d+)?\z/.match?(wanted) then 4
       else
         raise CurrentVersionError, RUBY_VERSION if current
         raise ArgumentError, "invalid version: #{version}"
