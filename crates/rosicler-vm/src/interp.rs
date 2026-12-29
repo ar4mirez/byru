@@ -25155,8 +25155,8 @@ fn regexp_again(
     }
 }
 
-/// How long a match may keep other threads waiting before it goes on outside
-/// the lock: CRuby's time slice.
+/// How long a thread that matches may keep others waiting before its match
+/// goes on outside the lock: CRuby's time slice.
 const REGEXP_TURN: Duration = Duration::from_millis(100);
 
 /// The primitive a match is made for, and what it takes to make the match
@@ -25251,8 +25251,8 @@ impl Seek<'_> {
 /// one that would go on for ever is its timeout, a signal, or another thread.
 ///
 /// A program's only thread keeps the lock and looks for signals. One with
-/// others, or other Ractors, that is still matching after [`REGEXP_TURN`]
-/// starts again outside the lock, where they run beside it. `bytes` is a copy,
+/// others, or other Ractors, that is matching when it has had the lock for
+/// [`REGEXP_TURN`] starts again outside it, where they run beside it. `bytes` is a copy,
 /// so nothing it reads is the heap's.
 ///
 /// An embedder that gave the program a budget has the engine's own instead,
@@ -25288,13 +25288,16 @@ fn regexp_run(
         began.get_or_init(Instant::now);
     }
     let elapsed = || began.get_or_init(Instant::now).elapsed();
-    let undisturbed = threads::undisturbed(scope);
-    let asked = || match &undisturbed {
-        Some(unblock) => {
-            began.get_or_init(Instant::now);
-            unblock.asked() && elapsed() >= patience
+    // Or since when others have waited: counted over everything the thread
+    // does with the lock, so that many matches in a row, each shorter than a
+    // turn, take one turn together.
+    let undisturbed = threads::undisturbed(scope).ok_or_else(|| threads::held_since(scope));
+    let asked = || {
+        began.get_or_init(Instant::now);
+        match &undisturbed {
+            Ok(unblock) => unblock.asked() && elapsed() >= patience,
+            Err(since) => since.elapsed() >= REGEXP_TURN,
         }
-        None => elapsed() >= REGEXP_TURN,
     };
     let mut found = run(Limits {
         deadline,
@@ -25302,7 +25305,7 @@ fn regexp_run(
         ..Limits::default()
     });
     if found == Err(Interrupted)
-        && undisturbed.is_none()
+        && undisturbed.is_err()
         && let Some(caller) = caller
     {
         caller.root(scope, &[regexp, subject]);
@@ -25484,8 +25487,7 @@ fn regexp_match_all(
     };
     let mut found = Vec::new();
     let mut start = 0;
-    let mut turn = Instant::now();
-    let began = turn;
+    let began = Instant::now();
     // Each match listens for itself, and only one that goes on for a while,
     // once the walk's patience is over.
     let patience = caller.patience;
@@ -25495,9 +25497,8 @@ fn regexp_match_all(
         if found.len() % 256 == 255 && scope.budget().is_none() {
             let asked = match threads::undisturbed(scope) {
                 Some(unblock) => unblock.asked(),
-                None if turn.elapsed() < REGEXP_TURN => false,
+                None if threads::held_since(scope).elapsed() < REGEXP_TURN => false,
                 None => {
-                    turn = Instant::now();
                     caller.root(scope, &[regexp, subject]);
                     caller.outside(scope, threads::Unblock::asked)
                 }

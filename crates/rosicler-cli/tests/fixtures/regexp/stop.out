@@ -29,6 +29,10 @@ Regexp.timeout start_with?: "Regexp::TimeoutError: regexp match timeout" soon
 raise: "RuntimeError: stop" soon
 kill: nil soon
 others run: 5 soon
+Timeout many scan: "Timeout::Error: execution expired" soon
+Timeout many gsub: "Timeout::Error: execution expired" soon
+Timeout many split: "Timeout::Error: execution expired" soon
+Timeout many grep: "Timeout::Error: execution expired" soon
 signal: "Interrupt: int" soon
 handler returns: [nil, true] soon
 ["b", 1]

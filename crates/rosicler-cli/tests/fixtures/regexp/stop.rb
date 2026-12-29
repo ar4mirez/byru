@@ -1,6 +1,6 @@
 # What ends a match that would go on for ever, in every operation that makes
 # one: a timeout, another thread and a signal. `stop.out` beside this file is what ruby
-# 4.0.9 prints, and 4.0.10 for what follows "a walk over matches"; regenerate it with
+# 4.0.9 prints; regenerate it with
 #
 #   ruby -W0 crates/rosicler-cli/tests/fixtures/regexp/stop.rb > crates/rosicler-cli/tests/fixtures/regexp/stop.out
 require "timeout"
@@ -27,6 +27,13 @@ Regexp.timeout = nil
 t("raise") { th = Thread.new { Thread.current.report_on_exception = false; SLOW =~ S }; sleep 0.05; th.raise("stop"); th.value }
 t("kill") { th = Thread.new { SLOW =~ S }; sleep 0.05; th.kill; th.value }
 t("others run") { th = Thread.new { SLOW =~ S }; n = 0; 5.times { sleep 0.02; n += 1 }; th.kill; th.join; n }
+# many matches in a row, none of them long, which take far longer than `t` allows
+medium = "a" * 18
+many = (medium + "b") * 1000
+t("Timeout many scan") { Timeout.timeout(0.05) { many.scan(/(?:(a+)+\1d|b)/) } }
+t("Timeout many gsub") { Timeout.timeout(0.05) { many.gsub(/(?:(a+)+\1d|b)/, "x") } }
+t("Timeout many split") { Timeout.timeout(0.05) { many.split(/(?:(a+)+\1d|b)/) } }
+t("Timeout many grep") { Timeout.timeout(0.05) { ([medium] * 1000).grep(/(a+)+\1d/) } }
 trap("INT") { raise Interrupt, "int" }
 t("signal") { pid = fork { sleep 0.2; Process.kill(:INT, Process.ppid); exit! }; begin; SLOW =~ S; ensure; Process.wait(pid); end }
 $hits = 0

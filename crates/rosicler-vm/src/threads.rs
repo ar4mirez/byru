@@ -1627,11 +1627,23 @@ pub(super) fn working_outside<R>(
             me: threads.current,
             signals: threads.current == threads.main && !threads.trapping,
         };
-        return without_classes(scope, || call(&unblock));
+        let answer = without_classes(scope, || call(&unblock));
+        scope.fibers_mut().threads.slice_started = Some(Instant::now());
+        return answer;
     }
     let blocking = Blocking::new(None, interrupt_waits(threads));
     let region = Region::Working;
     away_unblockably(scope, stack, frames, ids, region, blocking, call)
+}
+
+/// Since when the running thread has had the heap without another being let
+/// have it.
+pub(super) fn held_since(scope: &mut HandleScope<'_>) -> Instant {
+    *scope
+        .fibers_mut()
+        .threads
+        .slice_started
+        .get_or_insert_with(Instant::now)
 }
 
 /// Whether a kill, a raise or a refusal waits for the running thread.
