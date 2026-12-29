@@ -13,6 +13,9 @@ fn prints_what_ruby_does(name: &str) {
         .arg("run")
         .arg(format!("{name}.rb"))
         .env("LANG", "C.UTF-8")
+        // The offset the `.out` files were recorded at, as a POSIX rule, which
+        // needs no zone file.
+        .env("TZ", "EST5")
         .output()
         .expect("rosicler runs");
     let stderr = String::from_utf8_lossy(&output.stderr);

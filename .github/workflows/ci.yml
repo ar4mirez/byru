@@ -58,6 +58,12 @@ jobs:
 
       - uses: ./.github/actions/build-deps
 
+      # Active Support's own suite (#130, `tests/activesupport.rs`) reads zones
+      # by their old names, `US/Eastern` and `NZ`, which Ubuntu's tzdata leaves
+      # to this package.
+      - name: Time zones under their old names
+        run: sudo apt-get install -y --no-install-recommends tzdata-legacy
+
       # A PostgreSQL 18 server in a container for `tests/pg.rs` (#114), on the
       # Linux leg, where the runner has Docker; it reaches it through
       # ROSICLER_PG_TEST_URL, and skips the server's checks where that is unset.

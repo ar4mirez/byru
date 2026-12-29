@@ -14,7 +14,9 @@
 //! makes them, with concurrent-ruby as `gems/concurrent-ruby-rosicler`
 //! patches it. Nothing touches the network, and the addresses the suite looks
 //! for Redis and Memcached at have nothing behind them, so what needs a
-//! server skips, as it did on CRuby.
+//! server skips, as it did on CRuby. The system's time zones must have their
+//! old names too, `US/Eastern` among them: on Debian and Ubuntu, the package
+//! `tzdata-legacy`.
 
 #![cfg(target_os = "linux")]
 
