@@ -36,7 +36,10 @@ reads.
   same gem, patched, and `rosicler install` puts it in place of a locked
   concurrent-ruby 1.3.8, the lockfile unchanged. It is not published yet: build
   it, serve it from a gem source of your own, and install with
-  `ROSICLER_SUBSTITUTES=concurrent-ruby`, as for Puma (README.md).
+  `ROSICLER_SUBSTITUTES=concurrent-ruby`, as for Puma (README.md). Any other
+  version is installed as upstream's gem: `rosicler install` now warns when a
+  gem whose substitution is turned on gets no substitute, and names the
+  versions that have one.
 
 - **The JIT's first slice: bytecode lowered to Cranelift**
   ([#120](https://github.com/ar4mirez/spinel/issues/120)). With

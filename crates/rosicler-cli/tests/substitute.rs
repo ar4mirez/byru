@@ -9,7 +9,8 @@
 //! Bundler wrote it, `ruby` platform entry and all. A gem off the list is
 //! installed as itself; a substitute that needs a gem upstream does not
 //! fails the install; a Gemfile that names `widget-rosicler` gets it as an
-//! ordinary gem, with a warning. And stock Bundler on the same Gemfile and
+//! ordinary gem, with a warning; and a gem on the list whose source has no
+//! substitute for it is installed as itself, with a warning. And stock Bundler on the same Gemfile and
 //! lockfile (CRuby's, when `ROSICLER_CRUBY_BUNDLER` says it is on `PATH`)
 //! installs `widget` itself, never asks for `widget-rosicler`, and leaves the
 //! lockfile as it was.
@@ -417,6 +418,67 @@ fn a_substitute_that_needs_a_gem_upstream_does_not_fails_the_install() {
     // Off the list, gadget installs as itself.
     let out = sandbox.install(None);
     assert_eq!(ok(&out, "rosicler install"), "+ gadget 2.0.0\n");
+}
+
+/// A gem on the list whose source has no substitute for the locked version:
+/// what the install writes is what it writes with the gem off the list, and
+/// one warning says so, naming the versions that have one here (not 3.0.3,
+/// whose only build is for `java`).
+#[test]
+fn a_listed_gem_with_no_substitute_for_its_version_is_installed_with_a_warning() {
+    let server = Server::start();
+    let sandbox = Sandbox::new("other-version", "other-version", &server);
+    let out = sandbox.install(None);
+    assert_eq!(ok(&out, "rosicler install"), "+ flange 3.0.0\n");
+    assert_eq!(String::from_utf8_lossy(&out.stderr), "");
+    let lock = sandbox.read("Gemfile.lock");
+    let link = sandbox.link_target("flange-3.0.0");
+
+    let sandbox = Sandbox::new("other-version", "other-version", &server);
+    for changes in ["+ flange 3.0.0\n", "Nothing to change\n"] {
+        let out = sandbox.install(Some("flange"));
+        assert_eq!(ok(&out, "rosicler install"), changes);
+        assert_eq!(
+            String::from_utf8_lossy(&out.stderr),
+            "rosicler: install: warning: flange 3.0.0 is installed as itself, not substituted: \
+             its source has no flange-rosicler for that version on this platform, only for 3.0.1, \
+             3.0.2\n"
+        );
+        assert_eq!(sandbox.read("Gemfile.lock"), lock);
+        assert_eq!(sandbox.link_target("flange-3.0.0"), link);
+        assert_eq!(
+            sandbox.read(".rosicler/substitutions.json"),
+            NONE_SUBSTITUTED
+        );
+    }
+}
+
+#[test]
+fn a_listed_gem_whose_source_lists_no_substitute_is_installed_with_a_warning() {
+    let server = Server::start();
+    let sandbox = Sandbox::new("app", "unlisted-substitute", &server);
+    let lock = sandbox.read("Gemfile.lock");
+    // widget gets its substitute and flange is not in the bundle: neither
+    // is warned of.
+    let out = sandbox.install(Some("widget,gizmo,flange"));
+    assert_eq!(
+        ok(&out, "rosicler install"),
+        "+ gizmo 1.0.0\n+ widget 1.0.0\n"
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&out.stderr),
+        "rosicler: install: warning: gizmo 1.0.0 is installed as itself, not substituted: its \
+         source does not list gizmo-rosicler\n"
+    );
+    assert_eq!(sandbox.read("Gemfile.lock"), lock);
+    assert_eq!(
+        sandbox.read(".rosicler/substitutions.json"),
+        WIDGET_SUBSTITUTED
+    );
+    assert_eq!(
+        sandbox.load_widget(),
+        "widget-rosicler 1.0.0.2\ngizmo\ngizmo-1.0.0,widget-1.0.0\n"
+    );
 }
 
 #[test]

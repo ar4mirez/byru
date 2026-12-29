@@ -196,6 +196,10 @@ fn install_fails_naming_every_gem_with_an_unbuilt_extension() {
     let sandbox = Sandbox::new("install", &["plain", "ratchet", "cog"]);
     let out = sandbox.rosicler(&["install"], None);
     assert_refused(&out, "install", &["cog-1.0.0", "ratchet-1.0.0"]);
+    // On the list of substitutes with none to be had, the failure already
+    // says so: no warning beside it.
+    let out = sandbox.rosicler(&["install"], Some("cog"));
+    assert_refused(&out, "install", &["cog-1.0.0", "ratchet-1.0.0"]);
     // Nothing half-installed: no lockfile, nothing linked, no Bundler
     // settings pointing at a GEM_HOME.
     assert_eq!(sandbox.read("Gemfile.lock"), None);

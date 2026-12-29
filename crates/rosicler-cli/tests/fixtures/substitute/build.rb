@@ -18,6 +18,9 @@
 #   Each `widget.rb` says which gem it is.
 # - `gadget 2.0.0`, which depends on nothing, and `gadget-rosicler 2.0.0.1`,
 #   which depends on `gizmo`: a substitute that needs what upstream does not.
+# - `flange 3.0.0` and `flange-rosicler`, which has no build for it that
+#   Rosicler accepts: `3.0.0.1` and `3.0.3.1` for `java` only, `3.0.1.1`,
+#   `3.0.1.2` and `3.0.2.1`.
 #
 # `app/Gemfile.lock` is what Bundler (4.0.20) writes for `app/Gemfile`
 # against this source, its remote put back to rubygems.org's, as the test
@@ -74,6 +77,11 @@ specs = [
   spec("gadget", "2.0.0", impl: { file: "gadget", body: "module Gadget\n  IMPL = \"gadget 2.0.0\"\nend\n" }),
   spec("gadget-rosicler", "2.0.0.1", deps: { "gizmo" => ">= 0" },
        impl: { file: "gadget", body: "module Gadget\n  IMPL = \"gadget-rosicler 2.0.0.1\"\nend\n" }),
+  spec("flange", "3.0.0", impl: { file: "flange", body: "module Flange\n  IMPL = \"flange 3.0.0\"\nend\n" }),
+  *[["3.0.0.1", "java"], ["3.0.1.1", "ruby"], ["3.0.1.2", "ruby"], ["3.0.2.1", "ruby"], ["3.0.3.1", "java"]].map do |version, platform|
+    spec("flange-rosicler", version, platform: platform,
+         impl: { file: "flange", body: "module Flange\n  IMPL = \"flange-rosicler #{version}\"\nend\n" })
+  end,
 ]
 
 FileUtils.rm_rf(File.join(here, "gems"))

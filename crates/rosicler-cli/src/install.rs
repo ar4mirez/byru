@@ -1008,7 +1008,8 @@ impl Session {
     /// The Rosicler-native substitute each of `specs` on `list` gets, read
     /// from the source the gem comes from: the build of `<gem>-rosicler`
     /// [`gem_substitute::pick`] chooses for the locked version on this
-    /// platform. A gem with none is installed as itself. A substitute that
+    /// platform. A gem with none is installed as itself, and is among the
+    /// [`Unsubstituted`]. A substitute that
     /// depends on a gem the locked one does not, or on a version of one that
     /// `locked`, all the lockfile's specs, does not lock, fails the install,
     /// naming every such dependency, before anything is fetched or written.
@@ -1022,7 +1023,7 @@ impl Session {
         specs: &[Spec],
         locked: &[Spec],
         source_of: &dyn Fn(&Spec) -> Option<usize>,
-    ) -> Result<Vec<Native>, Stop> {
+    ) -> Result<(Vec<Native>, Vec<Unsubstituted>), Stop> {
         let mut by_source: Vec<(Option<usize>, Vec<&Spec>)> = Vec::new();
         for spec in specs.iter().filter(|s| list.contains(&s.name)) {
             let at = source_of(spec);
@@ -1033,6 +1034,7 @@ impl Session {
         }
         let local = &self.prepared.local;
         let mut natives = Vec::new();
+        let mut unsubstituted = Vec::new();
         let mut refused = false;
         for (at, upstreams) in by_source {
             let client = self.client_at(at)?;
@@ -1060,6 +1062,10 @@ impl Session {
             for upstream in upstreams {
                 let name = gem_substitute::substitute_name(&upstream.name);
                 if !listed.contains(&name) {
+                    unsubstituted.push(Unsubstituted {
+                        upstream: upstream.clone(),
+                        available: None,
+                    });
                     continue;
                 }
                 let path = client.info_path(&name);
@@ -1075,6 +1081,10 @@ impl Session {
                     .collect();
                 let Some(picked) = gem_substitute::pick(&upstream.version, &candidates, local)
                 else {
+                    unsubstituted.push(Unsubstituted {
+                        upstream: upstream.clone(),
+                        available: Some(gem_substitute::upstream_versions(&candidates, local)),
+                    });
                     continue;
                 };
                 // The last line naming a build is the one RubyGems reads.
@@ -1124,7 +1134,40 @@ impl Session {
         if refused {
             return Err(Stop(ExitCode::FAILURE));
         }
-        Ok(natives)
+        Ok((natives, unsubstituted))
+    }
+
+    /// Warn of each gem on the list of substitutes that was installed as
+    /// itself: one with no C extension installs and loads, and may still not
+    /// work on Rosicler.
+    fn warn_unsubstituted(&self, unsubstituted: &[Unsubstituted]) {
+        for Unsubstituted {
+            upstream,
+            available,
+        } in unsubstituted
+        {
+            let substitute = gem_substitute::substitute_name(&upstream.name);
+            let reason = match available.as_deref() {
+                None => format!("its source does not list {substitute}"),
+                Some([]) => {
+                    format!("its source has no {substitute} for that version on this platform")
+                }
+                Some(versions) => {
+                    let versions: Vec<&str> = versions.iter().map(|v| v.as_str()).collect();
+                    format!(
+                        "its source has no {substitute} for that version on this platform, only \
+                         for {}",
+                        versions.join(", ")
+                    )
+                }
+            };
+            eprintln!(
+                "rosicler: {}: warning: {} {} is installed as itself, not substituted: {reason}",
+                self.command,
+                upstream.name,
+                version_of(upstream)
+            );
+        }
     }
 
     /// How `native`'s substitute, fetched into `stored`, is linked into the
@@ -1383,7 +1426,8 @@ impl Session {
         // lockfile, resolved before this, still names the gem itself.
         let substitutes = gem_substitute::List::from_env();
         self.warn_named_substitutes(gemfile, &substitutes);
-        let natives = self.find_natives(&substitutes, &to_install, &specs, &source_of)?;
+        let (natives, unsubstituted) =
+            self.find_natives(&substitutes, &to_install, &specs, &source_of)?;
         let to_install: Vec<Spec> = to_install
             .into_iter()
             .filter(|s| !natives.iter().any(|n| n.upstream == *s))
@@ -1552,6 +1596,7 @@ impl Session {
         for warning in &report.warnings {
             eprintln!("rosicler: {}: warning: {warning}", self.command);
         }
+        self.warn_unsubstituted(&unsubstituted);
 
         // Post-install (docs/package-manager.md, "7. Post-install").
         // ponytail: the bytecode cache is not warmed; a first `require`
@@ -1953,6 +1998,14 @@ struct Native {
     upstream: Spec,
     substitute: Spec,
     source: Option<usize>,
+}
+
+/// A locked gem on the list of substitutes that gets none.
+struct Unsubstituted {
+    upstream: Spec,
+    /// The upstream versions its source has a substitute for on this
+    /// platform; `None` when the source does not list the substitute.
+    available: Option<Vec<gem_version::Version>>,
 }
 
 /// `.rosicler/substitutions.json`, beside the GEM_HOME.
