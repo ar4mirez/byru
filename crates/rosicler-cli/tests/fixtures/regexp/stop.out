@@ -46,3 +46,11 @@ true
 "b"
 true
 "b"
+[nil, "while signals came"]
+[4, "while signals came"]
+[nil, "while signals came"]
+[1, "while signals came"]
+"run"
+false
+[RuntimeError, "held"]
+[nil, :held]

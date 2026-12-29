@@ -349,15 +349,23 @@ class Thread
     me&.__deliver__(true)
   end
 
-  # What CRuby's `RUBY_VM_CHECK_INTS_BLOCKING` does after a blocking region,
-  # for a call made outside the lock that came back cut short (EINTR), or was
-  # not made because something waited for this thread: for the main thread a
-  # signal's handler runs, then a kill or raise another thread left runs here
-  # (`__thread_check__`), and an `:on_blocking` one held back goes. The
-  # caller makes the call again if nothing raised.
-  def self.__check_interrupts__
+  # What CRuby's `RUBY_VM_CHECK_INTS` does, for work that was asked to stop:
+  # for the main thread a signal's handler runs, then a kill or raise another
+  # thread left runs here (`__thread_check__`). An `:on_blocking` one stays
+  # held back, since the thread was not waiting.
+  def self.__check_ints__
     Signal.__run_pending__ if __thread_current__ == __thread_main__
     __thread_check__
+    nil
+  end
+
+  # What CRuby's `RUBY_VM_CHECK_INTS_BLOCKING` does after a blocking region,
+  # for a call made outside the lock that came back cut short (EINTR), or was
+  # not made because something waited for this thread: `__check_ints__`, and an
+  # `:on_blocking` interrupt held back goes. The caller makes the call again if
+  # nothing raised.
+  def self.__check_interrupts__
+    __check_ints__
     __before_wait__
     nil
   end

@@ -540,7 +540,11 @@ wants its thread. The only thread of the only Ractor matches holding the lock.
 With other threads a match that has run for 100 ms starts again outside it, over
 its own copy of the subject, so that they run beside it. A match a signal
 handler let go on also starts again (`Regexp#__again__`), and listens again only
-after twice as long as it had run, so it ends however often signals come.
+after twice as long as it had run, outside the lock as under it, so it ends
+however often signals come. `scan` and `gsub` start their whole walk again, and
+each match in it waits for what is left of the walk's time. A match is not a
+blocking call: its thread's status is `"run"` on either side of the lock, and an
+interrupt held back with `:on_blocking` stays held.
 Under an embedder's budget (`Heap::budget`) the match has a step budget instead,
 five million steps and 64 more for each byte of the subject, and refuses with
 `Error::Budget` past it. The matcher keeps its own stack, for look-arounds,

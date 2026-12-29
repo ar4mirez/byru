@@ -1,6 +1,6 @@
 # What ends a match that would go on for ever, in every operation that makes
 # one: a timeout, another thread and a signal. `stop.out` beside this file is what ruby
-# 4.0.9 prints; regenerate it with
+# 4.0.9 prints, and 4.0.10 for what follows "a walk over matches"; regenerate it with
 #
 #   ruby -W0 crates/rosicler-cli/tests/fixtures/regexp/stop.rb > crates/rosicler-cli/tests/fixtures/regexp/stop.out
 require "timeout"
@@ -57,3 +57,59 @@ p t.scan(r), t.sub(r, "<\\k<y>>") == s + "<b>"
 p t.gsub(r) { $~[:y].upcase } == s + "B"
 p t.index(r), $~[0], t.match?(r), (case t when r then $~[:y] end)
 Process.kill(:KILL, pid); Process.wait pid
+
+# a match, and a walk over matches, that take longer than the time between two
+# signals still end, with and without another thread. The signals stop after ten
+# seconds by themselves, so one that only ends then says so.
+trap("USR1") { $hits += 1 }
+def under_signals
+  me = $$
+  pid = fork do
+    1000.times { sleep 0.01; Process.kill(:USR1, me) }
+    exit!
+  end
+  result = yield
+  meanwhile = Process.wait(pid, Process::WNOHANG).nil?
+  if meanwhile
+    Process.kill(:KILL, pid)
+    Process.wait(pid)
+  end
+  [result, meanwhile ? "while signals came" : "once they stopped"]
+end
+# `Timeout` left a thread here, and a child has only the one that forked.
+$stdout.flush
+alone = fork do
+  walked = (("a" * 14 + "c") * 8 + "b") * 4
+  p under_signals { /\A(a+)+\1c/ =~ "a" * 20 }
+  p under_signals { walked.scan(/(?:(a+)+\1d|b)/).size }
+  $stdout.flush
+  exit!
+end
+Process.wait(alone)
+other = Thread.new { sleep }
+p under_signals { /\A(a+)+\1c/ =~ "a" * 21 }
+p under_signals { ("a" * 21 + "b").gsub(/\A(a+)+\1c|b/) { "!" }.count("!") }
+other.kill
+other.join
+
+# a match is not a wait: its thread runs, and an interrupt held until the thread
+# waits is held until it does
+matching = raised = false
+log = []
+th = Thread.new do
+  Thread.current.report_on_exception = false
+  Thread.handle_interrupt(RuntimeError => :on_blocking) do
+    matching = true
+    log << (/\A(a+)+\1c/ =~ "a" * 21)
+    nil until raised
+    log << :held
+    sleep
+    log << :never
+  end
+end
+Thread.pass until matching
+sleep 0.15
+p th.status, th.stop?
+th.raise("held")
+raised = true
+p((th.value rescue [$!.class, $!.message]), log)

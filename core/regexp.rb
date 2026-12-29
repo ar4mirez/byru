@@ -108,7 +108,7 @@ class Regexp
   # may raise. `which` is the primitive that made it, and `spent` and `left`
   # how long it had been matching and has until its timeout, in nanoseconds.
   def __again__(which, spent, left, receiver, args, &block)
-    Thread.__check_interrupts__
+    Thread.__check_ints__
     __resume__(which, spent, left, receiver, args, &block)
   end
 

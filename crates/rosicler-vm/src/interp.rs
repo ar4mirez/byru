@@ -2293,6 +2293,9 @@ fn thread_native(
             index(0).unwrap_or(usize::MAX),
         )),
         ThreadOp::Check => {
+            if let Some(refusal) = threads::take_refusal(scope) {
+                return Err(refusal);
+            }
             // Its frame on top, nil below it: the interrupt runs before
             // this call answers.
             if threads::check(scope, stack, frames, ids) {
@@ -25181,13 +25184,13 @@ impl Caller<'_> {
         }
     }
 
-    /// [`threads::outside_interruptibly`].
+    /// [`threads::working_outside`].
     fn outside<R>(
         &mut self,
         scope: &mut HandleScope<'_>,
         call: impl FnOnce(&threads::Unblock) -> R,
-    ) -> Option<R> {
-        threads::outside_interruptibly(scope, self.stack, self.frames, self.ids, None, call)
+    ) -> R {
+        threads::working_outside(scope, self.stack, self.frames, self.ids, call)
     }
 }
 
@@ -25279,17 +25282,18 @@ fn regexp_run(
     // interrupt after the first can wait that long. Keeping the machine's state
     // across the handler is the way past it.
     let patience = caller.as_ref().map_or(Duration::ZERO, |c| c.patience);
-    // Read only by a match that goes on long enough to ask.
-    let began = std::cell::Cell::new((!patience.is_zero()).then(Instant::now));
-    let elapsed = || {
-        let now = Instant::now();
-        let since = began.get().unwrap_or(now);
-        began.set(Some(since));
-        now - since
-    };
+    // Read first by a match that goes on long enough to ask.
+    let began = std::cell::OnceCell::new();
+    if !patience.is_zero() {
+        began.get_or_init(Instant::now);
+    }
+    let elapsed = || began.get_or_init(Instant::now).elapsed();
     let undisturbed = threads::undisturbed(scope);
     let asked = || match &undisturbed {
-        Some(unblock) => unblock.asked() && (patience.is_zero() || elapsed() >= patience),
+        Some(unblock) => {
+            began.get_or_init(Instant::now);
+            unblock.asked() && elapsed() >= patience
+        }
         None => elapsed() >= REGEXP_TURN,
     };
     let mut found = run(Limits {
@@ -25302,16 +25306,14 @@ fn regexp_run(
         && let Some(caller) = caller
     {
         caller.root(scope, &[regexp, subject]);
-        found = caller
-            .outside(scope, |unblock| {
-                let asked = || unblock.asked() && elapsed() >= patience;
-                run(Limits {
-                    deadline,
-                    asked: Some(&asked),
-                    ..Limits::default()
-                })
+        found = caller.outside(scope, |unblock| {
+            let asked = || unblock.asked() && elapsed() >= patience;
+            run(Limits {
+                deadline,
+                asked: Some(&asked),
+                ..Limits::default()
             })
-            .unwrap_or(Err(Interrupted));
+        });
     }
     if found == Err(Interrupted) {
         scope.regexps_mut().stopped = Some(crate::regexp::Stopped {
@@ -25484,8 +25486,9 @@ fn regexp_match_all(
     let mut start = 0;
     let mut turn = Instant::now();
     let began = turn;
-    // Each match listens for itself, and only one that goes on for a while.
-    let patience = std::mem::take(&mut caller.patience);
+    // Each match listens for itself, and only one that goes on for a while,
+    // once the walk's patience is over.
+    let patience = caller.patience;
     while start <= text.len() {
         // Between many short ones another thread is let run, or a signal
         // seen, as often as it would be between instructions.
@@ -25496,7 +25499,7 @@ fn regexp_match_all(
                 None => {
                     turn = Instant::now();
                     caller.root(scope, &[regexp, subject]);
-                    caller.outside(scope, |_| ()).is_none()
+                    caller.outside(scope, threads::Unblock::asked)
                 }
             };
             if asked && began.elapsed() >= patience {
@@ -25506,6 +25509,9 @@ fn regexp_match_all(
                 });
                 return Err(MATCH_STOPPED);
             }
+        }
+        if !caller.patience.is_zero() {
+            caller.patience = patience.saturating_sub(began.elapsed());
         }
         let seek = Seek::From(start);
         let caps = regexp_run(
