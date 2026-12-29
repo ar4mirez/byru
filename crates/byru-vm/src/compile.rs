@@ -986,9 +986,9 @@ impl Compiler {
             | Insn::DefinedCvar(_)
             | Insn::Errinfo
             | Insn::Dup
+            | Insn::AskSpread
             // Never continues, but `Leave` follows it, and the depth model reads
             // it as the value the body would have left.
-            | Insn::AskSpread
             | Insn::Refuse(_) => 1,
             // Pops the splatted array and pushes its snapshot: net zero.
             Insn::CaptureSplat => 0,
