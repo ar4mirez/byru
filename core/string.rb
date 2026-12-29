@@ -249,6 +249,10 @@ class String
   # here: it is what every loop over a String asks. A Range, a String, a
   # Regexp, or an index that needs converting is sent on to this.
   def __aref__(*args)
+    if Regexp === args[0] && args.size <= 2
+      match, group = __subpattern__(*args)
+      return match.nil? ? nil : match[group]
+    end
     start, len, single = __char_range__(args)
     return start if start.nil? || !(Integer === start)
     __index__(start, len)
@@ -258,30 +262,34 @@ class String
     __index__(*args)
   end
 
+  # The match of `regexp` and the group of it that is asked for, or nil when
+  # there is no match or the group took no part in it.
+  def __subpattern__(regexp, group = 0)
+    match = regexp.match(self)
+    return nil if match.nil?
+    # The group is read once: what converts with `to_int` is asked once.
+    unless Integer === group || String === group || Symbol === group
+      group = Integer.__index__(group)
+    end
+    # A negative group counts back from the last, and reaching the whole
+    # match that way is no group at all — `rb_reg_nth_match`.
+    if Integer === group && group < 0
+      group += match.size
+      return nil if group <= 0
+    end
+    match[group].nil? ? nil : [match, group]
+  end
+
   # `[start, length]` in characters for `[]` and its family; or `[nil]` when
   # nothing matches; or `[string]` when the argument selects by content and
   # the answer is that content.
   def __char_range__(args)
+    if Regexp === args[0] && args.size <= 2
+      match, group = __subpattern__(*args)
+      return match.nil? ? [nil] : [match.begin(group), match[group].length]
+    end
     size = __length__
     if args.size == 2
-      if Regexp === args[0]
-        match = args[0].match(self)
-        return [nil] if match.nil?
-        # The group is read once: what converts with `to_int` is asked once.
-        group = args[1]
-        unless Integer === group || String === group || Symbol === group
-          group = Integer.__index__(group)
-        end
-        # A negative group counts back from the last, and reaching the whole
-        # match that way is no group at all — `rb_reg_nth_match`.
-        if Integer === group && group < 0
-          group += match.size
-          return [nil] if group <= 0
-        end
-        part = match[group]
-        return [nil] if part.nil?
-        return [match.begin(group), part.length]
-      end
       start = Integer.__index__(args[0])
       len = Integer.__index__(args[1])
       start += size if start < 0
@@ -298,9 +306,6 @@ class String
     when String
       at = __char_index__(arg)
       at.nil? ? [nil] : [at, arg.__length__]
-    when Regexp
-      match = arg.match(self)
-      match.nil? ? [nil] : [match.begin(0), match[0].length]
     else
       at = Integer.__index__(arg)
       at += size if at < 0
@@ -316,9 +321,6 @@ class String
     if args.size == 1 && String === args[0] && __char_index__(args[0]).nil?
       raise IndexError, "string not matched"
     end
-    if args.size == 1 && Regexp === args[0] && args[0].match(self).nil?
-      raise IndexError, "regexp not matched"
-    end
     if args.size == 1 && !(Range === args[0]) && !(String === args[0]) && !(Regexp === args[0])
       at = Integer.__index__(args[0])
       if at >= __length__ || at < -__length__
@@ -332,7 +334,9 @@ class String
       end
     end
     start, len = __char_range__(args)
+    __modify__ if Regexp === args[0]
     if start.nil?
+      raise IndexError, "regexp not matched" if args.size == 1 && Regexp === args[0]
       raise IndexError, "index #{args[0]} out of string"
     end
     __replace_chars__(start, len, value)
@@ -345,6 +349,7 @@ class String
     combined = __combined_encoding__(value)
     offsets = __char_offsets__
     byte_start = offsets[start]
+    raise IndexError, "index #{start} out of string" if byte_start.nil?
     byte_end = offsets[[start + len, offsets.size - 1].min]
     __splice__(byte_start, byte_end - byte_start, value)
     __force_encoding__(combined.__index__)
@@ -355,7 +360,9 @@ class String
     __modify__
     start, len = __char_range__(args)
     return nil if start.nil?
+    __modify__ if Regexp === args[0]
     removed = __index__(start, len)
+    return nil if removed.nil?
     offsets = __char_offsets__
     byte_start = offsets[start]
     byte_end = offsets[[start + len, offsets.size - 1].min]
@@ -1139,10 +1146,9 @@ class String
 
   def rpartition(pattern)
     if Regexp === pattern
-      at = __char_rindex__(pattern)
-      return ["", "", __byteslice__(0, __bytesize__)] if at.nil?
-      match = pattern.match(self, at)
-      return __around__(at, match[0])
+      match = pattern.__rmatch__(self, __length__)
+      return ["", "", __byteslice__(0, __bytesize__)] if match.nil?
+      return [match.pre_match, match[0], match.post_match]
     end
     pattern = __pattern_text__(pattern)
     at = __char_rindex__(pattern)
@@ -1550,17 +1556,19 @@ class String
   # current start is skipped once and then splits off one character.
   # The split, over matches already found. An empty match where the last
   # piece ended divides nothing and is passed over; any other ends a piece.
-  # `$~` is left as it was, as Ruby's `split` leaves it.
+  # `$~` is left as it was, as Ruby's `split` leaves it. The pieces are of the
+  # text the matches were found in.
   def __split_matches__(all, lim)
+    text = all.empty? ? self : all[0].string
     pieces = []
-    size = __length__
+    size = text.__length__
     beg = 0
     count = 1
     all.each do |match|
       first = match.begin(0)
       last = match.end(0)
       next if first == beg && last == first
-      pieces.push(__index__(beg, first - beg))
+      pieces.push(text.__index__(beg, first - beg))
       beg = last
       index = 1
       groups = match.size
@@ -1572,7 +1580,7 @@ class String
       break if lim > 0 && lim <= count
     end
     if lim > 0 || size > beg || lim < 0
-      pieces.push(beg >= size ? String.new(encoding: __encoding__) : __index__(beg, size - beg))
+      pieces.push(beg >= size ? String.new(encoding: text.__encoding__) : text.__index__(beg, size - beg))
     end
     pieces
   end
@@ -1580,17 +1588,18 @@ class String
   def __split_regexp__(pattern, lim)
     all = pattern.__match_all__(self)
     return __split_matches__(all, lim) unless all.nil?
+    text = __copy__.freeze
     pieces = []
-    size = __length__
+    size = text.__length__
     beg = 0
     start = 0
     last_null = false
     count = 1
-    while start <= size && !(match = pattern.match(self, start)).nil?
+    while start <= size && !(match = pattern.match(text, start)).nil?
       first = match.begin(0)
       if start == first && match.begin(0) == match.end(0)
         if last_null
-          pieces.push(__index__(beg, 1))
+          pieces.push(text.__index__(beg, 1))
           beg = start
         else
           start += 1
@@ -1598,7 +1607,7 @@ class String
           next
         end
       else
-        pieces.push(__index__(beg, first - beg))
+        pieces.push(text.__index__(beg, first - beg))
         beg = start = match.end(0)
       end
       last_null = false
@@ -1607,7 +1616,7 @@ class String
       break if lim > 0 && lim <= count
     end
     if lim > 0 || size > beg || lim < 0
-      pieces.push(beg >= size ? String.new(encoding: __encoding__) : __index__(beg, size - beg))
+      pieces.push(beg >= size ? String.new(encoding: text.__encoding__) : text.__index__(beg, size - beg))
     end
     pieces
   end
@@ -1709,8 +1718,9 @@ class String
     found = []
     at = 0
     last_match = nil
-    while at <= __length__
-      match = pattern.match(self, at)
+    text = __copy__.freeze
+    while at <= text.__length__
+      match = pattern.match(text, at)
       break if match.nil?
       last_match = match
       item = match.size > 1 ? match.captures : match[0]

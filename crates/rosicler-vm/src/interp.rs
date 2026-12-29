@@ -25030,6 +25030,7 @@ fn regexp_search(
         });
     };
     let engine = regexp_match_encoding(scope, regexp, subject)?;
+    let matched = Matched::new(scope, subject);
 
     // A position past either end of the subject is no match at all, rather
     // than an error.
@@ -25091,7 +25092,8 @@ fn regexp_search(
     };
 
     let offsets = regexp_offsets(&caps);
-    let data = match_data_new(scope, regexp, subject, &offsets);
+    let text = matched.text(scope, &bytes);
+    let data = match_data_new(scope, regexp, text, &offsets);
     scope.set_last_match(data);
     Ok(data)
 }
@@ -25467,20 +25469,9 @@ fn regexp_match_all(
     let Some(text) = string_bytes(scope, subject) else {
         return Ok(Value::NIL);
     };
-    // One frozen copy for every match to share. `match_data_new` would make
-    // one each, which is the whole subject again per match.
-    let subject = {
-        let original = scope.root(subject);
-        if scope.is_frozen(original) {
-            subject
-        } else {
-            let encoding = string_encoding(scope, subject).unwrap_or(crate::strings::UTF_8);
-            let copy = string_bytes_in(scope, Builtin::String.id(), &text, encoding);
-            let copy = scope.root(copy);
-            scope.freeze(copy);
-            scope.get(copy)
-        }
-    };
+    // One frozen copy for every match to share, not the whole subject again per
+    // match.
+    let subject = Matched::new(scope, subject).text(scope, &text);
     let subject = {
         let handle = scope.root(subject);
         scope.get(handle)
@@ -25554,28 +25545,46 @@ fn regexp_match_all(
     Ok(new_array(scope, &values))
 }
 
+/// What a match has to know of its subject before it is made to keep the text
+/// it matched: outside the lock, another thread may change the String.
+struct Matched {
+    /// The String itself, when nothing can change it.
+    frozen: Option<Value>,
+    encoding: u8,
+}
+
+impl Matched {
+    fn new(scope: &mut HandleScope<'_>, subject: Value) -> Matched {
+        let handle = scope.root(subject);
+        Matched {
+            frozen: scope.is_frozen(handle).then_some(subject),
+            encoding: crate::strings::encoding(scope, handle),
+        }
+    }
+
+    /// The text a `MatchData` keeps, given the `bytes` that were matched: a
+    /// frozen copy unless the subject was frozen already, as CRuby's
+    /// `rb_str_new_frozen` does. Measured, `md.string` is frozen and is not the
+    /// caller's String, so mutating that String later cannot change what the
+    /// match reports.
+    fn text(&self, scope: &mut HandleScope<'_>, bytes: &[u8]) -> Value {
+        if let Some(subject) = self.frozen {
+            return subject;
+        }
+        let copy = string_bytes_in(scope, Builtin::String.id(), bytes, self.encoding);
+        let copy = scope.root(copy);
+        scope.freeze(copy);
+        scope.get(copy)
+    }
+}
+
+/// The `MatchData` of a match in `subject`, a frozen String.
 fn match_data_new(
     scope: &mut HandleScope<'_>,
     regexp: Value,
     subject: Value,
     offsets: &[Value],
 ) -> Value {
-    // The subject is kept as a frozen copy unless it is frozen already, as
-    // CRuby's `rb_str_new_frozen` does: measured, `md.string` is frozen and is
-    // not the caller's String, so mutating that String later cannot change
-    // what the match reports.
-    let original = scope.root(subject);
-    let subject = if scope.is_frozen(original) {
-        subject
-    } else if let Some(bytes) = string_bytes(scope, subject) {
-        let encoding = string_encoding(scope, subject).unwrap_or(crate::strings::UTF_8);
-        let copy = string_bytes_in(scope, Builtin::String.id(), &bytes, encoding);
-        let copy = scope.root(copy);
-        scope.freeze(copy);
-        scope.get(copy)
-    } else {
-        subject
-    };
     let array = new_array(scope, offsets);
     let class = class_handle(scope, Builtin::MatchData);
     let (payload, slots) = crate::regexp::match_shape();

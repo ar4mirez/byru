@@ -539,7 +539,8 @@ match is `Regexp::TimeoutError`. A signal, `Thread#raise`, `Thread#kill` and
 wants its thread. The only thread of the only Ractor matches holding the lock.
 With other threads a match still going when its thread has had the lock for
 100 ms starts again outside it, over its own copy of the subject, so that they
-run beside it. The 100 ms are the thread's and not the match's: the matches of a
+run beside it. One of them may change the String meanwhile, so the MatchData, and
+what a method makes of it, is of the text that was matched. The 100 ms are the thread's and not the match's: the matches of a
 `scan`, `gsub`, `split` or `grep`, each shorter than that, share them. A match a signal
 handler let go on also starts again (`Regexp#__again__`), and listens again only
 after twice as long as it had run, outside the lock as under it, so it ends

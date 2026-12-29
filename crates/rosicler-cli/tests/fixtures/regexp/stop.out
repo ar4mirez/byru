@@ -33,6 +33,7 @@ Timeout many scan: "Timeout::Error: execution expired" soon
 Timeout many gsub: "Timeout::Error: execution expired" soon
 Timeout many split: "Timeout::Error: execution expired" soon
 Timeout many grep: "Timeout::Error: execution expired" soon
+[71, MatchData]
 signal: "Interrupt: int" soon
 handler returns: [nil, true] soon
 ["b", 1]

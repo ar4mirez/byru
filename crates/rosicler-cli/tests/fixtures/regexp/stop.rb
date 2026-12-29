@@ -34,6 +34,12 @@ t("Timeout many scan") { Timeout.timeout(0.05) { many.scan(/(?:(a+)+\1d|b)/) } }
 t("Timeout many gsub") { Timeout.timeout(0.05) { many.gsub(/(?:(a+)+\1d|b)/, "x") } }
 t("Timeout many split") { Timeout.timeout(0.05) { many.split(/(?:(a+)+\1d|b)/) } }
 t("Timeout many grep") { Timeout.timeout(0.05) { ([medium] * 1000).grep(/(a+)+\1d/) } }
+# a String changed in place where the match has been already
+s = "x" * 50 + "a" * 21 + "b" * 50
+th = Thread.new { [/(a+)+\1d|b{50}/ =~ s, $~.class] }
+sleep 0.01
+s.setbyte(0, 121)
+p th.value
 trap("INT") { raise Interrupt, "int" }
 t("signal") { pid = fork { sleep 0.2; Process.kill(:INT, Process.ppid); exit! }; begin; SLOW =~ S; ensure; Process.wait(pid); end }
 $hits = 0

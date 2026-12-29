@@ -59,3 +59,25 @@ fn a_match_of_many_steps_answers_as_ruby_does() {
 fn a_match_without_end_can_be_stopped() {
     prints_what_ruby_does("stop");
 }
+
+/// Another thread clears or shortens the String while a match on it runs
+/// outside the lock. Not compared with ruby, whose `MatchData` then points at
+/// memory the String no longer has: 4.0.9 answers bytes nothing matched, and
+/// not always the offset. What is right follows from the text as it was: 98
+/// characters, then the fifty `b`s that match.
+#[test]
+fn a_match_keeps_the_text_it_matched_when_the_string_changes() {
+    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/regexp/changed.rb");
+    let output = Command::new(env!("CARGO_BIN_EXE_rosicler"))
+        .arg("run")
+        .arg(script)
+        .output()
+        .expect("rosicler runs");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "98\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\n\"\"\n\"\"\n",
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(output.status.success());
+}
