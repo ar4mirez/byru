@@ -30,6 +30,10 @@
 //! as CRuby's timer thread sends it, since the first may arrive before the
 //! call enters the kernel.
 //!
+//! A long regexp match is made outside the lock as well ([`working_outside`]).
+//! It waits for nothing, so its thread still runs ([`Region::Working`]), and it
+//! looks for itself whether it was asked to stop.
+//!
 //! What a thread *does* — `join`, `Mutex`, `Queue`, `Thread#raise`'s
 //! exception, `report_on_exception` — is `core/thread.rb`. This file is the
 //! scheduler under it: who runs, who waits for what, and the switches. A
@@ -226,8 +230,9 @@ struct Lock {
     /// scheduler waiting in `poll(2)` for something else wakes to put it
     /// back in line. -1 once [`Lock::close_inherited`] has closed it.
     wake: [AtomicI32; 2],
-    /// Told when a thread leaves a call made [`outside_interruptibly`], for
-    /// a `close` waiting for the ones using its descriptor ([`close_fd`]).
+    /// Told when a thread leaves a call made [`outside_interruptibly`] or
+    /// [`working_outside`], for a `close` waiting for the ones using its
+    /// descriptor ([`close_fd`]).
     left: Condvar,
 }
 
@@ -241,8 +246,9 @@ struct Held {
     turns: Vec<Arc<Condvar>>,
     /// Threads back from outside the lock, to be put back in line.
     back: Vec<usize>,
-    /// Each thread's call made [`outside_interruptibly`], while it is in one:
-    /// what its unblocking function needs. By index, beside `turns`.
+    /// Each thread's call made [`outside_interruptibly`] or
+    /// [`working_outside`], while it is in one: what its unblocking function
+    /// needs. By index, beside `turns`.
     blocking: Vec<Option<Blocking>>,
 }
 
@@ -1534,7 +1540,8 @@ pub(super) fn outside<R>(
     away(scope, stack, frames, ids, me, Region::Blocking, call)
 }
 
-/// What a call made [`outside_interruptibly`] or [`working_outside`] can look at while it runs.
+/// What a call made [`outside_interruptibly`] or [`working_outside`] can look
+/// at while it runs.
 pub(super) struct Unblock {
     /// The lock its thread's unblocking function is kept in; none for the
     /// main thread alone.

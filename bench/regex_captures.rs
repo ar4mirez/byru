@@ -53,7 +53,7 @@ fn time(iterations: u32, mut body: impl FnMut()) -> Duration {
     best
 }
 
-/// The same backtracking walk, with a growing number of unreferenced groups.
+/// The same backtracking walk, with a growing number of groups.
 ///
 /// The subject fails to match, so the machine explores every alternative before
 /// giving up — which is exactly the shape that pays for a clone per `Split`.

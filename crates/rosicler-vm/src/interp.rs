@@ -25254,8 +25254,8 @@ impl Seek<'_> {
 ///
 /// A program's only thread keeps the lock and looks for signals. One with
 /// others, or other Ractors, that is matching when it has had the lock for
-/// [`REGEXP_TURN`] starts again outside it, where they run beside it. `bytes` is a copy,
-/// so nothing it reads is the heap's.
+/// [`REGEXP_TURN`] starts again outside it, where they run beside it. `bytes`
+/// is a copy, so nothing it reads is the heap's.
 ///
 /// An embedder that gave the program a budget has the engine's own instead,
 /// and nothing else, unless a timeout is set.
