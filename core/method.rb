@@ -41,20 +41,29 @@ class Method
   end
 
   def parameters
-    Method.__parameters__(@__found__[5], @__found__[1])
+    Method.__parameters__(@__found__, @__name__)
   end
 
   # A primitive has no names to give: Ruby reports `[[:rest]]` for one that
-  # takes any number, and a `[:req]` for each it requires.
-  def self.__parameters__(parameters, arity)
+  # takes any number, and a `[:req]` for each it requires. A core method that
+  # CRuby writes in Ruby has the names it has there (#130).
+  def self.__parameters__(found, name)
+    if found[3].nil? || found[3].start_with?("<internal:")
+      written = __ruby_written__(found, name)
+      unless written.nil?
+        return written.split(",").drop(1).map { |entry| entry.split(":", 2).map { |part| part.to_sym } }
+      end
+    end
+    parameters = found[5]
+    arity = found[1]
     return parameters.map { |pair| pair.dup } unless parameters.nil?
     return [[:rest]] if arity < 0
     Array.new(arity) { [:req] }
   end
 
   # `a, b=..., *c, d:, e: ..., **f, &g`, as `inspect` shows a signature.
-  def self.__signature__(parameters, arity)
-    Method.__parameters__(parameters, arity).map do |kind, name|
+  def self.__signature__(found, name)
+    Method.__parameters__(found, name).map do |kind, name|
       case kind
       when :req then (name || "_").to_s
       when :opt then "#{name || "_"}=..."
@@ -73,7 +82,7 @@ class Method
     where = location.nil? ? "" : " #{location[0]}:#{location[1]}"
     original = found[7]
     shown = original.nil? || original == name ? name.to_s : "#{name}(#{original})"
-    "#<#{kind}: #{receiver_text}#{shown}(#{Method.__signature__(found[5], found[1])})#{where}>"
+    "#<#{kind}: #{receiver_text}#{shown}(#{Method.__signature__(found, name)})#{where}>"
   end
 
   def call(*args, **keywords, &block)
@@ -104,6 +113,11 @@ class Method
     return nil if file.nil?
     location = [file, found[4]]
     return location unless file.start_with?("<internal:")
+    __ruby_written__(found, name) ? location : nil
+  end
+
+  # The entry `RUBY_WRITTEN` has for a core method, or nil.
+  def self.__ruby_written__(found, name)
     original = found[7] || name
     found[0].ancestors.each do |mod|
       next unless mod.method_defined?(original, false) || mod.private_method_defined?(original, false)
@@ -115,7 +129,7 @@ class Method
         owner = mod.name
         separator = "#"
       end
-      return !owner.nil? && RUBY_WRITTEN["#{owner}#{separator}#{original}"] ? location : nil
+      return owner.nil? ? nil : RUBY_WRITTEN["#{owner}#{separator}#{original}"]
     end
     nil
   end
@@ -220,7 +234,7 @@ class UnboundMethod
   end
 
   def parameters
-    Method.__parameters__(@__found__[5], @__found__[1])
+    Method.__parameters__(@__found__, @__name__)
   end
 
   def source_location

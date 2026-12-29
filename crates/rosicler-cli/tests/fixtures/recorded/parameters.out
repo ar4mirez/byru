@@ -1,0 +1,22 @@
+[:sample, [[:opt, :n], [:key, :random]], -1]
+[:pack, [[:req, :fmt], [:key, :buffer]], -2]
+[:Float, [[:req, :arg], [:key, :exception]], -2]
+[:clone, [[:key, :freeze]], -1]
+[:tap, [], 0]
+[:warn, [[:rest, :msgs], [:key, :uplevel], [:key, :category]], -1]
+[:ceildiv, [[:req, :other]], 1]
+[:unpack1, [[:req, :fmt], [:key, :offset]], -2]
+[:read_nonblock, [[:req, :len], [:opt, :buf], [:key, :exception]], -2]
+[:initialize, [[:req, :name], [:key, :encoding]], -2]
+[:puts, [[:rest]], -1]
+[:push, [[:rest]], -1]
+[:[]=, [[:req], [:req]], 2]
+[[:req, :pattern], [:opt, :_flags], [:key, :flags], [:key, :base], [:key, :sort]]
+[[:req, :source], [:opt, :proc], [:key, :freeze]]
+[[:key, :full_mark], [:key, :immediate_mark], [:key, :immediate_sweep]]
+[[:req, :arg], [:opt, :base], [:key, :exception]]
+(other)
+(n=..., random: ...)
+(*)
+[[:opt, :n], [:key, :random]]
+[[:opt, :n], [:key, :random]]

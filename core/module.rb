@@ -364,7 +364,7 @@ class Module
   end
 
   def __autoload_entry__(symbol)
-    entries = instance_variable_get(:@__autoloads__)
+    entries = @__autoloads__
     entries && entries[symbol]
   end
 
@@ -373,15 +373,15 @@ class Module
   def __autoload_pending__(symbol)
     path = __autoload_entry__(symbol)
     return nil if path.nil?
-    spent = instance_variable_get(:@__autoload_spent__)
+    spent = @__autoload_spent__
     return nil if spent&.key?(symbol) && $LOADED_FEATURES.include?(spent[symbol])
-    loading = instance_variable_get(:@__autoloading__)
+    loading = @__autoloading__
     return path if loading.nil? || !loading.key?(symbol)
     loading[symbol] == __thread_current__ ? nil : path
   end
 
   def __autoloading_elsewhere__(symbol)
-    loading = instance_variable_get(:@__autoloading__)
+    loading = @__autoloading__
     !loading.nil? && loading.key?(symbol) && loading[symbol] != __thread_current__
   end
 
@@ -452,7 +452,7 @@ class Module
       path = owner.__autoload_pending__(name)
       next if path.nil?
       if owner.__autoload__(name, path).nil? && __reflect_const_lookup__(owner, name, false).nil?
-        full = owner.equal?(Object) ? name.to_s : "#{owner.inspect}::#{name}"
+        full = Object.equal?(owner) ? name.to_s : "#{owner.inspect}::#{name}"
         __warning__("Expected #{path} to define #{full} but it didn't", true)
       end
       # The original lookup again: what the file defined may be anywhere it
@@ -462,8 +462,10 @@ class Module
       found = __const_again__(name, how, nesting)
       return found[0] unless found.nil?
     end
-    location = method(:const_missing).source_location
-    unless location.nil? || location[0].start_with?("<internal:")
+    # Not asked through `method`, which a module may undefine, or forward to
+    # another: its own `const_missing`, a private one too.
+    found = __reflect_method_lookup__(self, nil, :const_missing, false)
+    unless found.nil? || found[3].nil? || found[3].start_with?("<internal:")
       return const_missing(name)
     end
     __const_uninitialized__(self, name, how)
@@ -472,20 +474,22 @@ class Module
 
   # The modules a reference looks in, in order, each once. Told apart by
   # identity, as CRuby tells them: a program may define `hash` or `==` on a
-  # module of its own, and a constant's lookup calls neither.
+  # module of its own, or undefine `equal?` and `ancestors`, and a constant's
+  # lookup calls none of them.
   def __const_owners__(how, nesting)
     owners = case how
-             when :lexical then nesting + (nesting.first || self).ancestors + [Object]
+             when :lexical then nesting + (nesting.first || self).__ancestors__ + Object.ancestors
              when :top then Object.ancestors
-             when :inherit then instance_of?(Module) ? ancestors + [Object] : ancestors
+             when :inherit then Class === self ? __ancestors__ : __ancestors__ + Object.ancestors
              when :own then [self]
-             else equal?(Object) ? ancestors : ancestors.reject { |owner| Object.equal?(owner) }
+             else Object.equal?(self) ? __ancestors__ : __ancestors__.reject { |owner| Object.equal?(owner) }
              end
     seen = {}.compare_by_identity
     owners.each { |owner| seen[owner] = true }
     seen.keys
   end
   private :__const_owners__
+  alias __ancestors__ ancestors
 
   # The reference made again once an autoload has run: `[value]`, or nil. One
   # through a scope, `A::B` or `::B`, does not see a constant the file made

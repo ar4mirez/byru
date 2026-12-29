@@ -1,4 +1,4 @@
-Ruby's pure-Ruby standard library, vendored verbatim.
+Ruby's pure-Ruby standard library, vendored verbatim but for the patches below.
 
     upstream  https://github.com/ruby/ruby.git
     tag       v4.0.6
@@ -6,6 +6,9 @@ Ruby's pure-Ruby standard library, vendored verbatim.
     path      lib/ (flattened to this directory, so stdlib/ is a $LOAD_PATH root)
               libexec/bundle (to libexec/, Bundler's executable,
               extracted beside the library rather than in it)
+
+One file of it is patched: rubygems.rb takes CRuby's branch when RUBY_ENGINE
+is "rosicler", which leaves Kernel#warn as the engine has it.
 
 Laid over it, also verbatim, the lib/ of three gems that are not in Ruby's
 lib/: webrick, which left the standard library, and json and io-console,
@@ -30,10 +33,9 @@ RUBY_ENGINE is "rosicler".
 Also laid over it, the bundled gem fiddle's lib/, from the packaged gem at
 the release Ruby bundles. Its C half is Rosicler's lib/fiddle/rosicler.rb, over
 Rosicler::FFI (lib/rosicler/ffi.rb), embedded in the binary; fiddle/ffi_backend.rb,
-the FFI backend, is left out. Two files are patched: fiddle.rb takes CRuby's
+the FFI backend, is left out. One file is patched: fiddle.rb takes CRuby's
 branches when RUBY_ENGINE is "rosicler", requiring fiddle/rosicler in place of
-fiddle.so, and fiddle/cparser.rb reads an array member's count before it
-calls parse_ctype, since Rosicler's $~ is not yet frame-local.
+fiddle.so.
 
 Also laid over it, the bundled gem bigdecimal's lib/, from the packaged gem
 at the release Ruby bundles. Its C half is Rosicler's lib/bigdecimal/rosicler.rb,
@@ -79,7 +81,7 @@ FFI backend, which is left out.
 
     upstream  https://rubygems.org/downloads/fiddle-1.1.8.gem
     sha256    7fa8ee3627271497f3add5503acdbc3f40b32f610fc1cf49634f083ef3f32eee
-    files     fiddle.rb (patched), fiddle/ (cparser.rb patched; not
+    files     fiddle.rb (patched), fiddle/ (not
               fiddle/ffi_backend.rb, the FFI backend)
 
     upstream  https://rubygems.org/downloads/bigdecimal-4.0.1.gem

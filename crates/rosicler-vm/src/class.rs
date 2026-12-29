@@ -2180,7 +2180,7 @@ impl Classes {
     ///
     /// 1. each module in the cref chain, innermost first, **own table only**;
     /// 2. the ancestors of the innermost cref, in order;
-    /// 3. `Object`, if step 2 did not already reach it.
+    /// 3. `Object` and its ancestors, if step 2 did not already reach them.
     ///
     /// Step 3 fires for a module body and not for a class body. Usually that is
     /// the same as "a class already reached `Object` through its superclass
@@ -2218,7 +2218,6 @@ impl Classes {
         // The innermost *lexical* scope, so the ancestors searched are the ones
         // the code was written inside rather than a class an eval node named.
         let innermost = self.cref_base(cref);
-        let object = Builtin::Object.id();
         let ancestors = self.ancestors(innermost);
         // Its own table first, before any module prepended to it, as for
         // `A::X` ([`Self::const_qualified_owner`]).
@@ -2239,11 +2238,15 @@ impl Classes {
         // `Object`, because `BasicObject` is not below it (#185).
         //
         // CRuby asks it the same way: `rb_const_search` retries against
-        // `rb_cObject` only when `BUILTIN_TYPE(klass) == T_MODULE`.
+        // `rb_cObject` only when `BUILTIN_TYPE(klass) == T_MODULE`, and the
+        // retry walks `Object`'s ancestors: a module included in `Object`, or
+        // in `Kernel`, lends its constants to a module's body too (#130).
         if self.kind(innermost) == Kind::Class {
             return None;
         }
-        self.const_get_here(object, name)
+        self.ancestors(Builtin::Object.id())
+            .into_iter()
+            .find_map(|c| self.const_get_here(c, name))
     }
 
     // -- lexical scopes --------------------------------------------------

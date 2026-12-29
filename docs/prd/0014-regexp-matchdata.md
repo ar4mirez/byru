@@ -182,4 +182,4 @@ Each marked `// ponytail:` in the source with its ceiling and upgrade path.
   Encoding.
 - `[[:punct:]]` is ASCII punctuation plus "not anything else", the shape of Unicode's `P*`
   without the table.
-- `$~` is one slot per heap, not per frame and per thread.
+- `$~` is one slot per heap, not per frame and per thread. (Since done, #130: `docs/engine.md`, "Regex".)

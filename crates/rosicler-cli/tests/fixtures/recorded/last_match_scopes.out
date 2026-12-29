@@ -1,0 +1,40 @@
+called: ["7", "7", "7", "q", "", "7", "global-variable", "7"]
+block_shares: "8"
+closure: "5"
+gsub: "a2b3"
+1
+2
+scan: "2"
+eval_reads: "1"
+eval_sets: "3"
+binding: ["4", [:bd], [:bd]]
+thread: [nil, "2", "1"]
+fiber: [nil, "2", "3"]
+case: "9"
+named: ["u", "u"]
+assign: ["b", nil, nil]
+match_p: nil
+index: "5"
+fails: [nil, nil]
+define_method: "8"
+shared_by_dm: "8"
+class_body: "2"
+map: ["1", "2", "2"]
+loop: "1"
+rescue: "1"
+foreign_block: "a7.b7."
+for: "6"
+default: ["3", "3"]
+partition: ["-"]
+index2: ["a", "x"]
+then_: ["2"]
+send: ["2", "3"]
+enumerator: ["1", "1", "1"]
+recursion: "3"
+gc: "1"
+ewo: ["1", "2"]
+instance_eval: "1"
+proc_in_thread: ["2", "2", "3", "2"]
+top: "5"
+[]
+[]

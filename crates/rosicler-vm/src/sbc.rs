@@ -789,6 +789,7 @@ impl Wire for Iseq {
             outer,
             outer_reassigned,
             from_eval,
+            match_slot,
             eval_in_block,
             refusals: _,
             uses_block,
@@ -819,6 +820,7 @@ impl Wire for Iseq {
         outer.put(w);
         outer_reassigned.put(w);
         from_eval.put(w);
+        match_slot.put(w);
         eval_in_block.put(w);
         uses_block.put(w);
         symbol_encoding.put(w);
@@ -854,6 +856,7 @@ impl Wire for Iseq {
             outer: Wire::get(r)?,
             outer_reassigned: Wire::get(r)?,
             from_eval: Wire::get(r)?,
+            match_slot: Wire::get(r)?,
             eval_in_block: Wire::get(r)?,
             refusals: Vec::new(),
             uses_block: Wire::get(r)?,
@@ -899,6 +902,7 @@ mod tests {
             block_level: 1,
             outer: vec![vec!["x".into()]],
             outer_reassigned: vec![vec![0]],
+            match_slot: Some((3, 1)),
             ..Iseq::default()
         };
         Iseq {

@@ -217,6 +217,7 @@ impl ThreadTable {
 }
 
 fn context_roots(context: &Context, f: &mut impl FnMut(Value)) {
+    f(context.root_match);
     context.stack.iter().copied().for_each(&mut *f);
     for frame in &context.frames {
         frame_roots(frame, f);
@@ -586,7 +587,11 @@ pub(super) fn spawn(
     scope.fibers_mut().threads.entries.push(ThreadEntry {
         object,
         state: ThreadState::Ready {
-            context: Context { stack, frames },
+            context: Context {
+                stack,
+                frames,
+                root_match: Value::NIL,
+            },
             push: None,
         },
         fibers: FiberWorld::default(),
@@ -1321,10 +1326,7 @@ fn park(
     ids: u64,
     state: impl FnOnce(Context) -> ThreadState,
 ) {
-    let context = Context {
-        stack: std::mem::take(stack),
-        frames: std::mem::take(frames),
-    };
+    let context = Context::park(scope, stack, frames);
     let specials = [
         scope.last_match(),
         scope.errinfo(),
@@ -1422,8 +1424,7 @@ fn enter(
     fibers.threads.owed = false;
     fibers.threads.woken = push.is_some_and(|value| !value.is_nil());
     let _ = scope.swap_roots(roots);
-    *stack = context.stack;
-    *frames = context.frames;
+    context.run(scope, stack, frames);
     let [last_match, errinfo, last_line, status] = specials;
     scope.set_last_match(last_match);
     scope.set_errinfo(errinfo);

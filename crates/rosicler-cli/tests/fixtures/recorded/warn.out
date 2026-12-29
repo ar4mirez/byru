@@ -1,0 +1,19 @@
+String
+[[:rest, :msgs], [:key, :uplevel], [:key, :category]]
+true
+true
+Kernel
+warn.rb:7: warning: x
+warn.rb:10: warning: x
+warn.rb:11: warning: x
+warn.rb:12: warning: in
+warning: up
+x
+y
+z
+"unknown category: nope"
+"unknown keyword: :zork"
+"negative level (-1)"
+[:warn, "w", false]
+[:info, "i", false]
+[:warn, nil, true]

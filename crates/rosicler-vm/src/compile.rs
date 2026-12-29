@@ -89,6 +89,35 @@ pub(crate) const IT: &str = "%it";
 /// loop body writes, and never appears in `local_variables`.
 const FOR_ELEMENT: &str = "%for";
 
+/// The hidden local a scope keeps its `$~` in: see [`Iseq::match_slot`].
+const LAST_MATCH: &str = "%~";
+
+/// The calls that may read or set the `$~` of the scope they are made in
+/// without naming it.
+const MATCH_READERS: [&str; 7] = [
+    "last_match",
+    "binding",
+    "eval",
+    "instance_eval",
+    "class_eval",
+    "module_eval",
+    "irb",
+];
+
+/// The named globals that cannot be an alias of `$~` or a part of it, as
+/// `English.rb` makes: a body that reads another one keeps its `$~`.
+const NAMED_GLOBALS: [&str; 9] = [
+    "$stdout",
+    "$stderr",
+    "$stdin",
+    "$VERBOSE",
+    "$DEBUG",
+    "$PROGRAM_NAME",
+    "$LOAD_PATH",
+    "$LOADED_FEATURES",
+    "$FILENAME",
+];
+
 /// `$!`, spelled the way Prism names a global: with the sigil.
 const ERRINFO: &str = "$!";
 
@@ -766,8 +795,88 @@ impl Compiler {
         }
     }
 
+    /// Give this scope, and the blocks written inside it, their
+    /// [`Iseq::match_slot`]. Done once the scope is whole, by the method,
+    /// class body or script the blocks are in; an `eval` string's is its
+    /// caller's. The core library's bodies have none: what they match is their
+    /// caller's to see.
+    fn place_last_match(&mut self) -> Option<(u16, u16)> {
+        fn uses(insns: &[Insn], sites: &[CallSite], symbols: &[Box<str>]) -> bool {
+            insns.iter().any(|insn| match insn {
+                Insn::LastMatch(_) | Insn::SetLastMatch | Insn::DefinedMatch(_) => true,
+                Insn::GetGlobal(name) => {
+                    let name = &*symbols[*name as usize];
+                    name[1..].starts_with(|c: char| c.is_alphabetic())
+                        && !NAMED_GLOBALS.contains(&name)
+                }
+                _ => false,
+            }) || sites
+                .iter()
+                .any(|site| MATCH_READERS.contains(&&*symbols[site.name as usize]))
+        }
+        fn body_uses(iseq: &Iseq) -> bool {
+            uses(&iseq.insns, &iseq.call_sites, &iseq.symbols)
+                || iseq
+                    .children
+                    .iter()
+                    .any(|child| !child.scope_barrier && body_uses(child))
+        }
+        /// `own` is the locals of the scope that keeps it, when that is not
+        /// an `eval` string's caller: a block's list of them is from when
+        /// the block was compiled.
+        fn mark(
+            child: &mut Arc<Iseq>,
+            base: usize,
+            (slot, depth): (u16, u16),
+            own: Option<&[Box<str>]>,
+        ) {
+            if child.scope_barrier || child.outer.len() <= base {
+                return;
+            }
+            let child = Arc::make_mut(child);
+            let level = child.outer.len() - base;
+            let further = u16::try_from(level).unwrap_or(u16::MAX);
+            child.match_slot = Some((slot, depth.saturating_add(further)));
+            if let Some(own) = own {
+                child.outer[level - 1] = own.to_vec();
+            }
+            for grandchild in &mut child.children {
+                mark(grandchild, base, (slot, depth), own);
+            }
+        }
+        if self.is_core() {
+            return None;
+        }
+        let base = self.outer.len();
+        let own = self.scope_barrier || base == 0;
+        let home = if own {
+            let used = uses(&self.insns, &self.call_sites, &self.symbols)
+                || self
+                    .children
+                    .iter()
+                    .any(|child| !child.scope_barrier && body_uses(child));
+            if !used {
+                return None;
+            }
+            (self.slot(LAST_MATCH), 0)
+        } else if self.eval_visible == 1 {
+            self.outer.iter().enumerate().find_map(|(up, scope)| {
+                let slot = scope.iter().position(|name| &**name == LAST_MATCH)?;
+                Some((u16::try_from(slot).ok()?, u16::try_from(up + 1).ok()?))
+            })?
+        } else {
+            return None;
+        };
+        let locals = own.then_some(&*self.locals);
+        for child in &mut self.children {
+            mark(child, base, home, locals);
+        }
+        Some(home)
+    }
+
     fn finish(mut self) -> Iseq {
         self.emit(Insn::Leave);
+        let match_slot = self.place_last_match();
         self.note_reassigned();
         // A block's own `&b` is the block's, not its method's; its `yield` and
         // `super` reach the method's block, so they count for the method.
@@ -825,6 +934,7 @@ impl Compiler {
             outer: self.outer,
             outer_reassigned: Vec::new(),
             from_eval: self.from_eval,
+            match_slot,
             eval_in_block: self.eval_in_block,
             refusals: self.refusals,
             uses_block,

@@ -442,12 +442,14 @@ class Date
     when Integer
       self.class.__alloc__(@jd + other, @df, @sf, @of, @sg)
     when Rational, Float
-      raise TypeError, "expected numeric" if Float === other && (other.nan? || other.infinite?)
-      nanos = (other.to_r * DAY_IN_SECONDS * 1_000_000_000).round
+      # A Rational is added as it is, a part of a nanosecond included; a
+      # Float to the nearest nanosecond. CRuby's `d_lite_plus`.
+      nanos = other.to_r * DAY_IN_SECONDS * 1_000_000_000
+      nanos = nanos.round if Float === other
       total = @df * 1_000_000_000 + @sf + nanos
       days, rest = total.divmod(DAY_IN_SECONDS * 1_000_000_000)
       df, sf = rest.divmod(1_000_000_000)
-      self.class.__alloc__(@jd + days, df, sf, @of, @sg)
+      self.class.__alloc__(@jd + days, df, Date.__norm__(sf), @of, @sg)
     when Numeric
       self + other.to_r
     else
@@ -595,7 +597,7 @@ class Date
       __init_from_ajd__(ajd, (of * DAY_IN_SECONDS).to_i, sg)
     when 6
       _nth, jd, df, sf, of, sg = array
-      __init__(jd, df, sf.to_i, of, Float === sg && sg.finite? ? sg.to_i : sg)
+      __init__(jd, df, sf, of, Float === sg && sg.finite? ? sg.to_i : sg)
     else
       raise TypeError, "invalid size"
     end
@@ -799,7 +801,7 @@ class Time
   end
 
   def to_datetime
-    DateTime.civil(year, mon, mday, hour, min, sec + Rational(nsec, 1_000_000_000), Rational(utc_offset, 86400),
+    DateTime.civil(year, mon, mday, hour, min, sec + subsec, Rational(utc_offset, 86400),
                    Date::GREGORIAN).new_start(Date::ITALY)
   end
 

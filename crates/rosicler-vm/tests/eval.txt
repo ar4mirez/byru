@@ -3258,3 +3258,15 @@ def st130b(from, *args, **by) = [].tap { |a| from.step(*args, **by) { |x| a << x
 
 # `Rational()` checks its `exception:` first, two Integers or not (#130).
 [-> { Rational(1, 2, exception: nil) }, -> { Rational(1, 0, exception: nil) }, -> { Rational(1, exception: 3) }, -> { Rational(1, 0, exception: false) }, -> { Rational(1, 2, exception: false) }].map { |c| begin; c.(); rescue => e; [e.class, e.message]; end }.inspect  #=> "[[ArgumentError, \"expected true or false as exception: nil\"], [ArgumentError, \"expected true or false as exception: nil\"], [ArgumentError, \"expected true or false as exception: 3\"], [ZeroDivisionError, \"divided by 0\"], (1/2)]"
+
+# ------------------------------- `$~` belongs to the method (#130)
+# A match a called method makes is its own; a block shares its method's, and a
+# closure keeps it. The slot is found from the frame, in a heap environment
+# once something captured it, and under GC.stress its MatchData lives there.
+def in130(s) = s =~ /(b)/; def m130 = ("xay" =~ /(a)/; in130("b"); [$1, $~[0], $`, $']); [m130, m130]  #=> [["a", "a", "x", "y"], ["a", "a", "x", "y"]]
+def y130 = ("q" =~ /(q)/; yield); def b130 = (r = []; "a" =~ /(a)/; y130 { r << $1; "c" =~ /(c)/ }; r << $1); b130  #=> ["a", "c"]
+def c130 = ("a1" =~ /(\d)/; -> { $1 }); l = c130; "z" =~ /(z)/; [l.call, l.call, $1]  #=> ["1", "1", "z"]
+def e130 = ("a" =~ /(a)/; b = binding; b.eval('"k" =~ /(k)/'); [$1, eval("$1")]); e130  #=> ["k", "k"]
+def s130 = (GC.stress = true; "a1b2".gsub(/(\d)/) { "x9" =~ /(x)/ if false; $1 + "!" }.then { |s| r = [s, $1]; GC.stress = false; r }); s130  #=> ["a1!b2!", "2"]
+def n130(n) = ("v#{n}" =~ /v(\d)/; n130(n - 1) if n > 0; $1); GC.stress = true; r = n130(3); GC.stress = false; r  #=> "3"
+"m" =~ /(m)/; t = Thread.new { [$1, ("t" =~ /(t)/; $1)] }.value; f = Fiber.new { [$1, ("f" =~ /(f)/; $1)] }.resume; [t, f, $1]  #=> [[nil, "t"], [nil, "f"], "m"]

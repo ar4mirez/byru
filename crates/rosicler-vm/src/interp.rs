@@ -719,10 +719,40 @@ pub mod ext;
 // They are traced by the collector through `FiberTable::each_root`.
 
 /// The two vectors a fiber runs on.
-#[derive(Default)]
 pub(crate) struct Context {
     stack: Stack,
     frames: Vec<Call>,
+    /// `$~` in the block the thread or fiber runs: see [`MatchHome::Root`].
+    root_match: Value,
+}
+
+impl Default for Context {
+    fn default() -> Context {
+        Context {
+            stack: Stack::default(),
+            frames: Vec::new(),
+            root_match: Value::NIL,
+        }
+    }
+}
+
+impl Context {
+    /// Take the running thread's or fiber's vectors, to park them.
+    fn park(scope: &mut HandleScope<'_>, stack: &mut Stack, frames: &mut Vec<Call>) -> Context {
+        Context {
+            stack: std::mem::take(stack),
+            frames: std::mem::take(frames),
+            root_match: scope.swap_root_match(Value::NIL),
+        }
+    }
+
+    /// Make parked vectors the running ones. The caller roots them with
+    /// [`adopt_roots`].
+    fn run(self, scope: &mut HandleScope<'_>, stack: &mut Stack, frames: &mut Vec<Call>) {
+        *stack = self.stack;
+        *frames = self.frames;
+        scope.swap_root_match(self.root_match);
+    }
 }
 
 enum FiberState {
@@ -780,6 +810,7 @@ impl FiberTable {
     /// Every value a parked fiber's vectors hold, for the collector.
     pub(crate) fn each_root(&self, mut f: impl FnMut(Value)) {
         let mut context = |context: &Context| {
+            f(context.root_match);
             context.stack.iter().copied().for_each(&mut f);
             for frame in &context.frames {
                 frame_roots(frame, &mut f);
@@ -903,12 +934,11 @@ fn leave_fiber(
             }
         }
     };
-    *stack = context.stack;
-    *frames = context.frames;
     fibers.current = resumer;
     if let Some(resumer) = resumer {
         fibers.entries[resumer].state = FiberState::Resumed;
     }
+    context.run(scope, stack, frames);
     adopt_roots(scope, stack, frames);
     // Nothing to return to — every fiber above was abandoned — is the end of
     // the evaluation, as the root's own last frame would be.
@@ -2121,10 +2151,7 @@ fn fiber_enter(
     transfer: bool,
     ids: &mut u64,
 ) -> Result<bool, Error> {
-    let saved = Context {
-        stack: std::mem::take(stack),
-        frames: std::mem::take(frames),
-    };
+    let saved = Context::park(scope, stack, frames);
     let fibers = scope.fibers_mut();
     let previous = fibers.current;
     if transfer {
@@ -2171,8 +2198,7 @@ fn fiber_enter(
             Ok(true)
         }
         FiberState::Suspended(context) => {
-            *stack = context.stack;
-            *frames = context.frames;
+            context.run(scope, stack, frames);
             adopt_roots(scope, stack, frames);
             Ok(false)
         }
@@ -2415,18 +2441,14 @@ fn fiber_native(
                     stack.push(value);
                     return Ok(None);
                 };
-                let saved = Context {
-                    stack: std::mem::take(stack),
-                    frames: std::mem::take(frames),
-                };
+                let saved = Context::park(scope, stack, frames);
                 let fibers = scope.fibers_mut();
                 if let Some(from) = fibers.current {
                     fibers.entries[from].state = FiberState::Suspended(saved);
                     fibers.entries[from].transferred = true;
                 }
                 fibers.current = None;
-                *stack = context.stack;
-                *frames = context.frames;
+                context.run(scope, stack, frames);
                 adopt_roots(scope, stack, frames);
                 let value = fiber_pack(scope, &args);
                 stack.push(value);
@@ -2486,10 +2508,7 @@ fn fiber_native(
                 return Err(fiber_error("attempt to yield on a not resumed fiber"));
             }
             let value = fiber_pack(scope, &args);
-            let suspended = Context {
-                stack: std::mem::take(stack),
-                frames: std::mem::take(frames),
-            };
+            let suspended = Context::park(scope, stack, frames);
             let fibers = scope.fibers_mut();
             let entry = &mut fibers.entries[id];
             entry.state = FiberState::Suspended(suspended);
@@ -2497,12 +2516,11 @@ fn fiber_native(
             // a FiberError, measured.
             entry.transferred = false;
             let (context, previous) = entry.resumer.take().expect("checked above");
-            *stack = context.stack;
-            *frames = context.frames;
             fibers.current = previous;
             if let Some(previous) = previous {
                 fibers.entries[previous].state = FiberState::Resumed;
             }
+            context.run(scope, stack, frames);
             adopt_roots(scope, stack, frames);
             stack.push(value);
             Ok(None)
@@ -3685,7 +3703,10 @@ fn run<'h>(
                             return Ok(Step::Next);
                         }
                         let value = match scope.global_special(symbol) {
-                            Some(which) => last_match_part(scope, &which)?,
+                            Some(which) => {
+                                let data = last_match(scope, &stack, &frames);
+                                last_match_part(scope, data, &which)?
+                            }
                             // An unset global reads `nil` rather than raising.
                             None => match scope.global(symbol) {
                                 Some(value) => value,
@@ -4089,7 +4110,7 @@ fn run<'h>(
                                 format!("wrong argument type {got} (expected MatchData)"),
                             ));
                         }
-                        scope.set_last_match(value);
+                        set_last_match(scope, &mut stack, &frames, value);
                     }
 
                     // `$!` (#206). The read is the cell; the write is the
@@ -4109,13 +4130,15 @@ fn run<'h>(
                         settle_overflow(&mut frames, at);
                     }
                     Insn::DefinedMatch(which) => {
-                        let held = defined_match(scope, &which);
+                        let data = last_match(scope, &stack, &frames);
+                        let held = defined_match(scope, data, &which);
                         let value =
                             defined_word(scope, string_class, held.then_some("global-variable"));
                         stack.push(value);
                     }
                     Insn::LastMatch(which) => {
-                        let value = last_match_part(scope, &which)?;
+                        let data = last_match(scope, &stack, &frames);
+                        let value = last_match_part(scope, data, &which)?;
                         stack.push(value);
                     }
 
@@ -4134,6 +4157,10 @@ fn run<'h>(
                         // `==` and the fast path answers it.
                         match case_eq(scope, condition, subject, &frames[top]) {
                             Ok(answer) => {
+                                if is_regexp(scope, condition) {
+                                    let data = scope.last_match();
+                                    set_last_match(scope, &mut stack, &frames, data);
+                                }
                                 stack.push(bool_value(answer));
                                 // `when /a/n` against UTF-8 text warns, as
                                 // any other match would.
@@ -5272,6 +5299,12 @@ impl Stack {
         let value = self.values.pop();
         self.low = self.low.min(self.values.len());
         value
+    }
+
+    /// Write a value in the middle, where the next look does not see it: the
+    /// caller has rooted it.
+    fn set(&mut self, at: usize, value: Value) {
+        self.values[at] = value;
     }
 
     fn truncate(&mut self, len: usize) {
@@ -11248,7 +11281,7 @@ fn autoload_shadows(
 }
 
 /// The modules a constant reference searches, in order: CRuby's lexical
-/// scopes then the innermost one's ancestors then `Object`; or the
+/// scopes then the innermost one's ancestors then `Object`'s; or the
 /// receiver's ancestors, `Object` left out unless it is `Object`.
 fn const_owners(
     scope: &mut HandleScope<'_>,
@@ -11261,7 +11294,7 @@ fn const_owners(
             let mut owners = scope.classes().nesting(cref);
             let first = owners.first().copied().unwrap_or(Builtin::Object.id());
             owners.extend(scope.classes().ancestors(first));
-            owners.push(Builtin::Object.id());
+            owners.extend(scope.classes().ancestors(Builtin::Object.id()));
             owners
         }
         ConstScope::Qualified => {
@@ -18309,6 +18342,17 @@ fn native_call<'h>(
                     return dispatch(scope, stack, frames, forwarded, proc_class, ids);
                 }
             };
+            if matches!(
+                native,
+                Native::RegexpMatchOp
+                    | Native::StringMatchOp
+                    | Native::RegexpMatch
+                    | Native::RegexpCaseEq
+                    | Native::RegexpRmatch
+            ) {
+                let data = scope.last_match();
+                set_last_match(scope, stack, frames, data);
+            }
             // With a block, a match is yielded and the block's value is the
             // answer; no match yields nothing and answers nil. Measured. The
             // block's frame is pushed here rather than from a Ruby wrapper so
@@ -25658,9 +25702,112 @@ fn match_parts(scope: &mut HandleScope<'_>, value: Value) -> Option<MatchParts> 
     Some((regexp, text, groups))
 }
 
-/// One of `$~`, `$&`, `` $` ``, `$'`, `$1`..`$n`, read off the last match.
-fn last_match_part(scope: &mut HandleScope<'_>, which: &MatchRef) -> Result<Value, Error> {
-    let data = scope.last_match();
+/// Which `$~` the code running now sets and reads.
+enum MatchHome {
+    /// The hidden local at `slot` of the scope `depth` out from the frame at
+    /// `at`: that frame's [`Iseq::match_slot`].
+    Slot { at: usize, slot: u16, depth: u16 },
+    /// The running thread's or fiber's own, in the block it runs: the method
+    /// that block is written in is not the one that called it, and may be
+    /// running at once. CRuby's `root_svar`.
+    Root,
+    /// The heap's: a body with no slot, or one whose scope is a shareable
+    /// `Proc`'s copy, which nothing writes.
+    ///
+    /// ponytail: such a `Proc` sees the thread's last match, a called
+    /// method's too. It wants an environment per call, as CRuby's has.
+    Heap,
+}
+
+/// The `$~` of the innermost frame that is not the core library's, whose
+/// matches are its caller's to see.
+fn match_home(scope: &HandleScope<'_>, frames: &[Call]) -> MatchHome {
+    let Some(at) = frames.iter().rposition(|frame| !is_internal(&frame.iseq)) else {
+        return MatchHome::Heap;
+    };
+    let frame = &frames[at];
+    let Some((slot, depth)) = frame.iseq.match_slot else {
+        return MatchHome::Heap;
+    };
+    if depth > 0 {
+        let env = match_env(scope, frame, slot, depth);
+        // A fiber's block is its first frame; a thread's and a Ractor's are
+        // under the core library's. An `Enumerator`'s fiber starts in the
+        // core library too, and its block is no root, as CRuby's is not.
+        let fibers = scope.fibers();
+        let rooted = !is_internal(&frames[0].iseq)
+            || (fibers.current.is_none()
+                && (fibers.threads.current != 0 || !scope.is_main_ractor()));
+        if rooted
+            && let Some(root) = frames.iter().find(|frame| !is_internal(&frame.iseq))
+            && let Some((slot, out)) = root.iseq.match_slot
+            && out > 0
+            && match_env(scope, root, slot, out) == env
+        {
+            return MatchHome::Root;
+        }
+        if env.is_none_or(|env| scope.is_frozen_or_chilled_of(env)) {
+            return MatchHome::Heap;
+        }
+    }
+    MatchHome::Slot { at, slot, depth }
+}
+
+/// The environment `depth` scopes out from `frame`'s own, which is not on the
+/// operand stack: a scope that blocks are written in has moved to the heap.
+/// `None` when it has no such slot: a Ractor's block has none of the scopes it
+/// was written in.
+fn match_env(scope: &HandleScope<'_>, frame: &Call, slot: u16, depth: u16) -> Option<Value> {
+    let mut env = frame.env;
+    for _ in 0..depth - u16::from(frame.locals_on_stack) {
+        env = (!env.is_nil()).then(|| scope.slot_of(env, 0))?;
+    }
+    (!env.is_nil() && ENV_HEADER + (slot as usize) < scope.len_of(env)).then_some(env)
+}
+
+/// `$~` as the code running now sees it.
+fn last_match(scope: &HandleScope<'_>, stack: &Stack, frames: &[Call]) -> Value {
+    match match_home(scope, frames) {
+        MatchHome::Heap => scope.last_match(),
+        MatchHome::Root => scope.root_match(),
+        MatchHome::Slot { at, slot, depth } => {
+            let frame = &frames[at];
+            if depth == 0 && frame.locals_on_stack {
+                stack[frame.floor + slot as usize]
+            } else {
+                env_local(scope, frame, depth, slot)
+            }
+        }
+    }
+}
+
+/// Set `$~` where [`last_match`] reads it.
+fn set_last_match(scope: &mut HandleScope<'_>, stack: &mut Stack, frames: &[Call], value: Value) {
+    match match_home(scope, frames) {
+        MatchHome::Heap => scope.set_last_match(value),
+        MatchHome::Root => {
+            scope.swap_root_match(value);
+        }
+        MatchHome::Slot { at, slot, depth } => {
+            let frame = &frames[at];
+            if depth == 0 && frame.locals_on_stack {
+                // Below what the loop looks over for new values, so rooted
+                // here.
+                scope.root(value);
+                stack.set(frame.floor + slot as usize, value);
+            } else {
+                set_env_local(scope, frame, depth, slot, value);
+            }
+        }
+    }
+}
+
+/// One of `$~`, `$&`, `` $` ``, `$'`, `$1`..`$n`, read off `data`, the last match.
+fn last_match_part(
+    scope: &mut HandleScope<'_>,
+    data: Value,
+    which: &MatchRef,
+) -> Result<Value, Error> {
     if matches!(which, MatchRef::Data) {
         return Ok(data);
     }
@@ -25714,8 +25861,7 @@ fn is_match_data(scope: &mut HandleScope<'_>, value: Value) -> bool {
 /// `"global-variable"` where the ref has a value and `nil` where it does not.
 /// `$~` never reaches here: it is `"global-variable"` whether or not anything
 /// matched, so the compiler answers it with a constant.
-fn defined_match(scope: &mut HandleScope<'_>, which: &MatchRef) -> bool {
-    let data = scope.last_match();
+fn defined_match(scope: &mut HandleScope<'_>, data: Value, which: &MatchRef) -> bool {
     if data == Value::NIL {
         return false;
     }
@@ -34660,6 +34806,62 @@ mod jit_tests {
             returns_plainly: false,
             rare: None,
         }
+    }
+
+    /// Where `$~` is (#130): a method's hidden local, on the operand stack
+    /// and, once a block captures it, in the heap environment the block's own
+    /// is linked to; not in a block with none of the scopes it was written in,
+    /// nor in a frozen one, which have the heap's.
+    #[test]
+    fn the_last_match_is_found_from_its_frame_under_miri() {
+        let body = |name: &str, depth: u16| {
+            Arc::new(Iseq {
+                name: name.into(),
+                insns: vec![Insn::Leave],
+                locals: vec!["a".into(), "b".into()],
+                match_slot: Some((1, depth)),
+                ..Iseq::default()
+            })
+        };
+        let mut heap = Heap::new();
+        let mut scope = heap.scope();
+        scope.bootstrap();
+        let int = |n| Value::fixnum(n).unwrap();
+        let (base, method) = scope.call_caches_mut().enter(&body("m", 0));
+        let mut stack = Stack::default();
+        stack.values.resize(2, Value::NIL);
+        let mut frames = vec![frame(method, base, 2)];
+        set_last_match(&mut scope, &mut stack, &frames, int(1));
+        assert_eq!(stack[1], int(1));
+        assert_eq!(last_match(&scope, &stack, &frames), int(1));
+
+        // A block captured the method's scope, and has locals on the stack.
+        let env = frame_env(&mut scope, &stack, &mut frames[0]);
+        let env = scope.root(env);
+        assert_eq!(last_match(&scope, &stack, &frames), int(1));
+        let (base, block) = scope.call_caches_mut().enter(&body("block in m", 1));
+        let mut inner = frame(block, base, 4);
+        inner.env = scope.get(env);
+        inner.floor = 2;
+        frames.push(inner);
+        stack.values.resize(4, Value::NIL);
+        assert_eq!(last_match(&scope, &stack, &frames), int(1));
+        set_last_match(&mut scope, &mut stack, &frames, int(2));
+        assert_eq!(scope.slot(env, ENV_HEADER + 1), int(2));
+        // The block's own scope moves to the heap too.
+        let top = frames.last_mut().unwrap();
+        let moved = frame_env(&mut scope, &stack, top);
+        scope.root(moved);
+        assert_eq!(last_match(&scope, &stack, &frames), int(2));
+        scope.collect();
+        assert_eq!(last_match(&scope, &stack, &frames), int(2));
+
+        scope.set_last_match(int(3));
+        frames.last_mut().unwrap().env = env_alloc(&mut scope, Value::NIL, 2);
+        assert_eq!(last_match(&scope, &stack, &frames), int(3));
+        let short = env_alloc(&mut scope, Value::NIL, 0);
+        frames.last_mut().unwrap().env = env_alloc(&mut scope, short, 2);
+        assert_eq!(last_match(&scope, &stack, &frames), int(3));
     }
 
     #[test]

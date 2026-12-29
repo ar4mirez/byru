@@ -229,6 +229,79 @@ class String
     [index, 1]
   end
 
+  # `bytesplice(start, length, str)`, `bytesplice(range, str)`, and both with
+  # which bytes of `str` to take. Every offset is a character's boundary.
+  def bytesplice(*args)
+    given = args.size
+    unless given == 2 || given == 3 || given == 5
+      if given < 2 || given > 5
+        raise ArgumentError, "wrong number of arguments (given #{given}, expected 2..5)"
+      end
+      raise ArgumentError, "wrong number of arguments (given #{given}, expected 2, 3, or 5)"
+    end
+    if given == 2 || (given == 3 && !(Integer === args[0]))
+      start, len = __splice_range__(args[0])
+      other = String.__coerce__(args[1])
+      from, count = given == 2 ? [0, other.__bytesize__] : other.__splice_range__(args[2])
+    else
+      start = Array.__long__(args[0])
+      len = Array.__long__(args[1])
+      other = String.__coerce__(args[2])
+      from, count = given == 3 ? [0, other.__bytesize__] : [Array.__long__(args[3]), Array.__long__(args[4])]
+    end
+    start, len = __splice_bounds__(start, len)
+    from, count = other.__splice_bounds__(from, count)
+    __modify__
+    combined = __combined_encoding__(other)
+    __splice__(start, len, other.__byteslice__(from, count))
+    __force_encoding__(combined.__index__)
+    self
+  end
+
+  # A Range's `[start, length]` in bytes, for `bytesplice`.
+  def __splice_range__(range)
+    unless Range === range
+      raise TypeError, "wrong argument type #{Hash.__shown_class__(range)} (expected Range)"
+    end
+    bounds = __range_bounds__(range, __bytesize__)
+    raise RangeError, "#{range.inspect} out of range" if bounds.nil?
+    bounds
+  end
+
+  # CRuby's `str_check_beg_len`: the start counted from the front, the length
+  # cut at the end, and both ends on a character's boundary.
+  def __splice_bounds__(start, len)
+    raise IndexError, "negative length #{len}" if len < 0
+    size = __bytesize__
+    raise IndexError, "index #{start} out of string" if start > size || start < -size
+    start += size if start < 0
+    len = size - start if len > size - start
+    __check_char_boundary__(start)
+    __check_char_boundary__(start + len)
+    [start, len]
+  end
+
+  # The bytes of each String, and the low byte of each Integer, whatever they
+  # spell in the receiver's encoding, which stays as it is.
+  def append_as_bytes(*others)
+    others.each do |other|
+      next if Integer === other || String === other
+      raise TypeError, "wrong argument type #{Kernel.__class_of__(other)} (expected String or Integer)"
+    end
+    __modify__
+    # Itself among the arguments is its bytes before any were appended.
+    size = __bytesize__
+    others.each do |other|
+      if Integer === other
+        other = Integer.__byte_string__(other & 255)
+      elsif __identical__(other)
+        other = __byteslice__(0, size)
+      end
+      __splice__(__bytesize__, 0, other)
+    end
+    self
+  end
+
   # A Range's `[start, length]` against `size`, or nil when it starts out of
   # range — `Array#[]`'s rule, which `String#[]` shares.
   def __range_bounds__(range, size)

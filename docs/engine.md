@@ -220,7 +220,7 @@ The compiler cannot supply that chain — it knows `B` is one level deeper, but 
 
 Three things carry one, because a reference resolves where it was written: a frame carries the scope that pushed it, a `Method` carries the scope its `def` appeared in, and a `Proc` carries the scope it was created in as a sixth slot.
 
-A bare `X` searches the cref chain innermost-first (own tables only) **except its outermost node**, then the innermost scope's ancestors, then `Object` if that scope is a module. Skipping the outermost node is what makes an ancestor's constant beat a top-level one of the same name — the ancestor walk covers that node anyway, and covers it with its ancestors — and asking whether the scope is a *module* rather than whether its ancestors reached `Object` is what gives `BasicObject` and its subclasses an empty constant namespace. `A::X` is `A`'s own table and then the ancestor walk rooted at `A` — own table first, so a module prepended to `A` does not shadow `A`'s constant, as a prepend moves methods behind the module and not constants — with no lexical scope and no `Object` fallback; Ruby removed that fallback in 2.5, so `Sub::TOP` for a top-level `TOP` is a `NameError`. `::X` is the ancestor walk rooted at `Object`. `private_constant` marks a name in one module's own table, and hides it from the `A::X` and `::X` walks alone, an autoload that has just run included (#130).
+A bare `X` searches the cref chain innermost-first (own tables only) **except its outermost node**, then the innermost scope's ancestors, then, if that scope is a module, `Object` and `Object`'s own ancestors, where a module the program includes into `Object` is found (#130). Skipping the outermost node is what makes an ancestor's constant beat a top-level one of the same name — the ancestor walk covers that node anyway, and covers it with its ancestors — and asking whether the scope is a *module* rather than whether its ancestors reached `Object` is what gives `BasicObject` and its subclasses an empty constant namespace. `A::X` is `A`'s own table and then the ancestor walk rooted at `A` — own table first, so a module prepended to `A` does not shadow `A`'s constant, as a prepend moves methods behind the module and not constants — with no lexical scope and no `Object` fallback; Ruby removed that fallback in 2.5, so `Sub::TOP` for a top-level `TOP` is a `NameError`. `::X` is the ancestor walk rooted at `Object`. `private_constant` marks a name in one module's own table, and hides it from the `A::X` and `::X` walks alone, an autoload that has just run included (#130).
 
 These rules are documented nowhere and read wrong from `variable.c`, so like the ancestor chain they are measured rather than believed: `crates/rosicler-vm/tests/eval.txt` holds them and `scripts/eval-oracle.rb` re-measures them in CI.
 
@@ -676,9 +676,19 @@ it spells, except that an escaped byte is a byte there: `\x61\x00` is `a` in
 UTF-16LE and `\x61` alone is "too short multibyte code string". Its group names
 are Strings in its encoding. Against a subject in any other encoding it is
 CRuby's `Encoding::CompatibilityError`, and so is every pattern against UTF-16
-and UTF-32 with no byte order, in which no pattern can be written. `$~` is one slot
-per heap — Ruby scopes it per frame and per thread, which arrives with the
-frame specials and with Ractors. The refs derived from it — `$1`, `$&`,
+and UTF-32 with no byte order, in which no pattern can be written. `$~` is a hidden
+local of the method, class body or script a match is made in, shared with the
+blocks written there, so a called method's match is not its caller's and a
+closure keeps the one it saw (#130). The compiler gives one
+(`Iseq::match_slot`) only to a scope that can read it: one that names `$~` or a
+part of it, here or in a block, that reads a global which may be an alias of
+one, or that calls `last_match`, `binding` or an `eval`. Every other body pays
+nothing. The core library is written in Ruby, so a match it makes is set in the
+innermost frame that is not its own. In the block a thread, a fiber or a
+Ractor runs, `$~` is that thread's, fiber's or Ractor's own, as CRuby's is: the
+method the block is written in may be running at the same time. A body with no
+slot, and a shareable `Proc`, whose environment nothing writes, use one the heap
+keeps per thread. The refs derived from it — `$1`, `$&`,
 `` $` ``, `$'`, `$+` — are read off that match rather than out of the global
 table, which is why `defined?($&)` is nil until something has matched while
 `defined?($~)` never is.
