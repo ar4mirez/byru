@@ -2271,11 +2271,19 @@ fn line_and_column(source: &[u8], offset: usize) -> (usize, usize) {
     (line, offset - line_start + 1)
 }
 
-/// Whether a `#!` line names a Ruby: `ruby`, or this engine's own name.
+/// Whether a `#!` line names a Ruby: `ruby` anywhere in it, as CRuby looks for
+/// it (`ruby4.0`, `jruby`), or this engine's own name with no letter on either
+/// side, since a name this short is also part of other words.
 fn names_ruby(line: &[u8]) -> bool {
-    ["ruby", byru_vm::ENGINE]
-        .iter()
-        .any(|name| line.windows(name.len()).any(|w| w == name.as_bytes()))
+    let engine = byru_vm::ENGINE.as_bytes();
+    let letter = |at: Option<usize>| {
+        at.and_then(|at| line.get(at))
+            .is_some_and(u8::is_ascii_alphabetic)
+    };
+    line.windows(4).any(|w| w == b"ruby")
+        || line.windows(engine.len()).enumerate().any(|(at, w)| {
+            w == engine && !letter(at.checked_sub(1)) && !letter(Some(at + engine.len()))
+        })
 }
 
 /// `path:line:col: message`, then the source line with a caret under it. The
@@ -2347,11 +2355,17 @@ mod tests {
                 assert!(names_ruby(line.as_bytes()), "{line}");
             }
         }
+        for name in ["jruby", "ruby4.0", &format!("{engine}-0.1.0")] {
+            let line = format!("#!/usr/bin/env {name}");
+            assert!(names_ruby(line.as_bytes()), "{line}");
+        }
         let (start, end) = engine.split_at(engine.len() / 2);
-        // One letter short at either end, in two pieces, or in capitals.
+        // One letter short or long at either end, in two pieces, or in capitals.
         for near in [
             &engine[1..],
             &engine[..engine.len() - 1],
+            &format!("{engine}b"),
+            &format!("a{engine}"),
             &format!("{start} {end}"),
             &engine.to_uppercase(),
             "rub",

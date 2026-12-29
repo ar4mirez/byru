@@ -47,7 +47,7 @@ fn matches_ruby(name: &str) {
             .position(|(e, a)| e != a)
             .unwrap_or_else(|| expected.lines().count().min(actual.lines().count()));
         panic!(
-            "output differs from ruby 4.0.9's at line {}:\n  ruby:     {:?}\n  byru: {:?}",
+            "output differs from ruby 4.0.9's at line {}:\n  ruby: {:?}\n  byru: {:?}",
             first + 1,
             expected.lines().nth(first),
             actual.lines().nth(first)

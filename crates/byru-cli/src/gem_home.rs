@@ -14,7 +14,7 @@
 //! bin/<executable>               Gem::Installer#app_script_text, run by byru
 //! bundler/gems/<base>-<rev>      a symlink to a git source's checkout, where
 //!                                Bundler looks for it (link_checkouts)
-//! ruby/<ver>/, byru/<ver>/   where Bundler reads it (scope_view)
+//! ruby/<ver>/, byru/<ver>/       where Bundler reads it (scope_view)
 //! ```
 //!
 //! Linking is idempotent: what is already right is left alone (a warm

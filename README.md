@@ -6,7 +6,7 @@ Byru runs Ruby programs on its own virtual machine and does the work you would o
 
 ## Status
 
-**Early and experimental.** It is not ready for production use. The project was renamed from Spinel to Byru, and the first release under the new name is not published yet ([Install](#install)).
+**Early and experimental.** It is not ready for production use. The project was named Spinel until 28 December 2026, then Rosicler for one day, with no release, and is now Byru: the letters of `ruby` in another order. The first release under this name is not published yet ([Install](#install)).
 
 - **What works.** Ordinary Ruby programs run, and most of ruby/spec passes. The pass counts for each directory are in [`bench/spec-status.md`](bench/spec-status.md), which CI regenerates; nothing is marked as an expected failure. Sinatra apps install from rubygems.org and serve requests.
 - **Performance.** The JIT has only started: behind `BYRU_JIT=force` it compiles a few instructions and makes nothing faster yet ([#120](https://github.com/ar4mirez/byru/issues/120)), so Byru is an interpreter, and it is slower than CRuby's own interpreter on most of the benchmarks measured. See [`bench/README.md`](bench/README.md) for the numbers.
@@ -16,11 +16,11 @@ Planned work is in [`docs/roadmap.md`](docs/roadmap.md) and the [milestones](htt
 
 ## Install
 
-**No release has been published under the name Byru yet.** The only release, [v0.1.0](https://github.com/ar4mirez/byru/releases/tag/v0.1.0), predates the rename: it installs the command `spinel`, not `byru`, and this page does not describe it. For `byru`, [build from source](#building-from-source), then put the binary on your `PATH`:
+**No release has been published under the name Byru yet.** The only release, [v0.1.0](https://github.com/ar4mirez/byru/releases/tag/v0.1.0), is from when the project was named Spinel: it installs the command `spinel`, not `byru`, and this page does not describe it. For `byru`, [build from source](#building-from-source), then put the binary on your `PATH`:
 
 ```sh
 export PATH="$PWD/target/release:$PATH"    # in the clone, after cargo build --release
-byru --version                         # byru 0.1.0 (ruby 4.0.0) [x86_64-linux]
+byru --version                             # byru 0.1.0 (ruby 4.0.0) [x86_64-linux]
 ```
 
 The version number has not changed with the name, and the part in brackets names your platform. The binary links the system's OpenSSL 3, so the machine that runs it needs the OpenSSL 3 shared libraries (on macOS, Homebrew's `openssl@3`).
@@ -69,7 +69,7 @@ byru -e 'puts RUBY_VERSION'     # ruby's own command-line flags work too
 
 A gem's executables are installed in `.byru/gem_home/bin/`. Run one in the project with `byru run .byru/gem_home/bin/<name>` (for example `byru run .byru/gem_home/bin/puma`). `byru x` runs a gem outside the project instead.
 
-[spinel-demo](https://github.com/ar4mirez/spinel-demo) has examples: this quick start, a command-line tool and a Rack app on Puma, with run steps and a smoke test. It still uses v0.1.0 and the old name, so its commands are `spinel`'s.
+[spinel-demo](https://github.com/ar4mirez/spinel-demo) has examples: this quick start, a command-line tool and a Rack app on Puma, with run steps and a smoke test. It still uses v0.1.0 and the name Spinel, so its commands are `spinel`'s.
 
 ## What works today
 
@@ -82,7 +82,7 @@ Each item below is covered by tests in this repository: ruby/spec under `spec/`,
 | Gems | `byru install`, `add`, `remove` and `update` read and write `Gemfile.lock` as Bundler 4 does, keep a global content-addressed gem store, and set gems up in a standard `GEM_HOME` (`.byru/gem_home/`), so `require "bundler/setup"` and CRuby's `bundle exec` work in the same project. |
 | `byru test` | Minitest and RSpec suites, run on forked parallel workers with the slowest files handed out first. It can re-run a single `FILE:LINE`, re-run tests on file changes with `--watch`, and report as `json` or `junit` for CI. |
 | `byru x` | Runs a gem's executable from a cached environment of its own, like `gem exec` or `uvx`. Gems that need a C extension do not work here yet. |
-| `byru build` | `--compile` packs the project, its gems and a warmed bytecode cache into one executable. `--target <triple>` builds for another of the four release platforms from that platform's release binary, so it has nothing to download until a release under the new name is published ([docs/build.md](docs/build.md#cross-compiling)). |
+| `byru build` | `--compile` packs the project, its gems and a warmed bytecode cache into one executable. `--target <triple>` builds for another of the four release platforms from that platform's release binary, so it has nothing to download until a release under the name Byru is published ([docs/build.md](docs/build.md#cross-compiling)). |
 | Native code | `byru-ext`, a Rust API with a versioned ABI for extensions loaded by `require`, and `Byru::FFI` on libffi, which `fiddle` is built on. |
 
 ## Compatibility
@@ -98,7 +98,7 @@ Each item below is covered by tests in this repository: ruby/spec under `spec/`,
   4. Install with `BYRU_SUBSTITUTES=puma,nio4r byru install`. `.byru/substitutions.json` lists what was substituted, and the lockfile still names upstream's `puma` and `nio4r`. The gem source is needed whenever `byru install` runs, not when the app does.
   5. Start Puma with `byru run .byru/gem_home/bin/puma`.
 
-  [spinel-demo](https://github.com/ar4mirez/spinel-demo) works through these steps with v0.1.0, under the old names (`spinel`, `puma-spinel`).
+  [spinel-demo](https://github.com/ar4mirez/spinel-demo) works through these steps with v0.1.0, under the names of that release (`spinel`, `puma-spinel`).
 
   Until [#894](https://github.com/ar4mirez/byru/issues/894) is fixed, `byru install --frozen` rejects a lockfile whose gems come from a `source` block.
 - **Rails** does not boot yet. `byru install` can install a `rails new` lockfile, and `zeitwerk`'s own test suite passes. `activesupport` needs `concurrent-ruby-byru`, which is built, served and asked for as Puma's gems above are (`BYRU_SUBSTITUTES=concurrent-ruby`), in place of `concurrent-ruby` 1.3.8. Any other version is installed as upstream's gem, which still deadlocks, and `byru install` warns of it: lock 1.3.8. `activesupport`'s own suite runs in CI, and passes but for what needs `msgpack`, `nokogiri`, `ffi` or CRuby itself ([#130](https://github.com/ar4mirez/byru/issues/130)). Loading Rails waits on a first boot ([#131](https://github.com/ar4mirez/byru/issues/131)).

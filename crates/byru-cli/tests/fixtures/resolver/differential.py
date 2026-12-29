@@ -12,9 +12,9 @@ of:
   same           both resolved to the same gems
   both-failed    both failed, explaining it the same way
   explained-diff both failed, explaining it differently
-  byru-miss  Byru failed where Bundler resolved
+  byru-miss      Byru failed where Bundler resolved
   differ         both resolved, to different gems
-  byru-over  Byru resolved where Bundler failed
+  byru-over      Byru resolved where Bundler failed
 
 and a case of the last four kinds is kept under --out with both results.
 Explanations are compared word for word from Bundler's `Could not find`

@@ -15,8 +15,8 @@
 //! - **Name**: [`substitute_name`]. The name only says what a substitute is
 //!   called. Whether a gem is substituted is decided by Byru's own list, not
 //!   by a name that ends in `-byru`, because anyone can push such a name.
-//!   It happened with the suffix used before, `-spinel`: rubygems.org has a
-//!   `bundler-spinel` that was never this project's.
+//!   It happened with the project's first suffix, `-spinel`: rubygems.org
+//!   has a `bundler-spinel` that was never this project's.
 //! - **Version**: a substitute's version is the upstream version string, then
 //!   `.` and a revision, a positive decimal integer with no leading zero:
 //!   `pg 1.5.0` is substituted by `pg-byru 1.5.0.1`, `1.5.0.2`, and so on

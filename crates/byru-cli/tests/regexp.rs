@@ -27,7 +27,7 @@ fn prints_what_ruby_does(name: &str) {
         .enumerate()
         .filter(|(_, (ruby, ours))| ruby != ours)
         .take(20)
-        .map(|(at, (ruby, ours))| format!("line {}:\n  ruby:     {ruby}\n  byru: {ours}", at + 1))
+        .map(|(at, (ruby, ours))| format!("line {}:\n  ruby: {ruby}\n  byru: {ours}", at + 1))
         .collect();
     assert!(differing.is_empty(), "{name}.rb:\n{}", differing.join("\n"));
     assert_eq!(

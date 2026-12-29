@@ -86,7 +86,8 @@ impl fmt::Display for LoadError {
             LoadError::NotAnExtension { path, reason } => write!(
                 f,
                 "{} is not a Byru extension: {reason}; an extension is a cdylib crate built \
-                 with byru-ext that names its init with byru_ext::extension!",
+                 with byru-ext that names its init with byru_ext::extension!, and one built \
+                 when the engine had another name must be built again",
                 path.display()
             ),
             LoadError::Abi {

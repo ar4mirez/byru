@@ -80,7 +80,7 @@ fn init_in_an_empty_directory_writes_each_file() {
         .map(|e| e.expect("entry").file_name().to_string_lossy().into_owned())
         .collect();
     entries.sort();
-    assert_eq!(entries, [".gitignore", ".byru-version", "Gemfile", "test"]);
+    assert_eq!(entries, [".byru-version", ".gitignore", "Gemfile", "test"]);
 }
 
 /// mise, rbenv, asdf and chruby read `.ruby-version` as a request for a CRuby,

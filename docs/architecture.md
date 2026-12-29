@@ -3,28 +3,28 @@
 ## Shape
 
 ```
-┌────────────────────────────────── byru (one static binary) ────────────────────────────────────┐
+┌──────────────────────────────────── byru (one static binary) ──────────────────────────────────────┐
 │  CLI (clap): run · x · init · install · add · remove · update · test · build · parse · spec        │
 │                                                                                                    │
-│  ┌── tooling (byru-cli) ─────────────────────────────────────────────────────────────────────┐ │
+│  ┌── tooling (byru-cli) ─────────────────────────────────────────────────────────────────────────┐ │
 │  │ gems: index · resolver · lockfile · store · ext loader   test: pool · report   build: pack    │ │
 │  └───────────────────────────────────────────────────────────────────────────────────────────────┘ │
 │  ┌── engine ─────────────────────────────────────────────────────────────────────────────────────┐ │
-│  │ byru-parse   Prism → byru_ast                                                         │ │
-│  │ byru-ast     Byru's own tree (the only AST anyone sees)                               │ │
-│  │ byru-vm      values · heap · GC · shapes · bytecode compiler · interpreter · Ractors      │ │
-│  │ byru-core    Rust primitives + core/*.rb (String, Array, Hash, ...) precompiled at build  │ │
-│  │ byru-jit     Cranelift backend (phase 6)                                                  │ │
-│  │ byru-ext     public API for native extensions (separate crate, versioned ABI)             │ │
+│  │ byru-parse   Prism → byru_ast                                                                 │ │
+│  │ byru-ast     Byru's own tree (the only AST anyone sees)                                       │ │
+│  │ byru-vm      values · heap · GC · shapes · bytecode compiler · interpreter · Ractors          │ │
+│  │ byru-core    Rust primitives + core/*.rb (String, Array, Hash, ...) precompiled at build      │ │
+│  │ byru-jit     Cranelift backend (phase 6)                                                      │ │
+│  │ byru-ext     public API for native extensions (separate crate, versioned ABI)                 │ │
 │  └───────────────────────────────────────────────────────────────────────────────────────────────┘ │
 │  embedded assets: core bytecode image · vendored pure-Ruby stdlib (zstd) · Ruby shims              │
 └────────────────────────────────────────────────────────────────────────────────────────────────────┘
                      │ writes                                       │ reads
                      ▼                                              ▼
-   ~/.byru/                                      project/
+   ~/.byru/                                          project/
      stdlib/<ver>-<digest>/        extracted once      Gemfile, Gemfile.lock      (Bundler-compatible)
-     store/gems/<name>-<ver>-<platform>-<sha256>/      .byru/gem_home/        (standard RubyGems layout)
-     store/ext/<name>-<ver>-<abi>/                     .byru/bytecode/        (compiled .rb cache)
+     store/gems/<name>-<ver>-<platform>-<sha256>/      .byru/gem_home/            (standard RubyGems layout)
+     store/ext/<name>-<ver>-<abi>/                     .byru/bytecode/            (compiled .rb cache)
      index/<host>/
 ```
 
@@ -85,10 +85,10 @@ shims/                      setup.rb, test_worker.rb, gemfile_eval.rb
 spec/
   ruby/                     git submodule: ruby/spec
   mspec/                    git submodule: ruby/mspec, the runner, which runs on Byru
-  byru.mspec, byru/ mspec's configuration and formatter for Byru; verify.mspec is the same corpus on a real Ruby
+  byru.mspec, byru/         mspec's configuration and formatter for Byru; verify.mspec is the same corpus on a real Ruby
   tags/                     skipped specs with reasons
 scripts/                    spec.sh, spec-report.sh, spec-status.sh, verify-passes.rb, bench.sh, release.sh, vendor-stdlib.sh
-crates/byru-cli/tests/  tooling integration tests + fixtures/
+crates/byru-cli/tests/      tooling integration tests + fixtures/
 bench/                      engine benchmarks, spec-status.md (the CI-generated progress bar), yjit-bench/ (the vendored ruby-bench subset and its results.tsv) and README.md, which explains them
 docs/
 ```
