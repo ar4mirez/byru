@@ -18,7 +18,7 @@ DEPENDENCIES
 
 CHECKSUMS
   app (0.3.0)
-  shared (1.0.0) sha256=e093ad62e9b37590ead66078461e4f79c6af178abc3ef728e7d7b4aab408fdc1
+  shared (1.0.0) sha256=3e2a00440cdd3c380b1eec745130265fc66dd970681929f9e8ee8ebb72dbcbd7
 
 BUNDLED WITH
   4.0.20
