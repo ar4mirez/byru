@@ -2422,6 +2422,12 @@ impl<'h> HandleScope<'h> {
         self.heap.reacquire_classes();
     }
 
+    /// Whether the program has more than one Ractor, which may be waiting for
+    /// this heap's hold on the class lock.
+    pub(crate) fn classes_shared(&self) -> bool {
+        self.heap.vm.is_shared()
+    }
+
     /// See [`Heap::classes_released`].
     pub(crate) fn classes_released(&self) -> bool {
         self.heap.classes_released()

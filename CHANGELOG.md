@@ -28,6 +28,15 @@ reads.
 
 ### Added
 
+- **Regexps in UTF-16 and UTF-32, and matches with no step limit**
+  ([#130](https://github.com/ar4mirez/rosicler/issues/130)). A pattern in
+  UTF-16LE, UTF-16BE, UTF-32LE or UTF-32BE matches a String in that encoding,
+  where it ended the program. A match is no longer refused with "regexp match
+  took too many steps": like CRuby's it runs until it is done, or until
+  `Regexp.timeout`, `Timeout`, `Thread#raise`, `Thread#kill` or a signal stops
+  it, and other threads run beside a long one. Set `Regexp.timeout` where a
+  pattern or its subject is not trusted.
+
 - **Unicode normalization and grapheme clusters**
   ([#130](https://github.com/ar4mirez/rosicler/issues/130)).
   `String#unicode_normalize`, `unicode_normalize!`, `unicode_normalized?`,

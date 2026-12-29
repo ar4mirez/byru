@@ -349,7 +349,7 @@ Shared, immutable, append-only tables live in `rosicler-vm/src/shared/`: the sym
 
 The lock is released around blocking IO, `sleep`, `Queue#pop`, `Mutex#lock`, `IO.select`, and FFI calls declared `blocking: true`. Sending an object to another Ractor copies it or moves it. In CRuby a shareable object (frozen deep, or an immutable table) passes by reference; here it passes as a frozen copy, since no heap holds a pointer into another's (#117, decision 2a): `equal?` and `object_id` tell it from the sender's, which CRuby's do not. `ENV` is the one shareable object that is not frozen, as in CRuby 4.0.9 (#865): its header carries the `ractor-shareable` bit alone, and its copy stays unfrozen, keeps `ENV`'s singleton class, so each Ractor's `ENV` has its methods, and carries none of the original's instance variables. Its state is the process's environment, behind `shared/env.rs`'s lock; the table its enumerating methods keep is each Ractor's own, dropped when the count of writes through `ENV` the program keeps (`ractor::Program`) has moved. ruby/spec has no Ractor specs, so the rules are measured on CRuby 4.0.9 and checked by `crates/rosicler-cli/tests/ractor.rs`.
 
-**Built so far (#45, #328):** each thread runs on an OS thread of its own, and the threads of a Ractor take turns with its heap under the lock. A thread is a saved pair of the interpreter's vectors plus its own fiber bookkeeping and root stack (`rosicler-vm/src/threads.rs`); a switch parks the running thread's, hands the heap to the next thread's OS thread, which takes its own back and runs its own instruction loop over them, and waits to be handed the heap back. The loop preempts the running thread every 10 ms on the same compare as the budget — never inside a core-library frame, so a core method is as atomic as CRuby's C one; a turn check that lands in one leaves the turn owed, and the loop gives it at the call or return that leaves the core library (#728) — and every wait listed above goes through the scheduler, which `poll(2)`s for the first deadline or descriptor when no thread can run and wakes the main thread to raise the deadlock when every thread waits on another. A call that blocks in the kernel without a descriptor the scheduler can wait on — `flock`, `fsync` and `fdatasync`, `open(2)` of a FIFO, a read or write of a blocking pipe or terminal Rosicler did not make, `getaddrinfo` — is made outside the lock: its thread is parked as if it waited, another runs, and it gets back in line when the call returns. A pipe Rosicler makes is `O_NONBLOCK`, as CRuby's is (#41), so a write to it that would block answers EAGAIN and waits in the scheduler, and a child gets its standard streams blocking. Every call made outside the lock but `getaddrinfo` has an unblocking function, as CRuby's blocking region does (#41): the OS thread making it is recorded in the lock, and a kill or raise for its thread, a signal for the main thread, a `close` of the descriptor it uses and the program's end send that OS thread SIGVTALRM, which Ruby reserves (`trap(:VTALRM)` raises) and Rosicler installs without `SA_RESTART` and with a handler that does nothing, so the call answers EINTR. The thread gets back in line, meets what asked (`Thread.__check_interrupts__`, CRuby's `RUBY_VM_CHECK_INTS_BLOCKING`), and makes the call again if nothing raised; a `close` waits for the threads using its descriptor to leave their calls before it closes it, as `rb_thread_io_close_wait` does, and each raises `IOError: stream closed in another thread`. The signal goes again every 10 ms until the thread is back, as CRuby's timer thread sends it, since the first may come before the call enters the kernel. A signal for the main thread is sent on by whichever thread runs the scheduler, since the signal itself restarts what it cuts short. The main thread alone has nothing to send it, so it writes a blocking pipe or terminal only once it has room, waiting in `poll(2)` when it has none, as it waits for one to have a read, and a signal then cuts the write short with what it took; and it waits for a lock with the signals Ruby handles set not to restart what they cut short. `$~`, `$!`, `$_` and `$?` are swapped per thread. `Thread`, `Mutex`, `ConditionVariable`, `Queue` and `SizedQueue` are Ruby (`core/thread.rb`), and the program's end kills the threads still alive once its `at_exit` blocks have run, as CRuby's does. What is left: an FFI call declared `blocking: true` (#105) made through the same unblocking function, a resolver a kill can leave (CRuby 3.3 resolves on a thread of its own), and a signal for the main thread while every thread is outside the lock, which waits until one comes back.
+**Built so far (#45, #328):** each thread runs on an OS thread of its own, and the threads of a Ractor take turns with its heap under the lock. A thread is a saved pair of the interpreter's vectors plus its own fiber bookkeeping and root stack (`rosicler-vm/src/threads.rs`); a switch parks the running thread's, hands the heap to the next thread's OS thread, which takes its own back and runs its own instruction loop over them, and waits to be handed the heap back. The loop preempts the running thread every 10 ms on the same compare as the budget — never inside a core-library frame, so a core method is as atomic as CRuby's C one; a turn check that lands in one leaves the turn owed, and the loop gives it at the call or return that leaves the core library (#728) — and every wait listed above goes through the scheduler, which `poll(2)`s for the first deadline or descriptor when no thread can run and wakes the main thread to raise the deadlock when every thread waits on another. A call that blocks in the kernel without a descriptor the scheduler can wait on — `flock`, `fsync` and `fdatasync`, `open(2)` of a FIFO, a read or write of a blocking pipe or terminal Rosicler did not make, `getaddrinfo` — is made outside the lock: its thread is parked as if it waited, another runs, and it gets back in line when the call returns. A long regexp match goes outside the lock too, as work and not as a wait ("Regex", below). A pipe Rosicler makes is `O_NONBLOCK`, as CRuby's is (#41), so a write to it that would block answers EAGAIN and waits in the scheduler, and a child gets its standard streams blocking. Every call made outside the lock but `getaddrinfo` has an unblocking function, as CRuby's blocking region does (#41): the OS thread making it is recorded in the lock, and a kill or raise for its thread, a signal for the main thread, a `close` of the descriptor it uses and the program's end send that OS thread SIGVTALRM, which Ruby reserves (`trap(:VTALRM)` raises) and Rosicler installs without `SA_RESTART` and with a handler that does nothing, so the call answers EINTR. The thread gets back in line, meets what asked (`Thread.__check_interrupts__`, CRuby's `RUBY_VM_CHECK_INTS_BLOCKING`), and makes the call again if nothing raised; a `close` waits for the threads using its descriptor to leave their calls before it closes it, as `rb_thread_io_close_wait` does, and each raises `IOError: stream closed in another thread`. The signal goes again every 10 ms until the thread is back, as CRuby's timer thread sends it, since the first may come before the call enters the kernel. A signal for the main thread is sent on by whichever thread runs the scheduler, since the signal itself restarts what it cuts short. The main thread alone has nothing to send it, so it writes a blocking pipe or terminal only once it has room, waiting in `poll(2)` when it has none, as it waits for one to have a read, and a signal then cuts the write short with what it took; and it waits for a lock with the signals Ruby handles set not to restart what they cut short. `$~`, `$!`, `$_` and `$?` are swapped per thread. `Thread`, `Mutex`, `ConditionVariable`, `Queue` and `SizedQueue` are Ruby (`core/thread.rb`), and the program's end kills the threads still alive once its `at_exit` blocks have run, as CRuby's does. What is left: an FFI call declared `blocking: true` (#105) made through the same unblocking function, a resolver a kill can leave (CRuby 3.3 resolves on a thread of its own), and a signal for the main thread while every thread is outside the lock, which waits until one comes back.
 
 **Built so far for shared classes (#117, part 1):** the class table and the method bodies moved out of `Heap` into the `Vm` above, and a heap reaches them through `classes()`, `classes_mut()`, `definitions()` and `definitions_mut()` as before. What a heap allocates stays its own. A class object is a heap cell, and an instance's header points at a class object of its own heap, so each heap keeps one object per class, indexed by class id (`Heap::class_objects`), and the table is keyed by the id rather than by any heap's object. The core library's hidden instance variables, the `@__name__` spelling, live on those objects, so each Ractor has its own: `Random`'s default generator, `Kernel`'s recursion guards, `Encoding`'s defaults. A heap that joins the program (`Heap::new_ractor`) makes its object for every class there is, and for each class another heap defined since, at its next safe point or when a write it waited for is granted; a class's object gets the class the table records for it (its singleton class, the `Module` subclass a module was made by, or `Class` or `Module`). The table holds a class, in a constant, a class variable or as a singleton's object, by an id-tagged immediate (`Value::class_ref`) rather than by any heap's object, so it holds no pointer into a heap a class crosses to, and the collector passes over it. Every heap, the main one too, reads such a value through `HandleScope::shared_to_local`, which answers its own object for the class and any other value as it is, after one tag check, and writes one through `local_to_shared`, which turns its own class object into the id. The tag never reaches Ruby code. The values the table holds that are neither a class nor an immediate are the main heap's, and only its heap traces them.
 
@@ -513,12 +513,51 @@ on its first compile instead, and the parser records on each literal which it
 was. A constructor says them at its call, except `Regexp.new(regexp)`, whose
 pattern already did.
 
-A match runs under a step budget, five million steps and 64 more for each
-byte of the subject, so that a match walking a long subject once is answered
-while backtracking built to blow up still is not, and refuses with
-`Error::Budget` past it, unless its caller gives it a deadline: `Regexp.timeout` or a pattern's own
-`timeout:`. Then the deadline replaces the budget, as CRuby gives up only when
-its timeout runs out, and a match past it is `Regexp::TimeoutError`.
+A match may take as many steps as it needs, as in CRuby. Two things keep an
+ordinary pattern from needing many:
+
+- A look-behind whose body has one width steps back by it, `StepBack`, as
+  Onigmo's `OP_LOOK_BEHIND` does, and one whose alternatives each have a width
+  steps back by each. It does not try every start before it.
+- A match that has taken more steps than the subject's length times eight, or
+  times twice the number of places the pattern can backtrack to if that is
+  more, starts to remember where it failed: a bit for each such place at each
+  byte (`Memo`), so that no place is tried twice at one position. This is
+  Onigmo's match cache, and it turns `/^(a|a)*$/` from exponential to linear. A
+  pattern with a back-reference, a condition, an absent operator or a
+  subexpression call is not remembered, since what follows such a place depends
+  on more than the position. Neither is one whose bits would take over 32 MiB,
+  which is the most a match allocates for it. A match that never backtracks
+  much allocates none of it. A loop that captures and stops on an empty
+  iteration may leave different captures when a place is skipped, so places in
+  one are remembered only after sixteen times as many steps; Onigmo remembers
+  them from the start.
+
+What remains can still take for ever, in CRuby too, and is ended the same ways.
+`Regexp.timeout` or a pattern's own `timeout:` is a deadline, past which the
+match is `Regexp::TimeoutError`. A signal, `Thread#raise`, `Thread#kill` and
+`Timeout` end it because the match asks, every 1,024 steps, whether anything
+wants its thread. The only thread of the only Ractor matches holding the lock.
+With other threads a match still going when its thread has had the lock for 100
+ms starts again outside it, over its own copy of the subject, so that they run
+beside it. One of them may change the String meanwhile, so the MatchData, and
+what a method makes of it, is of the text that was matched. The 100 ms are the
+thread's and not the match's: the matches of a `scan`, `gsub`, `split` or
+`grep`, each shorter than that, share them. A match a signal handler let go on
+also starts again (`Regexp#__again__`), and listens again only after twice as
+long as it had run, outside the lock as under it, so it ends however often
+signals come. `scan` and `gsub` start their whole walk again, and each match in
+it waits for what is left of the walk's time. A match is not a blocking call:
+its thread's status is `"run"` on either side of the lock, and an interrupt
+held back with `:on_blocking` stays held.
+
+Under an embedder's budget (`Heap::budget`) the match has a step budget
+instead, five million steps and 64 more for each byte of the subject, and
+refuses with `Error::Budget` past it. A timeout replaces that budget. The
+matcher keeps its own stack, for look-arounds, atomic groups and calls as well,
+so neither a long subject nor deep recursion in a pattern takes native stack;
+the parser stops at 4,096 levels of nesting, Onigmo's own limit, with its
+"parse depth limit over".
 
 `\p{}` in a UTF-8 pattern reads `tests/properties.txt`: every name CRuby's
 Onigmo takes there (general categories, scripts, binary properties, blocks
@@ -527,7 +566,7 @@ POSIX brackets are, and baked into range tables by `build.rs`. An age is
 stored as what its version added, and `\p{Age=V}` is the union up to `V`. In
 any other encoding `\p{}` takes only the POSIX bracket names.
 
-Under `/i` a UTF-8 subject folds by Unicode's full case folding, measured
+Under `/i` a UTF-8, UTF-16 or UTF-32 subject folds by Unicode's full case folding, measured
 into `tests/casefold.txt` (#788), so `ß` matches `ss` and `ﬃ` matches `ffi`.
 Onigmo gets there by rewriting each string the pattern spells into the ways
 it may be spelled, until there are more than eight alternatives, and
@@ -574,12 +613,17 @@ disagree in CRuby itself:
   same `Regexp` answers `"ss"` differently depending on what it matched
   before. The VM reads that pair as BINARY, CRuby's first answer, and
   `tests/folds.txt` compiles every pattern for UTF-8 to stay deterministic.
+- In UTF-16 and UTF-32 CRuby counts `/(?i)s{2}/` as at least two characters of
+  bytes, and does not look for it in fewer: it finds `"ß"` in `"ßß"` and not
+  alone. Rosicler finds both, as each does in UTF-8.
 
 None of these is in the oracle tables.
 
 Matching is byte-oriented and reports byte offsets; `MatchData` converts to
 characters, because that is what `#begin` answers. A match reads its subject
-in one of five ways, `rosicler_regex::Encoding`: as UTF-8; a character per byte
+in one of six ways, `rosicler_regex::Encoding`: as UTF-8; as UTF-16LE, UTF-16BE,
+UTF-32LE or UTF-32BE, `Wide`, with UTF-8's classes and folds, a match starting
+and ending only between characters; a character per byte
 with only ASCII's classes and cases, which is BINARY and US-ASCII, and the
 code pages Onigmo classes nothing past ASCII in (IBM437, macRoman,
 Windows-1258 and the rest); a character per byte with the encoding's own
@@ -628,9 +672,11 @@ the escapes after it finish. A source or subject past ASCII in CESU-8 is
 refused until the engine reads its characters
 ([#388](https://github.com/ar4mirez/rosicler/issues/388)). A pattern written in
 UTF-16 or UTF-32 is in that encoding, fixed, and compiled from the characters
-it spells; matching one against a subject in its encoding is refused until the
-engine reads those subjects, and against any other is CRuby's
-`Encoding::CompatibilityError`. `$~` is one slot
+it spells, except that an escaped byte is a byte there: `\x61\x00` is `a` in
+UTF-16LE and `\x61` alone is "too short multibyte code string". Its group names
+are Strings in its encoding. Against a subject in any other encoding it is
+CRuby's `Encoding::CompatibilityError`, and so is every pattern against UTF-16
+and UTF-32 with no byte order, in which no pattern can be written. `$~` is one slot
 per heap — Ruby scopes it per frame and per thread, which arrives with the
 frame specials and with Ractors. The refs derived from it — `$1`, `$&`,
 `` $` ``, `$'`, `$+` — are read off that match rather than out of the global

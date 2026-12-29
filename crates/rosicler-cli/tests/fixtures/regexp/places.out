@@ -1,0 +1,58 @@
+(?<=a|ab)x: [2, 3] [2, 3] [3, 4] [3, 4] nil nil nil
+(?<=(?:a|ab))x: [2, 3] [2, 3] [3, 4] [3, 4] nil nil nil
+(?<!a|ab)x: nil nil [0, 1] nil [3, 4] [0, 1] [3, 4]
+(?<=(a))x: nil [2, 3, "a"] nil nil nil nil nil
+(?<=a{2})x: nil nil nil nil nil nil nil
+(?<=\bab)x: [2, 3] nil nil nil nil nil nil
+(?<=^|b)x: [2, 3] nil [0, 1] [3, 4] nil [0, 1] [3, 4]
+(?<=|b)x: [2, 3] [2, 3] [0, 1] [3, 4] [3, 4] [0, 1] [3, 4]
+(?<=ab|)x: [2, 3] [2, 3] [0, 1] [3, 4] [3, 4] [0, 1] [3, 4]
+(?<=ab|b|a|c)x: [2, 3] [2, 3] [3, 4] [3, 4] [3, 4] nil nil
+(?<n>a)(?<=\g<n>)b: [0, 2, "a"] nil [1, 3, "a"] [1, 3, "a"] [0, 2, "a"] nil [0, 2, "a"]
+(?<=(?:ab|cd)|a)x: [2, 3] [2, 3] [3, 4] [3, 4] nil nil nil
+(?<=(?:a|b){2})x: [2, 3] [2, 3] [3, 4] [3, 4] nil nil nil
+(?<=(?i)ab)x: [2, 3] nil [3, 4] [3, 4] nil nil nil
+(?i)(?<=[ßa])x: nil [2, 3] nil nil nil nil nil
+(?i)(?<=ss)x: nil nil nil nil nil nil nil
+(?i)(?<=ß|b)x: [2, 3] nil [3, 4] [3, 4] nil nil nil
+(?<=.)x: [2, 3] [2, 3] [3, 4] [3, 4] [3, 4] nil nil
+(?m)(?<=.)x: [2, 3] [2, 3] [3, 4] [3, 4] [3, 4] nil [3, 4]
+(?<=(a)|(ba))x: nil [2, 3, "a", nil] nil nil nil nil nil
+(?<=(ba)|(a))x: nil [2, 3, "ba", nil] nil nil nil nil nil
+(?<!\\|^)\n: nil nil nil nil nil nil [2, 3]
+\A(?:|a)*b: [0, 3] [0, 4] [0, 1] nil nil
+\A(?:|a)*\z: nil nil nil [0, 3] nil
+(?:|a)*: [0, 0] [0, 0] [0, 0] [0, 0] [0, 0]
+\A(?:a?|b)*c: nil nil nil nil [0, 3]
+\A(|a)*b: [0, 3, ""] [0, 4, ""] [0, 1, ""] nil nil
+\A(?:()|a)*b: [0, 3, ""] [0, 4, ""] [0, 1, ""] nil nil
+\A(?:a??)*b: [0, 3] [0, 4] [0, 1] nil nil
+\A(?:(?=a)|a)*b: [0, 3] [0, 4] [0, 1] nil nil
+\A(?:x?|(a))*b: [0, 3, "a"] [0, 4, "a"] [0, 1, nil] nil nil
+\A(?:x?|a)+b: [0, 3] [0, 4] [0, 1] nil nil
+\A(?:|a)+?b: [0, 3] [0, 4] [0, 1] nil nil
+\A(?:|a){2,}b: [0, 3] [0, 4] [0, 1] nil nil
+\A(?:|a){0,3}b: [0, 3] [0, 4] [0, 1] nil nil
+(?:a*)*: [0, 2] [0, 3] [0, 0] [0, 3] [0, 2]
+(a*)*: [0, 2, ""] [0, 3, ""] [0, 0, ""] [0, 3, ""] [0, 2, ""]
+(a*)+b: [0, 3, ""] [0, 4, ""] [0, 1, ""] nil nil
+(?:a*?)*?b: [0, 3] [0, 4] [0, 1] nil nil
+(a+)+b: nil nil
+^(a*)*$: [0, 3000, ""] nil
+(?:a|a)*b: nil nil
+(?:a?){25}a{25}b: nil nil
+(?>(?:a|a)*b): nil nil
+^(([a-z])+.)+[A-Z]([a-z])+$: nil nil
+(x+x+)+y: nil nil
+(?:a|b|ab)*c: nil nil
+(?:(?:a|aa)+)+$b: nil nil
+((?:a|b)*)*c: nil nil
+^(?:"(?:[^"\\]|\\.)*"|[^",]*)(?:,(?:"(?:[^"\\]|\\.)*"|[^",]*))*$: nil [0, 1000]
+[false, nil, 1, 86]
+[false, nil, 10, 860]
+[false, nil, 100, 8600]
+\A(?:[^/]*/)*test\.rb:(\d+): [0, 4739, "94"]
+(?<!é)b\z: nil [5001, 5002]
+(?:.|\n)*?END: nil
+{"ab" => 1, "a" => 1000}
+false

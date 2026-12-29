@@ -1,0 +1,370 @@
+== UTF-16LE
+source: [#<Encoding:UTF-16LE>, true, true, 16, #<Encoding:UTF-16LE>]
+to_s: "(?-mix:a\u00E9)"
+inspect: "/a\x00\\u00E9/"
+match: ["a\u00E9\u{1F600}", "bb", "bb", nil, "d", 3, 5, [8, 12], [3, 5], ["x"]]
+literal regexp: Encoding::CompatibilityError: "incompatible encoding regexp match (US-ASCII regexp with UTF-16LE string)"
+literal regexp empty subj: Encoding::CompatibilityError: "incompatible encoding regexp match (US-ASCII regexp with UTF-16LE string)"
+literal emptysubj2: Encoding::CompatibilityError: "incompatible encoding regexp match (US-ASCII regexp with UTF-16LE string)"
+wide re, utf8 subj: Encoding::CompatibilityError: "incompatible encoding regexp match (UTF-16LE regexp with UTF-8 string)"
+wide re, utf8 empty subj: Encoding::CompatibilityError: "incompatible encoding regexp match (UTF-16LE regexp with UTF-8 string)"
+wide re ascii subj us: Encoding::CompatibilityError: "incompatible encoding regexp match (UTF-16LE regexp with US-ASCII string)"
+odd: ArgumentError: "invalid byte sequence in UTF-16LE"
+odd match?: ArgumentError: "invalid byte sequence in UTF-16LE"
+lone hi: ArgumentError: "invalid byte sequence in UTF-16LE"
+lone re: RegexpError: "invalid multibyte character: /\\x00\\xD8/"
+scan: ["1", "22"]
+scan str: ["2", "2"]
+gsub: "aXbX"
+gsub backref: "a<1>b<2><2>"
+gsub backref0: "a<11\\>b<22\\><22\\>"
+gsub utf8 repl: Encoding::CompatibilityError: "incompatible character encodings: UTF-16LE and UTF-8"
+gsub utf8 empty repl: "ab"
+gsub blk: "a11b2222"
+gsub blk utf8: Encoding::CompatibilityError: "incompatible character encodings: UTF-16LE and UTF-8"
+gsub hash: "aoneb"
+gsub str: "a1bXX"
+gsub empty: "-a-\u00E9-\u{1F600}-"
+sub: "aXb22"
+sub!: "aXb22"
+split: ["a", "b", "c"]
+split cap: ["a", ",", "b", ",", "c"]
+split empty: ["a", "\u00E9", "\u{1F600}", "b"]
+split sp re: ["a", "b", "", "c"]
+split lim: ["a", "b,c"]
+index: 3
+index 4: 5
+index -1: 5
+byteindex: 8
+byteindex 4: 8
+byteindex 1: IndexError: "offset 1 does not land on character boundary"
+byteindex 6: IndexError: "offset 6 does not land on character boundary"
+rindex: 5
+rindex 4: 3
+rindex empty: 2
+byterindex: 12
+byterindex sur: 8
+rindex emoji: 4
+slice: "\u{1F600}"
+slice!: ["\u00E9\u{1F600}", "abab"]
+[]=: "a\u00E9Zbab"
+start_with: [true, false, nil]
+partition: ["a\u00E9\u{1F600}", "b", "ab"]
+rpartition: ["a\u00E9\u{1F600}ba", "b", ""]
+=== : true
+str match str: #<MatchData "b">
+str match? str: true
+match pos: 2
+match pos neg: 2
+case: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+classes: [nil, "\u00E9a", nil, 0, nil, 0, 0, 1, "\u00E9a", 0, 1, 1]
+bound: [1, nil, "|\u00E9| |a| |b|"]
+anchors: [2, 0, 1, nil, nil, nil, 2]
+newline like: [nil, 2, nil, 0, nil, nil, 0]
+lookbehind: [1, nil, 2, nil, 2, nil]
+backref: [0, 0, 0]
+\X \R: ["e\u0301", "\r\n", "\r\n"]
+escapes: RegexpError: "too short multibyte code string: /\\\x00x\x006\x001\x00/"
+esc \xe9: RegexpError: "too short multibyte code string: /\\\x00x\x00e\x009\x00/"
+esc \n: 1
+esc oct: RegexpError: "too short multibyte code string: /\\\x001\x004\x001\x00/"
+ext: 0
+named to_h: {"y" => "2020", "m" => "11"}
+values: [["2020-11", "2020", "11"], ["2020", "11"], "2020-11", ["2020", "11"], "#<MatchData \"2020-11\" y\x00:\"2020\" m\x00:\"11\">"]
+$~ specials: ["a", "b", "c", nil]
+absent: "xxa"
+fold pos class: [0, 0, 0, 0, 0]
+== UTF-16BE
+source: [#<Encoding:UTF-16BE>, true, true, 16, #<Encoding:UTF-16BE>]
+to_s: "(?-mix:a\u00E9)"
+inspect: "/\x00a\\u00E9/"
+match: ["a\u00E9\u{1F600}", "bb", "bb", nil, "d", 3, 5, [8, 12], [3, 5], ["x"]]
+literal regexp: Encoding::CompatibilityError: "incompatible encoding regexp match (US-ASCII regexp with UTF-16BE string)"
+literal regexp empty subj: Encoding::CompatibilityError: "incompatible encoding regexp match (US-ASCII regexp with UTF-16BE string)"
+literal emptysubj2: Encoding::CompatibilityError: "incompatible encoding regexp match (US-ASCII regexp with UTF-16BE string)"
+wide re, utf8 subj: Encoding::CompatibilityError: "incompatible encoding regexp match (UTF-16BE regexp with UTF-8 string)"
+wide re, utf8 empty subj: Encoding::CompatibilityError: "incompatible encoding regexp match (UTF-16BE regexp with UTF-8 string)"
+wide re ascii subj us: Encoding::CompatibilityError: "incompatible encoding regexp match (UTF-16BE regexp with US-ASCII string)"
+odd: ArgumentError: "invalid byte sequence in UTF-16BE"
+odd match?: ArgumentError: "invalid byte sequence in UTF-16BE"
+lone hi: ArgumentError: "invalid byte sequence in UTF-16BE"
+lone re: RegexpError: "invalid multibyte character: /\\xD8\\x00/"
+scan: ["1", "22"]
+scan str: ["2", "2"]
+gsub: "aXbX"
+gsub backref: "a<1>b<2><2>"
+gsub backref0: "a<11\\>b<22\\><22\\>"
+gsub utf8 repl: Encoding::CompatibilityError: "incompatible character encodings: UTF-16BE and UTF-8"
+gsub utf8 empty repl: "ab"
+gsub blk: "a11b2222"
+gsub blk utf8: Encoding::CompatibilityError: "incompatible character encodings: UTF-16BE and UTF-8"
+gsub hash: "aoneb"
+gsub str: "a1bXX"
+gsub empty: "-a-\u00E9-\u{1F600}-"
+sub: "aXb22"
+sub!: "aXb22"
+split: ["a", "b", "c"]
+split cap: ["a", ",", "b", ",", "c"]
+split empty: ["a", "\u00E9", "\u{1F600}", "b"]
+split sp re: ["a", "b", "", "c"]
+split lim: ["a", "b,c"]
+index: 3
+index 4: 5
+index -1: 5
+byteindex: 8
+byteindex 4: 8
+byteindex 1: IndexError: "offset 1 does not land on character boundary"
+byteindex 6: IndexError: "offset 6 does not land on character boundary"
+rindex: 5
+rindex 4: 3
+rindex empty: 2
+byterindex: 12
+byterindex sur: 8
+rindex emoji: 4
+slice: "\u{1F600}"
+slice!: ["\u00E9\u{1F600}", "abab"]
+[]=: "a\u00E9Zbab"
+start_with: [true, false, nil]
+partition: ["a\u00E9\u{1F600}", "b", "ab"]
+rpartition: ["a\u00E9\u{1F600}ba", "b", ""]
+=== : true
+str match str: #<MatchData "b">
+str match? str: true
+match pos: 2
+match pos neg: 2
+case: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+classes: [nil, "\u00E9a", nil, 0, nil, 0, 0, 1, "\u00E9a", 0, 1, 1]
+bound: [1, nil, "|\u00E9| |a| |b|"]
+anchors: [2, 0, 1, nil, nil, nil, 2]
+newline like: [nil, 2, nil, 0, nil, nil, 0]
+lookbehind: [1, nil, 2, nil, 2, nil]
+backref: [0, 0, 0]
+\X \R: ["e\u0301", "\r\n", "\r\n"]
+escapes: RegexpError: "too short multibyte code string: /\x00\\\x00x\x006\x001/"
+esc \xe9: RegexpError: "too short multibyte code string: /\x00\\\x00x\x00e\x009/"
+esc \n: 1
+esc oct: RegexpError: "too short multibyte code string: /\x00\\\x001\x004\x001/"
+ext: 0
+named to_h: {"y" => "2020", "m" => "11"}
+values: [["2020-11", "2020", "11"], ["2020", "11"], "2020-11", ["2020", "11"], "#<MatchData \"2020-11\" \x00y:\"2020\" \x00m:\"11\">"]
+$~ specials: ["a", "b", "c", nil]
+absent: "xxa"
+fold pos class: [0, 0, 0, 0, 0]
+== UTF-32LE
+source: [#<Encoding:UTF-32LE>, true, true, 16, #<Encoding:UTF-32LE>]
+to_s: "(?-mix:a\u00E9)"
+inspect: "/a\x00\x00\x00\\u00E9/"
+match: ["a\u00E9\u{1F600}", "bb", "bb", nil, "d", 3, 5, [12, 20], [3, 5], ["x"]]
+literal regexp: Encoding::CompatibilityError: "incompatible encoding regexp match (US-ASCII regexp with UTF-32LE string)"
+literal regexp empty subj: Encoding::CompatibilityError: "incompatible encoding regexp match (US-ASCII regexp with UTF-32LE string)"
+literal emptysubj2: Encoding::CompatibilityError: "incompatible encoding regexp match (US-ASCII regexp with UTF-32LE string)"
+wide re, utf8 subj: Encoding::CompatibilityError: "incompatible encoding regexp match (UTF-32LE regexp with UTF-8 string)"
+wide re, utf8 empty subj: Encoding::CompatibilityError: "incompatible encoding regexp match (UTF-32LE regexp with UTF-8 string)"
+wide re ascii subj us: Encoding::CompatibilityError: "incompatible encoding regexp match (UTF-32LE regexp with US-ASCII string)"
+odd: ArgumentError: "invalid byte sequence in UTF-32LE"
+odd match?: ArgumentError: "invalid byte sequence in UTF-32LE"
+lone hi: ArgumentError: "invalid byte sequence in UTF-32LE"
+lone re: RegexpError: "invalid multibyte character: /\\x00\\xD8\\x00\\x00/"
+scan: ["1", "22"]
+scan str: ["2", "2"]
+gsub: "aXbX"
+gsub backref: "a<1>b<2><2>"
+gsub backref0: "a<11\\>b<22\\><22\\>"
+gsub utf8 repl: Encoding::CompatibilityError: "incompatible character encodings: UTF-32LE and UTF-8"
+gsub utf8 empty repl: "ab"
+gsub blk: "a11b2222"
+gsub blk utf8: Encoding::CompatibilityError: "incompatible character encodings: UTF-32LE and UTF-8"
+gsub hash: "aoneb"
+gsub str: "a1bXX"
+gsub empty: "-a-\u00E9-\u{1F600}-"
+sub: "aXb22"
+sub!: "aXb22"
+split: ["a", "b", "c"]
+split cap: ["a", ",", "b", ",", "c"]
+split empty: ["a", "\u00E9", "\u{1F600}", "b"]
+split sp re: ["a", "b", "", "c"]
+split lim: ["a", "b,c"]
+index: 3
+index 4: 5
+index -1: 5
+byteindex: 12
+byteindex 4: 12
+byteindex 1: IndexError: "offset 1 does not land on character boundary"
+byteindex 6: IndexError: "offset 6 does not land on character boundary"
+rindex: 5
+rindex 4: 3
+rindex empty: 2
+byterindex: 20
+byterindex sur: 8
+rindex emoji: 4
+slice: "\u{1F600}"
+slice!: ["\u00E9\u{1F600}", "abab"]
+[]=: "a\u00E9Zbab"
+start_with: [true, false, nil]
+partition: ["a\u00E9\u{1F600}", "b", "ab"]
+rpartition: ["a\u00E9\u{1F600}ba", "b", ""]
+=== : true
+str match str: #<MatchData "b">
+str match? str: true
+match pos: 2
+match pos neg: 2
+case: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+classes: [nil, "\u00E9a", nil, 0, nil, 0, 0, 1, "\u00E9a", 0, 1, 1]
+bound: [1, nil, "|\u00E9| |a| |b|"]
+anchors: [2, 0, 1, nil, nil, nil, 2]
+newline like: [nil, 2, nil, 0, nil, nil, 0]
+lookbehind: [1, nil, 2, nil, 2, nil]
+backref: [0, 0, 0]
+\X \R: ["e\u0301", "\r\n", "\r\n"]
+escapes: RegexpError: "too short multibyte code string: /\\\x00\x00\x00x\x00\x00\x006\x00\x00\x001\x00\x00\x00/"
+esc \xe9: RegexpError: "too short multibyte code string: /\\\x00\x00\x00x\x00\x00\x00e\x00\x00\x009\x00\x00\x00/"
+esc \n: 1
+esc oct: RegexpError: "too short multibyte code string: /\\\x00\x00\x001\x00\x00\x004\x00\x00\x001\x00\x00\x00/"
+ext: 0
+named to_h: {"y" => "2020", "m" => "11"}
+values: [["2020-11", "2020", "11"], ["2020", "11"], "2020-11", ["2020", "11"], "#<MatchData \"2020-11\" y\x00\x00\x00:\"2020\" m\x00\x00\x00:\"11\">"]
+$~ specials: ["a", "b", "c", nil]
+absent: "xxa"
+fold pos class: [0, 0, 0, 0, 0]
+== UTF-32BE
+source: [#<Encoding:UTF-32BE>, true, true, 16, #<Encoding:UTF-32BE>]
+to_s: "(?-mix:a\u00E9)"
+inspect: "/\x00\x00\x00a\\u00E9/"
+match: ["a\u00E9\u{1F600}", "bb", "bb", nil, "d", 3, 5, [12, 20], [3, 5], ["x"]]
+literal regexp: Encoding::CompatibilityError: "incompatible encoding regexp match (US-ASCII regexp with UTF-32BE string)"
+literal regexp empty subj: Encoding::CompatibilityError: "incompatible encoding regexp match (US-ASCII regexp with UTF-32BE string)"
+literal emptysubj2: Encoding::CompatibilityError: "incompatible encoding regexp match (US-ASCII regexp with UTF-32BE string)"
+wide re, utf8 subj: Encoding::CompatibilityError: "incompatible encoding regexp match (UTF-32BE regexp with UTF-8 string)"
+wide re, utf8 empty subj: Encoding::CompatibilityError: "incompatible encoding regexp match (UTF-32BE regexp with UTF-8 string)"
+wide re ascii subj us: Encoding::CompatibilityError: "incompatible encoding regexp match (UTF-32BE regexp with US-ASCII string)"
+odd: ArgumentError: "invalid byte sequence in UTF-32BE"
+odd match?: ArgumentError: "invalid byte sequence in UTF-32BE"
+lone hi: ArgumentError: "invalid byte sequence in UTF-32BE"
+lone re: RegexpError: "invalid multibyte character: /\\x00\\x00\\xD8\\x00/"
+scan: ["1", "22"]
+scan str: ["2", "2"]
+gsub: "aXbX"
+gsub backref: "a<1>b<2><2>"
+gsub backref0: "a<11\\>b<22\\><22\\>"
+gsub utf8 repl: Encoding::CompatibilityError: "incompatible character encodings: UTF-32BE and UTF-8"
+gsub utf8 empty repl: "ab"
+gsub blk: "a11b2222"
+gsub blk utf8: Encoding::CompatibilityError: "incompatible character encodings: UTF-32BE and UTF-8"
+gsub hash: "aoneb"
+gsub str: "a1bXX"
+gsub empty: "-a-\u00E9-\u{1F600}-"
+sub: "aXb22"
+sub!: "aXb22"
+split: ["a", "b", "c"]
+split cap: ["a", ",", "b", ",", "c"]
+split empty: ["a", "\u00E9", "\u{1F600}", "b"]
+split sp re: ["a", "b", "", "c"]
+split lim: ["a", "b,c"]
+index: 3
+index 4: 5
+index -1: 5
+byteindex: 12
+byteindex 4: 12
+byteindex 1: IndexError: "offset 1 does not land on character boundary"
+byteindex 6: IndexError: "offset 6 does not land on character boundary"
+rindex: 5
+rindex 4: 3
+rindex empty: 2
+byterindex: 20
+byterindex sur: 8
+rindex emoji: 4
+slice: "\u{1F600}"
+slice!: ["\u00E9\u{1F600}", "abab"]
+[]=: "a\u00E9Zbab"
+start_with: [true, false, nil]
+partition: ["a\u00E9\u{1F600}", "b", "ab"]
+rpartition: ["a\u00E9\u{1F600}ba", "b", ""]
+=== : true
+str match str: #<MatchData "b">
+str match? str: true
+match pos: 2
+match pos neg: 2
+case: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+classes: [nil, "\u00E9a", nil, 0, nil, 0, 0, 1, "\u00E9a", 0, 1, 1]
+bound: [1, nil, "|\u00E9| |a| |b|"]
+anchors: [2, 0, 1, nil, nil, nil, 2]
+newline like: [nil, 2, nil, 0, nil, nil, 0]
+lookbehind: [1, nil, 2, nil, 2, nil]
+backref: [0, 0, 0]
+\X \R: ["e\u0301", "\r\n", "\r\n"]
+escapes: RegexpError: "too short multibyte code string: /\x00\x00\x00\\\x00\x00\x00x\x00\x00\x006\x00\x00\x001/"
+esc \xe9: RegexpError: "too short multibyte code string: /\x00\x00\x00\\\x00\x00\x00x\x00\x00\x00e\x00\x00\x009/"
+esc \n: 1
+esc oct: RegexpError: "too short multibyte code string: /\x00\x00\x00\\\x00\x00\x001\x00\x00\x004\x00\x00\x001/"
+ext: 0
+named to_h: {"y" => "2020", "m" => "11"}
+values: [["2020-11", "2020", "11"], ["2020", "11"], "2020-11", ["2020", "11"], "#<MatchData \"2020-11\" \x00\x00\x00y:\"2020\" \x00\x00\x00m:\"11\">"]
+$~ specials: ["a", "b", "c", nil]
+absent: "xxa"
+fold pos class: [0, 0, 0, 0, 0]
+strscan UTF-16LE: ["key:", "key", 8, 4, 2, "\u00E9\u{1F600}", "\u00E9\u{1F600} =", "key: \u00E9\u{1F600} ", " 42", nil, 4, " ", "42", true]
+strscan UTF-16BE: ["key:", "key", 8, 4, 2, "\u00E9\u{1F600}", "\u00E9\u{1F600} =", "key: \u00E9\u{1F600} ", " 42", nil, 4, " ", "42", true]
+strscan UTF-32LE: ["key:", "key", 16, 4, 4, "\u00E9\u{1F600}", "\u00E9\u{1F600} =", "key: \u00E9\u{1F600} ", " 42", nil, 8, " ", "42", true]
+strscan UTF-32BE: ["key:", "key", 16, 4, 4, "\u00E9\u{1F600}", "\u00E9\u{1F600} =", "key: \u00E9\u{1F600} ", " 42", nil, 8, " ", "42", true]
+UTF-16 new: RegexpError: "can't make regexp with dummy encoding: /a\\x00/"
+UTF-16 new bom: RegexpError: "can't make regexp with dummy encoding: /\\xFE\\xFF\\x00a/"
+UTF-16 lit: Encoding::CompatibilityError: "incompatible encoding regexp match (US-ASCII regexp with UTF-16 string)"
+UTF-16 litne: Encoding::CompatibilityError: "incompatible encoding regexp match (US-ASCII regexp with UTF-16 string)"
+UTF-16 fixed: Encoding::CompatibilityError: "incompatible encoding regexp match (UTF-8 regexp with UTF-16 string)"
+UTF-16 blank: Encoding::CompatibilityError: "incompatible encoding regexp match (US-ASCII regexp with UTF-16 string)"
+UTF-16 empty: Encoding::CompatibilityError: "incompatible encoding regexp match (US-ASCII regexp with UTF-16 string)"
+UTF-16 index: Encoding::CompatibilityError: "incompatible character encodings: UTF-16 and UTF-8"
+UTF-16 idx: 0
+UTF-16 split: []
+UTF-16 split ws: ["\xFE\xFF\x00\x61"]
+UTF-16 union: RegexpError: "can't make regexp with dummy encoding: /\\xFE\\xFF\\x00a/"
+UTF-16 union2: ArgumentError: "ASCII incompatible encoding: UTF-16"
+UTF-16 esc: "\xFE\xFF\x00\x61"
+UTF-16 scan: ["\xFE\xFF\x00\x61"]
+UTF-16 sub: ""
+UTF-16 start: Encoding::CompatibilityError: "incompatible encoding regexp match (US-ASCII regexp with UTF-16 string)"
+UTF-16 valid: [true, 4]
+UTF-16 interp: RegexpError: "can't make regexp with dummy encoding: /\\xFE\\xFF\\x00a/"
+UTF-32 new: RegexpError: "can't make regexp with dummy encoding: /a\\x00\\x00\\x00/"
+UTF-32 new bom: RegexpError: "can't make regexp with dummy encoding: /\\x00\\x00\\xFE\\xFF\\x00\\x00\\x00a/"
+UTF-32 lit: Encoding::CompatibilityError: "incompatible encoding regexp match (US-ASCII regexp with UTF-32 string)"
+UTF-32 litne: Encoding::CompatibilityError: "incompatible encoding regexp match (US-ASCII regexp with UTF-32 string)"
+UTF-32 fixed: Encoding::CompatibilityError: "incompatible encoding regexp match (UTF-8 regexp with UTF-32 string)"
+UTF-32 blank: Encoding::CompatibilityError: "incompatible encoding regexp match (US-ASCII regexp with UTF-32 string)"
+UTF-32 empty: Encoding::CompatibilityError: "incompatible encoding regexp match (US-ASCII regexp with UTF-32 string)"
+UTF-32 index: Encoding::CompatibilityError: "incompatible character encodings: UTF-32 and UTF-8"
+UTF-32 idx: 0
+UTF-32 split: []
+UTF-32 split ws: ["\x00\x00\xFE\xFF\x00\x00\x00\x61"]
+UTF-32 union: RegexpError: "can't make regexp with dummy encoding: /\\x00\\x00\\xFE\\xFF\\x00\\x00\\x00a/"
+UTF-32 union2: ArgumentError: "ASCII incompatible encoding: UTF-32"
+UTF-32 esc: "\x00\x00\xFE\xFF\x00\x00\x00\x61"
+UTF-32 scan: ["\x00\x00\xFE\xFF\x00\x00\x00\x61"]
+UTF-32 sub: ""
+UTF-32 start: Encoding::CompatibilityError: "incompatible encoding regexp match (US-ASCII regexp with UTF-32 string)"
+UTF-32 valid: [true, 8]
+UTF-32 interp: RegexpError: "can't make regexp with dummy encoding: /\\x00\\x00\\xFE\\xFF\\x00\\x00\\x00a/"
+UTF-32LE 7fffffff: [false, 1]
+  m: ArgumentError: "invalid byte sequence in UTF-32LE"
+UTF-32BE 7fffffff: [false, 1]
+  m: ArgumentError: "invalid byte sequence in UTF-32BE"
+UTF-32LE 80000041: [true, 1]
+  m: [0, 0, nil, 0]
+UTF-32BE 80000041: [true, 1]
+  m: [0, 0, nil, 0]
+UTF-32LE 110000: [false, 1]
+  m: ArgumentError: "invalid byte sequence in UTF-32LE"
+UTF-32BE 110000: [false, 1]
+  m: ArgumentError: "invalid byte sequence in UTF-32BE"
+UTF-32LE ffffffff: [true, 1]
+  m: [0, 0, nil, 0]
+UTF-32BE ffffffff: [true, 1]
+  m: [0, 0, nil, 0]
+UTF-32LE d800: [false, 1]
+  m: ArgumentError: "invalid byte sequence in UTF-32LE"
+UTF-32BE d800: [false, 1]
+  m: ArgumentError: "invalid byte sequence in UTF-32BE"
+UTF-32LE 10ffff: [true, 1]
+  m: [0, 0, nil, 0]
+UTF-32BE 10ffff: [true, 1]
+  m: [0, 0, nil, 0]

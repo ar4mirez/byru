@@ -533,7 +533,7 @@ fn bytewise(encoding: u8) -> bool {
 /// Whether `encoding` is a dummy — ISO-2022-JP and its variants, UTF-7, the
 /// UTF-16 and UTF-32 that carry a BOM, IBM037 — which CRuby reads a byte per
 /// character, every byte valid. Measured on ruby 4.0.9 for every one (#404).
-fn dummy(encoding: u8) -> bool {
+pub fn dummy(encoding: u8) -> bool {
     crate::encoding_table::ENCODINGS
         .get(usize::from(encoding))
         .is_some_and(|&(_, _, dummy, _)| dummy)

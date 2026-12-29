@@ -2,7 +2,7 @@
 # process of its own by tests/at_exit.rs; `boom` meets the error, and the
 # `rescue` and the `ensure` around it see nothing of it.
 def boom
-  Regexp.new("b".encode("UTF-16BE"), Regexp::FIXEDENCODING).match?("a".encode("UTF-16BE"))
+  /b/.match?("\u00e9".encode("CESU-8"))
 rescue Exception
   puts "rescued"
 ensure

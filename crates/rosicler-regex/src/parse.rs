@@ -15,7 +15,7 @@
 //! carry a flag register. That is also what makes `(?i:a)b` mean what it says.
 
 use crate::property::Property;
-use crate::{CharRange, Encoding, Error, Flags};
+use crate::{CharRange, Encoding, Error, Flags, Wide};
 use std::collections::{HashMap, HashSet};
 
 /// One parsed node.
@@ -187,16 +187,24 @@ pub struct Parsed {
 }
 
 pub fn parse(source: &str, flags: Flags, encoding: Encoding) -> Result<Parsed, Error> {
+    // UTF-16 and UTF-32 spell the same characters as UTF-8 does, with the same
+    // classes and folds, and differ in what an escaped byte is.
+    let (encoding, wide) = match encoding {
+        Encoding::Wide(wide) => (Encoding::Utf8, Some(wide)),
+        _ => (encoding, None),
+    };
     let mut parser = Parser {
         chars: source.chars().collect(),
         pos: 0,
         flags,
         encoding,
+        wide,
         groups: 0,
         names: Vec::new(),
         name_index: HashMap::new(),
         numeric_backref: false,
         conditioned: 0,
+        depth: 0,
         warnings: Vec::new(),
     };
     let ast = parser.alternation()?;
@@ -598,12 +606,19 @@ fn peel(atom: Ast) -> Ast {
     }
 }
 
+/// How deep a pattern's groups and classes may nest: Onigmo's
+/// `ONIG_DEFAULT_PARSE_DEPTH_LIMIT`. The parser and the compiler recurse once
+/// or twice for each.
+const MAX_DEPTH: usize = 4096;
+
 struct Parser {
     chars: Vec<char>,
     pos: usize,
     flags: Flags,
     /// What the source is written in, which decides what `\xff` is.
     encoding: Encoding,
+    /// The encoding of a source in UTF-16 or UTF-32, parsed as UTF-8.
+    wide: Option<Wide>,
     groups: usize,
     names: Vec<(String, usize)>,
     name_index: HashMap<String, usize>,
@@ -618,6 +633,9 @@ struct Parser {
     /// The highest group a `(?(n)...)` condition names by number, checked
     /// against the group count once the whole pattern is read.
     conditioned: usize,
+    /// How many groups and classes are open around what is being read, the
+    /// pattern itself counting as one.
+    depth: usize,
     /// What Onigmo would warn about this pattern, without the `: /source/`
     /// Ruby ends each with.
     warnings: Vec<String>,
@@ -674,12 +692,24 @@ impl Parser {
         }
     }
 
+    /// One more group or class opens. A caller that carries on after it closes
+    /// takes it off `depth` again.
+    fn open(&mut self) -> Result<(), Error> {
+        self.depth += 1;
+        if self.depth > MAX_DEPTH {
+            return Err(Error::Syntax("parse depth limit over".into()));
+        }
+        Ok(())
+    }
+
     fn alternation(&mut self) -> Result<Ast, Error> {
+        self.open()?;
         let mut branches = vec![self.concat()?];
         while self.peek() == Some('|') {
             self.pos += 1;
             branches.push(self.concat()?);
         }
+        self.depth -= 1;
         Ok(if branches.len() == 1 {
             branches.pop().expect("just checked there is one")
         } else {
@@ -1270,7 +1300,11 @@ impl Parser {
 
     fn escape(&mut self) -> Result<Ast, Error> {
         let Some(c) = self.next() else {
-            return Err(Error::Syntax("too short escape sequence".into()));
+            let message = match self.wide {
+                Some(_) => "end pattern at escape",
+                None => "too short escape sequence",
+            };
+            return Err(Error::Syntax(message.into()));
         };
         Ok(match c {
             'A' => Ast::Anchor(Anchor::TextStart),
@@ -1488,6 +1522,13 @@ impl Parser {
     /// One `[...]`. `/x` does not apply inside, and neither does `#`-comment
     /// skipping — `character_classes_spec.rb` checks both.
     fn bracket_class(&mut self) -> Result<Class, Error> {
+        self.open()?;
+        let class = self.bracket_class_body()?;
+        self.depth -= 1;
+        Ok(class)
+    }
+
+    fn bracket_class_body(&mut self) -> Result<Class, Error> {
         let negated = self.eat('^');
         let mut items: Vec<ClassItem> = Vec::new();
         let mut intersect: Vec<Class> = Vec::new();
@@ -1584,7 +1625,7 @@ impl Parser {
     fn bracket_class_rest(&mut self) -> Result<Class, Error> {
         // Reuse the class parser by pretending the `&&` opened a new class:
         // it consumes up to the shared `]`, which is exactly right.
-        self.bracket_class()
+        self.bracket_class_body()
     }
 
     /// `\p{name}`, `\p{^name}` or `\P{name}`, after its `p` or `P`: the
@@ -1709,6 +1750,9 @@ impl Parser {
             value = value * 8 + (self.next().expect("just peeked") as u32 - '0' as u32);
             seen += 1;
         }
+        if let Some(wide) = self.wide {
+            return self.wide_escape(wide, value);
+        }
         if value > 0x7f && (self.encoding.multibyte_coded() || self.encoding == Encoding::Utf8) {
             let lead = u8::try_from(value).map_err(|_| {
                 Error::Unsupported("an octal escape past a byte in a multibyte pattern")
@@ -1739,6 +1783,20 @@ impl Parser {
             ));
         }
         self.encoding.spelled_by(&bytes).ok_or_else(invalid)
+    }
+
+    /// The character a source in UTF-16 or UTF-32 spells a byte at a time,
+    /// from its first: `\x61\x00` is `a` in UTF-16LE, and `\x61` alone is too
+    /// short in any of them. Measured on ruby 4.0.9, which refuses half of a
+    /// surrogate pair and the whole of one the same way, but for a few that
+    /// match nothing.
+    fn wide_escape(&mut self, wide: Wide, first: u32) -> Result<char, Error> {
+        let short = || Error::Syntax("too short multibyte code string".into());
+        let mut bytes = vec![u8::try_from(first).map_err(|_| short())?];
+        while bytes.len() < wide.unit() {
+            bytes.push(self.escaped_byte().ok_or_else(short)?);
+        }
+        wide.char_at(&bytes).map(|(c, _)| c).ok_or_else(short)
     }
 
     /// One byte spelled as an escape, `\xHH` or `\NNN`, consumed; or `None`,
@@ -1829,6 +1887,9 @@ impl Parser {
                     // carries as the `char` with the same number; in UTF-8,
                     // EUC-JP and the other multibyte encodings it leads a
                     // character the escapes after it finish.
+                    if let Some(wide) = self.wide {
+                        return self.wide_escape(wide, n);
+                    }
                     match self.encoding {
                         _ if n <= 0x7f => char::from_u32(n)
                             .ok_or_else(|| Error::Syntax("invalid hex escape".into()))?,
@@ -1837,6 +1898,9 @@ impl Parser {
                     }
                 }
             }
+            // CRuby reads a `\u` before Onigmo sees the pattern, and leaves one
+            // in UTF-16 or UTF-32 for it, to which it is a `u`. Measured.
+            'u' if self.wide.is_some() => 'u',
             'u' => {
                 if self.eat('{') {
                     let mut hex = String::new();

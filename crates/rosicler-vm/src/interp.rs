@@ -38,6 +38,9 @@
 use std::os::unix::ffi::OsStringExt as _;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use rosicler_regex::Limits;
 
 use crate::bytecode::{
     BinOp, BlockRef, CallSite, CatchKind, ClassDef, ConstScope, DefKind, Insn, Iseq, Literal,
@@ -1223,9 +1226,11 @@ fn str_native(
                 stack.push(Value::NIL);
                 return Ok(None);
             }
-            let reading = crate::strings::multibyte(encoding).filter(|&engine| {
-                engine != rosicler_regex::Encoding::Utf8 && arg(2) != Value::FALSE
-            });
+            let reading = crate::strings::multibyte(encoding)
+                .or_else(|| rosicler_regex::Encoding::wide(crate::strings::name(encoding)))
+                .filter(|&engine| {
+                    engine != rosicler_regex::Encoding::Utf8 && arg(2) != Value::FALSE
+                });
             let bytes = strings::live(scope, receiver);
             let starts =
                 |at: usize| reading.is_none_or(|engine| engine.is_char_boundary(bytes, at));
@@ -2288,6 +2293,9 @@ fn thread_native(
             index(0).unwrap_or(usize::MAX),
         )),
         ThreadOp::Check => {
+            if let Some(refusal) = threads::take_refusal(scope) {
+                return Err(refusal);
+            }
             // Its frame on top, nil below it: the interrupt runs before
             // this call answers.
             if threads::check(scope, stack, frames, ids) {
@@ -18272,44 +18280,49 @@ fn native_call<'h>(
         //
         // Every matcher but `match?` sets `$~`, which is why they go through
         // one helper rather than each doing its own thing.
-        Native::RegexpMatchOp | Native::StringMatchOp => {
-            let (regexp, subject) = match native {
-                Native::RegexpMatchOp => (call.receiver, first_arg(&call)),
-                _ => (first_arg(&call), call.receiver),
+        Native::RegexpMatchOp
+        | Native::StringMatchOp
+        | Native::RegexpMatch
+        | Native::RegexpCaseEq
+        | Native::RegexpMatchAll
+        | Native::RegexpMatchAt
+        | Native::RegexpRmatch
+        | Native::RegexpQuietMatch
+        | Native::RegexpMatchP
+        | Native::StringMatchP => {
+            let resumed = scope.regexps_mut().stopped.take();
+            let mut caller = Caller {
+                stack,
+                frames,
+                ids,
+                call: &call,
+                patience: resumed.map_or(Duration::ZERO, |match_| match_.spent * 2),
+                deadline: resumed.and_then(|match_| match_.deadline),
             };
-            // `"str" =~ "str"` is a TypeError in Ruby, not a comparison.
-            if !is_regexp(scope, regexp) {
-                return Err(Error::Raise {
-                    class: "TypeError",
-                    message: format!("type mismatch: {} given", class_name_of(scope, regexp)),
-                });
-            }
-            let data = regexp_match_value(scope, regexp, subject)?;
-            let answer = match match_parts(scope, data) {
-                Some((_, text, groups)) => match groups.first().copied().flatten() {
-                    Some((start, _)) => Value::fixnum(char_offset(&text, start))
-                        .expect("a character offset fits a fixnum"),
-                    None => Value::NIL,
-                },
-                None => Value::NIL,
+            let answer = match regexp_match_native(scope, &mut caller, native) {
+                Ok(answer) => answer,
+                Err(error) => {
+                    let Some(stopped) = scope.regexps_mut().stopped.take() else {
+                        return Err(error);
+                    };
+                    let forwarded = regexp_again(scope, call, native, stopped);
+                    return dispatch(scope, stack, frames, forwarded, proc_class, ids);
+                }
             };
-            stack.push(answer);
-            Ok(None)
-        }
-        Native::RegexpMatch => {
-            let (regexp, subject) = (call.receiver, first_arg(&call));
-            let data = regexp_match_from(scope, regexp, subject, nth_arg(&call, 1))?;
             // With a block, a match is yielded and the block's value is the
             // answer; no match yields nothing and answers nil. Measured. The
             // block's frame is pushed here rather than from a Ruby wrapper so
             // `$~` stays set in the caller's frame, where Ruby puts it.
-            if call.block != Value::NIL && data != Value::NIL {
+            if matches!(native, Native::RegexpMatch)
+                && call.block != Value::NIL
+                && answer != Value::NIL
+            {
                 let block = call.block;
                 let inner = Pending {
                     cache: None,
                     name: call.name,
                     receiver: block,
-                    args: vec![data],
+                    args: vec![answer],
                     keywords: Vec::new(),
                     block: Value::NIL,
                     block_is_literal: false,
@@ -18324,29 +18337,28 @@ fn native_call<'h>(
                 push_proc_frame(scope, stack, frames, &inner, block, ids)?;
                 return Ok(None);
             }
-            stack.push(data);
+            stack.push(answer);
             Ok(None)
         }
-        Native::RegexpCaseEq => {
-            // A Symbol is matched as its name; anything else that is not a
-            // String is simply not a match — `===` never raises. Measured.
-            let mut subject = first_arg(&call);
-            if let Some(name) = subject.as_symbol() {
-                let text = symbol_name(name);
-                subject = string_new(scope, &text);
-            } else if string_bytes(scope, subject).is_none() {
-                scope.set_last_match(Value::NIL);
-                stack.push(Value::FALSE);
-                return Ok(None);
-            }
-            let data = regexp_match_value(scope, call.receiver, subject)?;
-            stack.push(bool_value(data != Value::NIL));
-            Ok(None)
-        }
-        Native::RegexpMatchAll => {
-            let value = regexp_match_all(scope, call.receiver, first_arg(&call))?;
-            stack.push(value);
-            Ok(None)
+        Native::RegexpResume => {
+            let int = |nth: usize| nth_arg(&call, nth).as_fixnum();
+            let nanos = |n: i64| Duration::from_nanos(n.max(0).unsigned_abs());
+            let native = int(0)
+                .and_then(|n| REGEXP_MATCHERS.get(usize::try_from(n).ok()?))
+                .copied()
+                .expect("`__again__` hands on what it was given");
+            let receiver = nth_arg(&call, 3);
+            let args = array_elements(scope, nth_arg(&call, 4)).unwrap_or_default();
+            scope.regexps_mut().stopped = Some(crate::regexp::Stopped {
+                spent: nanos(int(1).unwrap_or(0)),
+                deadline: int(2).and_then(|left| Instant::now().checked_add(nanos(left))),
+            });
+            let resumed = Pending {
+                receiver,
+                args,
+                ..call
+            };
+            native_call(scope, stack, frames, resumed, native, proc_class, ids)
         }
         Native::RegexpInitialize => {
             regexp_initialize(
@@ -18375,82 +18387,6 @@ fn native_call<'h>(
             stack.push(Value::NIL);
             Ok(None)
         }
-        Native::RegexpMatchAt => {
-            let program = regexp_program_checked(scope, call.receiver, "__match_at__")?;
-            let subject = first_arg(&call);
-            let engine = regexp_match_encoding(scope, call.receiver, subject)?;
-            let text = string_bytes(scope, subject).unwrap_or_default();
-            let at = nth_arg(&call, 1).as_fixnum().unwrap_or(0).max(0) as usize;
-            let anchored = nth_arg(&call, 2).is_truthy();
-            let boundary = engine.is_char_boundary(&text, at);
-            if at > text.len() || !boundary {
-                stack.push(Value::NIL);
-                return Ok(None);
-            }
-            let deadline = regexp_deadline(scope, call.receiver);
-            let found = if anchored {
-                program.match_until(&text, at, engine, deadline)
-            } else {
-                program.find_until(&text, at, engine, deadline)
-            }
-            .map_err(|e| regexp_error(&e))?;
-            let value = match found {
-                None => Value::NIL,
-                Some(caps) => {
-                    let mut offsets = Vec::with_capacity(caps.len() * 2);
-                    for group in 0..caps.len() {
-                        match caps.group(group) {
-                            Some((start, end)) => {
-                                offsets.push(
-                                    Value::fixnum(start as i64).expect("an offset fits a fixnum"),
-                                );
-                                offsets.push(
-                                    Value::fixnum(end as i64).expect("an offset fits a fixnum"),
-                                );
-                            }
-                            None => {
-                                offsets.push(Value::NIL);
-                                offsets.push(Value::NIL);
-                            }
-                        }
-                    }
-                    new_array(scope, &offsets)
-                }
-            };
-            stack.push(value);
-            Ok(None)
-        }
-        Native::RegexpRmatch => {
-            let data = regexp_search(
-                scope,
-                call.receiver,
-                first_arg(&call),
-                nth_arg(&call, 1),
-                true,
-            )?;
-            stack.push(data);
-            Ok(None)
-        }
-        Native::RegexpQuietMatch => {
-            let saved = scope.last_match();
-            let data = regexp_match_from(scope, call.receiver, first_arg(&call), Value::NIL)?;
-            scope.set_last_match(saved);
-            stack.push(data);
-            Ok(None)
-        }
-        Native::RegexpMatchP | Native::StringMatchP => {
-            let (regexp, subject) = match native {
-                Native::RegexpMatchP => (call.receiver, first_arg(&call)),
-                _ => (first_arg(&call), call.receiver),
-            };
-            // `match?` is the one that does not touch `$~`, so the previous
-            // match has to survive it.
-            let saved = scope.last_match();
-            let data = regexp_match_from(scope, regexp, subject, nth_arg(&call, 1))?;
-            scope.set_last_match(saved);
-            stack.push(bool_value(data != Value::NIL));
-            Ok(None)
-        }
         Native::RegexpNameTable => {
             let program = regexp_program_checked(scope, call.receiver, "names")?;
             let pairs: Vec<(String, usize)> = program
@@ -18458,9 +18394,10 @@ fn native_call<'h>(
                 .iter()
                 .map(|(name, index)| (name.clone(), *index))
                 .collect();
+            let wide = regexp_wide(scope, call.receiver);
             let mut flat = Vec::with_capacity(pairs.len() * 2);
             for (name, index) in pairs {
-                flat.push(string_new(scope, &name));
+                flat.push(group_name(scope, wide, &name));
                 flat.push(
                     Value::fixnum(i64::try_from(index).unwrap_or(i64::MAX))
                         .expect("a group index fits a fixnum"),
@@ -18946,6 +18883,7 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
         (Builtin::Regexp, &["__match_all__"], Native::RegexpMatchAll),
         (Builtin::Regexp, &["__match_at__"], Native::RegexpMatchAt),
         (Builtin::Regexp, &["__rmatch__"], Native::RegexpRmatch),
+        (Builtin::Regexp, &["__resume__"], Native::RegexpResume),
         (
             Builtin::Regexp,
             &["__initialize__"],
@@ -24116,7 +24054,9 @@ fn case_eq(
                 operands: "a regexp and an object that may convert",
             });
         }
-        let found = regexp_match_value(scope, condition, subject);
+        let found = regexp_match_value(scope, None, condition, subject);
+        // One that was asked to stop is made again by `Regexp#===`.
+        scope.regexps_mut().stopped = None;
         if found.is_err() {
             scope.take_pending_warning();
         }
@@ -24275,6 +24215,13 @@ pub fn inspect(scope: &mut HandleScope<'_>, value: Value) -> String {
 // because the subject is right there to convert with and storing both would
 // mean keeping them in step.
 
+/// What a match that was asked to stop answers. `Regexps::stopped` says so to
+/// the primitive that made it, and a `when` sends `===` instead.
+const MATCH_STOPPED: Error = Error::NoDispatch {
+    op: "=~",
+    operands: "a match that was asked to stop",
+};
+
 /// What a refusal from the regex engine means to the VM.
 fn regexp_error(error: &rosicler_regex::Error) -> Error {
     match error {
@@ -24291,6 +24238,7 @@ fn regexp_error(error: &rosicler_regex::Error) -> Error {
         rosicler_regex::Error::Timeout => {
             Error::raise("Regexp::TimeoutError", "regexp match timeout")
         }
+        rosicler_regex::Error::Interrupted => MATCH_STOPPED,
     }
 }
 
@@ -24644,6 +24592,17 @@ fn regexp_build(
             },
         ));
     }
+    // UTF-16 and UTF-32 with no byte order among them: no pattern is in one.
+    if crate::strings::dummy(encoding) && fixed.is_none() {
+        let shown = regexp_wide_display(source, encoding);
+        return Err(Error::raise(
+            "RegexpError",
+            format!(
+                "can't make regexp with dummy encoding: /{}/",
+                String::from_utf8_lossy(&shown)
+            ),
+        ));
+    }
     let (encoding, options) = regexp_encoding(source, encoding, options, fixed);
     // The engine reads each encoding it knows in its own way: a binary or
     // single-byte pattern a byte to a character, a multibyte one a multibyte
@@ -24660,9 +24619,17 @@ fn regexp_build(
         // which is all a pattern's syntax is made of.
         _ if crate::transcode::wide(encoding) => {
             match crate::transcode::decode_wide(encoding, source) {
-                Some(text) => (text, rosicler_regex::Encoding::Utf8),
+                Some(text) => (
+                    text,
+                    regexp_engine(encoding).unwrap_or(rosicler_regex::Encoding::Utf8),
+                ),
                 None => {
-                    return Err(Error::raise("RegexpError", "invalid multibyte character"));
+                    let shown = regexp_wide_display(source, encoding);
+                    let shown = String::from_utf8_lossy(&shown);
+                    return Err(Error::raise(
+                        "RegexpError",
+                        format!("invalid multibyte character: /{shown}/"),
+                    ));
                 }
             }
         }
@@ -24704,6 +24671,9 @@ fn regexp_build(
         .map_err(|e| {
             if engine == rosicler_regex::Encoding::Utf8 {
                 regexp_source_error(&e, &pattern)
+            } else if crate::transcode::wide(encoding) {
+                let shown = regexp_wide_display(source, encoding);
+                regexp_source_error(&e, &String::from_utf8_lossy(&shown))
             } else {
                 regexp_source_error(&e, &regexp_display(source, engine))
             }
@@ -24831,10 +24801,11 @@ fn string_text(scope: &mut HandleScope<'_>, value: Value) -> Option<String> {
 /// Match `regexp` against `subject`, answer a `MatchData` or nil, and set `$~`.
 fn regexp_match_value(
     scope: &mut HandleScope<'_>,
+    caller: Option<&mut Caller<'_>>,
     regexp: Value,
     subject: Value,
 ) -> Result<Value, Error> {
-    regexp_match_from(scope, regexp, subject, Value::NIL)
+    regexp_search(scope, caller, regexp, subject, Value::NIL, false)
 }
 
 /// How the engine is to read `subject` for `regexp`, or why the two cannot
@@ -24924,12 +24895,6 @@ fn regexp_match_encoding(
         }
         theirs
     };
-    if crate::transcode::wide(chosen) {
-        return Err(Error::Unknowable {
-            what: "matching a regexp against a UTF-16 or UTF-32 string",
-            needs: "a regex engine that reads UTF-16 and UTF-32 subjects",
-        });
-    }
     match regexp_engine(chosen) {
         Some(engine) if engine.uncarried(&bytes) => Err(Error::Unknowable {
             what: "matching a regexp against a GB18030 string with a four-byte code no character is assigned",
@@ -24951,14 +24916,19 @@ fn regexp_match_encoding(
 /// and the carriers' Shift_JIS as Shift_JIS, whose characters it bounds and
 /// classes alike, and the rest the same way (#388) — and every other
 /// single-byte encoding by its own table, or as BINARY when Onigmo classes
-/// nothing past ASCII in it (#372).
+/// nothing past ASCII in it (#372). UTF-16 and UTF-32 in one byte order are
+/// read a character at a time, for the same program as UTF-8.
 fn regexp_engine(encoding: u8) -> Option<rosicler_regex::Encoding> {
     use crate::strings::{BINARY, US_ASCII, UTF_8};
     match encoding {
         BINARY | US_ASCII => Some(rosicler_regex::Encoding::Binary),
         UTF_8 => Some(rosicler_regex::Encoding::Utf8),
-        _ => crate::strings::multibyte(encoding)
-            .or_else(|| rosicler_regex::Encoding::single_byte(crate::strings::name(encoding))),
+        _ => {
+            let name = crate::strings::name(encoding);
+            crate::strings::multibyte(encoding)
+                .or_else(|| rosicler_regex::Encoding::wide(name))
+                .or_else(|| rosicler_regex::Encoding::single_byte(name))
+        }
     }
 }
 
@@ -25022,24 +24992,15 @@ fn encoding_label(index: u8) -> String {
     }
 }
 
-/// The same, from a starting position.
+/// [`regexp_match_value`] from a starting position, or with `reverse` the
+/// backward search from there that `String#rindex` makes: each character start
+/// from `pos` down to 0 is tried in turn, `\G` anchored at `pos` for every one.
 ///
 /// `pos` is in *characters* and may be negative, counting back from the end —
 /// `Regexp#match` and `String#match` both take one, and both spell it that way.
-fn regexp_match_from(
-    scope: &mut HandleScope<'_>,
-    regexp: Value,
-    subject: Value,
-    pos: Value,
-) -> Result<Value, Error> {
-    regexp_search(scope, regexp, subject, pos, false)
-}
-
-/// [`regexp_match_from`], or with `reverse` the backward search from `pos`
-/// that `String#rindex` makes: each character start from `pos` down to 0 is
-/// tried in turn, `\G` anchored at `pos` for every one.
 fn regexp_search(
     scope: &mut HandleScope<'_>,
+    caller: Option<&mut Caller<'_>>,
     regexp: Value,
     subject: Value,
     pos: Value,
@@ -25069,6 +25030,7 @@ fn regexp_search(
         });
     };
     let engine = regexp_match_encoding(scope, regexp, subject)?;
+    let matched = Matched::new(scope, subject);
 
     // A position past either end of the subject is no match at all, rather
     // than an error.
@@ -25090,7 +25052,8 @@ fn regexp_search(
             let single = matches!(
                 engine,
                 rosicler_regex::Encoding::Binary | rosicler_regex::Encoding::Single(_)
-            ) || bytes.is_ascii();
+            ) || (!matches!(engine, rosicler_regex::Encoding::Wide(_))
+                && bytes.is_ascii());
             if !single {
                 starts.push(0);
                 while let Some(&at) = starts.last().filter(|&&at| at < bytes.len()) {
@@ -25115,56 +25078,374 @@ fn regexp_search(
         }
     };
 
-    let deadline = regexp_deadline(scope, regexp);
-    let found = if reverse {
-        let mut at = start;
-        loop {
-            let found = program
-                .match_anchored(&bytes, at, start, engine, deadline)
-                .map_err(|e| regexp_error(&e))?;
-            if found.is_some() || at == 0 {
-                break found;
-            }
-            // The character start before `at`: a byte back when every
-            // character is one, else the one `starts` holds.
-            at = match starts.binary_search(&at) {
-                Ok(index) | Err(index) if !starts.is_empty() => starts[index.saturating_sub(1)],
-                _ => at - 1,
-            };
-        }
+    let seek = if reverse {
+        Seek::Back(start, &starts)
     } else {
-        program
-            .find_until(&bytes, start, engine, deadline)
-            .map_err(|e| regexp_error(&e))?
+        Seek::From(start)
     };
+    let found = regexp_run(
+        scope, caller, regexp, subject, &program, &bytes, engine, seek,
+    )?;
     let Some(caps) = found else {
         scope.set_last_match(Value::NIL);
         return Ok(Value::NIL);
     };
 
-    let mut offsets = Vec::with_capacity(caps.len() * 2);
-    for group in 0..caps.len() {
-        match caps.group(group) {
-            Some((start, end)) => {
-                offsets.push(
-                    Value::fixnum(i64::try_from(start).unwrap_or(i64::MAX))
-                        .expect("an offset fits a fixnum"),
-                );
-                offsets.push(
-                    Value::fixnum(i64::try_from(end).unwrap_or(i64::MAX))
-                        .expect("an offset fits a fixnum"),
-                );
-            }
-            None => {
-                offsets.push(Value::NIL);
-                offsets.push(Value::NIL);
-            }
+    let offsets = regexp_offsets(&caps);
+    let text = matched.text(scope, &bytes);
+    let data = match_data_new(scope, regexp, text, &offsets);
+    scope.set_last_match(data);
+    Ok(data)
+}
+
+/// The primitives that match, by the number `Regexp#__again__` is told one by.
+const REGEXP_MATCHERS: [Native; 10] = [
+    Native::RegexpMatchOp,
+    Native::StringMatchOp,
+    Native::RegexpMatch,
+    Native::RegexpCaseEq,
+    Native::RegexpMatchAll,
+    Native::RegexpMatchAt,
+    Native::RegexpRmatch,
+    Native::RegexpQuietMatch,
+    Native::RegexpMatchP,
+    Native::StringMatchP,
+];
+
+/// The call that makes `call`, a primitive's match that was asked to stop,
+/// again: `Regexp#__again__` meets what asked first, a signal's handler or
+/// another thread's raise, and nothing comes back here if that raises.
+fn regexp_again(
+    scope: &mut HandleScope<'_>,
+    call: Pending,
+    native: Native,
+    stopped: crate::regexp::Stopped,
+) -> Pending {
+    for &value in call.args.iter().chain([&call.receiver, &call.block]) {
+        scope.root(value);
+    }
+    let which = REGEXP_MATCHERS
+        .iter()
+        .position(|&matcher| matcher == native)
+        .expect("only a primitive that matches stops");
+    let nanos = |time: Duration| {
+        Value::fixnum(i64::try_from(time.as_nanos()).unwrap_or(i64::MAX)).unwrap_or(Value::NIL)
+    };
+    let left = stopped
+        .deadline
+        .map(|due| due.saturating_duration_since(Instant::now()));
+    let args = new_array(scope, &call.args);
+    let regexp = match native {
+        Native::StringMatchOp | Native::StringMatchP => first_arg(&call),
+        _ => call.receiver,
+    };
+    Pending {
+        name: crate::shared::symbols::intern("__again__"),
+        args: vec![
+            Value::fixnum(which as i64).expect("a small index is a fixnum"),
+            nanos(stopped.spent),
+            left.map_or(Value::NIL, nanos),
+            call.receiver,
+            args,
+        ],
+        receiver: regexp,
+        cache: None,
+        target: Target::Method,
+        owner: None,
+        defined_as: None,
+        ..call
+    }
+}
+
+/// How long a thread that matches may keep others waiting before its match
+/// goes on outside the lock: CRuby's time slice.
+const REGEXP_TURN: Duration = Duration::from_millis(100);
+
+/// The primitive a match is made for, and what it takes to make the match
+/// outside the lock.
+struct Caller<'a> {
+    stack: &'a mut Stack,
+    frames: &'a mut Vec<Call>,
+    ids: &'a mut u64,
+    call: &'a Pending,
+    /// How long the match goes on before it listens to what asks it to stop.
+    patience: Duration,
+    /// When a match made again was due to give up when it began.
+    deadline: Option<Instant>,
+}
+
+impl Caller<'_> {
+    /// Keep what the call holds, and `also`, while other threads run.
+    fn root(&self, scope: &mut HandleScope<'_>, also: &[Value]) {
+        let call = self.call;
+        for &value in call.args.iter().chain([&call.receiver, &call.block]) {
+            scope.root(value);
+        }
+        for &value in also {
+            scope.root(value);
         }
     }
 
-    let data = match_data_new(scope, regexp, subject, &offsets);
-    scope.set_last_match(data);
-    Ok(data)
+    /// [`threads::working_outside`].
+    fn outside<R>(
+        &mut self,
+        scope: &mut HandleScope<'_>,
+        call: impl FnOnce(&threads::Unblock) -> R,
+    ) -> R {
+        threads::working_outside(scope, self.stack, self.frames, self.ids, call)
+    }
+}
+
+/// Where a match is looked for.
+#[derive(Clone, Copy)]
+enum Seek<'a> {
+    /// The first place from here on.
+    From(usize),
+    /// Here and nowhere else.
+    At(usize),
+    /// The last place from here back, given where each character starts
+    /// unless every one is a byte.
+    Back(usize, &'a [usize]),
+}
+
+impl Seek<'_> {
+    fn run(
+        self,
+        program: &rosicler_regex::Regex,
+        bytes: &[u8],
+        engine: rosicler_regex::Encoding,
+        limits: Limits<'_>,
+    ) -> Result<Option<rosicler_regex::Captures>, rosicler_regex::Error> {
+        let (start, starts) = match self {
+            Seek::From(start) => return program.find_until(bytes, start, engine, limits),
+            Seek::At(at) => return program.match_until(bytes, at, engine, limits),
+            Seek::Back(start, starts) => (start, starts),
+        };
+        let mut index = starts.partition_point(|&at| at < start);
+        let mut at = start;
+        let mut tried = 0_u32;
+        loop {
+            let found = program.match_anchored(bytes, at, start, engine, limits)?;
+            if found.is_some() || at == 0 {
+                return Ok(found);
+            }
+            // A step is too short to look at the time by itself.
+            tried = tried.wrapping_add(1);
+            if tried % 1024 == 0 {
+                if limits.deadline.is_some_and(|due| Instant::now() >= due) {
+                    return Err(rosicler_regex::Error::Timeout);
+                }
+                if limits.asked.is_some_and(|asked| asked()) {
+                    return Err(rosicler_regex::Error::Interrupted);
+                }
+            }
+            index = index.saturating_sub(1);
+            at = if starts.is_empty() {
+                at - 1
+            } else {
+                starts[index]
+            };
+        }
+    }
+}
+
+/// Run the engine, for as long as the match takes, as CRuby does: what ends
+/// one that would go on for ever is its timeout, a signal, or another thread.
+///
+/// A program's only thread keeps the lock and looks for signals. One with
+/// others, or other Ractors, that is matching when it has had the lock for
+/// [`REGEXP_TURN`] starts again outside it, where they run beside it. `bytes`
+/// is a copy, so nothing it reads is the heap's.
+///
+/// An embedder that gave the program a budget has the engine's own instead,
+/// and nothing else, unless a timeout is set.
+#[allow(clippy::too_many_arguments)]
+fn regexp_run(
+    scope: &mut HandleScope<'_>,
+    mut caller: Option<&mut Caller<'_>>,
+    regexp: Value,
+    subject: Value,
+    program: &rosicler_regex::Regex,
+    bytes: &[u8],
+    engine: rosicler_regex::Encoding,
+    seek: Seek<'_>,
+) -> Result<Option<rosicler_regex::Captures>, Error> {
+    use rosicler_regex::Error::Interrupted;
+    let resumed = caller.as_mut().and_then(|caller| caller.deadline.take());
+    let deadline = resumed.or_else(|| regexp_deadline(scope, regexp));
+    let run = |limits: Limits<'_>| seek.run(program, bytes, engine, limits);
+    if scope.budget().is_some() {
+        let limits = deadline.map_or_else(|| Limits::for_subject(bytes.len()), Limits::until);
+        return run(limits).map_err(|e| regexp_error(&e));
+    }
+    // ponytail: a match cannot be taken up where it stopped, so one that a
+    // handler let go on starts again, and listens again only once it has run
+    // for twice as long as before: it ends however often signals come, and an
+    // interrupt after the first can wait that long. Keeping the machine's state
+    // across the handler is the way past it.
+    let patience = caller.as_ref().map_or(Duration::ZERO, |c| c.patience);
+    // Read first by a match that goes on long enough to ask.
+    let began = std::cell::Cell::new((!patience.is_zero()).then(Instant::now));
+    let start = || {
+        let at = began.get().unwrap_or_else(Instant::now);
+        began.set(Some(at));
+        at
+    };
+    let elapsed = || start().elapsed();
+    // Or since when others have waited: counted over everything the thread
+    // does with the lock, so that many matches in a row, each shorter than a
+    // turn, take one turn together.
+    let undisturbed = threads::undisturbed(scope).ok_or_else(|| threads::held_since(scope));
+    let asked = || {
+        start();
+        match &undisturbed {
+            Ok(unblock) => unblock.asked() && elapsed() >= patience,
+            Err(since) => since.elapsed() >= REGEXP_TURN,
+        }
+    };
+    let mut found = run(Limits {
+        deadline,
+        asked: Some(&asked),
+        ..Limits::default()
+    });
+    if found == Err(Interrupted)
+        && undisturbed.is_err()
+        && let Some(caller) = caller
+    {
+        caller.root(scope, &[regexp, subject]);
+        found = caller.outside(scope, |unblock| {
+            let asked = || unblock.asked() && elapsed() >= patience;
+            run(Limits {
+                deadline,
+                asked: Some(&asked),
+                ..Limits::default()
+            })
+        });
+    }
+    if found == Err(Interrupted) {
+        scope.regexps_mut().stopped = Some(crate::regexp::Stopped {
+            spent: elapsed().max(patience / 2),
+            deadline,
+        });
+    }
+    found.map_err(|e| regexp_error(&e))
+}
+
+/// What each primitive that matches answers. Every one but `match?` and the
+/// core library's own sets `$~`.
+fn regexp_match_native(
+    scope: &mut HandleScope<'_>,
+    caller: &mut Caller<'_>,
+    native: Native,
+) -> Result<Value, Error> {
+    let call = caller.call;
+    let (regexp, subject) = match native {
+        Native::StringMatchOp | Native::StringMatchP => (first_arg(call), call.receiver),
+        _ => (call.receiver, first_arg(call)),
+    };
+    match native {
+        Native::RegexpMatchOp | Native::StringMatchOp => {
+            // `"str" =~ "str"` is a TypeError in Ruby, not a comparison.
+            if !is_regexp(scope, regexp) {
+                return Err(Error::Raise {
+                    class: "TypeError",
+                    message: format!("type mismatch: {} given", class_name_of(scope, regexp)),
+                });
+            }
+            let data = regexp_match_value(scope, Some(caller), regexp, subject)?;
+            Ok(match match_parts(scope, data) {
+                Some((_, text, groups)) => match groups.first().copied().flatten() {
+                    Some((start, _)) => Value::fixnum(char_offset(&text, start))
+                        .expect("a character offset fits a fixnum"),
+                    None => Value::NIL,
+                },
+                None => Value::NIL,
+            })
+        }
+        Native::RegexpCaseEq => {
+            // A Symbol is matched as its name; anything else that is not a
+            // String is simply not a match — `===` never raises. Measured.
+            let mut subject = subject;
+            if let Some(name) = subject.as_symbol() {
+                let text = symbol_name(name);
+                subject = string_new(scope, &text);
+            } else if string_bytes(scope, subject).is_none() {
+                scope.set_last_match(Value::NIL);
+                return Ok(Value::FALSE);
+            }
+            let data = regexp_match_value(scope, Some(caller), regexp, subject)?;
+            Ok(bool_value(data != Value::NIL))
+        }
+        Native::RegexpMatchAll => regexp_match_all(scope, caller, regexp, subject),
+        Native::RegexpMatchAt => regexp_match_at(scope, caller, regexp, subject),
+        Native::RegexpRmatch => {
+            let pos = nth_arg(call, 1);
+            regexp_search(scope, Some(caller), regexp, subject, pos, true)
+        }
+        Native::RegexpQuietMatch => {
+            let saved = scope.last_match();
+            let data = regexp_match_value(scope, Some(caller), regexp, subject)?;
+            scope.set_last_match(saved);
+            Ok(data)
+        }
+        Native::RegexpMatchP | Native::StringMatchP => {
+            // `match?` is the one that does not touch `$~`, so the previous
+            // match has to survive it.
+            let saved = scope.last_match();
+            let pos = nth_arg(call, 1);
+            let data = regexp_search(scope, Some(caller), regexp, subject, pos, false)?;
+            scope.set_last_match(saved);
+            Ok(bool_value(data != Value::NIL))
+        }
+        _ => {
+            let pos = nth_arg(call, 1);
+            regexp_search(scope, Some(caller), regexp, subject, pos, false)
+        }
+    }
+}
+
+/// [`Native::RegexpMatchAt`]: the byte offsets of a match that starts at one
+/// byte or, unless `anchored`, after it, which is what `StringScanner` asks.
+fn regexp_match_at(
+    scope: &mut HandleScope<'_>,
+    caller: &mut Caller<'_>,
+    regexp: Value,
+    subject: Value,
+) -> Result<Value, Error> {
+    let program = regexp_program_checked(scope, regexp, "__match_at__")?;
+    let engine = regexp_match_encoding(scope, regexp, subject)?;
+    let text = string_bytes(scope, subject).unwrap_or_default();
+    let at = nth_arg(caller.call, 1).as_fixnum().unwrap_or(0).max(0) as usize;
+    if at > text.len() || !engine.is_char_boundary(&text, at) {
+        return Ok(Value::NIL);
+    }
+    let seek = if nth_arg(caller.call, 2).is_truthy() {
+        Seek::At(at)
+    } else {
+        Seek::From(at)
+    };
+    let caller = Some(caller);
+    let found = regexp_run(
+        scope, caller, regexp, subject, &program, &text, engine, seek,
+    )?;
+    let Some(caps) = found else {
+        return Ok(Value::NIL);
+    };
+    let offsets = regexp_offsets(&caps);
+    Ok(new_array(scope, &offsets))
+}
+
+/// Each group's start and end, nil for one that took no part.
+fn regexp_offsets(caps: &rosicler_regex::Captures) -> Vec<Value> {
+    let fixnum = |at: usize| {
+        Value::fixnum(i64::try_from(at).unwrap_or(i64::MAX)).expect("an offset fits a fixnum")
+    };
+    (0..caps.len())
+        .flat_map(|group| match caps.group(group) {
+            Some((start, end)) => [fixnum(start), fixnum(end)],
+            None => [Value::NIL; 2],
+        })
+        .collect()
 }
 
 /// [`Native::RegexpMatchAll`]: the matches `gsub` and `scan` walk.
@@ -25174,6 +25455,7 @@ fn regexp_search(
 /// after a non-empty one is found, as Ruby finds it.
 fn regexp_match_all(
     scope: &mut HandleScope<'_>,
+    caller: &mut Caller<'_>,
     regexp: Value,
     subject: Value,
 ) -> Result<Value, Error> {
@@ -25189,48 +25471,62 @@ fn regexp_match_all(
     let Some(text) = string_bytes(scope, subject) else {
         return Ok(Value::NIL);
     };
-    // One frozen copy for every match to share. `match_data_new` would make
-    // one each, which is the whole subject again per match.
-    let subject = {
-        let original = scope.root(subject);
-        if scope.is_frozen(original) {
-            subject
-        } else {
-            let encoding = string_encoding(scope, subject).unwrap_or(crate::strings::UTF_8);
-            let copy = string_bytes_in(scope, Builtin::String.id(), &text, encoding);
-            let copy = scope.root(copy);
-            scope.freeze(copy);
-            scope.get(copy)
-        }
-    };
+    // One frozen copy for every match to share, not the whole subject again per
+    // match.
+    let subject = Matched::new(scope, subject).text(scope, &text);
     let subject = {
         let handle = scope.root(subject);
         scope.get(handle)
     };
     let mut found = Vec::new();
     let mut start = 0;
+    let began = Instant::now();
+    // Each match listens for itself, and only one that goes on for a while,
+    // once the walk's patience is over.
+    let patience = caller.patience;
     while start <= text.len() {
-        let deadline = regexp_deadline(scope, regexp);
-        let Some(caps) = program
-            .find_until(&text, start, engine, deadline)
-            .map_err(|e| regexp_error(&e))?
-        else {
-            break;
-        };
-        let mut offsets = Vec::with_capacity(caps.len() * 2);
-        for group in 0..caps.len() {
-            match caps.group(group) {
-                Some((from, to)) => {
-                    for at in [from, to] {
-                        offsets.push(
-                            Value::fixnum(i64::try_from(at).unwrap_or(i64::MAX))
-                                .expect("an offset fits a fixnum"),
-                        );
-                    }
+        // Between many short ones another thread is let run, or a signal
+        // seen, as often as it would be between instructions.
+        if found.len() % 256 == 255 && scope.budget().is_none() {
+            let asked = match threads::undisturbed(scope) {
+                Some(unblock) => unblock.asked(),
+                None if threads::held_since(scope).elapsed() < REGEXP_TURN => false,
+                None => {
+                    caller.root(scope, &[regexp, subject]);
+                    caller.outside(scope, threads::Unblock::asked)
                 }
-                None => offsets.extend([Value::NIL, Value::NIL]),
+            };
+            if asked && began.elapsed() >= patience {
+                scope.regexps_mut().stopped = Some(crate::regexp::Stopped {
+                    spent: began.elapsed().max(patience / 2),
+                    deadline: None,
+                });
+                return Err(MATCH_STOPPED);
             }
         }
+        if !caller.patience.is_zero() {
+            caller.patience = patience.saturating_sub(began.elapsed());
+        }
+        let seek = Seek::From(start);
+        let caps = regexp_run(
+            scope,
+            Some(caller),
+            regexp,
+            subject,
+            &program,
+            &text,
+            engine,
+            seek,
+        );
+        // Made again, it is the whole walk that is.
+        if let Some(stopped) = &mut scope.regexps_mut().stopped {
+            stopped.spent = began.elapsed().max(patience / 2);
+            stopped.deadline = None;
+        }
+        let Some(caps) = caps? else {
+            break;
+        };
+        let offsets = regexp_offsets(&caps);
         let Some((from, to)) = caps.group(0) else {
             break;
         };
@@ -25251,28 +25547,46 @@ fn regexp_match_all(
     Ok(new_array(scope, &values))
 }
 
+/// What a match has to know of its subject before it is made to keep the text
+/// it matched: outside the lock, another thread may change the String.
+struct Matched {
+    /// The String itself, when nothing can change it.
+    frozen: Option<Value>,
+    encoding: u8,
+}
+
+impl Matched {
+    fn new(scope: &mut HandleScope<'_>, subject: Value) -> Matched {
+        let handle = scope.root(subject);
+        Matched {
+            frozen: scope.is_frozen(handle).then_some(subject),
+            encoding: crate::strings::encoding(scope, handle),
+        }
+    }
+
+    /// The text a `MatchData` keeps, given the `bytes` that were matched: a
+    /// frozen copy unless the subject was frozen already, as CRuby's
+    /// `rb_str_new_frozen` does. Measured, `md.string` is frozen and is not the
+    /// caller's String, so mutating that String later cannot change what the
+    /// match reports.
+    fn text(&self, scope: &mut HandleScope<'_>, bytes: &[u8]) -> Value {
+        if let Some(subject) = self.frozen {
+            return subject;
+        }
+        let copy = string_bytes_in(scope, Builtin::String.id(), bytes, self.encoding);
+        let copy = scope.root(copy);
+        scope.freeze(copy);
+        scope.get(copy)
+    }
+}
+
+/// The `MatchData` of a match in `subject`, a frozen String.
 fn match_data_new(
     scope: &mut HandleScope<'_>,
     regexp: Value,
     subject: Value,
     offsets: &[Value],
 ) -> Value {
-    // The subject is kept as a frozen copy unless it is frozen already, as
-    // CRuby's `rb_str_new_frozen` does: measured, `md.string` is frozen and is
-    // not the caller's String, so mutating that String later cannot change
-    // what the match reports.
-    let original = scope.root(subject);
-    let subject = if scope.is_frozen(original) {
-        subject
-    } else if let Some(bytes) = string_bytes(scope, subject) {
-        let encoding = string_encoding(scope, subject).unwrap_or(crate::strings::UTF_8);
-        let copy = string_bytes_in(scope, Builtin::String.id(), &bytes, encoding);
-        let copy = scope.root(copy);
-        scope.freeze(copy);
-        scope.get(copy)
-    } else {
-        subject
-    };
     let array = new_array(scope, offsets);
     let class = class_handle(scope, Builtin::MatchData);
     let (payload, slots) = crate::regexp::match_shape();
@@ -26634,7 +26948,8 @@ fn regexp_wide_to_s(
             nested.slot(handle, crate::regexp::REGEXP_SOURCE)
         };
         let mut shown = b"/".to_vec();
-        shown.extend(string_bytes(scope, source).unwrap_or_default());
+        let source = string_bytes(scope, source).unwrap_or_default();
+        shown.extend(regexp_wide_display(&source, encoding));
         shown.push(b'/');
         shown.extend(program.flags().to_letters().bytes());
         (shown, crate::strings::US_ASCII)
@@ -26652,6 +26967,73 @@ fn regexp_wide_to_s(
     };
     let string = class_handle(scope, Builtin::String);
     string_alloc(scope, string, &bytes, encoding)
+}
+
+/// The source of a pattern in UTF-16 or UTF-32 as `inspect` and an error show
+/// it, CRuby's `rb_reg_expr_str`: ASCII as its bytes in that encoding, and what
+/// is escaped in one byte a character, so the two are mixed. A dummy encoding's
+/// is a character a byte.
+fn regexp_wide_display(source: &[u8], encoding: u8) -> Vec<u8> {
+    let char_at = |at: usize| {
+        if !crate::transcode::wide(encoding) {
+            let byte = source.get(at).copied().filter(u8::is_ascii)?;
+            return Some((char::from(byte), 1));
+        }
+        let (c, len) = crate::transcode::wide_char(encoding, source.get(at..)?)??;
+        Some((c?, len))
+    };
+    let mut shown = Vec::with_capacity(source.len());
+    let mut at = 0;
+    while at < source.len() {
+        let Some((c, len)) = char_at(at) else {
+            shown.extend(format!("\\x{:02X}", source[at]).bytes());
+            at += 1;
+            continue;
+        };
+        // What a backslash escapes is not escaped again.
+        let next = if c == '\\' { char_at(at + len) } else { None };
+        let end = at + len + next.map_or(0, |(_, len)| len);
+        match u32::from(c) {
+            code @ 0x1_0000.. => shown.extend(format!("\\u{{{code:X}}}").bytes()),
+            code @ 0x80.. => shown.extend(format!("\\u{code:04X}").bytes()),
+            code if c.is_ascii_control() && !matches!(c, '\t'..='\r') => {
+                shown.extend(format!("\\x{code:02X}").bytes());
+            }
+            _ => {
+                if c == '/' {
+                    shown.push(b'\\');
+                }
+                shown.extend(&source[at..end]);
+            }
+        }
+        at = end;
+    }
+    shown
+}
+
+/// A group's name as a String: UTF-8, or in the encoding of a pattern written
+/// in UTF-16 or UTF-32, as CRuby keeps every name in its pattern's.
+fn group_name(scope: &mut HandleScope<'_>, wide: Option<u8>, name: &str) -> Value {
+    let Some(encoding) = wide else {
+        return string_new(scope, name);
+    };
+    let bytes: Vec<u8> = name
+        .chars()
+        .flat_map(|c| crate::transcode::encode(encoding, u32::from(c)).unwrap_or_default())
+        .collect();
+    let string = class_handle(scope, Builtin::String);
+    string_alloc(scope, string, &bytes, encoding)
+}
+
+/// The encoding of a pattern written in UTF-16 or UTF-32, and None for any
+/// other.
+fn regexp_wide(scope: &mut HandleScope<'_>, regexp: Value) -> Option<u8> {
+    let source = {
+        let mut nested = scope.nested();
+        let handle = nested.root(regexp);
+        nested.slot(handle, crate::regexp::REGEXP_SOURCE)
+    };
+    string_encoding(scope, source).filter(|&encoding| crate::transcode::wide(encoding))
 }
 
 /// What `Regexp#to_s` shows: the source and flags, with options the source
@@ -26746,9 +27128,10 @@ fn match_answer(
                     names.push(name.clone());
                 }
             }
+            let wide = regexp_wide(scope, regexp);
             let names: Vec<Value> = names
                 .into_iter()
-                .map(|name| string_new(scope, &name))
+                .map(|name| group_name(scope, wide, &name))
                 .collect();
             Ok(new_array(scope, &names))
         }
@@ -26887,9 +27270,14 @@ fn match_group_index(
             message: format!("index {n} out of matches"),
         });
     }
-    // `m[:name]` and `m["name"]` both work in Ruby.
+    // `m[:name]` and `m["name"]` both work in Ruby. A name is found by its
+    // bytes, so in a pattern in UTF-16 or UTF-32 by one written in that.
+    let wide = regexp_wide(scope, regexp);
     let name = match key.as_symbol() {
         Some(id) => Some(symbol_name(id)),
+        None if wide.is_some() => {
+            string_bytes(scope, key).map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+        }
         None => string_text(scope, key),
     };
     let Some(name) = name else {
@@ -26907,11 +27295,26 @@ fn match_group_index(
             operands: "a MatchData whose regexp is gone",
         });
     };
-    let candidates = program.groups_named(&name);
+    let written = match wide {
+        None => Some(name.clone()),
+        Some(encoding) => {
+            let bytes = match key.as_symbol() {
+                Some(_) => Some(name.clone().into_bytes()),
+                None => string_bytes(scope, key),
+            };
+            bytes.and_then(|bytes| crate::transcode::decode_wide(encoding, &bytes))
+        }
+    };
+    let candidates = written
+        .as_deref()
+        .map_or_else(Vec::new, |name| program.groups_named(name));
     if candidates.is_empty() {
         return Err(Error::Raise {
             class: "IndexError",
-            message: format!("undefined group name reference: {name}"),
+            message: format!(
+                "undefined group name reference: {}",
+                written.unwrap_or(name)
+            ),
         });
     }
     // One name may label several groups. Ruby answers the *farthest* one that

@@ -30,6 +30,10 @@
 //! as CRuby's timer thread sends it, since the first may arrive before the
 //! call enters the kernel.
 //!
+//! A long regexp match is made outside the lock as well ([`working_outside`]).
+//! It waits for nothing, so its thread still runs ([`Region::Working`]), and it
+//! looks for itself whether it was asked to stop.
+//!
 //! What a thread *does* — `join`, `Mutex`, `Queue`, `Thread#raise`'s
 //! exception, `report_on_exception` — is `core/thread.rb`. This file is the
 //! scheduler under it: who runs, who waits for what, and the switches. A
@@ -95,11 +99,23 @@ pub(super) enum ThreadState {
         deadlockable: bool,
     },
     /// In a call made [`outside`] the lock, its vectors here, until the call
-    /// returns and it gets back in line; `unblockable` when an unblocking
-    /// function can end the call early ([`outside_interruptibly`]).
-    Outside { context: Context, unblockable: bool },
+    /// returns and it gets back in line.
+    Outside { context: Context, region: Region },
     /// Finished.
     Dead,
+}
+
+/// What a thread outside the lock does there.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Region {
+    /// A call that blocks and that nothing can end early ([`outside`]).
+    Blocking,
+    /// A call that blocks and that an unblocking function can end
+    /// ([`outside_interruptibly`]).
+    Unblockable,
+    /// Work of its own, which can be ended as well ([`working_outside`]): the
+    /// thread runs, and waits for nothing.
+    Working,
 }
 
 /// A thread's own fiber bookkeeping, kept here while another thread runs.
@@ -214,8 +230,9 @@ struct Lock {
     /// scheduler waiting in `poll(2)` for something else wakes to put it
     /// back in line. -1 once [`Lock::close_inherited`] has closed it.
     wake: [AtomicI32; 2],
-    /// Told when a thread leaves a call made [`outside_interruptibly`], for
-    /// a `close` waiting for the ones using its descriptor ([`close_fd`]).
+    /// Told when a thread leaves a call made [`outside_interruptibly`] or
+    /// [`working_outside`], for a `close` waiting for the ones using its
+    /// descriptor ([`close_fd`]).
     left: Condvar,
 }
 
@@ -229,8 +246,9 @@ struct Held {
     turns: Vec<Arc<Condvar>>,
     /// Threads back from outside the lock, to be put back in line.
     back: Vec<usize>,
-    /// Each thread's call made [`outside_interruptibly`], while it is in one:
-    /// what its unblocking function needs. By index, beside `turns`.
+    /// Each thread's call made [`outside_interruptibly`] or
+    /// [`working_outside`], while it is in one: what its unblocking function
+    /// needs. By index, beside `turns`.
     blocking: Vec<Option<Blocking>>,
 }
 
@@ -246,6 +264,19 @@ struct Blocking {
     asked: bool,
     /// When the signal last went.
     sent: Instant,
+}
+
+impl Blocking {
+    /// The calling OS thread's, using `fd`.
+    fn new(fd: Option<libc::c_int>, asked: bool) -> Blocking {
+        Blocking {
+            // SAFETY: `pthread_self` has no preconditions.
+            os: OsThread(unsafe { libc::pthread_self() }),
+            fd,
+            asked,
+            sent: Instant::now(),
+        }
+    }
 }
 
 /// A `pthread_t`, which is a pointer on macOS.
@@ -709,12 +740,19 @@ pub(super) fn object(scope: &HandleScope<'_>, index: usize) -> Value {
         .map_or(Value::NIL, |e| e.object)
 }
 
-/// `:run`, `:sleep` or `:dead` for a thread. One outside the lock sleeps, as
-/// CRuby's in a blocking region does.
+/// `:run`, `:sleep` or `:dead` for a thread. One in a call that blocks outside
+/// the lock sleeps, as CRuby's in a blocking region does.
 pub(super) fn status(scope: &HandleScope<'_>, index: usize) -> &'static str {
     match scope.fibers().threads.entries.get(index).map(|e| &e.state) {
         None => "run",
-        Some(ThreadState::Running | ThreadState::Ready { .. }) => "run",
+        Some(
+            ThreadState::Running
+            | ThreadState::Ready { .. }
+            | ThreadState::Outside {
+                region: Region::Working,
+                ..
+            },
+        ) => "run",
         Some(ThreadState::Blocked { .. } | ThreadState::Outside { .. }) => "sleep",
         Some(ThreadState::Dead) => "dead",
     }
@@ -739,7 +777,7 @@ pub(super) fn is_outside_for_good(scope: &HandleScope<'_>, index: usize) -> bool
         matches!(
             e.state,
             ThreadState::Outside {
-                unblockable: false,
+                region: Region::Blocking,
                 ..
             }
         )
@@ -753,7 +791,7 @@ fn is_unblockable(scope: &HandleScope<'_>, index: usize) -> bool {
         matches!(
             e.state,
             ThreadState::Outside {
-                unblockable: true,
+                region: Region::Unblockable | Region::Working,
                 ..
             }
         )
@@ -1407,6 +1445,16 @@ fn enter(
     adopt_roots(scope, stack, frames);
 }
 
+/// The refusal a thread that ended left for the main thread, when that is the
+/// running one, to meet now.
+pub(super) fn take_refusal(scope: &mut HandleScope<'_>) -> Option<Error> {
+    let threads = &scope.fibers().threads;
+    if threads.current != threads.main || threads.refusal.is_none() {
+        return None;
+    }
+    scope.fibers_mut().threads.refusal.take()
+}
+
 /// The loop's turn check: when the running thread's slice is used up and
 /// another can run, it goes to the back of the line.
 pub(super) fn preempt(
@@ -1415,16 +1463,10 @@ pub(super) fn preempt(
     frames: &mut Vec<Call>,
     ids: &mut u64,
 ) -> Result<Option<Unwind>, Error> {
-    let threads = &scope.fibers().threads;
-    if threads.current == threads.main && threads.refusal.is_some() {
-        // Left by a thread that ended while this one was outside the lock.
-        return Err(scope
-            .fibers_mut()
-            .threads
-            .refusal
-            .take()
-            .expect("checked above"));
+    if let Some(refusal) = take_refusal(scope) {
+        return Err(refusal);
     }
+    let threads = &scope.fibers().threads;
     if threads.entries.len() < 2 || !threads.others() {
         if threads.owed {
             // The thread it was owed to is gone.
@@ -1495,10 +1537,11 @@ pub(super) fn outside<R>(
         return without_classes(scope, call);
     }
     let me = scope.fibers().threads.current;
-    away(scope, stack, frames, ids, me, false, call)
+    away(scope, stack, frames, ids, me, Region::Blocking, call)
 }
 
-/// What a call made [`outside_interruptibly`] can look at while it runs.
+/// What a call made [`outside_interruptibly`] or [`working_outside`] can look
+/// at while it runs.
 pub(super) struct Unblock {
     /// The lock its thread's unblocking function is kept in; none for the
     /// main thread alone.
@@ -1562,32 +1605,105 @@ pub(super) fn outside_interruptibly<R>(
     }
     // A kill or raise left for it, a signal for the main thread, or a refusal
     // another thread left for it, is met before it goes.
-    if waiting
-        || !threads.entries[me].pending.is_empty()
-        || (me == threads.main && threads.refusal.is_some())
-    {
+    if waiting || interrupt_waits(threads) {
         return None;
     }
+    let blocking = Blocking::new(fd, false);
+    let region = Region::Unblockable;
+    away_unblockably(scope, stack, frames, ids, region, blocking, |unblock| {
+        (!unblock.asked()).then(|| call(unblock))
+    })
+}
+
+/// Make `call`, which computes and waits for nothing, outside the lock, so
+/// that other threads run beside it. It is always made: what asked it to stop
+/// before it began or asks while it runs is [`Unblock::asked`]'s to say, and
+/// `call`'s to act on when it chooses. It must not touch the heap, as in
+/// [`outside`].
+pub(super) fn working_outside<R>(
+    scope: &mut HandleScope<'_>,
+    stack: &mut Stack,
+    frames: &mut Vec<Call>,
+    ids: &mut u64,
+    call: impl FnOnce(&Unblock) -> R,
+) -> R {
+    let threads = &scope.fibers().threads;
+    if alone(scope) {
+        let unblock = Unblock {
+            lock: None,
+            me: threads.current,
+            signals: threads.current == threads.main && !threads.trapping,
+        };
+        let answer = without_classes(scope, || call(&unblock));
+        scope.fibers_mut().threads.slice_started = Some(Instant::now());
+        return answer;
+    }
+    let blocking = Blocking::new(None, interrupt_waits(threads));
+    let region = Region::Working;
+    away_unblockably(scope, stack, frames, ids, region, blocking, call)
+}
+
+/// Since when the running thread has had the heap without another being let
+/// have it.
+pub(super) fn held_since(scope: &mut HandleScope<'_>) -> Instant {
+    *scope
+        .fibers_mut()
+        .threads
+        .slice_started
+        .get_or_insert_with(Instant::now)
+}
+
+/// Whether a kill, a raise or a refusal waits for the running thread.
+fn interrupt_waits(threads: &ThreadTable) -> bool {
+    !threads.entries[threads.current].pending.is_empty()
+        || (threads.current == threads.main && threads.refusal.is_some())
+}
+
+/// [`away`], with `blocking` recorded for the unblocking function while `call`
+/// runs.
+fn away_unblockably<R>(
+    scope: &mut HandleScope<'_>,
+    stack: &mut Stack,
+    frames: &mut Vec<Call>,
+    ids: &mut u64,
+    region: Region,
+    blocking: Blocking,
+    call: impl FnOnce(&Unblock) -> R,
+) -> R {
+    let threads = &scope.fibers().threads;
+    let me = threads.current;
+    let signals = me == threads.main && !threads.trapping;
     let lock = lock(scope);
     // Recorded before the heap goes on, so whoever has it next and asks this
     // thread to stop finds the OS thread to send it to.
-    lock.held().blocking[me] = Some(Blocking {
-        // SAFETY: `pthread_self` has no preconditions.
-        os: OsThread(unsafe { libc::pthread_self() }),
-        fd,
-        asked: false,
-        sent: Instant::now(),
-    });
+    lock.held().blocking[me] = Some(blocking);
     let unblock = Unblock {
         lock: Some(Arc::clone(&lock)),
         me,
         signals,
     };
-    away(scope, stack, frames, ids, me, true, || {
-        let answer = (!unblock.asked()).then(|| call(&unblock));
+    away(scope, stack, frames, ids, me, region, || {
+        let answer = call(&unblock);
         lock.held().blocking[me] = None;
         lock.left.notify_all();
         answer
+    })
+}
+
+/// What a call the main thread makes holding the lock can look at while it
+/// runs, when it is the only thread of the only Ractor and so keeps nobody
+/// waiting; None when it might, and the call is [`working_outside`]'s to
+/// make once it has gone on for a while.
+pub(super) fn undisturbed(scope: &HandleScope<'_>) -> Option<Unblock> {
+    if !alone(scope) || scope.classes_shared() {
+        return None;
+    }
+    let threads = &scope.fibers().threads;
+    let me = threads.current;
+    Some(Unblock {
+        lock: None,
+        me,
+        signals: me == threads.main && !threads.trapping,
     })
 }
 
@@ -1611,15 +1727,12 @@ fn away<R>(
     frames: &mut Vec<Call>,
     ids: &mut u64,
     me: usize,
-    unblockable: bool,
+    region: Region,
     call: impl FnOnce() -> R,
 ) -> R {
     let lock = lock(scope);
     park(scope, stack, frames, me, *ids, |context| {
-        ThreadState::Outside {
-            context,
-            unblockable,
-        }
+        ThreadState::Outside { context, region }
     });
     release(scope, me, None);
     let answer = call();

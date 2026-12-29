@@ -30,7 +30,11 @@ class MatchData
         i = i + 1
       end
     else
-      declared.each { |name| text = text + " " + name + ":" + self[name].inspect }
+      # A name in UTF-16 or UTF-32 is shown as its bytes, as CRuby copies it.
+      declared.each do |name|
+        text = text.b unless name.encoding.ascii_compatible?
+        text = text + " " + (text.encoding == Encoding::BINARY ? name.b : name) + ":" + self[name].inspect
+      end
     end
     text + ">"
   end
