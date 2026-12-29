@@ -14,6 +14,7 @@
 use std::collections::HashMap;
 use std::ffi::OsString;
 use std::io::BufRead;
+use std::os::unix::fs::MetadataExt;
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitCode, ExitStatus, Stdio};
@@ -186,9 +187,12 @@ pub(crate) fn run<T: Target>(root: &Path, mut target: T) -> ExitCode {
         eprintln!("rosicler: cannot watch `{}`: {err}", root.display());
         return ExitCode::FAILURE;
     }
-    eprintln!("rosicler: watching {} for changes", root.display());
 
     let mut ignored = Ignored::new(root.clone());
+    // After the watch begins, so a change this misses has an event, and
+    // before the first child starts, so that child sees what this holds.
+    let mut baseline = LATE_EVENTS.then(|| Baseline::take(&mut ignored));
+    eprintln!("rosicler: watching {} for changes", root.display());
     let stdin = !target.reads_enter();
     let mut child = Running::start(&program, &target.first(), &root, stdin);
     let mut changed: Vec<PathBuf> = Vec::new();
@@ -200,7 +204,13 @@ pub(crate) fn run<T: Target>(root: &Path, mut target: T) -> ExitCode {
         let mut next = None;
         match messages.recv_timeout(wait) {
             Ok(Message::Changed(Ok(event))) => {
-                let mut kept = collect(&event, &mut ignored, &target, &mut changed);
+                let mut kept = collect(
+                    &event,
+                    &mut ignored,
+                    &target,
+                    baseline.as_mut(),
+                    &mut changed,
+                );
                 // Events were lost, so any file may have changed.
                 if event.need_rescan() {
                     kept = true;
@@ -258,8 +268,9 @@ fn reap<T: Target>(child: &mut Running, target: &mut T) {
     }
 }
 
-/// Add each path an event names that `.gitignore` keeps, and `target` does
-/// not take for its own, once, to `changed`, and report whether the event
+/// Add each path an event names that `.gitignore` keeps, `target` does not
+/// take for its own, and `baseline` does not show to be as it was before the
+/// first child started, once, to `changed`, and report whether the event
 /// named any such path, pending already or not. Reading a file is not a
 /// change: the child reads the program every time it starts, and counting
 /// that would restart it forever.
@@ -267,6 +278,7 @@ fn collect<T: Target>(
     event: &Event,
     ignored: &mut Ignored,
     target: &T,
+    mut baseline: Option<&mut Baseline>,
     changed: &mut Vec<PathBuf>,
 ) -> bool {
     if matches!(event.kind, EventKind::Access(_)) {
@@ -289,12 +301,112 @@ fn collect<T: Target>(
         {
             continue;
         }
+        if baseline
+            .as_mut()
+            .is_some_and(|baseline| baseline.predates(path))
+        {
+            continue;
+        }
         kept = true;
         if !changed.contains(path) {
             changed.push(path.clone());
         }
     }
     kept
+}
+
+/// Whether the platform's watcher can report a change made before the watch
+/// began. FSEvents can: asked for events from now on, it still delivers those
+/// of the last few milliseconds that it had yet to hand out, such as a file
+/// saved or checked out just before. inotify reports nothing older than the
+/// watch, so there every event counts.
+const LATE_EVENTS: bool = cfg!(target_os = "macos");
+
+/// The project as it was between the start of the watch and the first child:
+/// what tells an event for a change made before that, which the first child
+/// has seen, from one for a change made since. It compares what is on disk,
+/// never when an event came, and any doubt counts as a change.
+struct Baseline {
+    /// Each path `.gitignore` keeps, or `None` once an event for it counted:
+    /// every later one counts too, even if the path is again as it was.
+    paths: HashMap<PathBuf, Option<Stat>>,
+}
+
+/// What any change to a file or directory alters: the kernel sets the change
+/// time (`ctime`) itself, on a write, a rename and a change of mode alike.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+struct Stat {
+    dev: u64,
+    ino: u64,
+    size: u64,
+    mtime: (i64, i64),
+    ctime: (i64, i64),
+}
+
+impl Stat {
+    fn new(meta: &std::fs::Metadata) -> Stat {
+        Stat {
+            dev: meta.dev(),
+            ino: meta.ino(),
+            size: meta.size(),
+            mtime: (meta.mtime(), meta.mtime_nsec()),
+            ctime: (meta.ctime(), meta.ctime_nsec()),
+        }
+    }
+
+    /// Whether the change time is finer than the 10 ms, or whole seconds,
+    /// that some file systems keep (exFAT, HFS+). There, two changes can
+    /// share one time, so an equal time does not show there was no second.
+    fn is_precise(&self) -> bool {
+        self.ctime.1 % 10_000_000 != 0
+    }
+}
+
+impl Baseline {
+    /// Record everything under the project that `ignored` keeps. Each
+    /// directory is recorded before it is read, so an entry that comes or
+    /// goes meanwhile leaves the directory changed since.
+    fn take(ignored: &mut Ignored) -> Baseline {
+        let mut paths = HashMap::new();
+        let mut pending = vec![ignored.root.clone()];
+        while let Some(path) = pending.pop() {
+            let Ok(meta) = path.symlink_metadata() else {
+                continue;
+            };
+            if ignored.is_ignored(&path, meta.is_dir()) {
+                continue;
+            }
+            if meta.is_dir()
+                && let Ok(entries) = std::fs::read_dir(&path)
+            {
+                pending.extend(entries.flatten().map(|entry| entry.path()));
+            }
+            paths.insert(path, Some(Stat::new(&meta)));
+        }
+        Baseline { paths }
+    }
+
+    /// Whether an event for `path` is for a change made before the baseline.
+    /// If not, no later event for `path` is either.
+    fn predates(&mut self, path: &Path) -> bool {
+        let predates = self.is_unchanged(path);
+        if !predates {
+            self.paths.insert(path.to_path_buf(), None);
+        }
+        predates
+    }
+
+    /// Whether `path` is as recorded. One that neither was there nor is now
+    /// may have come and gone since, which its directory shows.
+    fn is_unchanged(&self, path: &Path) -> bool {
+        match (self.paths.get(path), path.symlink_metadata()) {
+            (Some(Some(was)), Ok(meta)) => *was == Stat::new(&meta) && was.is_precise(),
+            (None, Err(err)) if err.kind() == std::io::ErrorKind::NotFound => {
+                path.parent().is_some_and(|dir| self.is_unchanged(dir))
+            }
+            _ => false,
+        }
+    }
 }
 
 /// The changed paths for the restart line: relative to the project, the first
@@ -580,5 +692,168 @@ mod tests {
             "a.rb, lib/b.rb, c.rb, and 2 more changed"
         );
         assert_eq!(describe(root, &[root.to_path_buf()]), ". changed");
+    }
+
+    /// A project of `files`, each path in it last modified long ago, so that
+    /// any change since shows however coarse the file system's clock is.
+    fn old_project(name: &str, files: &[&str]) -> PathBuf {
+        let root = scratch(name);
+        let mut paths = vec![root.clone()];
+        for file in files {
+            let path = root.join(file);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(&path, "1\n").unwrap();
+            paths.extend(
+                path.ancestors()
+                    .take_while(|at| *at != root)
+                    .map(Path::to_path_buf),
+            );
+        }
+        let old = std::time::UNIX_EPOCH + Duration::from_secs(1_000_000_000);
+        for path in paths {
+            fs::File::open(path).unwrap().set_modified(old).unwrap();
+        }
+        root
+    }
+
+    /// The paths of `events` that count as changes, in order, by name.
+    fn counted(
+        ignored: &mut Ignored,
+        baseline: Option<&mut Baseline>,
+        events: &[(EventKind, &str)],
+    ) -> Vec<String> {
+        let root = ignored.root.clone();
+        let target = Program { args: Vec::new() };
+        let mut baseline = baseline;
+        let mut changed = Vec::new();
+        for (kind, path) in events {
+            let event = Event::new(*kind).add_path(root.join(path));
+            let before = changed.len();
+            let kept = collect(
+                &event,
+                ignored,
+                &target,
+                baseline.as_deref_mut(),
+                &mut changed,
+            );
+            assert_eq!(kept, changed.len() > before, "{event:?}");
+        }
+        changed
+            .iter()
+            .map(|path| path.strip_prefix(&root).unwrap().display().to_string())
+            .collect()
+    }
+
+    const CREATED: EventKind = EventKind::Create(CreateKind::File);
+    const CREATED_DIR: EventKind = EventKind::Create(CreateKind::Folder);
+    const REMOVED: EventKind = EventKind::Remove(RemoveKind::File);
+    const WRITTEN: EventKind = EventKind::Modify(notify::event::ModifyKind::Any);
+
+    #[test]
+    fn an_event_from_before_the_first_run_is_not_a_change() {
+        let root = old_project("late", &["lib/user.rb", "test/user_test.rb"]);
+        let mut ignored = Ignored::new(root.clone());
+        let mut baseline = Baseline::take(&mut ignored);
+
+        // Files copied, and an editor's temporary file come and gone, just
+        // before the watch began, whose events arrive after it.
+        let late = [
+            (CREATED_DIR, "lib"),
+            (CREATED, "lib/user.rb"),
+            (WRITTEN, "test/user_test.rb"),
+            (CREATED, "lib/.user.rb.swp"),
+            (REMOVED, "gone/with/its_directory.rb"),
+        ];
+        let none: [&str; 0] = [];
+        assert_eq!(counted(&mut ignored, Some(&mut baseline), &late), none);
+        // Without a baseline, each event counts.
+        assert_eq!(counted(&mut ignored, None, &late).len(), late.len());
+
+        // A late event does not hide a change that follows it.
+        fs::write(root.join("lib/user.rb"), "2\n").unwrap();
+        assert_eq!(
+            counted(&mut ignored, Some(&mut baseline), &late),
+            ["lib/user.rb"]
+        );
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn every_change_since_the_baseline_counts() {
+        let root = old_project(
+            "since",
+            &["same_size.rb", "gone.rb", "moved.rb", "dir/x.rb", "same.rb"],
+        );
+        let mut ignored = Ignored::new(root.clone());
+        let mut baseline = Baseline::take(&mut ignored);
+
+        fs::write(root.join("same_size.rb"), "2\n").unwrap();
+        fs::remove_file(root.join("gone.rb")).unwrap();
+        fs::write(root.join("new.rb"), "1\n").unwrap();
+        fs::write(root.join("dir/brief.rb"), "1\n").unwrap();
+        fs::remove_file(root.join("dir/brief.rb")).unwrap();
+        fs::rename(root.join("moved.rb"), root.join("away.rb")).unwrap();
+        let events = [
+            (WRITTEN, "same_size.rb"),
+            (REMOVED, "gone.rb"),
+            (CREATED, "new.rb"),
+            (CREATED, "dir/brief.rb"),
+            (WRITTEN, "moved.rb"),
+            (WRITTEN, "same.rb"),
+        ];
+        assert_eq!(
+            counted(&mut ignored, Some(&mut baseline), &events),
+            [
+                "same_size.rb",
+                "gone.rb",
+                "new.rb",
+                "dir/brief.rb",
+                "moved.rb"
+            ]
+        );
+
+        // Undone, each is a change again: a run may have come between.
+        fs::remove_file(root.join("new.rb")).unwrap();
+        fs::rename(root.join("away.rb"), root.join("moved.rb")).unwrap();
+        assert_eq!(
+            counted(
+                &mut ignored,
+                Some(&mut baseline),
+                &[(REMOVED, "new.rb"), (WRITTEN, "moved.rb")]
+            ),
+            ["new.rb", "moved.rb"]
+        );
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_coarse_change_time_does_not_show_a_file_unchanged() {
+        let root = old_project("coarse", &["app.rb"]);
+        let mut stat = Stat::new(&root.join("app.rb").metadata().unwrap());
+        for (nanos, precise) in [(0, false), (120_000_000, false), (120_000_001, true)] {
+            stat.ctime.1 = nanos;
+            assert_eq!(stat.is_precise(), precise, "{nanos}");
+        }
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_file_no_longer_ignored_counts() {
+        let root = old_project("unignored", &["tmp/x.rb"]);
+        fs::write(root.join(".gitignore"), "tmp/\n").unwrap();
+        let mut ignored = Ignored::new(root.clone());
+        let mut baseline = Baseline::take(&mut ignored);
+        assert!(!baseline.paths.contains_key(&root.join("tmp")));
+
+        fs::write(root.join(".gitignore"), "").unwrap();
+        assert_eq!(
+            counted(
+                &mut ignored,
+                Some(&mut baseline),
+                &[(WRITTEN, ".gitignore"), (WRITTEN, "tmp/x.rb")]
+            ),
+            [".gitignore", "tmp/x.rb"]
+        );
+        let _ = fs::remove_dir_all(&root);
     }
 }
