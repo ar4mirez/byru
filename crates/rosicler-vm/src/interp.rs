@@ -20478,6 +20478,16 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
             &["__openssl_tls__"],
             Native::OpenSsl(OpenSslOp::Tls),
         ),
+        (
+            Builtin::Kernel,
+            &["__openssl_cipher__"],
+            Native::OpenSsl(OpenSslOp::Cipher),
+        ),
+        (
+            Builtin::Kernel,
+            &["__openssl_cipher_update__"],
+            Native::OpenSsl(OpenSslOp::CipherUpdate),
+        ),
         (Builtin::Kernel, &["__fd_dup__"], Native::Fs(FsOp::FdDup)),
         (Builtin::Kernel, &["__fd_dup2__"], Native::Fs(FsOp::FdDup2)),
         (
@@ -31556,23 +31566,59 @@ fn openssl_native(
             let number = Value::fixnum(number).expect("a version number is a Fixnum");
             new_array(scope, &[text, number])
         }
-        OpenSslOp::Tls => {
-            let op = bytes_at(scope, call, 0, "__openssl_tls__")?;
+        OpenSslOp::Tls | OpenSslOp::Cipher => {
+            let run = if op == OpenSslOp::Tls {
+                openssl::tls::call
+            } else {
+                openssl::cipher::call
+            };
+            let op = bytes_at(scope, call, 0, "__openssl__")?;
             let mut args = Vec::with_capacity(call.args.len().saturating_sub(1));
             for &value in call.args.iter().skip(1) {
                 args.push(openssl_arg(scope, value, 0).ok_or(refuse(
                     "an argument that is not nil, a Boolean, an Integer, a String or an Array",
                 ))?);
             }
-            // A failure is `[:__failure__, [class, message, errors]]`, as
-            // an answer can itself be an Array that starts with an Integer.
-            match openssl::tls::call(scope.openssl_mut(), &op, &args) {
+            match run(scope.openssl_mut(), &op, &args) {
                 Ok(out) => openssl_out(scope, out),
-                Err(failure) => {
-                    let failed = openssl_failure(scope, failure);
-                    let failed = scope.root(failed);
-                    let failed = scope.get(failed);
-                    new_array(scope, &[Value::symbol(symbol("__failure__")), failed])
+                Err(failure) => openssl_failed(scope, failure),
+            }
+        }
+        OpenSslOp::CipherUpdate => {
+            // Nil is an object `initialize` never saw, which has no key.
+            let id = match call.args.first() {
+                Some(id) if id.is_nil() => None,
+                _ => Some(id_at(0)?),
+            };
+            let string_at = |scope: &mut HandleScope<'_>, index: usize| {
+                let value = call.args.get(index).copied().unwrap_or(Value::NIL);
+                is_string(scope, value).then_some(value)
+            };
+            let data = string_at(scope, 1).ok_or(refuse("data that is not a String"))?;
+            let data = scope.root(data);
+            let buffer = match call.args.get(2) {
+                None => None,
+                Some(v) if v.is_nil() => None,
+                Some(_) => {
+                    let buffer =
+                        string_at(scope, 2).ok_or(refuse("a buffer that is not a String"))?;
+                    Some(scope.root(buffer))
+                }
+            };
+            let mut cipher = id.and_then(|id| scope.openssl_mut().take_cipher(id));
+            // Read where it lies: nothing here allocates on the heap until
+            // OpenSSL has answered.
+            let done = openssl::cipher::update(cipher.as_mut(), crate::strings::live(scope, data));
+            if let (Some(id), Some(cipher)) = (id, cipher) {
+                scope.openssl_mut().return_cipher(id, cipher);
+            }
+            match (done, buffer) {
+                (Err(failure), _) => openssl_failed(scope, failure),
+                (Ok(bytes), None) => binary_value(scope, &bytes),
+                (Ok(bytes), Some(buffer)) => {
+                    // The buffer keeps its encoding (`rb_str_set_len`).
+                    crate::strings::splice(scope, buffer, 0, usize::MAX, &bytes);
+                    scope.get(buffer)
                 }
             }
         }
@@ -31633,6 +31679,15 @@ fn openssl_out(scope: &mut HandleScope<'_>, out: crate::openssl::tls::Out) -> Va
         Out::Sym(name) => Value::symbol(symbol(name)),
         Out::List(items) => rooted_array(scope, items, openssl_out),
     }
+}
+
+/// A failure among answers that can themselves be Arrays starting with an
+/// Integer: `[:__failure__, [class, message, errors]]`.
+fn openssl_failed(scope: &mut HandleScope<'_>, failure: crate::openssl::Failure) -> Value {
+    let failed = openssl_failure(scope, failure);
+    let failed = scope.root(failed);
+    let failed = scope.get(failed);
+    new_array(scope, &[Value::symbol(symbol("__failure__")), failed])
 }
 
 /// A failed OpenSSL call as the Ruby side raises it: `[class, message,

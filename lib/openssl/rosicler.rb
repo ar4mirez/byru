@@ -18,11 +18,13 @@
 # `openssl/rosicler/*.rb`, required at the end of this file, over
 # `__openssl_tls__` (`rosicler-vm/src/openssl/tls.rs`).
 #
-# The rest of `ext/openssl` — `Cipher`, `KDF`, `PKCS7`, `PKCS12`, `OCSP`,
-# `Config`, `Engine`, `Timestamp`, `Netscape` and the rest — is not here,
-# and neither is anything that would stand in for it: those constants are
-# undefined until their phase lands, and `openssl.rb` skips their Ruby
-# halves.
+# `ossl_cipher.c` and `ossl_kdf.c` (#130) are there too, over
+# `__openssl_cipher__` (`rosicler-vm/src/openssl/cipher.rs`).
+#
+# The rest of `ext/openssl` — `PKCS7`, `PKCS12`, `OCSP`, `Config`, `Engine`,
+# `Timestamp`, `Netscape` and the rest — is not here, and neither is
+# anything that would stand in for it: those constants are undefined until
+# their phase lands, and `openssl.rb` skips their Ruby halves.
 #
 # ponytail: `OpenSSL.debug` and `debug=` are not here either. With debug on,
 # CRuby warns about every OpenSSL error it collects, including the ones it
@@ -84,6 +86,7 @@ module OpenSSL
     when 4 then return ArgumentError.new(message)
     when 5 then return RangeError.new(message)
     when 6 then return RuntimeError.new(message)
+    when 20 then return NoMemoryError.new(message)
     end
     return TypeError.new(message) if code == 15
     klass =
@@ -99,6 +102,9 @@ module OpenSSL
       when 12 then SSL::SSLError
       when 13 then ASN1::ASN1Error
       when 14 then SSL::Session::SessionError
+      when 17 then Cipher::CipherError
+      when 18 then Cipher::AuthTagError
+      when 19 then KDF::KDFError
       else BNError
       end
     error = klass.new(message)
@@ -145,6 +151,14 @@ module OpenSSL
 
   # `NUM2INT`.
   def self.__int__(value)
+    value = __long__(value)
+    raise RangeError, "integer #{value} too big to convert to 'int'" if value > 0x7FFF_FFFF
+    raise RangeError, "integer #{value} too small to convert to 'int'" if value < -0x8000_0000
+    value
+  end
+
+  # `NUM2LONG`.
+  def self.__long__(value)
     if Float === value
       unless value.finite? && value > -9_223_372_036_854_775_809.0 && value < 9_223_372_036_854_775_808.0
         raise RangeError, "float #{format("%-.10g", value)} out of range of integer"
@@ -156,8 +170,56 @@ module OpenSSL
     if value > 0x7FFF_FFFF_FFFF_FFFF || value < -0x8000_0000_0000_0000
       raise RangeError, "bignum too big to convert into 'long'"
     end
-    raise RangeError, "integer #{value} too big to convert to 'int'" if value > 0x7FFF_FFFF
-    raise RangeError, "integer #{value} too small to convert to 'int'" if value < -0x8000_0000
+    value
+  end
+
+  # `NUM2LONG` for the length of a String to be made. One past a Fixnum is
+  # more than any machine gives, and is no argument a primitive takes.
+  def self.__length__(value)
+    value = __long__(value)
+    raise NoMemoryError, "failed to allocate memory" if value > 0x3FFF_FFFF_FFFF_FFFF
+    [value, -1].max
+  end
+
+  # `NUM2UINT64T`, which takes a negative Integer as what it wraps to.
+  def self.__uint64__(value)
+    case value
+    when Float
+      unless value.finite? && value > -9_223_372_036_854_775_809.0 && value < 18_446_744_073_709_551_616.0
+        raise RangeError, "float #{format("%-.10g", value)} out of range of integer"
+      end
+      value = value.to_i
+    when nil then raise TypeError, "no implicit conversion of nil into Integer"
+    else value = Integer.__index__(value)
+    end
+    if value.abs > 0xFFFF_FFFF_FFFF_FFFF
+      raise RangeError, "bignum too big to convert into 'unsigned long'"
+    end
+    raise RangeError, "bignum out of range of unsigned long" if value < -0x8000_0000_0000_0000
+    value & 0xFFFF_FFFF_FFFF_FFFF
+  end
+
+  # `rb_scan_args(argc, argv, "1:", ...)` and `rb_get_kwargs` with every one
+  # of `names` required: the argument, then each keyword's value.
+  def self.__keywords__(args, options, names)
+    unless args.size == 1
+      raise ArgumentError, "wrong number of arguments (given #{args.size}, expected 1)"
+    end
+    missing = names.reject { |name| options.key?(name) }
+    unless missing.empty?
+      raise ArgumentError, "missing keyword#{"s" if missing.size > 1}: #{missing.map(&:inspect).join(", ")}"
+    end
+    unknown = options.keys - names
+    unless unknown.empty?
+      raise ArgumentError, "unknown keyword#{"s" if unknown.size > 1}: #{unknown.map(&:inspect).join(", ")}"
+    end
+    [args[0], *options.values_at(*names)]
+  end
+
+  # One `__openssl_cipher__` operation: its answer, or its failure raised.
+  def self.__cipher__(op, *args)
+    value = __openssl_cipher__(op, *args)
+    raise __error__(value[1]) if Array === value && value[0] == :__failure__
     value
   end
 
@@ -176,7 +238,7 @@ module OpenSSL
   end
 
   private_class_method :__error__, :__holder__, :__free__, :__algorithm__, :__cstr__,
-    :__int__, :__double__
+    :__int__, :__long__, :__length__, :__uint64__, :__keywords__, :__cipher__, :__double__
 
   # ossl_digest.c
   class Digest < ::Digest::Class
@@ -471,6 +533,8 @@ module OpenSSL
   end
 end
 
+require "openssl/rosicler/cipher"
+require "openssl/rosicler/kdf"
 require "openssl/rosicler/asn1"
 require "openssl/rosicler/bn"
 require "openssl/rosicler/pkey"

@@ -128,14 +128,16 @@ puts grown < 16_384 ? "bounded" : "grew #{grown} KB""#,
 
 /// What the phases so far do not have is not there: `require "openssl"`
 /// loads, phase 2's keys, certificates, TLS, big numbers and ASN.1 are
-/// defined (#107, `tests/openssl_tls.rs`), and the classes of later phases
-/// are undefined rather than stood in for.
+/// defined (#107, `tests/openssl_tls.rs`), so are ciphers and key derivation
+/// (#130, `tests/openssl_cipher.rs`), and the classes of later phases are
+/// undefined rather than stood in for.
 #[test]
 fn later_phases_are_absent_not_faked() {
     let out = rosicler(
         r#"require "openssl"
-p %i[Cipher PKey X509 SSL BN KDF ASN1].map { |c| OpenSSL.const_defined?(c, false) }
+p %i[Cipher PKey X509 SSL BN KDF PKCS5 ASN1].all? { |c| OpenSSL.const_defined?(c, false) }
+p %i[PKCS7 PKCS12 OCSP Config Timestamp Netscape].none? { |c| OpenSSL.const_defined?(c, false) }
 p 1.respond_to?(:to_bn)"#,
     );
-    assert_eq!(out, "[false, true, true, true, true, false, true]\ntrue\n");
+    assert_eq!(out, "true\ntrue\ntrue\n");
 }

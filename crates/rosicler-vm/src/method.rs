@@ -1124,6 +1124,13 @@ pub enum OpenSslOp {
     /// certificates and TLS (#107); `openssl/tls.rs`'s `call` says what
     /// each takes and answers, and a failure is `[class, message, errors]`.
     Tls,
+    /// `__openssl_cipher__(op, *args)`: one operation on a cipher, or one
+    /// key derivation (#130); `openssl/cipher.rs`'s `call` says what each
+    /// takes, and its answers are shaped as `__openssl_tls__`'s are.
+    Cipher,
+    /// `__openssl_cipher_update__(id, data, buffer or nil)`: `data` run
+    /// through the cipher, as a BINARY String or as `buffer`'s new bytes.
+    CipherUpdate,
 }
 
 /// Which libyaml call. See `psych.rs` for the calls and `interp.rs`,

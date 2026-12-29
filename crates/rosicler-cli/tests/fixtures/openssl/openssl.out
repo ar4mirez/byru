@@ -141,3 +141,6 @@ false
 [:KDF, true]
 [:Buffering, true]
 [:PKCS5, true]
+[:PKCS7, true]
+[:PKCS12, true]
+[:OCSP, true]

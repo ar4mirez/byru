@@ -264,6 +264,14 @@ const LIBRARIES: &[(&str, &str)] = &[
         include_str!("../../../lib/openssl/rosicler/ssl.rb"),
     ),
     (
+        "openssl/rosicler/cipher",
+        include_str!("../../../lib/openssl/rosicler/cipher.rb"),
+    ),
+    (
+        "openssl/rosicler/kdf",
+        include_str!("../../../lib/openssl/rosicler/kdf.rb"),
+    ),
+    (
         "psych/rosicler",
         include_str!("../../../lib/psych/rosicler.rb"),
     ),

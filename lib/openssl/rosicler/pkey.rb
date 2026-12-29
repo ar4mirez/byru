@@ -12,9 +12,9 @@
 # ponytail: what needs a key type's own calls is not here: `encrypt`,
 # `decrypt`, `derive`, `sign_raw` and its kin, raw keys, `RSA#set_key` and
 # the `private_*crypt` family, DSA's, DH's and EC's own methods (groups,
-# points, `dh_compute_key`), and passphrase-encrypted export (which needs
-# `OpenSSL::Cipher`, a later phase). Upgrade: each one's `EVP_PKEY_*` call
-# behind `__openssl_tls__`.
+# points, `dh_compute_key`), and passphrase-encrypted export. Upgrade: each
+# one's `EVP_PKEY_*` call behind `__openssl_tls__`, the export's with the
+# algorithm of the `OpenSSL::Cipher` it is given.
 
 module OpenSSL
   module PKey
@@ -228,7 +228,7 @@ module OpenSSL
       # SubjectPublicKeyInfo for a public one.
       def export(cipher = nil, pass = nil)
         unless cipher.nil?
-          raise NotImplementedError, "encrypted PEM export needs OpenSSL::Cipher, which Rosicler does not have yet"
+          raise NotImplementedError, "encrypted PEM export is not supported on Rosicler yet"
         end
         __export__(private? ? 0 : 2, false)
       end
