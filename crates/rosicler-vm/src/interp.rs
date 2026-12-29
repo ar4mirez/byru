@@ -25285,17 +25285,19 @@ fn regexp_run(
     // across the handler is the way past it.
     let patience = caller.as_ref().map_or(Duration::ZERO, |c| c.patience);
     // Read first by a match that goes on long enough to ask.
-    let began = std::cell::OnceCell::new();
-    if !patience.is_zero() {
-        began.get_or_init(Instant::now);
-    }
-    let elapsed = || began.get_or_init(Instant::now).elapsed();
+    let began = std::cell::Cell::new((!patience.is_zero()).then(Instant::now));
+    let start = || {
+        let at = began.get().unwrap_or_else(Instant::now);
+        began.set(Some(at));
+        at
+    };
+    let elapsed = || start().elapsed();
     // Or since when others have waited: counted over everything the thread
     // does with the lock, so that many matches in a row, each shorter than a
     // turn, take one turn together.
     let undisturbed = threads::undisturbed(scope).ok_or_else(|| threads::held_since(scope));
     let asked = || {
-        began.get_or_init(Instant::now);
+        start();
         match &undisturbed {
             Ok(unblock) => unblock.asked() && elapsed() >= patience,
             Err(since) => since.elapsed() >= REGEXP_TURN,
