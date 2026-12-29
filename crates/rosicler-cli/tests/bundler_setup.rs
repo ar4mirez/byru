@@ -1,15 +1,15 @@
-//! Bundler running on Spinel, and plain Bundler beside it (#71, docs/cli.md,
-//! "Bundler running on Spinel"): `fixtures/bundler-setup` installed by
-//! `spinel install --frozen` from its lockfile, against rubygems.org's own `.gem`s
+//! Bundler running on Rosicler, and plain Bundler beside it (#71, docs/cli.md,
+//! "Bundler running on Rosicler"): `fixtures/bundler-setup` installed by
+//! `rosicler install --frozen` from its lockfile, against rubygems.org's own `.gem`s
 //! served on 127.0.0.1 (`fixtures/install/`, as `tests/install.rs` serves
 //! them), then its `app.rb` booted through `require "bundler/setup"` under
-//! `spinel run`, with exactly the locked gems on the load path. Opt-in, with
-//! `SPINEL_CRUBY_BUNDLER` set and CRuby 4.0's `bundle` on `PATH`, CRuby's own
+//! `rosicler run`, with exactly the locked gems on the load path. Opt-in, with
+//! `ROSICLER_CRUBY_BUNDLER` set and CRuby 4.0's `bundle` on `PATH`, CRuby's own
 //! `bundle check` and `bundle exec ruby app.rb` in the same project, which
-//! must find the same gems through the `.bundle/config` `spinel install`
+//! must find the same gems through the `.bundle/config` `rosicler install`
 //! wrote. And `fixtures/plain` (rake) installed, whose executable each
 //! engine's `bundle exec rake` runs on that engine. And `fixtures/bundler-platforms`
-//! (#72), whose `platforms` gems Spinel installs and Bundler on Spinel loads
+//! (#72), whose `platforms` gems Rosicler installs and Bundler on Rosicler loads
 //! alike. Nothing touches the network beyond 127.0.0.1.
 
 use std::fs;
@@ -18,7 +18,7 @@ use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 const RUBYGEMS: &str = "https://rubygems.org";
 
 fn fixtures() -> PathBuf {
@@ -73,7 +73,7 @@ fn serve(stream: TcpStream) {
 }
 
 /// `fixtures/<fixture>` copied into a project of its own, rubygems.org
-/// replaced by the local server, with a Spinel home of its own.
+/// replaced by the local server, with a Rosicler home of its own.
 struct Sandbox {
     root: PathBuf,
 }
@@ -111,7 +111,7 @@ impl Sandbox {
         let mut command = Command::new(program);
         command
             .current_dir(self.project())
-            .env("SPINEL_HOME", self.root.join("home"));
+            .env("ROSICLER_HOME", self.root.join("home"));
         for (var, _) in std::env::vars_os() {
             let name = var.to_string_lossy();
             if name.starts_with("BUNDLE_")
@@ -126,14 +126,14 @@ impl Sandbox {
         command
     }
 
-    fn spinel(&self, args: &[&str]) -> Output {
-        self.command(SPINEL)
+    fn rosicler(&self, args: &[&str]) -> Output {
+        self.command(ROSICLER)
             .args(args)
             .output()
-            .expect("spinel runs")
+            .expect("rosicler runs")
     }
 
-    /// CRuby's `bundle`, which `SPINEL_CRUBY_BUNDLER` says is on `PATH`,
+    /// CRuby's `bundle`, which `ROSICLER_CRUBY_BUNDLER` says is on `PATH`,
     /// with its own settings kept out of the user's home.
     fn cruby_bundle(&self, args: &[&str]) -> Output {
         self.command("bundle")
@@ -143,19 +143,19 @@ impl Sandbox {
             .expect("CRuby's bundle runs")
     }
 
-    /// `spinel install --frozen`, expecting it to install the lockfile as
+    /// `rosicler install --frozen`, expecting it to install the lockfile as
     /// it is. Frozen, so the lockfile is the fixture's on any platform: one
     /// whose platform it does not list would otherwise add it.
     fn install(&self) {
         self.install_frozen("+ base64 0.3.0\n+ rack 3.2.8\n+ rack-session 2.1.2\n");
     }
 
-    /// `spinel install --frozen`, expecting it to install `installed` and
+    /// `rosicler install --frozen`, expecting it to install `installed` and
     /// keep the lockfile as it is.
     fn install_frozen(&self, installed: &str) {
         let lock = self.read("Gemfile.lock");
-        let out = self.spinel(&["install", "--frozen"]);
-        assert_eq!(ok(&out, "spinel install --frozen"), installed);
+        let out = self.rosicler(&["install", "--frozen"]);
+        assert_eq!(ok(&out, "rosicler install --frozen"), installed);
         assert_eq!(self.read("Gemfile.lock"), lock, "the lockfile is kept");
     }
 }
@@ -185,23 +185,23 @@ fn app_output(engine: &str) -> String {
         "visit 1\nvisit 2\nrack 3.2.8, rack-session 2.1.2\n\
          base64-0.3.0 rack-3.2.8 rack-session-2.1.2\n\
          base64 bundler rack rack-session\n\
-         .spinel/gem_home/{engine}/4.0.0\n"
+         .rosicler/gem_home/{engine}/4.0.0\n"
     )
 }
 
 #[test]
-fn bundler_setup_boots_the_app_spinel_install_installed() {
-    let sandbox = Sandbox::new("bundler-setup", "spinel");
+fn bundler_setup_boots_the_app_rosicler_install_installed() {
+    let sandbox = Sandbox::new("bundler-setup", "rosicler");
     sandbox.install();
-    // `bundle config set --local path .spinel/gem_home`'s file.
+    // `bundle config set --local path .rosicler/gem_home`'s file.
     assert_eq!(
         sandbox.read(".bundle/config"),
-        "---\nBUNDLE_PATH: \".spinel/gem_home\"\n"
+        "---\nBUNDLE_PATH: \".rosicler/gem_home\"\n"
     );
     // Where each engine's Bundler reads that path: the GEM_HOME itself,
-    // but for CRuby's `bin/` (`gem_executables_run_on_spinel_...`).
-    let gem_home = sandbox.project().join(".spinel/gem_home");
-    for engine in ["ruby", "spinel"] {
+    // but for CRuby's `bin/` (`gem_executables_run_on_rosicler_...`).
+    let gem_home = sandbox.project().join(".rosicler/gem_home");
+    for engine in ["ruby", "rosicler"] {
         let scope = gem_home.join(engine).join("4.0.0");
         for sub in ["gems", "specifications", "bin", "extensions"] {
             if engine == "ruby" && sub == "bin" {
@@ -215,22 +215,25 @@ fn bundler_setup_boots_the_app_spinel_install_installed() {
             );
         }
     }
-    let out = sandbox.spinel(&["run", "app.rb"]);
-    assert_eq!(ok(&out, "spinel run app.rb"), app_output("spinel"));
+    let out = sandbox.rosicler(&["run", "app.rb"]);
+    assert_eq!(ok(&out, "rosicler run app.rb"), app_output("rosicler"));
     // A second install has nothing to do.
     assert_eq!(
-        ok(&sandbox.spinel(&["install", "--frozen"]), "spinel install"),
+        ok(
+            &sandbox.rosicler(&["install", "--frozen"]),
+            "rosicler install"
+        ),
         "Nothing to change\n"
     );
 }
 
-/// CRuby's `bundle`, which `SPINEL_CRUBY_BUNDLER` says is on `PATH`, for
+/// CRuby's `bundle`, which `ROSICLER_CRUBY_BUNDLER` says is on `PATH`, for
 /// CRuby 4.0: its `RbConfig::CONFIG["ruby_version"]` is the `4.0.0` the
 /// views are made for.
 #[test]
 fn plain_bundle_exec_resolves_the_same_gems() {
-    if std::env::var_os("SPINEL_CRUBY_BUNDLER").is_none() {
-        eprintln!("skipped: set SPINEL_CRUBY_BUNDLER to run CRuby's bundle against the project");
+    if std::env::var_os("ROSICLER_CRUBY_BUNDLER").is_none() {
+        eprintln!("skipped: set ROSICLER_CRUBY_BUNDLER to run CRuby's bundle against the project");
         return;
     }
     let sandbox = Sandbox::new("bundler-setup", "cruby");
@@ -247,41 +250,41 @@ fn plain_bundle_exec_resolves_the_same_gems() {
 /// `fixtures/plain` installed: rake, which has an executable.
 fn install_rake(name: &str) -> Sandbox {
     let sandbox = Sandbox::new("plain", name);
-    let out = sandbox.spinel(&["install"]);
-    assert_eq!(ok(&out, "spinel install"), "+ rake 13.4.2\n");
+    let out = sandbox.rosicler(&["install"]);
+    assert_eq!(ok(&out, "rosicler install"), "+ rake 13.4.2\n");
     sandbox
 }
 
-/// Bundler running on Spinel execs rake's stub from `spinel/4.0.0/bin`,
-/// the GEM_HOME's own, which runs it on Spinel.
+/// Bundler running on Rosicler execs rake's stub from `rosicler/4.0.0/bin`,
+/// the GEM_HOME's own, which runs it on Rosicler.
 #[test]
-fn gem_executables_run_on_spinel_under_bundler_on_spinel() {
-    let sandbox = install_rake("rake-spinel");
-    let out = sandbox.spinel(&[
+fn gem_executables_run_on_rosicler_under_bundler_on_rosicler() {
+    let sandbox = install_rake("rake-rosicler");
+    let out = sandbox.rosicler(&[
         "run",
         "-e",
         "require 'bundler'; print Bundler::SharedHelpers.bundle_bin_path",
     ]);
     let bundle = ok(&out, "bundle_bin_path");
-    let spinel_dir = Path::new(SPINEL).parent().unwrap();
+    let rosicler_dir = Path::new(ROSICLER).parent().unwrap();
     let path = std::env::var_os("PATH").unwrap_or_default();
     let path = std::env::join_paths(
-        std::iter::once(spinel_dir.to_owned()).chain(std::env::split_paths(&path)),
+        std::iter::once(rosicler_dir.to_owned()).chain(std::env::split_paths(&path)),
     )
     .unwrap();
     let exec = |args: &[&str]| {
         let out = sandbox
-            .command(SPINEL)
+            .command(ROSICLER)
             .env("PATH", &path)
             .args(["run", &bundle, "exec"])
             .args(args)
             .output()
-            .expect("spinel runs");
+            .expect("rosicler runs");
         ok(&out, &format!("bundle exec {}", args.join(" ")))
     };
     assert_eq!(
         exec(&["rake", "-e", "puts RUBY_ENGINE, Rake::VERSION"]),
-        "spinel\n13.4.2\n"
+        "rosicler\n13.4.2\n"
     );
 }
 
@@ -289,8 +292,8 @@ fn gem_executables_run_on_spinel_under_bundler_on_spinel() {
 /// the one CRuby's RubyGems writes, which runs it on CRuby.
 #[test]
 fn plain_bundle_exec_runs_gem_executables_on_cruby() {
-    if std::env::var_os("SPINEL_CRUBY_BUNDLER").is_none() {
-        eprintln!("skipped: set SPINEL_CRUBY_BUNDLER to run CRuby's bundle against the project");
+    if std::env::var_os("ROSICLER_CRUBY_BUNDLER").is_none() {
+        eprintln!("skipped: set ROSICLER_CRUBY_BUNDLER to run CRuby's bundle against the project");
         return;
     }
     let sandbox = install_rake("rake-cruby");
@@ -318,24 +321,24 @@ fn plain_bundle_exec_runs_gem_executables_on_cruby() {
         .expect("CRuby's gem runs");
     ok(&out, "gem install rake");
     assert_eq!(
-        sandbox.read(".spinel/gem_home/ruby/4.0.0/bin/rake"),
+        sandbox.read(".rosicler/gem_home/ruby/4.0.0/bin/rake"),
         fs::read_to_string(install_dir.join("bin/rake")).unwrap()
     );
 }
 
 /// `fixtures/bundler-platforms` (#72): a gem in `platforms :ruby`, one for
-/// `ruby_40`, the Ruby Spinel is, one for `ruby_33`, one for `mri` and one
-/// for `jruby`. `spinel install` installs the first two and not the rest,
-/// and stock Bundler running on Spinel loads exactly those two: its
+/// `ruby_40`, the Ruby Rosicler is, one for `ruby_33`, one for `mri` and one
+/// for `jruby`. `rosicler install` installs the first two and not the rest,
+/// and stock Bundler running on Rosicler loads exactly those two: its
 /// `CurrentRuby#ruby?` is true on any engine whose generic local platform
 /// is `ruby` (every platform but Java and Windows), and `mri?` only on
-/// RUBY_ENGINE "ruby". Nothing is skipped that Spinel installed, so
+/// RUBY_ENGINE "ruby". Nothing is skipped that Rosicler installed, so
 /// `bundler/setup` has nothing to say.
 #[test]
-fn bundler_setup_loads_the_platforms_ruby_gems_spinel_installed() {
+fn bundler_setup_loads_the_platforms_ruby_gems_rosicler_installed() {
     let sandbox = Sandbox::new("bundler-platforms", "platforms");
     sandbox.install_frozen("+ base64 0.3.0\n+ rack 3.2.8\n+ tilt 2.9.0\n");
-    let gems = sandbox.project().join(".spinel/gem_home/gems");
+    let gems = sandbox.project().join(".rosicler/gem_home/gems");
     let mut installed: Vec<String> = fs::read_dir(&gems)
         .unwrap()
         .flatten()
@@ -344,10 +347,10 @@ fn bundler_setup_loads_the_platforms_ruby_gems_spinel_installed() {
     installed.sort();
     assert_eq!(installed, ["base64-0.3.0", "rack-3.2.8", "tilt-2.9.0"]);
 
-    let out = sandbox.spinel(&["run", "app.rb"]);
+    let out = sandbox.rosicler(&["run", "app.rb"]);
     assert_eq!(
-        ok(&out, "spinel run app.rb"),
-        "spinel true false\nbase64-0.3.0 rack-3.2.8 tilt-2.9.0\n"
+        ok(&out, "rosicler run app.rb"),
+        "rosicler true false\nbase64-0.3.0 rack-3.2.8 tilt-2.9.0\n"
     );
     assert_eq!(String::from_utf8_lossy(&out.stderr), "");
 }

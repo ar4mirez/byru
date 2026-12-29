@@ -1,4 +1,4 @@
-//! How a `gets` loop's time grows with the file, on the `spinel` binary: each
+//! How a `gets` loop's time grows with the file, on the `rosicler` binary: each
 //! read #585 found quadratic, because every search of the read buffer cost
 //! the whole buffer, takes about eight times as long on a file eight times as
 //! long.
@@ -9,7 +9,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 // Room for a loaded machine above 8, short of what a search of the whole
 // buffer costs.
@@ -17,14 +17,14 @@ const BOUND: f64 = 12.0;
 
 fn ratios() -> (Vec<(String, f64)>, String) {
     let script = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/io/gets_linear.rb");
-    let dir = std::env::temp_dir().join(format!("spinel-io-gets-linear-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("rosicler-io-gets-linear-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("a scratch directory");
-    let output = Command::new(SPINEL)
+    let output = Command::new(ROSICLER)
         .arg("run")
         .arg(&script)
         .arg(&dir)
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     std::fs::remove_dir_all(&dir).ok();
     assert!(
         output.status.success(),

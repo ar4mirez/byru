@@ -1,4 +1,4 @@
-//! Nonblocking pipes on the `spinel` binary (#41). The descriptors Spinel
+//! Nonblocking pipes on the `rosicler` binary (#41). The descriptors Rosicler
 //! makes for a pipe are `O_NONBLOCK`, as CRuby's are: a write bigger than
 //! the pipe holds takes what fits and waits for the rest in the scheduler,
 //! so another thread can drain the pipe and a signal ends the wait. A
@@ -15,7 +15,7 @@ use std::process::{Child, Command, ExitStatus, Output, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 fn fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -42,14 +42,14 @@ fn wait_or_kill(child: &mut Child, patience: Duration, what: &str) -> ExitStatus
 
 /// Run a fixture to its end, its output collected.
 fn run(name: &str) -> Output {
-    let mut child = Command::new(SPINEL)
+    let mut child = Command::new(ROSICLER)
         .arg("run")
         .arg(fixture(name))
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     let drain = |mut pipe: Box<dyn Read + Send>| {
         thread::spawn(move || {
             let mut bytes = Vec::new();
@@ -90,14 +90,14 @@ fn a_big_write_to_a_pipe_a_thread_reads_waits_for_it() {
 /// handler runs; now it waits in a `poll(2)` the signal cuts short.
 #[test]
 fn a_write_to_a_full_pipe_ends_on_sigterm() {
-    let mut child = Command::new(SPINEL)
+    let mut child = Command::new(ROSICLER)
         .arg("run")
         .arg(fixture("pipe_write_full.rb"))
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     let mut stderr = BufReader::new(child.stderr.take().expect("piped stderr"));
     let mut line = String::new();
     stderr
@@ -124,7 +124,7 @@ fn a_write_to_a_full_pipe_ends_on_sigterm() {
 /// `nonblock?` on pipes, the standard streams and a file, and what a child
 /// sees: blocking standard streams, given or inherited, which leaves the
 /// parent's descriptor for the same pipe end blocking for good. A descriptor
-/// above 2 and a `fork` keep the flag. The child is Spinel itself, through
+/// above 2 and a `fork` keep the flag. The child is Rosicler itself, through
 /// `RbConfig.ruby`.
 #[test]
 fn pipes_are_nonblocking_and_a_childs_standard_streams_are_not() {

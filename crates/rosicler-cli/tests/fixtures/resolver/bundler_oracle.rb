@@ -1,5 +1,5 @@
 # Loaded into `bundle lock` by `bundler.sh` (#78), so Bundler resolves as
-# Spinel would on the case's Ruby: it makes Bundler's idea of the running Ruby
+# Rosicler would on the case's Ruby: it makes Bundler's idea of the running Ruby
 # (`Ruby\0`), RubyGems (`RubyGems\0`) and local platform the case's, and
 # changes nothing else about how Bundler resolves. Each value is one
 # Bundler or RubyGems reads in exactly one place.

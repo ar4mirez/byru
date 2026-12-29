@@ -10,7 +10,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 /// `crates/rosicler-cli` -> repo root.
 fn repo_root() -> PathBuf {
@@ -60,14 +60,14 @@ fn the_vendored_benchmarks_and_licences_are_present_and_parse() {
     }
     for bench in BENCHMARKS {
         let path = dir.join("benchmarks").join(bench);
-        let out = Command::new(SPINEL)
+        let out = Command::new(ROSICLER)
             .arg("-c")
             .arg(&path)
             .output()
-            .expect("spinel runs");
+            .expect("rosicler runs");
         assert!(
             out.status.success() && String::from_utf8_lossy(&out.stdout).contains("Syntax OK"),
-            "spinel -c {}: {}{}",
+            "rosicler -c {}: {}{}",
             path.display(),
             String::from_utf8_lossy(&out.stdout),
             String::from_utf8_lossy(&out.stderr)

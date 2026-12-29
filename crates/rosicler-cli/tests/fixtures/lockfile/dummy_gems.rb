@@ -37,7 +37,7 @@ parser.specs.each do |locked|
     s.version = locked.version
     s.platform = locked.platform
     s.summary = "A stand-in for #{locked.full_name}"
-    s.authors = ["Spinel"]
+    s.authors = ["Rosicler"]
     s.files = []
     s.required_ruby_version = fields["ruby"].split("&") if fields["ruby"]
     s.required_rubygems_version = fields["rubygems"].split("&") if fields["rubygems"]

@@ -1,4 +1,4 @@
-source ENV.fetch("SPINEL_RESOLVER_SOURCE")
+source ENV.fetch("ROSICLER_RESOLVER_SOURCE")
 
 # What `rails new` writes, less its comments.
 gem "rails", "= 8.1.4"

@@ -203,13 +203,13 @@ module Kernel
   # `[[rec]]`, which `eql?` says it must. Measured on ruby 4.0.7.
   def __recursive_hash__(recursive)
     stack = Kernel.__hashing__
-    throw :__spinel_hash_recursion__ if stack.__holds__?(self)
+    throw :__rosicler_hash_recursion__ if stack.__holds__?(self)
     outermost = stack.empty?
     stack.push(self)
     begin
       return yield unless outermost
       finished = false
-      value = catch(:__spinel_hash_recursion__) do
+      value = catch(:__rosicler_hash_recursion__) do
         digest = yield
         finished = true
         digest

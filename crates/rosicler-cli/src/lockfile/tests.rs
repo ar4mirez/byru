@@ -595,7 +595,7 @@ fn a_java_lockfile_stays_java() {
     );
 }
 
-/// What Spinel writes reads back as itself.
+/// What Rosicler writes reads back as itself.
 #[test]
 fn a_new_lockfile_round_trips() {
     let sum = |c: char| c.to_string().repeat(64);

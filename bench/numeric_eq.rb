@@ -2,7 +2,7 @@
 # instruction, a send of `==` or `===`, and the core methods that ask `===`
 # of an element (#345, #349). Each 200,000 times.
 #
-#   target/release/spinel run bench/numeric_eq.rb
+#   target/release/rosicler run bench/numeric_eq.rb
 #   ruby --yjit bench/numeric_eq.rb
 #
 # Numbers go in the pull request, not here (`docs/roadmap.md`, rule 7).

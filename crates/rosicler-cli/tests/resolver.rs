@@ -1,16 +1,16 @@
 //! The resolver against a real snapshot of rubygems.org's compact index
 //! (#78, docs/package-manager.md, "Resolver"): each case under
-//! `fixtures/resolver/cases/` is a Gemfile, evaluated by the built `spinel`
-//! (`shims/gemfile_eval.rb`) and resolved by `spinel resolve` against
+//! `fixtures/resolver/cases/` is a Gemfile, evaluated by the built `rosicler`
+//! (`shims/gemfile_eval.rb`) and resolved by `rosicler resolve` against
 //! `fixtures/resolver/index/` served on 127.0.0.1, for the platforms, Ruby
 //! and RubyGems its `case.env` names.
 //!
-//! What Spinel must choose is what Bundler 4.0.20 chose for the same Gemfile,
+//! What Rosicler must choose is what Bundler 4.0.20 chose for the same Gemfile,
 //! snapshot, platforms and Ruby (`fixtures/resolver/bundler.sh`): the specs
 //! of its `Gemfile.lock`, or, for a Gemfile it cannot resolve, its
-//! explanation in `bundler.txt`, word for word. A case with a `spinel.txt`
+//! explanation in `bundler.txt`, word for word. A case with a `rosicler.txt`
 //! is one whose explanation differs from Bundler's, and that file is what
-//! Spinel says; its test checks how the two differ. Nothing here touches the
+//! Rosicler says; its test checks how the two differ. Nothing here touches the
 //! network beyond 127.0.0.1.
 
 use std::fs;
@@ -19,7 +19,7 @@ use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/resolver")
@@ -84,23 +84,23 @@ fn resolve(name: &str, source: &str) -> Output {
     resolve_with(name, source, &[])
 }
 
-/// [`resolve`], with more arguments to `spinel resolve`.
+/// [`resolve`], with more arguments to `rosicler resolve`.
 fn resolve_with(name: &str, source: &str, args: &[&str]) -> Output {
     resolve_with_env(name, source, args, &[])
 }
 
-/// [`resolve_with`], with more variables in `spinel resolve`'s environment.
+/// [`resolve_with`], with more variables in `rosicler resolve`'s environment.
 fn resolve_with_env(name: &str, source: &str, args: &[&str], env: &[(&str, &str)]) -> Output {
     let case = fixtures().join("cases").join(name);
     let shim = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../shims/gemfile_eval.rb");
-    let eval = Command::new(SPINEL)
+    let eval = Command::new(ROSICLER)
         .arg("run")
         .arg(&shim)
         .current_dir(&case)
         .env_remove("BUNDLE_GEMFILE")
-        .env("SPINEL_RESOLVER_SOURCE", source)
+        .env("ROSICLER_RESOLVER_SOURCE", source)
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     assert!(
         eval.status.success(),
         "{name}: the Gemfile does not evaluate: {}",
@@ -111,7 +111,7 @@ fn resolve_with_env(name: &str, source: &str, args: &[&str], env: &[(&str, &str)
         .join("resolver")
         .join(name);
     let _ = fs::remove_dir_all(&home);
-    let mut cmd = Command::new(SPINEL);
+    let mut cmd = Command::new(ROSICLER);
     cmd.arg("resolve").arg("-").args(args);
     for platform in setting(&case, "platforms").split_whitespace() {
         cmd.arg("--platform").arg(platform);
@@ -120,14 +120,14 @@ fn resolve_with_env(name: &str, source: &str, args: &[&str], env: &[(&str, &str)
         .arg(setting(&case, "ruby"))
         .arg("--rubygems-version")
         .arg(setting(&case, "rubygems"))
-        .env("SPINEL_HOME", &home)
+        .env("ROSICLER_HOME", &home)
         .envs(env.iter().copied())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    let mut child = cmd.spawn().expect("spinel runs");
+    let mut child = cmd.spawn().expect("rosicler runs");
     child.stdin.take().unwrap().write_all(&eval.stdout).unwrap();
-    let mut out = child.wait_with_output().expect("spinel resolve exits");
+    let mut out = child.wait_with_output().expect("rosicler resolve exits");
     for stream in [&mut out.stdout, &mut out.stderr] {
         *stream = String::from_utf8_lossy(stream)
             .replace(source, "@SOURCE@")
@@ -237,7 +237,7 @@ fn explains_a_transitive_conflict_as_bundler_does() {
 
 /// Three gems, two steps. Bundler states a dependency for every version
 /// that shares it, prereleases included once it retries with them, so it
-/// says `sinatra >= 2.0.0.beta1, < 3.0.0`, and so does Spinel.
+/// says `sinatra >= 2.0.0.beta1, < 3.0.0`, and so does Rosicler.
 #[test]
 fn explains_a_two_step_conflict_as_bundler_does() {
     assert_explains_as_bundler("conflict_three");
@@ -245,11 +245,11 @@ fn explains_a_two_step_conflict_as_bundler_does() {
 
 /// A Gemfile gem no version satisfies is reported before resolving, with
 /// what the source has, as Bundler reports it; Bundler's names its source
-/// "or installed locally" too, which Spinel's is not.
+/// "or installed locally" too, which Rosicler's is not.
 #[test]
 fn reports_a_gem_not_found_as_bundler_does() {
     let explanation = assert_explains("not_found");
-    let expected = fs::read_to_string(fixtures().join("cases/not_found/spinel.txt")).unwrap();
+    let expected = fs::read_to_string(fixtures().join("cases/not_found/rosicler.txt")).unwrap();
     assert_eq!(explanation, expected);
     let bundler = bundler_explanation("not_found");
     assert_eq!(
@@ -259,7 +259,7 @@ fn reports_a_gem_not_found_as_bundler_does() {
 }
 
 /// Each case that does not resolve fails after retrying with the
-/// prereleases Bundler retries with: `SPINEL_DEBUG_RELAX` prints what each
+/// prereleases Bundler retries with: `ROSICLER_DEBUG_RELAX` prints what each
 /// try relaxed, as `relax_hook.rb` logs Bundler's (`relax.log`, by
 /// `bundler.sh`), and the explanation after them is Bundler's.
 #[test]
@@ -271,7 +271,7 @@ fn relaxes_what_bundler_relaxes_before_explaining_a_conflict() {
         "conflict_three",
         "conflict_transitive",
     ] {
-        let out = resolve_with_env(name, &source, &[], &[("SPINEL_DEBUG_RELAX", "1")]);
+        let out = resolve_with_env(name, &source, &[], &[("ROSICLER_DEBUG_RELAX", "1")]);
         assert_eq!(out.status.code(), Some(1), "{name}: should not resolve");
         assert!(out.stdout.is_empty(), "{name}: printed a resolution");
         let stderr = String::from_utf8_lossy(&out.stderr);

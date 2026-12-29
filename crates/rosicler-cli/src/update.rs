@@ -1,4 +1,4 @@
-//! `spinel update` (#87, docs/package-manager.md, "11. `spinel update`"):
+//! `rosicler update` (#87, docs/package-manager.md, "11. `rosicler update`"):
 //! `bundle update`. With gems named, those gems and every locked gem they
 //! reach are unlocked, as Bundler unlocks them by default (not
 //! `--conservative`), and each named one is taken to the version a
@@ -6,7 +6,7 @@
 //! locked version. With none (or `--all`), every gem is unlocked. Either
 //! way no locked gem goes below its locked version unless a conflict takes
 //! its floor off, and the resolution is `locked::Definition`'s (#79) with an
-//! [`Unlock`]; then the project is installed as `spinel install` installs
+//! [`Unlock`]; then the project is installed as `rosicler install` installs
 //! it. Nothing is written until everything is linked, and the lockfile last,
 //! so a failed update leaves it byte for byte as it was.
 
@@ -26,11 +26,11 @@ const EXIT_INVALID_OPTION: u8 = 15;
 /// The exit status of Bundler's `GemfileLockNotFound`.
 const EXIT_LOCKFILE_NOT_FOUND: u8 = 22;
 
-/// The `bundle update` options Spinel does not take yet, each as it was
+/// The `bundle update` options Rosicler does not take yet, each as it was
 /// given: `--conservative`, `--patch`, `--minor`, `--major`, `--group`.
 pub struct Unsupported(pub Vec<&'static str>);
 
-/// `spinel update [GEM...] [--all]`.
+/// `rosicler update [GEM...] [--all]`.
 pub fn run(gems: &[String], all: bool, unsupported: &Unsupported) -> ExitCode {
     match update(gems, all, unsupported) {
         Ok(()) => ExitCode::SUCCESS,
@@ -44,7 +44,7 @@ fn update(gems: &[String], all: bool, unsupported: &Unsupported) -> Result<(), S
     // `Definition`'s `conservative`, `GemVersionPromoter#level` and the
     // groups' gems named (#87's follow-up).
     if let Some(option) = unsupported.0.first() {
-        eprintln!("`{option}` is not supported by `spinel update` yet.");
+        eprintln!("`{option}` is not supported by `rosicler update` yet.");
         return Err(Stop(ExitCode::from(EXIT_INVALID_OPTION)));
     }
     if all && !gems.is_empty() {
@@ -61,7 +61,7 @@ fn update(gems: &[String], all: bool, unsupported: &Unsupported) -> Result<(), S
         let Some(lock) = &before else {
             eprintln!(
                 "This Bundle hasn't been installed yet. \
-                 Run `spinel install` to update and install the bundled gems."
+                 Run `rosicler install` to update and install the bundled gems."
             );
             return Err(Stop(ExitCode::from(EXIT_LOCKFILE_NOT_FOUND)));
         };

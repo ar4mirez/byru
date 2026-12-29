@@ -1,6 +1,6 @@
 # `spec/tags/`
 
-A tag is a **debt, not a result.** It records that Spinel does not run a
+A tag is a **debt, not a result.** It records that Rosicler does not run a
 ruby/spec example and why, so the number nobody argues with — the pass count —
 stays honest about what the engine actually does.
 
@@ -40,9 +40,9 @@ them, so a note written there is a note no tool will ever read again.
 
 ## What the reader enforces
 
-mspec reads these files, on Spinel, since
-[#145](https://github.com/ar4mirez/spinel/issues/145) replaced `spec/harness`;
-`spec/spinel/report.rb` checks them, for every spec file in the run, and keeps
+mspec reads these files, on Rosicler, since
+[#145](https://github.com/ar4mirez/rosicler/issues/145) replaced `spec/harness`;
+`spec/rosicler/report.rb` checks them, for every spec file in the run, and keeps
 the harness's rules. Each of these fails the run rather than being skipped over,
 because every one of them is a tag that has silently stopped skipping anything:
 
@@ -55,7 +55,7 @@ because every one of them is a tag that has silently stopped skipping anything:
   immediate one. Colons, `#` and backticks are fine; the description may contain
   anything.
 - **The tag must be `fails`.** mspec also defines `critical`, `slow`, `unstable`
-  and others. A tag Spinel ignores would look live and do nothing.
+  and others. A tag Rosicler ignores would look live and do nothing.
 - **A tag must name an example that exists.** Upstream rewording one `it` is all
   it takes to leave a tag skipping nothing, so this is checked on every run —
   except in a file that stopped while loading, where the examples after the
@@ -65,7 +65,7 @@ because every one of them is a tag that has silently stopped skipping anything:
 
 A tagged example is reported `skipped` with its reason — never `passed`, never
 `failed`. `scripts/verify-passes.rb` does not read this directory and must not:
-it re-runs on Ruby what Spinel *claims*, and a tag is a claim about what Spinel does not
+it re-runs on Ruby what Rosicler *claims*, and a tag is a claim about what Rosicler does not
 claim. Keeping the two apart is what stops a tag from being able to manufacture
 a pass.
 
@@ -76,13 +76,13 @@ The bar is high on purpose. Before adding a tag, the three cheaper answers:
 1. **Fix it.** Five slices in a row found a disagreement small enough to fix in
    the session that revealed it. That is the normal outcome, not the heroic one.
 2. **Is it a missing construct?** Then it is already `blocked`, which is a
-   separate column and needs no tag. Tags are for examples Spinel *runs* and gets
+   separate column and needs no tag. Tags are for examples Rosicler *runs* and gets
    wrong.
 3. **Is the answer genuinely unknowable yet?** `Error::Unknowable { what, needs }`
    attaches the refusal to the construct rather than to one example, so it cannot
    go stale and covers every example that asks the same question.
 
-A tag is what is left when Spinel runs the example, disagrees with Ruby, and the
+A tag is what is left when Rosicler runs the example, disagrees with Ruby, and the
 fix is a different slice. The reason says which slice, by number.
 
 ## What is here now
@@ -123,7 +123,7 @@ another thread waits, whose `ruby_exe` child hung mspec, ignoring SIGTERM,
 until its `flock` was made outside the lock where a kill ends it.
 Before it, a hundred and forty-six across seventy-eight. Nonblocking pipes
 (#41, S4) removed one, and its file: `IO#nonblock?` true for a pipe, which
-it is now that Spinel makes both ends `O_NONBLOCK` as CRuby does.
+it is now that Rosicler makes both ends `O_NONBLOCK` as CRuby does.
 Before it, a hundred and forty-seven across seventy-nine. The write buffer
 (#41, S3) removed two, and their files: `IO#flush` raising `Errno::EPIPE` on
 a pipe whose reader has gone, which a write that went straight out met
@@ -154,12 +154,12 @@ eight across ninety-four. Moving ruby/spec to
 upstream's `484c424b08` (#368) removed six, and their five files: the
 `core/set` examples #365 moved to #368, which now assert that `&`, `map!`,
 `classify`, `divide`, `flatten` and `flatten!` keep `compare_by_identity`, as
-Ruby 4.0.8 and Spinel do. Upstream guards those "retains compare_by_identity
+Ruby 4.0.8 and Rosicler do. Upstream guards those "retains compare_by_identity
 flag" examples, and `^`'s, with `ruby_version_is "4.1"`, and the old "does not
-retain" ones with `""..."4.0"`, so on Spinel's `RUBY_VERSION` 4.0.0 both are
+retain" ones with `""..."4.0"`, so on Rosicler's `RUBY_VERSION` 4.0.0 both are
 skipped, not run: `scripts/spec.sh core/set` does not yet show them passing.
-With the guard relaxed locally, all eight pass on Spinel and match CRuby 4.0.9.
-#368 stays open until ruby/spec lowers the guard or Spinel reports 4.1. The
+With the guard relaxed locally, all eight pass on Rosicler and match CRuby 4.0.9.
+#368 stays open until ruby/spec lowers the guard or Rosicler reports 4.1. The
 bump added no tag. Before it, two hundred and
 fourteen across ninety-nine; the count below went stale over the slices
 between. Two hundred and forty tags across a hundred and eight files. `Dir` (#42)
@@ -186,12 +186,12 @@ the copy. The same slice moved `library/objectspace`'s eight to #690, which
 is `require 'objspace'`, the extension the rest of #36 did not need. Before it,
 three hundred and forty-four across a hundred and fifty-seven files.
 Matching Ruby 4.0.8's `Set` (#365) moved six to #368 and changed nothing
-else: Spinel now keeps `compare_by_identity` there as 4.0.8 does, and the
+else: Rosicler now keeps `compare_by_identity` there as 4.0.8 does, and the
 examples wait for a ruby/spec that asserts it. Before it,
 #365 added six, and five of their files: the `core/set` examples saying
 `&`, `map!`, `classify`, `divide`, `flatten` and `flatten!` drop
 `compare_by_identity`, which Ruby 4.0.8 now keeps while the pinned ruby/spec
-and Spinel do not. Before it,
+and Rosicler do not. Before it,
 copying a class or module (#28) removed one, and its file:
 `Singleton.allocate` being private, which passes now that `allocate` on a
 class is real. Before it,
@@ -208,7 +208,7 @@ removed thirteen `Dir.glob` and `Dir.[]` tags whose examples pass, and added
 three: `Dir#children` and `Dir#read` on the default internal encoding (#42),
 and `Binding#irb` (#47), which `Dir.mktmpdir`'s cleanup no longer blocks.
 Before it, #36 removed fifteen, and all three of `core/objectspace`'s files: the
-finalizer examples that run a child `spinel` and the `garbage_collect` ones
+finalizer examples that run a child `rosicler` and the `garbage_collect` ones
 that found no `ObjectSpace`, which pass now that the collector is reachable
 from Ruby.
 
@@ -218,7 +218,7 @@ across a hundred and thirty-five files. Replacing
 to expect: mspec runs what the harness never could — shared groups, examples
 built at run time, every matcher — and the 351 disagreements that surfaced were
 fixed where the fix was small and tagged where it is another slice's. The
-largest share was warnings, seventy-three examples expecting one Spinel did not
+largest share was warnings, seventy-three examples expecting one Rosicler did not
 print, until #268 printed them; what is left is `IO` (#41), loading (#39), backtraces (#29), `Struct`
 (#173), reflection (#28) and regexp encodings (#33). The five that named the
 harness itself are gone, because the harness is: under mspec those examples

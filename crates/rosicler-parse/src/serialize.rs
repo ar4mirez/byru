@@ -3,7 +3,7 @@
 //! `require "prism"` loads the prism gem's Ruby files, which build their
 //! node objects from the bytes `pm_serialize_parse` and its siblings write,
 //! as the gem's FFI backend does. These are those calls, on the copy of
-//! Prism Spinel parses with, so the Ruby half (the gem at the same release,
+//! Prism Rosicler parses with, so the Ruby half (the gem at the same release,
 //! vendored in `stdlib/`) reads exactly what this C half writes. No Prism
 //! node crosses this API: what comes out is bytes and booleans.
 //!
@@ -218,7 +218,7 @@ pub fn query(query: Query, string: &[u8], encoding: &CStr) -> i32 {
     }
 }
 
-/// The Prism release Spinel parses with, `pm_version`.
+/// The Prism release Rosicler parses with, `pm_version`.
 #[must_use]
 pub fn version() -> &'static str {
     // SAFETY: `pm_version` answers a pointer to a static NUL-terminated

@@ -1,5 +1,5 @@
 //! How a long slice — `byteslice`, `[]`, and the `__byteslice__` that
-//! `core/` slices with — grows with its length, on the `spinel` binary: each
+//! `core/` slices with — grows with its length, on the `rosicler` binary: each
 //! call #619 found copying its bytes twice takes about as long on a String a
 //! thousand times as long, now that a long slice shares its source's buffer.
 //!
@@ -10,7 +10,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 // Room for a loaded machine above 1, well short of what a copy of the whole
 // slice costs.
@@ -19,11 +19,11 @@ const BOUND: f64 = 5.0;
 fn ratios() -> (Vec<(String, f64)>, String) {
     let script = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/string/byteslice_constant.rb");
-    let output = Command::new(SPINEL)
+    let output = Command::new(ROSICLER)
         .arg("run")
         .arg(&script)
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     assert!(
         output.status.success(),
         "stderr: {}",

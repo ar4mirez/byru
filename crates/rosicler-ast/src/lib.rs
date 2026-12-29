@@ -1,4 +1,4 @@
-//! Spinel's own Ruby syntax tree.
+//! Rosicler's own Ruby syntax tree.
 //!
 //! Every crate above the parser consumes this tree and never a Prism node, so a
 //! hand-written parser can replace Prism later without touching anything else.
@@ -33,7 +33,7 @@
 //! It is a semantic tree, not a lossless syntax tree. Keyword and delimiter
 //! positions — `then`, `do` versus `{}`, the parentheses in `def foo()`, comments
 //! — are not nodes here; only the [`Span`] survives. That is enough for the
-//! compiler, for `spinel lint`, and for diagnostics. `spinel fmt` (phase 7) needs
+//! compiler, for `rosicler lint`, and for diagnostics. `rosicler fmt` (phase 7) needs
 //! byte-exact trivia and will want a token layer beside this tree rather than
 //! more fields on it.
 
@@ -156,7 +156,7 @@ impl SourceMap {
 }
 
 // The line table is one entry per line of the file, which would drown
-// `spinel parse`'s tree dump; its length is what a reader wants.
+// `rosicler parse`'s tree dump; its length is what a reader wants.
 impl std::fmt::Debug for SourceMap {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("SourceMap")
@@ -215,7 +215,7 @@ pub enum ExprKind {
     /// `__ENCODING__`
     SourceEncoding,
     /// A node the parser could not build. Kept so that one syntax error does
-    /// not cost the rest of the tree, which `spinel parse` and the language
+    /// not cost the rest of the tree, which `rosicler parse` and the language
     /// server both need.
     Missing,
 
@@ -332,7 +332,7 @@ pub enum ExprKind {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct IntLit {
-    /// Kept so `spinel fmt` reprints `0xff` as written.
+    /// Kept so `rosicler fmt` reprints `0xff` as written.
     pub base: IntBase,
     pub value: IntValue,
 }
@@ -1158,7 +1158,7 @@ mod tests {
         assert_eq!(def.body.len(), 2);
         assert_eq!(def.locals.len(), 4);
         assert!(matches!(def.params, Params::Explicit(_)));
-        // Debug is what `spinel parse` prints in issue #3.
+        // Debug is what `rosicler parse` prints in issue #3.
         assert!(format!("{program:?}").contains("greet"));
     }
 

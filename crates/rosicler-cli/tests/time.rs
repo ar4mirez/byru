@@ -9,7 +9,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 const EXPECTED: &str = r#"iso8601: "2024-02-29T13:05:09Z"
 xmlschema 3: "2024-02-29T13:05:09.123Z"
@@ -66,16 +66,16 @@ time == anything: [true, false]
 #[test]
 fn time_parses_and_formats_as_ruby_does() {
     let script = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/time/time.rb");
-    let output = Command::new(SPINEL)
+    let output = Command::new(ROSICLER)
         .arg("run")
         .arg(&script)
         .env("TZ", "Asia/Kolkata")
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
 
     assert!(
         output.status.success(),
-        "spinel failed: {}",
+        "rosicler failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     assert_eq!(String::from_utf8_lossy(&output.stdout), EXPECTED);

@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 const EXPECTED: &str = r#"["a.txt", "sub"]
 ["a.txt", "sub"]
@@ -28,7 +28,7 @@ fn pathname_lists_finds_and_removes_a_tree() {
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos());
     let tree = std::env::temp_dir().join(format!(
-        "spinel-pathname-dir-{}-{nanos}",
+        "rosicler-pathname-dir-{}-{nanos}",
         std::process::id()
     ));
     std::fs::create_dir_all(tree.join("sub")).expect("the tree is made");
@@ -37,18 +37,18 @@ fn pathname_lists_finds_and_removes_a_tree() {
 
     let script =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/pathname/dir_listing.rb");
-    let output = Command::new(SPINEL)
+    let output = Command::new(ROSICLER)
         .arg("run")
         .arg(&script)
         .arg(&tree)
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     let removed = !tree.exists();
     let _ = std::fs::remove_dir_all(&tree);
 
     assert!(
         output.status.success(),
-        "spinel failed: {}",
+        "rosicler failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     assert_eq!(String::from_utf8_lossy(&output.stdout), EXPECTED);

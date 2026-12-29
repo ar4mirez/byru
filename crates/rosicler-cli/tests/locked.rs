@@ -1,5 +1,5 @@
 //! Locked preferences (#79, docs/package-manager.md, "Locked preferences"):
-//! `spinel resolve --locked` keeps a lockfile's versions as Bundler 4.0.20
+//! `rosicler resolve --locked` keeps a lockfile's versions as Bundler 4.0.20
 //! keeps them when no update is asked for.
 //!
 //! Each case under `fixtures/resolver/locked/` is a run of Gemfile edits,
@@ -8,7 +8,7 @@
 //! step with the one before it in place). The test replays them: step 1 with
 //! no lockfile, every later step with the lockfile Bundler wrote for the step
 //! before, against the resolver's snapshot served on 127.0.0.1, and checks
-//! Spinel writes Bundler's lockfile byte for byte. The cases are an unchanged
+//! Rosicler writes Bundler's lockfile byte for byte. The cases are an unchanged
 //! Gemfile (the same lockfile again, without the index being read), a gem
 //! added (nothing else moves), a gem taken out, a requirement loosened (the
 //! locked version still meets it, so nothing moves), one tightened (that gem
@@ -19,7 +19,7 @@
 //! new`'s Gemfile on seven platforms against the Rails-sized snapshot
 //! (`index=lockfile` in `case.env`).
 //!
-//! And every lockfile Bundler wrote for the fixtures whose Gemfile Spinel can
+//! And every lockfile Bundler wrote for the fixtures whose Gemfile Rosicler can
 //! resolve comes back byte for byte when its Gemfile is resolved again with
 //! it, with no request made of the index.
 
@@ -31,7 +31,7 @@ use std::process::{Command, Output, Stdio};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/resolver")
@@ -108,7 +108,7 @@ fn optional_setting(case: &Path, key: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
-/// Evaluate the Gemfile in `dir` and resolve it with `spinel resolve
+/// Evaluate the Gemfile in `dir` and resolve it with `rosicler resolve
 /// --lockfile`, for `platforms` (the local one first) and the case's Ruby,
 /// with `--locked` the lockfile at `locked` when there is one, updating the
 /// gems `update` names (`--update`, every gem when it names none).
@@ -121,17 +121,17 @@ fn resolve(
     update: Option<&[String]>,
 ) -> String {
     let shim = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../shims/gemfile_eval.rb");
-    let eval = Command::new(SPINEL)
+    let eval = Command::new(ROSICLER)
         .arg("run")
         .arg(&shim)
         .current_dir(dir)
         .env_remove("BUNDLE_GEMFILE")
-        .env("SPINEL_RESOLVER_SOURCE", source)
+        .env("ROSICLER_RESOLVER_SOURCE", source)
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     let deps = ok(&eval, &format!("{}: evaluating", dir.display()));
 
-    let mut cmd = Command::new(SPINEL);
+    let mut cmd = Command::new(ROSICLER);
     cmd.args(["resolve", "--lockfile", "-"]);
     for platform in platforms {
         cmd.arg("--platform").arg(platform);
@@ -152,23 +152,23 @@ fn resolve(
         .arg(setting(case, "ruby"))
         .arg("--rubygems-version")
         .arg(setting(case, "rubygems"))
-        .env("SPINEL_HOME", dir.join("home"))
+        .env("ROSICLER_HOME", dir.join("home"))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    let mut child = cmd.spawn().expect("spinel runs");
+    let mut child = cmd.spawn().expect("rosicler runs");
     child
         .stdin
         .take()
         .unwrap()
         .write_all(deps.as_bytes())
         .unwrap();
-    let out = child.wait_with_output().expect("spinel resolve exits");
-    ok(&out, &format!("{}: spinel resolve", dir.display())).replace(source, "@SOURCE@")
+    let out = child.wait_with_output().expect("rosicler resolve exits");
+    ok(&out, &format!("{}: rosicler resolve", dir.display())).replace(source, "@SOURCE@")
 }
 
 /// A case's step: its Gemfile evaluated in a directory of its own, then
-/// `spinel resolve --lockfile`, with `--locked` the lockfile Bundler wrote
+/// `rosicler resolve --lockfile`, with `--locked` the lockfile Bundler wrote
 /// for the step before when there is one. The lockfile written, with the
 /// source spelled `@SOURCE@`.
 struct Step<'a> {

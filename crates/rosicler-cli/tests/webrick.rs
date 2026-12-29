@@ -12,7 +12,7 @@ use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 const EXPECTED: &str = r#"listening: ["127.0.0.1"] true
 ["200", "text/plain", "20", "Keep-Alive", "hello garnet via GET"]
@@ -39,13 +39,13 @@ INFO  WEBrick::HTTPServer#start done.
 #[test]
 fn webrick_serves_http_requests() {
     let script = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/webrick/serve.rb");
-    let mut child = Command::new(SPINEL)
+    let mut child = Command::new(ROSICLER)
         .arg("run")
         .arg(&script)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     // The fixture shuts its server down in an `ensure`. If even that hangs,
     // the process is killed within a minute, which closes the listener.
     let drain = |mut pipe: Box<dyn Read + Send>| {
@@ -59,7 +59,7 @@ fn webrick_serves_http_requests() {
     let stderr = drain(Box::new(child.stderr.take().expect("piped stderr")));
     let started = Instant::now();
     let status = loop {
-        if let Some(status) = child.try_wait().expect("spinel waits") {
+        if let Some(status) = child.try_wait().expect("rosicler waits") {
             break Some(status);
         }
         if started.elapsed() > Duration::from_secs(60) {
@@ -76,19 +76,19 @@ fn webrick_serves_http_requests() {
 }
 
 /// What WEBrick reaches for as it loads: `etc` loads, and `RbConfig.ruby`
-/// names the interpreter, which for Spinel is the binary itself.
+/// names the interpreter, which for Rosicler is the binary itself.
 #[test]
 fn etc_loads_and_rbconfig_ruby_is_the_binary() {
-    let output = Command::new(SPINEL)
+    let output = Command::new(ROSICLER)
         .args([
             "-e",
             "require 'etc'; puts Etc::VERSION; puts RbConfig.ruby; puts RbConfig::CONFIG['bindir']",
         ])
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(output.status.success(), "stderr: {stderr}");
-    let binary = std::fs::canonicalize(SPINEL).expect("the binary exists");
+    let binary = std::fs::canonicalize(ROSICLER).expect("the binary exists");
     let bindir = binary.parent().expect("a directory holds it");
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),

@@ -10,7 +10,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 /// `crates/rosicler-cli` -> repo root.
 fn repo_root() -> PathBuf {
@@ -100,11 +100,11 @@ fn every_vendored_file_lowers_to_rosicler_ast() {
     // real Ruby that the lowering has to keep handling. An unhandled node is a
     // bug in rosicler-parse and fails the sweep; a syntax error would be a
     // property of the corpus, and upstream ships none.
-    let out = Command::new(SPINEL)
+    let out = Command::new(ROSICLER)
         .args(["parse", "stdlib"])
         .current_dir(repo_root())
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
 
     let report = String::from_utf8_lossy(&out.stdout);
     assert!(

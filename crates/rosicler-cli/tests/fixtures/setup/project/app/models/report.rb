@@ -2,4 +2,4 @@
 puts "GEM_HOME=#{ENV["GEM_HOME"].inspect}"
 puts "GEM_PATH=#{ENV["GEM_PATH"].inspect}"
 puts "child PATH=#{`printenv PATH`.chomp}"
-system("spinel-setup-fixture") or puts "no executable on PATH"
+system("rosicler-setup-fixture") or puts "no executable on PATH"

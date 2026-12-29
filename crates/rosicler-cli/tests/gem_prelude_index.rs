@@ -1,4 +1,4 @@
-//! Where RubyGems puts an activated gem on the `spinel` binary (#39): the
+//! Where RubyGems puts an activated gem on the `rosicler` binary (#39): the
 //! CLI marks its own default `$LOAD_PATH` entries, `sitelibdir` onward, with
 //! `@gem_prelude_index` as `ruby.c` does, so `Gem.load_path_insert_index`
 //! puts a gem after the `-I` entries and an app's own file still wins. The
@@ -7,14 +7,14 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 #[test]
 fn an_activated_gem_goes_after_the_dash_i_entries() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/gem_prelude_index");
     // No installed gems to resolve against: the fixture activates its own.
     let empty = dir.join("no_gems");
-    let output = Command::new(SPINEL)
+    let output = Command::new(ROSICLER)
         .args(["-I", "lib", "activate.rb"])
         .current_dir(&dir)
         .env_remove("RUBYOPT")
@@ -22,7 +22,7 @@ fn an_activated_gem_goes_after_the_dash_i_entries() {
         .env("GEM_HOME", &empty)
         .env("GEM_PATH", &empty)
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     assert!(
         output.status.success(),
         "stderr: {}",

@@ -29,7 +29,7 @@ fn core_methods_call_the_overrides_ruby_calls() {
     // own objects. The rows that differ come back as the message of a raise,
     // which is text as it stands where a value would be inspected.
     let source = format!(
-        "{RECORDER}\nwrong = Overrides.disagreements(<<'END_OF_TABLE', 'spinel')\n{TABLE}\n\
+        "{RECORDER}\nwrong = Overrides.disagreements(<<'END_OF_TABLE', 'rosicler')\n{TABLE}\n\
          END_OF_TABLE\nraise wrong.join(\"\\n\") unless wrong.empty?\n"
     );
     let parsed = rosicler_parse::parse(source.as_bytes());

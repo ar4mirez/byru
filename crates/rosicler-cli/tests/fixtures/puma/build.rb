@@ -8,10 +8,10 @@
 #   versions the two lockfiles lock, the `created_at:` requirement dropped as
 #   `../resolver/snapshot.sh` drops it. `versions` lists them as rubygems.org
 #   lays it out, each line ending in the MD5 of its `info/` file. The
-#   `-spinel` gems are not in it: the test builds those and adds their lines.
+#   `-rosicler` gems are not in it: the test builds those and adds their lines.
 # - `../install/gems/` gets rubygems.org's `.gem` of each locked gem the test
 #   installs: not nio4r and puma, which are substituted and never fetched, nor
-#   bigdecimal and json, which are Spinel's built-ins.
+#   bigdecimal and json, which are Rosicler's built-ins.
 # - `app/Gemfile.lock` and `sinatra/Gemfile.lock` are what Bundler (4.0.20)
 #   locks for each Gemfile against that index, for x86_64-linux,
 #   aarch64-linux, arm64-darwin and x86_64-darwin, their remote put back to
@@ -23,13 +23,13 @@
 #   installed from rubygems.org into a scratch directory, Puma's C extension
 #   compiled, on Linux.
 # - With `--suite`, `suite.txt`: each test of Puma's own suite (`app/test/`,
-#   which `gems/puma-spinel/vendor.sh` vendors) and how it ended on this Ruby
-#   with upstream Puma, run as `tests/puma.rs` runs it on Spinel, offline: in
+#   which `gems/puma-rosicler/vendor.sh` vendors) and how it ended on this Ruby
+#   with upstream Puma, run as `tests/puma.rs` runs it on Rosicler, offline: in
 #   a network namespace of its own (`unshare -rn`), with only loopback up,
 #   and `TestPumaServerSSLKeyUpdate` flooding the server with KeyUpdates from
 #   the client cargo builds of
-#   `gems/puma-spinel/ext/puma_spinel/examples/key_update_peer.rs`
-#   (`key_update_peer.rb`) in place of the C one it compiles, as on Spinel.
+#   `gems/puma-rosicler/ext/puma_rosicler/examples/key_update_peer.rs`
+#   (`key_update_peer.rb`) in place of the C one it compiles, as on Rosicler.
 #
 # Opt-in, never run by CI: it needs the network, Ruby 4.0.9, Bundler, cargo
 # and a C compiler. The files it writes are committed.
@@ -74,10 +74,10 @@ def bundle_lock(dir, source, env_dir)
 end
 
 # The app's Gemfile names Puma by its gemspec, which loads `lib/puma/const`:
-# a checkout's root for Bundler, upstream's `lib/` (puma-spinel's) beside it.
+# a checkout's root for Bundler, upstream's `lib/` (puma-rosicler's) beside it.
 def checkout(here, dir)
   FileUtils.cp(File.join(here, "app/puma.gemspec"), dir)
-  FileUtils.cp_r(File.join(here, "../../../../../gems/puma-spinel/lib"), dir)
+  FileUtils.cp_r(File.join(here, "../../../../../gems/puma-rosicler/lib"), dir)
 end
 
 locked = {}
@@ -208,14 +208,14 @@ Dir.mktmpdir do |dir|
     run, = install(project)
     # The KeyUpdate client, as `tests/puma.rs` builds it.
     target = File.join(dir, "target")
-    system("cargo", "build", "--quiet", "--package", "puma-spinel", "--example", "key_update_peer",
+    system("cargo", "build", "--quiet", "--package", "puma-rosicler", "--example", "key_update_peer",
       "--manifest-path", File.join(here, "../../../../../Cargo.toml"), "--target-dir", target, exception: true)
     # `CI` turns on minitest-retry, which Puma's own CI runs its suite with
     # for the tests that race the server; the GitHub step summary it would
     # also write is off without `GITHUB_ACTIONS`.
     # `MT_CPU=1` runs the classes that ask to run their tests in parallel one
     # test at a time, as on a single CPU: their tests time servers against
-    # fixed sleeps, and Spinel's threads of one Ractor take turns.
+    # fixed sleeps, and Rosicler's threads of one Ractor take turns.
     results = File.join(dir, "results.txt")
     run = run.merge("CI" => "1", "GITHUB_ACTIONS" => nil, "GITHUB_STEP_SUMMARY" => nil, "MT_CPU" => "1",
       "PUMA_SUITE_RESULTS" => results,

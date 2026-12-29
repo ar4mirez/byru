@@ -724,15 +724,15 @@ impl GemfileDependency {
     }
 
     /// `Bundler::Dependency#current_platform?`: whether the Ruby running is
-    /// one the dependency names. Spinel counts as `ruby`, as
+    /// one the dependency names. Rosicler counts as `ruby`, as
     /// `Bundler::CurrentRuby#ruby?` is true whenever the generic local
     /// platform is `ruby` (`generic_local_platform_is_ruby?`, Bundler 2.1+,
     /// docs/cli.md), and as no other engine, so `mri`, `jruby` and the rest
     /// are false. `ruby_40` is `ruby?` on a Ruby whose version starts `4.0.`
-    /// (`on_40?`), the language version Spinel implements.
+    /// (`on_40?`), the language version Rosicler implements.
     // ponytail: only `ruby` (and its versions) counts as the current Ruby;
     // upgrade with `Bundler::CurrentRuby`'s engine and Windows checks when
-    // Spinel runs on Windows.
+    // Rosicler runs on Windows.
     pub(crate) fn current_platform(&self) -> bool {
         self.platforms.is_empty()
             || self
@@ -1493,12 +1493,12 @@ fn debug_resolver() -> Option<solver::Logger> {
     debug.then(|| Box::new(|_, line: &str| eprintln!("{line}")) as solver::Logger)
 }
 
-/// With `SPINEL_DEBUG_RELAX` set, a failed try's `find_names_to_relax`,
+/// With `ROSICLER_DEBUG_RELAX` set, a failed try's `find_names_to_relax`,
 /// printed to standard error as one JSON line, as
 /// `tests/fixtures/resolver/relax_hook.rb` logs Bundler's, for
 /// `relax_compare.py` to compare.
 fn print_relaxed(names: &source::NamesToRelax) {
-    if std::env::var_os("SPINEL_DEBUG_RELAX").is_some() {
+    if std::env::var_os("ROSICLER_DEBUG_RELAX").is_some() {
         eprintln!("find_names_to_relax: {}", names.to_json());
     }
 }

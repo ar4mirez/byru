@@ -1,2 +1,2 @@
-#!/usr/bin/env spinel
+#!/usr/bin/env rosicler
 p ARGV

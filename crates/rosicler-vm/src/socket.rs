@@ -5,7 +5,7 @@
 //! `Socket.sockaddr_in` answer, so this module is the one place that knows
 //! the layouts. Every call answers an `io::Error` (an errno for the Ruby side
 //! to raise) or, for the resolver, `getaddrinfo(3)`'s code and message.
-//! Descriptors are close-on-exec, as every other one Spinel opens.
+//! Descriptors are close-on-exec, as every other one Rosicler opens.
 
 use std::ffi::{CStr, CString};
 use std::io;
@@ -16,7 +16,7 @@ pub type Fd = libc::c_int;
 /// `<netdb.h>`'s, on every target; the `libc` crate leaves it out.
 const NI_MAXSERV: usize = 32;
 
-// In every libc Spinel builds against, and missing from the `libc` crate.
+// In every libc Rosicler builds against, and missing from the `libc` crate.
 unsafe extern "C" {
     fn inet_ntop(
         family: libc::c_int,

@@ -1,5 +1,5 @@
 //! How the time draining or filling an `Array` from the front takes grows
-//! with the `Array`, on the `spinel` binary: each pattern in #733, where every
+//! with the `Array`, on the `rosicler` binary: each pattern in #733, where every
 //! `shift` and `unshift` copied the rest of the array, takes about eight times
 //! as long for eight times the elements.
 //!
@@ -10,7 +10,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 // Room for a loaded machine above 8, well short of what copying the rest of
 // the array on every shift costs.
@@ -21,11 +21,11 @@ const PATTERNS: usize = 5;
 fn ratios() -> (Vec<(String, f64)>, String) {
     let script =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/array/shift_linear.rb");
-    let output = Command::new(SPINEL)
+    let output = Command::new(ROSICLER)
         .arg("run")
         .arg(&script)
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     assert!(
         output.status.success(),
         "stderr: {}",

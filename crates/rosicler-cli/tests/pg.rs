@@ -1,16 +1,16 @@
-//! The pg-spinel gem (#114, docs/package-manager.md, section 6, step 2),
-//! end to end: `gems/pg-spinel/build.rb`, run by `spinel`, builds its
+//! The pg-rosicler gem (#114, docs/package-manager.md, section 6, step 2),
+//! end to end: `gems/pg-rosicler/build.rb`, run by `rosicler`, builds its
 //! extension with cargo, linked with the system's libpq, and packages
-//! `pg-spinel-1.7.0.1-<platform>.gem`; a source on 127.0.0.1 serves it
+//! `pg-rosicler-1.7.0.1-<platform>.gem`; a source on 127.0.0.1 serves it
 //! beside rubygems.org's own index lines for `fixtures/pg/app`, whose
 //! `Gemfile.lock` is the one Bundler 4.0.20 wrote, locking upstream `pg
-//! 1.7.0` for this platform. `spinel install --frozen`, with `pg` on the
-//! list of substitutes (`SPINEL_SUBSTITUTES`, as Spinel's own list holds no
+//! 1.7.0` for this platform. `rosicler install --frozen`, with `pg` on the
+//! list of substitutes (`ROSICLER_SUBSTITUTES`, as Rosicler's own list holds no
 //! name until the project owns it on rubygems.org), installs the gem in
 //! pg's place, upstream's never fetched and the lockfile left byte for byte
 //! as Bundler wrote it.
 //!
-//! With a PostgreSQL server at `SPINEL_PG_TEST_URL` (CI's Linux leg runs
+//! With a PostgreSQL server at `ROSICLER_PG_TEST_URL` (CI's Linux leg runs
 //! one as a service container), the app connects and round-trips a query —
 //! a table made, rows written with parameters, read back, a unique
 //! violation raised — and `fixtures/pg/surface.rb` prints the same as CRuby
@@ -18,14 +18,14 @@
 //! says so and passes.
 //!
 //! And stock RubyGems and Bundler against the same source, when
-//! `SPINEL_CRUBY_BUNDLER` says CRuby 4.0's are on `PATH` (CI's Linux leg):
-//! they read `pg`'s builds and never ask for `pg-spinel`, which the source
+//! `ROSICLER_CRUBY_BUNDLER` says CRuby 4.0's are on `PATH` (CI's Linux leg):
+//! they read `pg`'s builds and never ask for `pg-rosicler`, which the source
 //! lists, so a resolution leaves the lockfile as it was and an install goes
 //! for upstream's own build.
 //!
 //! The extension links the system's libpq, which `pg_config` (or
 //! `$PG_CONFIG`) or `$PQ_LIB_DIR` finds, as its `build.rs` does; it is not a
-//! default workspace member, so a machine without libpq builds Spinel. There
+//! default workspace member, so a machine without libpq builds Rosicler. There
 //! each test says it skipped, except under `CI`, where it fails.
 //!
 //! Nothing touches the network but the PostgreSQL server: cargo builds
@@ -42,7 +42,7 @@ use std::sync::{Arc, Mutex};
 use md5::Md5;
 use sha2::{Digest, Sha256};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 const RUBYGEMS: &str = "https://rubygems.org";
 
 fn fixture() -> PathBuf {
@@ -53,7 +53,7 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// The platform pg-spinel's build for this host is published under, and
+/// The platform pg-rosicler's build for this host is published under, and
 /// the build of upstream pg the fixture's lockfile locks for it.
 fn platforms() -> (&'static str, &'static str) {
     match (std::env::consts::OS, std::env::consts::ARCH) {
@@ -67,9 +67,9 @@ fn platforms() -> (&'static str, &'static str) {
     }
 }
 
-/// The server `SPINEL_PG_TEST_URL` names, if it is set.
+/// The server `ROSICLER_PG_TEST_URL` names, if it is set.
 fn server_url() -> Option<String> {
-    std::env::var("SPINEL_PG_TEST_URL")
+    std::env::var("ROSICLER_PG_TEST_URL")
         .ok()
         .filter(|url| !url.is_empty())
 }
@@ -87,7 +87,7 @@ fn libpq_found() -> bool {
     };
     if !found {
         let why = "libpq (libpq-dev, or Homebrew's libpq), found by pg_config ($PG_CONFIG) \
-                   or $PQ_LIB_DIR, is needed to build the pg-spinel gem's extension";
+                   or $PQ_LIB_DIR, is needed to build the pg-rosicler gem's extension";
         assert!(
             std::env::var_os("CI").is_none(),
             "{why}, and CI must build it"
@@ -114,7 +114,7 @@ fn scrubbed(mut command: Command) -> Command {
         "BUNDLE_FROZEN",
         "RUBYOPT",
         "RUBYLIB",
-        "SPINEL_SUBSTITUTES",
+        "ROSICLER_SUBSTITUTES",
     ] {
         command.env_remove(var);
     }
@@ -132,7 +132,7 @@ fn ok(out: &Output, what: &str) -> String {
     String::from_utf8(out.stdout.clone()).unwrap()
 }
 
-/// `build.rb`, run by this `spinel`, into `root`: cargo's target directory
+/// `build.rb`, run by this `rosicler`, into `root`: cargo's target directory
 /// and the `.gem` it writes, whose path it answers. Each test has its own
 /// target directory: every cargo run, fresh or not, removes and relinks the
 /// library in the profile directory, where another test's `build.rb`
@@ -141,11 +141,11 @@ fn build_gem(root: &Path) -> PathBuf {
     let out = root.join("gem");
     let _ = fs::remove_dir_all(&out);
     fs::create_dir_all(&out).unwrap();
-    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../gems/pg-spinel/build.rb");
-    let mut command = scrubbed(Command::new(SPINEL));
+    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../gems/pg-rosicler/build.rb");
+    let mut command = scrubbed(Command::new(ROSICLER));
     command
         .current_dir(root)
-        .env("SPINEL_HOME", root.join("home"))
+        .env("ROSICLER_HOME", root.join("home"))
         .arg("run")
         .arg(&script)
         .arg("--out")
@@ -153,18 +153,18 @@ fn build_gem(root: &Path) -> PathBuf {
         .arg("--target-dir")
         .arg(root.join("target"))
         .args(["--profile", "dev", "--offline", "--jobs", "2"]);
-    let printed = ok(&command.output().expect("spinel runs"), "build.rb");
+    let printed = ok(&command.output().expect("rosicler runs"), "build.rb");
     let gem = PathBuf::from(printed.lines().last().expect("build.rb names the gem"));
     assert_eq!(
         gem,
-        out.join(format!("pg-spinel-1.7.0.1-{}.gem", platforms().0)),
+        out.join(format!("pg-rosicler-1.7.0.1-{}.gem", platforms().0)),
         "{printed}"
     );
     gem
 }
 
-/// rubygems.org as `fixtures/pg/index` has it, plus pg-spinel: `/versions`
-/// with its line added, `/info/pg-spinel` the one build `build_gem` made,
+/// rubygems.org as `fixtures/pg/index` has it, plus pg-rosicler: `/versions`
+/// with its line added, `/info/pg-rosicler` the one build `build_gem` made,
 /// and `/gems/` that build alone. Records every path asked for.
 struct Source {
     url: String,
@@ -180,7 +180,7 @@ impl Source {
             hex(&Sha256::digest(&bytes))
         );
         let versions = format!(
-            "{}pg-spinel 1.7.0.1-{platform} {}\n",
+            "{}pg-rosicler 1.7.0.1-{platform} {}\n",
             fs::read_to_string(fixture().join("index/versions")).unwrap(),
             hex(&Md5::digest(info.as_bytes()))
         );
@@ -198,7 +198,7 @@ impl Source {
                     let (versions, info, gem_name, gem) = &*files;
                     serve(stream, &log, |path| match path {
                         "versions" => Some(versions.clone().into_bytes()),
-                        "info/pg-spinel" => Some(info.clone().into_bytes()),
+                        "info/pg-rosicler" => Some(info.clone().into_bytes()),
                         _ => match path.strip_prefix("gems/") {
                             Some(name) if name == gem_name => Some(gem.clone()),
                             Some(_) => None,
@@ -248,7 +248,7 @@ fn serve(stream: TcpStream, asked: &Mutex<Vec<String>>, file: impl Fn(&str) -> O
 }
 
 /// A scratch directory for one test: the gem's build, and a copy of
-/// `fixtures/pg/app` with a Spinel home of its own.
+/// `fixtures/pg/app` with a Rosicler home of its own.
 struct Sandbox {
     root: PathBuf,
 }
@@ -289,21 +289,21 @@ impl Sandbox {
         let mut command = scrubbed(Command::new(program));
         command
             .current_dir(self.project())
-            .env("SPINEL_HOME", self.root.join("home"));
+            .env("ROSICLER_HOME", self.root.join("home"));
         command
     }
 
-    fn spinel(&self) -> Command {
-        self.command(SPINEL)
+    fn rosicler(&self) -> Command {
+        self.command(ROSICLER)
     }
 
-    /// `spinel install --frozen` with pg on the list of substitutes.
+    /// `rosicler install --frozen` with pg on the list of substitutes.
     fn install(&self) -> Output {
-        self.spinel()
+        self.rosicler()
             .args(["install", "--frozen"])
-            .env("SPINEL_SUBSTITUTES", "pg")
+            .env("ROSICLER_SUBSTITUTES", "pg")
             .output()
-            .expect("spinel runs")
+            .expect("rosicler runs")
     }
 }
 
@@ -316,25 +316,25 @@ fn installed(name: &str) -> (Sandbox, Source, String) {
     let source = Source::start(&gem);
     sandbox.copy_app(&source);
     let lock = sandbox.read("Gemfile.lock");
-    let (spinel_platform, locked_platform) = platforms();
+    let (rosicler_platform, locked_platform) = platforms();
     // Bundler's lockfile: upstream pg's build for each platform, nothing of
-    // Spinel's.
+    // Rosicler's.
     assert!(
         lock.contains(&format!("    pg (1.7.0-{locked_platform})\n")),
         "{lock}"
     );
-    assert!(!lock.contains("spinel"), "{lock}");
+    assert!(!lock.contains("rosicler"), "{lock}");
 
     let out = sandbox.install();
     // The output names the locked gem, as for any other.
     assert_eq!(
-        ok(&out, "spinel install --frozen"),
+        ok(&out, "rosicler install --frozen"),
         format!("+ pg 1.7.0-{locked_platform}\n")
     );
     assert_eq!(String::from_utf8_lossy(&out.stderr), "");
     assert_eq!(sandbox.read("Gemfile.lock"), lock, "the lockfile changed");
     assert_eq!(
-        sandbox.read(".spinel/substitutions.json"),
+        sandbox.read(".rosicler/substitutions.json"),
         format!(
             r#"{{
   "substitutions": [
@@ -342,8 +342,8 @@ fn installed(name: &str) -> (Sandbox, Source, String) {
       "kind": "native",
       "name": "pg",
       "platform": "{locked_platform}",
-      "substitute": "pg-spinel",
-      "substitute_platform": "{spinel_platform}",
+      "substitute": "pg-rosicler",
+      "substitute_platform": "{rosicler_platform}",
       "substitute_version": "1.7.0.1",
       "version": "1.7.0"
     }}
@@ -360,7 +360,7 @@ fn installed(name: &str) -> (Sandbox, Source, String) {
         .collect();
     assert_eq!(
         gems,
-        [format!("/gems/pg-spinel-1.7.0.1-{spinel_platform}.gem")],
+        [format!("/gems/pg-rosicler-1.7.0.1-{rosicler_platform}.gem")],
         "{:?}",
         source.asked()
     );
@@ -370,7 +370,7 @@ fn installed(name: &str) -> (Sandbox, Source, String) {
 /// The install, and the gem loading on any machine that builds it: no
 /// server needed.
 #[test]
-fn pg_spinel_installs_in_pgs_place_and_loads() {
+fn pg_rosicler_installs_in_pgs_place_and_loads() {
     if !libpq_found() {
         return;
     }
@@ -378,16 +378,16 @@ fn pg_spinel_installs_in_pgs_place_and_loads() {
     let locked_platform = platforms().1;
 
     // Bundler.setup activates the pg the lock names, and `require` loads
-    // pg-spinel's files and its extension, linked with this libpq.
+    // pg-rosicler's files and its extension, linked with this libpq.
     let out = sandbox
-        .spinel()
+        .rosicler()
         .args([
             "run",
             "-e",
             r#"require "bundler/setup"
 require "pg"
 puts Gem.loaded_specs["pg"].full_name
-puts $LOADED_FEATURES.grep(/pg_spinel\.spinel\z/).map { |f| File.basename(f) }
+puts $LOADED_FEATURES.grep(/pg_rosicler\.rosicler\z/).map { |f| File.basename(f) }
 puts PG::VERSION, PG.library_version >= 100000, PG::IS_BINARY_GEM
 p PG::Connection.escape_string("O'Reilly"), PG::Connection.quote_ident(%w[s t])
 p PG::ERROR_CLASSES["23505"], PG::UniqueViolation.ancestors.take(4)
@@ -406,9 +406,9 @@ p conn.finished?"#,
         .unwrap();
     assert_eq!(String::from_utf8_lossy(&out.stderr), "");
     assert_eq!(
-        ok(&out, "spinel run -e"),
+        ok(&out, "rosicler run -e"),
         format!(
-            "pg-1.7.0-{locked_platform}\npg_spinel.spinel\n1.7.0\ntrue\nfalse\n\
+            "pg-1.7.0-{locked_platform}\npg_rosicler.rosicler\n1.7.0\ntrue\nfalse\n\
              \"O''Reilly\"\n\"\\\"s\\\".\\\"t\\\"\"\n\
              PG::UniqueViolation\n[PG::UniqueViolation, PG::IntegrityConstraintViolation, PG::ServerError, PG::Error]\n\
              [PG::ConnectionBad, true]\n\
@@ -421,13 +421,13 @@ p conn.finished?"#,
 }
 
 /// The fixture connects to the server and round-trips a query, and the API
-/// answers as CRuby's pg 1.7.0 does, when `SPINEL_PG_TEST_URL` names a
+/// answers as CRuby's pg 1.7.0 does, when `ROSICLER_PG_TEST_URL` names a
 /// server.
 #[test]
 fn a_fixture_connects_to_postgres_and_round_trips_a_query() {
     let Some(url) = server_url() else {
         eprintln!(
-            "skipped: set SPINEL_PG_TEST_URL to a PostgreSQL 18 server's URL \
+            "skipped: set ROSICLER_PG_TEST_URL to a PostgreSQL 18 server's URL \
              (postgres://user:password@host:port/database) to connect the pg fixture to it"
         );
         return;
@@ -440,19 +440,19 @@ fn a_fixture_connects_to_postgres_and_round_trips_a_query() {
     // The app: a table made, rows written with parameters and in a
     // transaction, read back, a prepared statement, a unique violation.
     let out = sandbox
-        .spinel()
+        .rosicler()
         .args(["run", "app.rb"])
         .env("DATABASE_URL", &url)
         .output()
         .unwrap();
     assert_eq!(
-        ok(&out, "spinel run app.rb"),
+        ok(&out, "rosicler run app.rb"),
         "INSERT 0 1: id 1\n\
-         1: hello from Spinel (pg 1.7.0)\n\
+         1: hello from Rosicler (pg 1.7.0)\n\
          2: héllo again (a transaction)\n\
          héllo again\n\
-         PG::UniqueViolation: 23505 on spinel_pg_notes_body_key\n\
-         ERROR:  duplicate key value violates unique constraint \"spinel_pg_notes_body_key\"\n\
+         PG::UniqueViolation: 23505 on rosicler_pg_notes_body_key\n\
+         ERROR:  duplicate key value violates unique constraint \"rosicler_pg_notes_body_key\"\n\
          2\n"
     );
     assert_eq!(String::from_utf8_lossy(&out.stderr), "");
@@ -463,12 +463,12 @@ fn a_fixture_connects_to_postgres_and_round_trips_a_query() {
         &fs::read_to_string(fixture().join("surface.rb")).unwrap(),
     );
     let out = sandbox
-        .spinel()
+        .rosicler()
         .args(["run", "surface.rb"])
-        .env("SPINEL_PG_TEST_URL", &url)
+        .env("ROSICLER_PG_TEST_URL", &url)
         .output()
         .unwrap();
-    let printed = ok(&out, "spinel run surface.rb");
+    let printed = ok(&out, "rosicler run surface.rb");
     let expected = fs::read_to_string(fixture().join("surface.txt")).unwrap();
     for (line, (got, want)) in printed.lines().zip(expected.lines()).enumerate() {
         assert_eq!(
@@ -488,13 +488,13 @@ fn a_fixture_connects_to_postgres_and_round_trips_a_query() {
     // result's refused, a cancel connection's closed; the original keeps
     // its own libpq handle, freed once.
     let out = sandbox
-        .spinel()
+        .rosicler()
         .args([
             "run",
             "-e",
             r#"require "bundler/setup"
 require "pg"
-conn = PG.connect(ENV.fetch("SPINEL_PG_TEST_URL"))
+conn = PG.connect(ENV.fetch("ROSICLER_PG_TEST_URL"))
 copy = conn.dup
 p [copy.finished?, conn.finished?]
 copy.exec("SELECT 1") rescue p [$!.class, $!.message]
@@ -511,11 +511,11 @@ GC.start
 p res.values, conn.exec("SELECT 2").getvalue(0, 0)
 conn.finish"#,
         ])
-        .env("SPINEL_PG_TEST_URL", &url)
+        .env("ROSICLER_PG_TEST_URL", &url)
         .output()
         .unwrap();
     assert_eq!(String::from_utf8_lossy(&out.stderr), "");
-    let printed = ok(&out, "spinel run -e (copies)");
+    let printed = ok(&out, "rosicler run -e (copies)");
     // PG::CancelConnection exists only with libpq 17 or later.
     let cancel = if printed.contains(":no_cancel_connection\n") {
         ":no_cancel_connection"
@@ -537,18 +537,18 @@ conn.finish"#,
     assert_eq!(sandbox.read("Gemfile.lock"), lock);
 }
 
-/// Stock RubyGems and Bundler against the source that lists pg-spinel:
-/// CRuby 4.0's `gem` and `bundle`, which `SPINEL_CRUBY_BUNDLER` says are on
-/// `PATH`, resolve `pg` by name and never ask for `pg-spinel`. `bundle lock
+/// Stock RubyGems and Bundler against the source that lists pg-rosicler:
+/// CRuby 4.0's `gem` and `bundle`, which `ROSICLER_CRUBY_BUNDLER` says are on
+/// `PATH`, resolve `pg` by name and never ask for `pg-rosicler`. `bundle lock
 /// --update` resolves the project afresh to the same lockfile; `bundle
 /// install` and `gem install pg` go for upstream's own build, which the
 /// source does not carry, so each stops there.
 #[test]
-fn stock_rubygems_and_bundler_never_pick_the_spinel_gem() {
-    if std::env::var_os("SPINEL_CRUBY_BUNDLER").is_none() {
+fn stock_rubygems_and_bundler_never_pick_the_rosicler_gem() {
+    if std::env::var_os("ROSICLER_CRUBY_BUNDLER").is_none() {
         eprintln!(
-            "skipped: set SPINEL_CRUBY_BUNDLER, with CRuby 4.0's gem and bundle on PATH, to run \
-             stock RubyGems and Bundler against the source with pg-spinel"
+            "skipped: set ROSICLER_CRUBY_BUNDLER, with CRuby 4.0's gem and bundle on PATH, to run \
+             stock RubyGems and Bundler against the source with pg-rosicler"
         );
         return;
     }
@@ -582,7 +582,7 @@ fn stock_rubygems_and_bundler_never_pick_the_spinel_gem() {
         "bundle lock --update changed the lockfile"
     );
     assert!(asked.iter().any(|p| p == "/info/pg"), "{asked:?}");
-    assert!(!asked.iter().any(|p| p.contains("spinel")), "{asked:?}");
+    assert!(!asked.iter().any(|p| p.contains("rosicler")), "{asked:?}");
 
     let (out, asked) = asked_by(&mut bundle(&["install"]));
     let said = format!(
@@ -596,7 +596,7 @@ fn stock_rubygems_and_bundler_never_pick_the_spinel_gem() {
         asked.iter().any(|p| p.starts_with("/gems/pg-1.7.0-")),
         "{asked:?}"
     );
-    assert!(!asked.iter().any(|p| p.contains("spinel")), "{asked:?}");
+    assert!(!asked.iter().any(|p| p.contains("rosicler")), "{asked:?}");
     assert_eq!(
         sandbox.read("Gemfile.lock"),
         lock,
@@ -627,5 +627,5 @@ fn stock_rubygems_and_bundler_never_pick_the_spinel_gem() {
             .any(|p| p.starts_with("/quick/Marshal.4.8/pg-1.7.0-")),
         "{asked:?}"
     );
-    assert!(!asked.iter().any(|p| p.contains("spinel")), "{asked:?}");
+    assert!(!asked.iter().any(|p| p.contains("rosicler")), "{asked:?}");
 }

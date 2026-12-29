@@ -1,4 +1,4 @@
-# The app `crates/rosicler-cli/tests/bundler_setup.rs` boots once `spinel
+# The app `crates/rosicler-cli/tests/bundler_setup.rs` boots once `rosicler
 # install` has installed this directory's Gemfile.lock: it boots through
 # `bundler/setup`, says how Bundler sees the Ruby running (`RUBY_ENGINE`,
 # `CurrentRuby#ruby?`, `#mri?`), and prints the gems the bundle put on the

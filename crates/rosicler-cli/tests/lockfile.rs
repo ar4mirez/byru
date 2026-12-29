@@ -1,7 +1,7 @@
 //! `Gemfile.lock` both ways (#80, docs/package-manager.md, "Lockfile"),
 //! against lockfiles Bundler 4.0.20 wrote.
 //!
-//! Bundler's to Spinel: `spinel lockfile` reads every lockfile Bundler wrote
+//! Bundler's to Rosicler: `rosicler lockfile` reads every lockfile Bundler wrote
 //! for the fixtures and writes it back out byte for byte. They are each case
 //! under `fixtures/lockfile/cases/` (`bundler.sh` locks them against the
 //! Rails-sized snapshot in `fixtures/lockfile/index/`: Rails, a lockfile for
@@ -9,9 +9,9 @@
 //! GIT, PATH and two GEM sections), each resolved case under
 //! `fixtures/resolver/cases/`, and the Sinatra app's.
 //!
-//! Spinel's to Bundler: for each of those Gemfiles Spinel can resolve (one
+//! Rosicler's to Bundler: for each of those Gemfiles Rosicler can resolve (one
 //! rubygems source, `CHECKSUMS` on, as Bundler 4 writes a new lockfile),
-//! `spinel resolve --lockfile` against the same snapshot, served on
+//! `rosicler resolve --lockfile` against the same snapshot, served on
 //! 127.0.0.1, writes the lockfile Bundler wrote, byte for byte; `bundle
 //! install` of it changes nothing, as `install_check.sh` (opt-in, it needs
 //! Ruby) shows with Bundler itself. Nothing here touches the network beyond
@@ -23,7 +23,7 @@ use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
@@ -107,12 +107,12 @@ fn every_bundler_lockfile_round_trips_byte_for_byte() {
     // Sinatra app.
     assert_eq!(locks.len(), 12, "{locks:?}");
     for lock in locks {
-        let out = Command::new(SPINEL)
+        let out = Command::new(ROSICLER)
             .arg("lockfile")
             .arg(&lock)
             .output()
-            .expect("spinel runs");
-        let written = ok(&out, &format!("spinel lockfile {}", lock.display()));
+            .expect("rosicler runs");
+        let written = ok(&out, &format!("rosicler lockfile {}", lock.display()));
         assert_eq!(
             written,
             fs::read_to_string(&lock).unwrap(),
@@ -125,16 +125,16 @@ fn every_bundler_lockfile_round_trips_byte_for_byte() {
 #[test]
 fn reads_a_lockfile_from_standard_input() {
     let lock = fs::read(fixtures().join("lockfile/cases/sources/Gemfile.lock")).unwrap();
-    let mut child = Command::new(SPINEL)
+    let mut child = Command::new(ROSICLER)
         .args(["lockfile", "-"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     child.stdin.take().unwrap().write_all(&lock).unwrap();
     let out = child.wait_with_output().unwrap();
-    assert_eq!(ok(&out, "spinel lockfile -").into_bytes(), lock);
+    assert_eq!(ok(&out, "rosicler lockfile -").into_bytes(), lock);
 }
 
 #[test]
@@ -147,11 +147,11 @@ fn an_unreadable_lockfile_is_refused_as_bundler_refuses_it() {
         "GEM\n  remote: https://rubygems.org/\n  specs:\n    rack (3..2)\n",
     )
     .unwrap();
-    let out = Command::new(SPINEL)
+    let out = Command::new(ROSICLER)
         .arg("lockfile")
         .arg(&lock)
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     assert_eq!(out.status.code(), Some(1));
     assert!(out.stdout.is_empty());
     assert_eq!(
@@ -173,21 +173,21 @@ fn setting(case: &Path, key: &str) -> String {
         .to_owned()
 }
 
-/// Evaluate a case's Gemfile and write its lockfile with `spinel resolve
+/// Evaluate a case's Gemfile and write its lockfile with `rosicler resolve
 /// --lockfile`, for the case's platforms, Ruby and RubyGems; the source is
 /// spelled `@SOURCE@` in what comes back.
-fn spinel_lockfile(set: &str, name: &str) -> String {
+fn rosicler_lockfile(set: &str, name: &str) -> String {
     let source = serve_index(set);
     let case = fixtures().join(set).join("cases").join(name);
     let shim = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../shims/gemfile_eval.rb");
-    let eval = Command::new(SPINEL)
+    let eval = Command::new(ROSICLER)
         .arg("run")
         .arg(&shim)
         .current_dir(&case)
         .env_remove("BUNDLE_GEMFILE")
-        .env("SPINEL_RESOLVER_SOURCE", &source)
+        .env("ROSICLER_RESOLVER_SOURCE", &source)
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     let deps = ok(&eval, &format!("{name}: evaluating the Gemfile"));
 
     let home = Path::new(env!("CARGO_TARGET_TMPDIR"))
@@ -195,7 +195,7 @@ fn spinel_lockfile(set: &str, name: &str) -> String {
         .join(set)
         .join(name);
     let _ = fs::remove_dir_all(&home);
-    let mut cmd = Command::new(SPINEL);
+    let mut cmd = Command::new(ROSICLER);
     cmd.args(["resolve", "--lockfile", "-"]);
     for platform in setting(&case, "platforms").split_whitespace() {
         cmd.arg("--platform").arg(platform);
@@ -204,23 +204,23 @@ fn spinel_lockfile(set: &str, name: &str) -> String {
         .arg(setting(&case, "ruby"))
         .arg("--rubygems-version")
         .arg(setting(&case, "rubygems"))
-        .env("SPINEL_HOME", &home)
+        .env("ROSICLER_HOME", &home)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    let mut child = cmd.spawn().expect("spinel runs");
+    let mut child = cmd.spawn().expect("rosicler runs");
     child
         .stdin
         .take()
         .unwrap()
         .write_all(deps.as_bytes())
         .unwrap();
-    let out = child.wait_with_output().expect("spinel resolve exits");
-    ok(&out, &format!("{name}: spinel resolve --lockfile")).replace(&source, "@SOURCE@")
+    let out = child.wait_with_output().expect("rosicler resolve exits");
+    ok(&out, &format!("{name}: rosicler resolve --lockfile")).replace(&source, "@SOURCE@")
 }
 
 fn assert_writes_what_bundler_wrote(set: &str, name: &str) {
-    let ours = spinel_lockfile(set, name);
+    let ours = rosicler_lockfile(set, name);
     let bundlers = fs::read_to_string(
         fixtures()
             .join(set)

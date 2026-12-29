@@ -1,6 +1,6 @@
 //! The built-in `openssl`, phase 2 (#107): keys, certificates, stores and
 //! TLS, ruby/openssl 4.0.2's `lib/` over its C half in Ruby
-//! (`lib/openssl/spinel/*.rb`) over the system's OpenSSL 3
+//! (`lib/openssl/rosicler/*.rb`) over the system's OpenSSL 3
 //! (`crates/rosicler-vm/src/openssl/tls.rs`).
 //!
 //! `fixtures/openssl_tls/tls.rb` makes an RSA CA and a server certificate
@@ -16,26 +16,26 @@
 //! never leaves 127.0.0.1.
 //!
 //! `net_https_fetches_a_real_page` is the one test that reaches the
-//! internet, and only where `SPINEL_TLS_NET_TEST_URL` names a page (CI sets
+//! internet, and only where `ROSICLER_TLS_NET_TEST_URL` names a page (CI sets
 //! it); elsewhere it says so and passes.
 
 use std::path::PathBuf;
 use std::process::Command;
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 fn fixtures() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/openssl_tls")
 }
 
-fn spinel(script: &str) -> String {
-    let output = Command::new(SPINEL)
+fn rosicler(script: &str) -> String {
+    let output = Command::new(ROSICLER)
         .args(["-e", script])
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     assert!(
         output.status.success(),
-        "spinel failed: {}{}",
+        "rosicler failed: {}{}",
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr)
     );
@@ -44,14 +44,14 @@ fn spinel(script: &str) -> String {
 
 #[test]
 fn tls_over_loopback_matches_ruby() {
-    let output = Command::new(SPINEL)
+    let output = Command::new(ROSICLER)
         .arg("run")
         .arg(fixtures().join("tls.rb"))
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     assert!(
         output.status.success(),
-        "spinel failed: {}{}",
+        "rosicler failed: {}{}",
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr)
     );
@@ -65,7 +65,7 @@ fn tls_over_loopback_matches_ruby() {
             .position(|(e, a)| e != a)
             .unwrap_or_else(|| expected.lines().count().min(actual.lines().count()));
         panic!(
-            "output differs from ruby 4.0.9's at line {}:\n  ruby:   {:?}\n  spinel: {:?}",
+            "output differs from ruby 4.0.9's at line {}:\n  ruby:     {:?}\n  rosicler: {:?}",
             first + 1,
             expected.lines().nth(first),
             actual.lines().nth(first)
@@ -78,7 +78,7 @@ fn tls_over_loopback_matches_ruby() {
 /// the system's trust store; a bare context asks for neither.
 #[test]
 fn verification_defaults_are_cruby_s() {
-    let out = spinel(
+    let out = rosicler(
         r#"require "openssl"
 c = OpenSSL::SSL::SSLContext.new
 p [c.verify_mode, c.verify_hostname]
@@ -99,7 +99,7 @@ p http.verify_mode"#,
 #[cfg(target_os = "linux")]
 #[test]
 fn objects_are_freed_with_their_objects() {
-    let out = spinel(
+    let out = rosicler(
         r#"require "openssl"
 def rss = File.read("/proc/self/status")[/VmRSS:\s+(\d+)/, 1].to_i
 KEY = OpenSSL::PKey::RSA.new(2048)
@@ -136,16 +136,16 @@ puts grown < 16_384 ? "bounded" : "grew #{grown} KB""#,
 
 /// The issue's own check: `net/https` fetches a real page. It is the one
 /// test that leaves the machine, so it runs only where
-/// `SPINEL_TLS_NET_TEST_URL` names an HTTPS page (CI sets it), with
+/// `ROSICLER_TLS_NET_TEST_URL` names an HTTPS page (CI sets it), with
 /// verification as `Net::HTTP` sets it up: the peer's certificate against
 /// the system's trust store, and its host name.
 #[test]
 fn net_https_fetches_a_real_page() {
-    let Ok(url) = std::env::var("SPINEL_TLS_NET_TEST_URL") else {
-        eprintln!("skipped: set SPINEL_TLS_NET_TEST_URL to an https:// page to fetch it");
+    let Ok(url) = std::env::var("ROSICLER_TLS_NET_TEST_URL") else {
+        eprintln!("skipped: set ROSICLER_TLS_NET_TEST_URL to an https:// page to fetch it");
         return;
     };
-    let out = spinel(&format!(
+    let out = rosicler(&format!(
         r#"require "net/https"
 uri = URI({url:?})
 http = Net::HTTP.new(uri.host, uri.port)

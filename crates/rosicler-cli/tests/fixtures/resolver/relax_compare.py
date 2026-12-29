@@ -4,21 +4,21 @@
 An opt-in tool, never run by CI. On `differential.py`'s random cases (the
 same seed makes the same cases), Bundler locks each through
 `bundler_oracle.rb` with `relax_hook.rb` loaded, which logs what
-`Resolver#find_names_to_relax` returns on each try, and `spinel resolve`
-resolves it with SPINEL_DEBUG_RELAX set, which prints the same of each of
+`Resolver#find_names_to_relax` returns on each try, and `rosicler resolve`
+resolves it with ROSICLER_DEBUG_RELAX set, which prints the same of each of
 its tries. A case's outcome is one of differential.py's kinds, and its tries
 differ when what some try returns (`unlock` and `pre`, in order), or the
 number of tries, is not Bundler's:
 
   crates/rosicler-cli/tests/fixtures/resolver/relax_compare.py \\
-      --spinel target/debug/spinel --seed 816 --cases 1000
+      --rosicler target/debug/rosicler --seed 816 --cases 1000
 
 Bundler's results are read from relax/seed<N>.json beside this file when it
 has the case, so a run needs no Bundler for the cached seeds (1, 816, 4242,
 9001, 20261120); a case it lacks is locked by Bundler, and --write saves it
 there. Prints each case that is not `same` or `both-failed`, or whose tries
-differ, and the counts; exits 1 when any case is `spinel-over`, `differ` or
-`spinel-miss`, or its tries differ. Written with Bundler 4.0.20 on Ruby
+differ, and the counts; exits 1 when any case is `rosicler-over`, `differ` or
+`rosicler-miss`, or its tries differ. Written with Bundler 4.0.20 on Ruby
 4.0.9.
 """
 
@@ -81,8 +81,8 @@ def bundler(case_dir, source, gemfile):
     return {"ok": False, "specs": None, "tries": tries}
 
 
-def spinel(binary, case_dir, source, gemfile):
-    """Spinel's outcome and, for each try, what find_names_to_relax returned."""
+def rosicler(binary, case_dir, source, gemfile):
+    """Rosicler's outcome and, for each try, what find_names_to_relax returned."""
     deps = {
         "gemfiles": [os.path.join(case_dir, "Gemfile")],
         "source": {"type": "rubygems", "remote": source, "cooldown": None},
@@ -98,7 +98,7 @@ def spinel(binary, case_dir, source, gemfile):
     out = subprocess.run(
         [binary, "resolve", path, "--platform", "x86_64-linux", "--ruby-version", "4.0.0",
          "--rubygems-version", "4.0.16"],
-        env={**os.environ, "SPINEL_HOME": os.path.join(case_dir, "spinel-home"), "SPINEL_DEBUG_RELAX": "1"},
+        env={**os.environ, "ROSICLER_HOME": os.path.join(case_dir, "rosicler-home"), "ROSICLER_DEBUG_RELAX": "1"},
         capture_output=True, text=True, timeout=300,
     )
     tries = [relaxed(line) for line in RELAX.findall(out.stderr)]
@@ -109,19 +109,19 @@ def spinel(binary, case_dir, source, gemfile):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--spinel", required=True)
+    parser.add_argument("--rosicler", required=True)
     parser.add_argument("--cases", type=int, default=300)
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--write", action="store_true", help="save Bundler's results to relax/seed<N>.json")
     args = parser.parse_args()
-    binary = os.path.abspath(args.spinel)
+    binary = os.path.abspath(args.rosicler)
     cache_file = os.path.join(HERE, "relax", f"seed{args.seed}.json")
     cache = {}
     if os.path.exists(cache_file):
         with open(cache_file) as f:
             cache = json.load(f)
-    root = tempfile.mkdtemp(prefix="spinel-relax-compare.")
+    root = tempfile.mkdtemp(prefix="rosicler-relax-compare.")
 
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def __init__(self, *a, **k):
@@ -142,14 +142,14 @@ def main():
         differential.write_index(os.path.join(case_dir, "index"), info)
         source = f"{base}/case{i:04d}/index"
         theirs = cache.get(str(i)) or bundler(case_dir, source, gemfile)
-        ours = spinel(binary, case_dir, source, gemfile)
+        ours = rosicler(binary, case_dir, source, gemfile)
         shutil.rmtree(case_dir)
         if theirs["ok"] and ours["ok"]:
             kind = "same" if theirs["specs"] == ours["specs"] else "differ"
         elif not theirs["ok"] and not ours["ok"]:
             kind = "both-failed"
         else:
-            kind = "spinel-over" if ours["ok"] else "spinel-miss"
+            kind = "rosicler-over" if ours["ok"] else "rosicler-miss"
         return i, kind, theirs, ours
 
     counts = {}
@@ -163,7 +163,7 @@ def main():
                 tries_differ += differ
                 if kind not in ("same", "both-failed") or differ:
                     print(f"case{i:04d}: {kind}{' tries-differ' if differ else ''} "
-                          f"bundler={theirs['tries']} spinel={ours['tries']}", flush=True)
+                          f"bundler={theirs['tries']} rosicler={ours['tries']}", flush=True)
     finally:
         server.shutdown()
         shutil.rmtree(root, ignore_errors=True)
@@ -174,7 +174,7 @@ def main():
             f.write("\n")
     print(json.dumps({"seed": args.seed, "cases": args.cases, **counts, "tries-differ": tries_differ},
                      sort_keys=True))
-    bad = tries_differ + sum(counts.get(k, 0) for k in ("spinel-over", "differ", "spinel-miss"))
+    bad = tries_differ + sum(counts.get(k, 0) for k in ("rosicler-over", "differ", "rosicler-miss"))
     return 1 if bad else 0
 
 

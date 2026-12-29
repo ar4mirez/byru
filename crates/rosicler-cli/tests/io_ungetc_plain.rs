@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 #[cfg(not(target_os = "macos"))]
 const UTF8_LOCALE: &str = "C.UTF-8";
@@ -17,9 +17,9 @@ const UTF8_LOCALE: &str = "en_US.UTF-8";
 fn pushed_back_bytes_read_as_cruby_reads_them() {
     let script =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/io/ungetc_plain.rb");
-    let dir = std::env::temp_dir().join(format!("spinel-io-ungetc-plain-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("rosicler-io-ungetc-plain-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("a scratch directory");
-    let output = Command::new(SPINEL)
+    let output = Command::new(ROSICLER)
         .arg("run")
         .arg(&script)
         .arg(&dir)
@@ -27,7 +27,7 @@ fn pushed_back_bytes_read_as_cruby_reads_them() {
         .env_remove("LC_CTYPE")
         .env("LC_ALL", UTF8_LOCALE)
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     std::fs::remove_dir_all(&dir).ok();
     assert!(
         output.status.success(),

@@ -35,7 +35,7 @@
 //! > OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 //! > WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 //!
-//! The last two tables, `REAL_MATCHES` and `SPINEL`, are not RubyGems': they
+//! The last two tables, `REAL_MATCHES` and `ROSICLER`, are not RubyGems': they
 //! were recorded from `Gem::Platform#===` and `Gem::Platform.match_platforms?`
 //! on ruby 4.0.9 (RubyGems 4.0.20).
 
@@ -896,192 +896,192 @@ fn real_platforms_match_as_rubygems_does() {
     }
 }
 
-/// `<cpu>-<os>-spinel`, the platform Spinel-native gems were first to be
+/// `<cpu>-<os>-rosicler`, the platform Rosicler-native gems were first to be
 /// published under: how RubyGems reads it, what `gem build` names it (`to_s`),
 /// and which runtimes' `Gem.platforms` (`ruby` and the local platform) accept
 /// it. RubyGems had to accept none for that scheme to be safe; only the linux
 /// and mingw spellings without a libc pass. Every darwin one is read as plain
 /// `<cpu>-darwin` and installs on every version of macOS. This is why
-/// Spinel-native gems are named `<gem>-spinel` instead, with standard platforms
+/// Rosicler-native gems are named `<gem>-rosicler` instead, with standard platforms
 /// (docs/package-manager.md, section 6; `gem_substitute`). The table stays as
 /// the record of that, and of RubyGems' reading of these strings.
-const SPINEL: &[(&str, Parts, &str, &[&str])] = &[
+const ROSICLER: &[(&str, Parts, &str, &[&str])] = &[
     (
-        "x86_64-linux-spinel",
-        (Some("x86_64"), "linux", Some("spinel")),
-        "x86_64-linux-spinel",
+        "x86_64-linux-rosicler",
+        (Some("x86_64"), "linux", Some("rosicler")),
+        "x86_64-linux-rosicler",
         &[],
     ),
     (
-        "x86_64-linux-gnu-spinel",
+        "x86_64-linux-gnu-rosicler",
         (Some("x86_64"), "linux", Some("gnu")),
         "x86_64-linux-gnu",
         &["x86_64-linux", "x86_64-linux-gnu"],
     ),
     (
-        "x86_64-linux-musl-spinel",
+        "x86_64-linux-musl-rosicler",
         (Some("x86_64"), "linux", Some("musl")),
         "x86_64-linux-musl",
         &["x86_64-linux-musl"],
     ),
     (
-        "x86_64-darwin-spinel",
+        "x86_64-darwin-rosicler",
         (Some("x86_64"), "darwin", None),
         "x86_64-darwin",
         &["x86_64-darwin-21", "x86_64-darwin-23"],
     ),
     (
-        "x86_64-freebsd-spinel",
+        "x86_64-freebsd-rosicler",
         (Some("x86_64"), "freebsd", None),
         "x86_64-freebsd",
         &["x86_64-freebsd-14"],
     ),
     (
-        "x86_64-openbsd-spinel",
+        "x86_64-openbsd-rosicler",
         (Some("x86_64"), "openbsd", None),
         "x86_64-openbsd",
         &["x86_64-openbsd-7.5"],
     ),
     (
-        "x86_64-mingw-spinel",
-        (Some("x86_64"), "mingw", Some("spinel")),
-        "x86_64-mingw-spinel",
+        "x86_64-mingw-rosicler",
+        (Some("x86_64"), "mingw", Some("rosicler")),
+        "x86_64-mingw-rosicler",
         &[],
     ),
     (
-        "x86_64-mingw32-spinel",
+        "x86_64-mingw32-rosicler",
         (Some("x86_64"), "mingw32", None),
         "x86_64-mingw32",
         &[],
     ),
     (
-        "x86_64-mswin64-spinel",
+        "x86_64-mswin64-rosicler",
         (Some("x86_64"), "mswin64", None),
         "x86_64-mswin64",
         &[],
     ),
     (
-        "x86_64-java-spinel",
+        "x86_64-java-rosicler",
         (Some("x86_64"), "java", None),
         "x86_64-java",
         &["java", "universal-java-21"],
     ),
     (
-        "x86_64-solaris-spinel",
+        "x86_64-solaris-rosicler",
         (Some("x86_64"), "solaris", None),
         "x86_64-solaris",
         &["x86_64-solaris-2.11"],
     ),
     (
-        "x86_64-aix-spinel",
+        "x86_64-aix-rosicler",
         (Some("x86_64"), "aix", None),
         "x86_64-aix",
         &[],
     ),
     (
-        "x86_64-cygwin-spinel",
+        "x86_64-cygwin-rosicler",
         (Some("x86_64"), "cygwin", None),
         "x86_64-cygwin",
         &["x86_64-cygwin"],
     ),
     (
-        "aarch64-linux-spinel",
-        (Some("aarch64"), "linux", Some("spinel")),
-        "aarch64-linux-spinel",
+        "aarch64-linux-rosicler",
+        (Some("aarch64"), "linux", Some("rosicler")),
+        "aarch64-linux-rosicler",
         &[],
     ),
     (
-        "aarch64-linux-gnu-spinel",
+        "aarch64-linux-gnu-rosicler",
         (Some("aarch64"), "linux", Some("gnu")),
         "aarch64-linux-gnu",
         &["aarch64-linux", "aarch64-linux-gnu"],
     ),
     (
-        "aarch64-linux-musl-spinel",
+        "aarch64-linux-musl-rosicler",
         (Some("aarch64"), "linux", Some("musl")),
         "aarch64-linux-musl",
         &["aarch64-linux-musl"],
     ),
     (
-        "aarch64-darwin-spinel",
+        "aarch64-darwin-rosicler",
         (Some("aarch64"), "darwin", None),
         "aarch64-darwin",
         &[],
     ),
     (
-        "aarch64-freebsd-spinel",
+        "aarch64-freebsd-rosicler",
         (Some("aarch64"), "freebsd", None),
         "aarch64-freebsd",
         &[],
     ),
     (
-        "aarch64-openbsd-spinel",
+        "aarch64-openbsd-rosicler",
         (Some("aarch64"), "openbsd", None),
         "aarch64-openbsd",
         &[],
     ),
     (
-        "aarch64-mingw-spinel",
-        (Some("aarch64"), "mingw", Some("spinel")),
-        "aarch64-mingw-spinel",
+        "aarch64-mingw-rosicler",
+        (Some("aarch64"), "mingw", Some("rosicler")),
+        "aarch64-mingw-rosicler",
         &[],
     ),
     (
-        "aarch64-mingw32-spinel",
+        "aarch64-mingw32-rosicler",
         (Some("aarch64"), "mingw32", None),
         "aarch64-mingw32",
         &[],
     ),
     (
-        "aarch64-mswin64-spinel",
+        "aarch64-mswin64-rosicler",
         (Some("aarch64"), "mswin64", None),
         "aarch64-mswin64",
         &[],
     ),
     (
-        "aarch64-java-spinel",
+        "aarch64-java-rosicler",
         (Some("aarch64"), "java", None),
         "aarch64-java",
         &["java", "universal-java-21"],
     ),
     (
-        "aarch64-solaris-spinel",
+        "aarch64-solaris-rosicler",
         (Some("aarch64"), "solaris", None),
         "aarch64-solaris",
         &[],
     ),
     (
-        "aarch64-aix-spinel",
+        "aarch64-aix-rosicler",
         (Some("aarch64"), "aix", None),
         "aarch64-aix",
         &[],
     ),
     (
-        "aarch64-cygwin-spinel",
+        "aarch64-cygwin-rosicler",
         (Some("aarch64"), "cygwin", None),
         "aarch64-cygwin",
         &[],
     ),
     (
-        "arm64-linux-spinel",
-        (Some("arm64"), "linux", Some("spinel")),
-        "arm64-linux-spinel",
+        "arm64-linux-rosicler",
+        (Some("arm64"), "linux", Some("rosicler")),
+        "arm64-linux-rosicler",
         &[],
     ),
     (
-        "arm64-linux-gnu-spinel",
+        "arm64-linux-gnu-rosicler",
         (Some("arm64"), "linux", Some("gnu")),
         "arm64-linux-gnu",
         &[],
     ),
     (
-        "arm64-linux-musl-spinel",
+        "arm64-linux-musl-rosicler",
         (Some("arm64"), "linux", Some("musl")),
         "arm64-linux-musl",
         &[],
     ),
     (
-        "arm64-darwin-spinel",
+        "arm64-darwin-rosicler",
         (Some("arm64"), "darwin", None),
         "arm64-darwin",
         &[
@@ -1092,274 +1092,289 @@ const SPINEL: &[(&str, Parts, &str, &[&str])] = &[
         ],
     ),
     (
-        "arm64-freebsd-spinel",
+        "arm64-freebsd-rosicler",
         (Some("arm64"), "freebsd", None),
         "arm64-freebsd",
         &[],
     ),
     (
-        "arm64-openbsd-spinel",
+        "arm64-openbsd-rosicler",
         (Some("arm64"), "openbsd", None),
         "arm64-openbsd",
         &[],
     ),
     (
-        "arm64-mingw-spinel",
-        (Some("arm64"), "mingw", Some("spinel")),
-        "arm64-mingw-spinel",
+        "arm64-mingw-rosicler",
+        (Some("arm64"), "mingw", Some("rosicler")),
+        "arm64-mingw-rosicler",
         &[],
     ),
     (
-        "arm64-mingw32-spinel",
+        "arm64-mingw32-rosicler",
         (Some("arm64"), "mingw32", None),
         "arm64-mingw32",
         &[],
     ),
     (
-        "arm64-mswin64-spinel",
+        "arm64-mswin64-rosicler",
         (Some("arm64"), "mswin64", None),
         "arm64-mswin64",
         &[],
     ),
     (
-        "arm64-java-spinel",
+        "arm64-java-rosicler",
         (Some("arm64"), "java", None),
         "arm64-java",
         &["java", "universal-java-21"],
     ),
     (
-        "arm64-solaris-spinel",
+        "arm64-solaris-rosicler",
         (Some("arm64"), "solaris", None),
         "arm64-solaris",
         &[],
     ),
     (
-        "arm64-aix-spinel",
+        "arm64-aix-rosicler",
         (Some("arm64"), "aix", None),
         "arm64-aix",
         &[],
     ),
     (
-        "arm64-cygwin-spinel",
+        "arm64-cygwin-rosicler",
         (Some("arm64"), "cygwin", None),
         "arm64-cygwin",
         &[],
     ),
     (
-        "arm-linux-spinel",
-        (Some("arm"), "linux", Some("spinel")),
-        "arm-linux-spinel",
+        "arm-linux-rosicler",
+        (Some("arm"), "linux", Some("rosicler")),
+        "arm-linux-rosicler",
         &[],
     ),
     (
-        "arm-linux-gnu-spinel",
+        "arm-linux-gnu-rosicler",
         (Some("arm"), "linux", Some("gnu")),
         "arm-linux-gnu",
         &["arm-linux-gnueabihf"],
     ),
     (
-        "arm-linux-musl-spinel",
+        "arm-linux-musl-rosicler",
         (Some("arm"), "linux", Some("musl")),
         "arm-linux-musl",
         &[],
     ),
     (
-        "arm-darwin-spinel",
+        "arm-darwin-rosicler",
         (Some("arm"), "darwin", None),
         "arm-darwin",
         &[],
     ),
     (
-        "arm-freebsd-spinel",
+        "arm-freebsd-rosicler",
         (Some("arm"), "freebsd", None),
         "arm-freebsd",
         &[],
     ),
     (
-        "arm-openbsd-spinel",
+        "arm-openbsd-rosicler",
         (Some("arm"), "openbsd", None),
         "arm-openbsd",
         &[],
     ),
     (
-        "arm-mingw-spinel",
-        (Some("arm"), "mingw", Some("spinel")),
-        "arm-mingw-spinel",
+        "arm-mingw-rosicler",
+        (Some("arm"), "mingw", Some("rosicler")),
+        "arm-mingw-rosicler",
         &[],
     ),
     (
-        "arm-mingw32-spinel",
+        "arm-mingw32-rosicler",
         (Some("arm"), "mingw32", None),
         "arm-mingw32",
         &[],
     ),
     (
-        "arm-mswin64-spinel",
+        "arm-mswin64-rosicler",
         (Some("arm"), "mswin64", None),
         "arm-mswin64",
         &[],
     ),
     (
-        "arm-java-spinel",
+        "arm-java-rosicler",
         (Some("arm"), "java", None),
         "arm-java",
         &["java", "universal-java-21"],
     ),
     (
-        "arm-solaris-spinel",
+        "arm-solaris-rosicler",
         (Some("arm"), "solaris", None),
         "arm-solaris",
         &[],
     ),
-    ("arm-aix-spinel", (Some("arm"), "aix", None), "arm-aix", &[]),
     (
-        "arm-cygwin-spinel",
+        "arm-aix-rosicler",
+        (Some("arm"), "aix", None),
+        "arm-aix",
+        &[],
+    ),
+    (
+        "arm-cygwin-rosicler",
         (Some("arm"), "cygwin", None),
         "arm-cygwin",
         &[],
     ),
     (
-        "x86-linux-spinel",
-        (Some("x86"), "linux", Some("spinel")),
-        "x86-linux-spinel",
+        "x86-linux-rosicler",
+        (Some("x86"), "linux", Some("rosicler")),
+        "x86-linux-rosicler",
         &[],
     ),
     (
-        "x86-linux-gnu-spinel",
+        "x86-linux-gnu-rosicler",
         (Some("x86"), "linux", Some("gnu")),
         "x86-linux-gnu",
         &[],
     ),
     (
-        "x86-linux-musl-spinel",
+        "x86-linux-musl-rosicler",
         (Some("x86"), "linux", Some("musl")),
         "x86-linux-musl",
         &[],
     ),
     (
-        "x86-darwin-spinel",
+        "x86-darwin-rosicler",
         (Some("x86"), "darwin", None),
         "x86-darwin",
         &[],
     ),
     (
-        "x86-freebsd-spinel",
+        "x86-freebsd-rosicler",
         (Some("x86"), "freebsd", None),
         "x86-freebsd",
         &[],
     ),
     (
-        "x86-openbsd-spinel",
+        "x86-openbsd-rosicler",
         (Some("x86"), "openbsd", None),
         "x86-openbsd",
         &[],
     ),
     (
-        "x86-mingw-spinel",
-        (Some("x86"), "mingw", Some("spinel")),
-        "x86-mingw-spinel",
+        "x86-mingw-rosicler",
+        (Some("x86"), "mingw", Some("rosicler")),
+        "x86-mingw-rosicler",
         &[],
     ),
     (
-        "x86-mingw32-spinel",
+        "x86-mingw32-rosicler",
         (Some("x86"), "mingw32", None),
         "x86-mingw32",
         &["x86-mingw32"],
     ),
     (
-        "x86-mswin64-spinel",
+        "x86-mswin64-rosicler",
         (Some("x86"), "mswin64", None),
         "x86-mswin64",
         &[],
     ),
     (
-        "x86-java-spinel",
+        "x86-java-rosicler",
         (Some("x86"), "java", None),
         "x86-java",
         &["java", "universal-java-21"],
     ),
     (
-        "x86-solaris-spinel",
+        "x86-solaris-rosicler",
         (Some("x86"), "solaris", None),
         "x86-solaris",
         &[],
     ),
-    ("x86-aix-spinel", (Some("x86"), "aix", None), "x86-aix", &[]),
     (
-        "x86-cygwin-spinel",
+        "x86-aix-rosicler",
+        (Some("x86"), "aix", None),
+        "x86-aix",
+        &[],
+    ),
+    (
+        "x86-cygwin-rosicler",
         (Some("x86"), "cygwin", None),
         "x86-cygwin",
         &[],
     ),
     (
-        "x64-linux-spinel",
-        (Some("x64"), "linux", Some("spinel")),
-        "x64-linux-spinel",
+        "x64-linux-rosicler",
+        (Some("x64"), "linux", Some("rosicler")),
+        "x64-linux-rosicler",
         &[],
     ),
     (
-        "x64-linux-gnu-spinel",
+        "x64-linux-gnu-rosicler",
         (Some("x64"), "linux", Some("gnu")),
         "x64-linux-gnu",
         &[],
     ),
     (
-        "x64-linux-musl-spinel",
+        "x64-linux-musl-rosicler",
         (Some("x64"), "linux", Some("musl")),
         "x64-linux-musl",
         &[],
     ),
     (
-        "x64-darwin-spinel",
+        "x64-darwin-rosicler",
         (Some("x64"), "darwin", None),
         "x64-darwin",
         &[],
     ),
     (
-        "x64-freebsd-spinel",
+        "x64-freebsd-rosicler",
         (Some("x64"), "freebsd", None),
         "x64-freebsd",
         &[],
     ),
     (
-        "x64-openbsd-spinel",
+        "x64-openbsd-rosicler",
         (Some("x64"), "openbsd", None),
         "x64-openbsd",
         &[],
     ),
     (
-        "x64-mingw-spinel",
-        (Some("x64"), "mingw", Some("spinel")),
-        "x64-mingw-spinel",
+        "x64-mingw-rosicler",
+        (Some("x64"), "mingw", Some("rosicler")),
+        "x64-mingw-rosicler",
         &[],
     ),
     (
-        "x64-mingw32-spinel",
+        "x64-mingw32-rosicler",
         (Some("x64"), "mingw32", None),
         "x64-mingw32",
         &["x64-mingw32"],
     ),
     (
-        "x64-mswin64-spinel",
+        "x64-mswin64-rosicler",
         (Some("x64"), "mswin64", None),
         "x64-mswin64",
         &["x64-mswin64-140"],
     ),
     (
-        "x64-java-spinel",
+        "x64-java-rosicler",
         (Some("x64"), "java", None),
         "x64-java",
         &["java", "universal-java-21"],
     ),
     (
-        "x64-solaris-spinel",
+        "x64-solaris-rosicler",
         (Some("x64"), "solaris", None),
         "x64-solaris",
         &[],
     ),
-    ("x64-aix-spinel", (Some("x64"), "aix", None), "x64-aix", &[]),
     (
-        "x64-cygwin-spinel",
+        "x64-aix-rosicler",
+        (Some("x64"), "aix", None),
+        "x64-aix",
+        &[],
+    ),
+    (
+        "x64-cygwin-rosicler",
         (Some("x64"), "cygwin", None),
         "x64-cygwin",
         &[],
@@ -1394,8 +1409,8 @@ const LOCALS: &[&str] = &[
 ];
 
 #[test]
-fn spinel_platforms_read_and_match_as_rubygems_does() {
-    for &(arch, expected, to_s, matching) in SPINEL {
+fn rosicler_platforms_read_and_match_as_rubygems_does() {
+    for &(arch, expected, to_s, matching) in ROSICLER {
         let local = Platform::local("x86_64-linux");
         let platform = GemPlatform::new(Some(arch), &local);
         let GemPlatform::Platform(parsed) = &platform else {
@@ -1412,20 +1427,20 @@ fn spinel_platforms_read_and_match_as_rubygems_does() {
     }
 }
 
-/// What makes a `<cpu>-<os>-spinel` spelling safe: `spinel` survives as the
+/// What makes a `<cpu>-<os>-rosicler` spelling safe: `rosicler` survives as the
 /// version, which only the linux and mingw rules keep, and only straight after
-/// the os (`linux-gnu-spinel` is `linux-gnu`) (`linux-?(\w+)?`,
+/// the os (`linux-gnu-rosicler` is `linux-gnu`) (`linux-?(\w+)?`,
 /// `mingw-?(\w+)?`), and no runtime has that version. Everywhere else the
 /// suffix is dropped and the gem is an ordinary `<cpu>-<os>` gem.
 #[test]
-fn a_spinel_suffix_survives_only_on_linux_and_mingw() {
+fn a_rosicler_suffix_survives_only_on_linux_and_mingw() {
     let local = Platform::local("x86_64-linux");
-    for &(arch, (_, _, version), to_s, matching) in SPINEL {
+    for &(arch, (_, _, version), to_s, matching) in ROSICLER {
         let (_, os) = arch.split_once('-').unwrap();
-        let survives = version == Some("spinel");
+        let survives = version == Some("rosicler");
         assert_eq!(
             survives,
-            matches!(os, "linux-spinel" | "mingw-spinel"),
+            matches!(os, "linux-rosicler" | "mingw-rosicler"),
             "{arch}"
         );
         assert_eq!(survives, to_s == arch, "{arch} builds as {to_s}");
@@ -1437,11 +1452,11 @@ fn a_spinel_suffix_survives_only_on_linux_and_mingw() {
             }
         }
     }
-    let unsafe_count = SPINEL
+    let unsafe_count = ROSICLER
         .iter()
         .filter(|(.., matching)| !matching.is_empty())
         .count();
-    assert_eq!((unsafe_count, SPINEL.len()), (20, 78));
+    assert_eq!((unsafe_count, ROSICLER.len()), (20, 78));
 }
 
 /// Lines and their ends: Ruby's `^` and `$` match at every newline, not only

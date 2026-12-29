@@ -215,7 +215,7 @@ impl Source<Package, Candidate> for BundlerSource<'_, '_> {
     /// satisfies `unsatisfied_term`, explained as Bundler explains it, with
     /// the builds for other platforms that satisfy it listed as its extended
     /// explanation.
-    // ponytail: Bundler's cooldown hint has no counterpart: Spinel has no
+    // ponytail: Bundler's cooldown hint has no counterpart: Rosicler has no
     // cooldown yet.
     fn no_versions_incompatibility_for(
         &mut self,
@@ -336,7 +336,7 @@ impl NamesToRelax {
 /// whose prereleases are left out but that has some is to let them in. A
 /// `NoVersions` incompatibility among the conflict's two causes gives its
 /// extended explanation. Bundler's third list, gems to look for remotely,
-/// has no counterpart: Spinel has no local-only resolution.
+/// has no counterpart: Rosicler has no local-only resolution.
 pub(super) fn find_names_to_relax(
     provider: &Provider<'_>,
     incompatibility: &Rc<Incompatibility<Package, Candidate>>,

@@ -12,10 +12,10 @@
 # `bundler_oracle.rb` makes Bundler see as its own. `bundle lock` writes
 # `Gemfile.lock` there, its remote spelled `@SOURCE@`; a case Bundler cannot
 # resolve gets `bundler.txt` instead, Bundler's explanation, which the PR
-# shows beside Spinel's. A case Bundler fails or retries also gets
+# shows beside Rosicler's. A case Bundler fails or retries also gets
 # `relax.log`, what each try's `find_names_to_relax` returned, the final
 # failing try's included, as `relax_hook.rb` logs it.
-# `crates/rosicler-cli/tests/resolver.rs` compares Spinel's resolution of each
+# `crates/rosicler-cli/tests/resolver.rs` compares Rosicler's resolution of each
 # case with these.
 #
 # Written with Bundler 4.0.20 on Ruby 4.0.9; Python 3 serves the files.
@@ -23,7 +23,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-work="$(mktemp -d "${TMPDIR:-/tmp}/spinel-resolver.XXXXXX")"
+work="$(mktemp -d "${TMPDIR:-/tmp}/rosicler-resolver.XXXXXX")"
 server=""
 cleanup() {
   [[ -n "$server" ]] && kill "$server" 2>/dev/null
@@ -59,7 +59,7 @@ for dir in "$here"/cases/*/; do
       BUNDLE_GEMFILE="$work/$name/Gemfile" \
       BUNDLE_USER_HOME="$work/bundle" \
       BUNDLE_APP_CONFIG="$work/$name/.bundle" \
-      SPINEL_RESOLVER_SOURCE="$source_url" \
+      ROSICLER_RESOLVER_SOURCE="$source_url" \
       ORACLE_PLATFORM="${platform_list[0]}" \
       ORACLE_RUBY="$(sed -n 's/^ruby=//p' "$dir/case.env")" \
       ORACLE_RUBYGEMS="$(sed -n 's/^rubygems=//p' "$dir/case.env")" \

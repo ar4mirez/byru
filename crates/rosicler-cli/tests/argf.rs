@@ -1,4 +1,4 @@
-//! `ARGF` on the `spinel` binary (#41): `-n` and `-p` read the files named
+//! `ARGF` on the `rosicler` binary (#41): `-n` and `-p` read the files named
 //! on the command line one after another through it, with `$.`, `$FILENAME`
 //! and `ARGF.file` following along, and `-` standing for standard input.
 //!
@@ -15,31 +15,31 @@ use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 fn fixtures() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/argf")
 }
 
 fn out_with(args: &[&str], input: &str) -> String {
-    let mut child = Command::new(SPINEL)
+    let mut child = Command::new(ROSICLER)
         .args(args)
         .current_dir(fixtures())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     child
         .stdin
         .take()
         .expect("stdin is piped")
         .write_all(input.as_bytes())
         .expect("stdin takes the input");
-    let output = child.wait_with_output().expect("spinel finishes");
+    let output = child.wait_with_output().expect("rosicler finishes");
     assert!(
         output.status.success(),
-        "spinel {args:?} failed: {}",
+        "rosicler {args:?} failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     String::from_utf8(output.stdout).expect("stdout is utf-8")
@@ -51,7 +51,7 @@ fn out(args: &[&str]) -> String {
 
 /// A fresh directory holding copies of the fixtures, for a test to edit.
 fn scratch(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("spinel-argf-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("rosicler-argf-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("the scratch directory is made");
     for file in ["a.txt", "b.txt"] {
@@ -61,21 +61,21 @@ fn scratch(name: &str) -> PathBuf {
 }
 
 fn run_in(dir: &Path, args: &[&str], input: &str) -> Output {
-    let mut child = Command::new(SPINEL)
+    let mut child = Command::new(ROSICLER)
         .args(args)
         .current_dir(dir)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     child
         .stdin
         .take()
         .expect("stdin is piped")
         .write_all(input.as_bytes())
         .expect("stdin takes the input");
-    child.wait_with_output().expect("spinel finishes")
+    child.wait_with_output().expect("rosicler finishes")
 }
 
 fn read(path: PathBuf) -> String {

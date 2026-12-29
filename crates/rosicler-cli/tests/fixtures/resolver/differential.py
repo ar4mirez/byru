@@ -1,36 +1,36 @@
 #!/usr/bin/env python3
-"""Compare `spinel resolve` with Bundler on random small indexes (#78).
+"""Compare `rosicler resolve` with Bundler on random small indexes (#78).
 
 An opt-in tool, never run by CI. Each case is a few gems with a few versions,
 prereleases among them, depending on one another with requirements that name
 prereleases and releases, and a Gemfile asking for one or two of them. Every
 index is served on 127.0.0.1; Bundler resolves it through `bundler_oracle.rb`
-(Ruby 4.0.0, RubyGems 4.0.16, x86_64-linux, as Spinel resolves it), and the
-built `spinel resolve` resolves the same dependencies. Each case lands in one
+(Ruby 4.0.0, RubyGems 4.0.16, x86_64-linux, as Rosicler resolves it), and the
+built `rosicler resolve` resolves the same dependencies. Each case lands in one
 of:
 
   same           both resolved to the same gems
   both-failed    both failed, explaining it the same way
   explained-diff both failed, explaining it differently
-  spinel-miss    Spinel failed where Bundler resolved
+  rosicler-miss  Rosicler failed where Bundler resolved
   differ         both resolved, to different gems
-  spinel-over    Spinel resolved where Bundler failed
+  rosicler-over  Rosicler resolved where Bundler failed
 
 and a case of the last four kinds is kept under --out with both results.
 Explanations are compared word for word from Bundler's `Could not find`
 on, with the served URL written as `@SOURCE@` in both, and Bundler's source
-named as Spinel names it: Bundler's `rubygems repository <url> or installed
-locally` is Spinel's `rubygems repository <url>`, as Spinel has no locally
+named as Rosicler names it: Bundler's `rubygems repository <url> or installed
+locally` is Rosicler's `rubygems repository <url>`, as Rosicler has no locally
 installed gems to resolve with (`crates/rosicler-cli/tests/resolver.rs`,
 `not_found`). With --locked, lockfiles are compared and explanations are
 not.
 
   crates/rosicler-cli/tests/fixtures/resolver/differential.py \\
-      --spinel target/debug/spinel --cases 300 --seed 1 --out /path/to/scratch
+      --rosicler target/debug/rosicler --cases 300 --seed 1 --out /path/to/scratch
 
 With --locked (#79), each case is locked by Bundler, its Gemfile then edited
 (left as it is, a gem added or taken out, or a requirement changed), and the
-edit locked again by Bundler with the first lockfile in place and by `spinel
+edit locked again by Bundler with the first lockfile in place and by `rosicler
 resolve --locked` with Bundler's first lockfile; the whole lockfiles are
 compared, byte for byte. A case whose first lock fails is `no-lock`.
 --steps N makes it N edits in a row, each locked with the lockfile Bundler
@@ -42,7 +42,7 @@ alone (#816), not of the lockfile's hold.
 
 With --locked --updates (#87), an edit may also be an update with the Gemfile
 left as it is: `bundle lock --update` of one gem the lockfile locks, or of
-every gem, against `spinel resolve --locked --update[=GEM]`.
+every gem, against `rosicler resolve --locked --update[=GEM]`.
 
 Written with Bundler 4.0.20 on Ruby 4.0.9.
 """
@@ -191,7 +191,7 @@ def run_bundler(case_dir, source, gemfile, app_name="bundler", lockfile=None, wh
 def explanation_of(output, source):
     """A failure's explanation as compared: from its `Could not find` on,
     the served URL written as `@SOURCE@`, and Bundler's `... or installed
-    locally` written as Spinel writes its source (see the module notes)."""
+    locally` written as Rosicler writes its source (see the module notes)."""
     lines = output.split("\n")
     start = next((i for i, line in enumerate(lines) if line.startswith("Could not find")), 0)
     text = "\n".join(lines[start:]).replace(source, "@SOURCE@")
@@ -199,7 +199,7 @@ def explanation_of(output, source):
             .replace("@SOURCE@/ or installed locally", "@SOURCE@/"))
 
 
-def run_spinel(spinel, case_dir, source, gemfile, locked=None, update=None):
+def run_rosicler(rosicler, case_dir, source, gemfile, locked=None, update=None):
     deps = {
         "gemfiles": [os.path.join(case_dir, "Gemfile")],
         "source": {"type": "rubygems", "remote": source, "cooldown": None},
@@ -221,9 +221,9 @@ def run_spinel(spinel, case_dir, source, gemfile, locked=None, update=None):
         if update is not None:
             extra.append("--update" + (f"={','.join(update)}" if update else ""))
     out = subprocess.run(
-        [spinel, "resolve", path, "--platform", "x86_64-linux",
+        [rosicler, "resolve", path, "--platform", "x86_64-linux",
          "--ruby-version", "4.0.0", "--rubygems-version", "4.0.16", *extra],
-        env={**os.environ, "SPINEL_HOME": os.path.join(case_dir, "spinel-home")},
+        env={**os.environ, "ROSICLER_HOME": os.path.join(case_dir, "rosicler-home")},
         capture_output=True, text=True, timeout=300,
     )
     if out.returncode == 0:
@@ -233,7 +233,7 @@ def run_spinel(spinel, case_dir, source, gemfile, locked=None, update=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--spinel", required=True)
+    parser.add_argument("--rosicler", required=True)
     parser.add_argument("--cases", type=int, default=300)
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--jobs", type=int, default=4)
@@ -243,7 +243,7 @@ def main():
     parser.add_argument("--steps", type=int, default=1, help="with --locked, edits in a row")
     parser.add_argument("--updates", action="store_true", help="with --locked, updates among the edits (#87)")
     args = parser.parse_args()
-    spinel = os.path.abspath(args.spinel)
+    rosicler = os.path.abspath(args.rosicler)
     shutil.rmtree(args.out, ignore_errors=True)
     os.makedirs(args.out)
     root = os.path.abspath(args.out)
@@ -289,7 +289,7 @@ def main():
             for step, (edit, edited) in enumerate(edits[i]):
                 update = update_of(edit, lock)
                 bundler = run_bundler(case_dir, source, edited, f"relock{step}", lock, whole=True, update=update)
-                ours = run_spinel(spinel, case_dir, source, edited, locked=lock, update=update)
+                ours = run_rosicler(rosicler, case_dir, source, edited, locked=lock, update=update)
                 steps.append({"edit": edit, "edited": edited, "lock": lock})
                 if not bundler[0] or bundler != ours:
                     break
@@ -298,18 +298,18 @@ def main():
             gemfile = {"first": gemfile, "steps": steps}
         else:
             bundler = run_bundler(case_dir, source, gemfile)
-            ours = run_spinel(spinel, case_dir, source, gemfile)
+            ours = run_rosicler(rosicler, case_dir, source, gemfile)
         if bundler[0] and ours[0]:
             kind = "same" if bundler[1] == ours[1] else "differ"
         elif not bundler[0] and not ours[0]:
             same = args.locked or explanation_of(bundler[1], source) == explanation_of(ours[1], source)
             kind = "both-failed" if same else "explained-diff"
         else:
-            kind = "spinel-over" if ours[0] else "spinel-miss"
+            kind = "rosicler-over" if ours[0] else "rosicler-miss"
         if args.locked and kind not in ("same", "both-failed"):
             edited = gemfile["steps"][-1]["edited"]
             fresh_bundler = run_bundler(case_dir, source, edited, "unlocked")
-            fresh_ours = run_spinel(spinel, case_dir, source, edited)
+            fresh_ours = run_rosicler(rosicler, case_dir, source, edited)
             if fresh_bundler[0] != fresh_ours[0] or (fresh_bundler[0] and fresh_bundler[1] != fresh_ours[1]):
                 kind += "-unlocked-too"
         if kind in ("same", "both-failed"):
@@ -317,7 +317,7 @@ def main():
         else:
             with open(os.path.join(case_dir, "result.json"), "w") as f:
                 json.dump({"gemfile": gemfile, "info": info, "kind": kind,
-                           "bundler": bundler, "spinel": ours}, f, indent=2)
+                           "bundler": bundler, "rosicler": ours}, f, indent=2)
         return i, kind, edit
 
     counts = {}
@@ -330,7 +330,7 @@ def main():
                 print(f"case{i:04d}: {kind}", flush=True)
     server.shutdown()
     print(json.dumps({"seed": args.seed, "cases": args.cases, **counts}, sort_keys=True))
-    return 1 if counts.get("spinel-over") else 0
+    return 1 if counts.get("rosicler-over") else 0
 
 
 if __name__ == "__main__":

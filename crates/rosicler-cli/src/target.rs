@@ -1,14 +1,14 @@
-//! `spinel build --target <triple>` (#102, docs/build.md "Cross-compiling"):
-//! the `spinel` release binary for another platform, which the payload is
+//! `rosicler build --target <triple>` (#102, docs/build.md "Cross-compiling"):
+//! the `rosicler` release binary for another platform, which the payload is
 //! written into in place of the running one.
 //!
 //! The binary for a target is the release asset
-//! `<base>/v<version>/spinel-<triple>`, `<version>` being this `spinel`'s, so
+//! `<base>/v<version>/rosicler-<triple>`, `<version>` being this `rosicler`'s, so
 //! the app runs the engine that compiled its bytecode. `<base>` is the
-//! project's GitHub releases (`DEFAULT_BASE`), or `SPINEL_RELEASES_URL` for a
+//! project's GitHub releases (`DEFAULT_BASE`), or `ROSICLER_RELEASES_URL` for a
 //! mirror or a test; it is fetched over HTTPS, or read from a `file://` base.
 //! A fetched binary is checked to be an executable for the target before it
-//! is kept, under `$SPINEL_HOME/targets/<version>/<triple>/spinel`, written
+//! is kept, under `$ROSICLER_HOME/targets/<version>/<triple>/rosicler`, written
 //! beside its place and renamed into it, so a cached binary is always whole
 //! and a later build reuses it without the network.
 
@@ -19,11 +19,11 @@ use std::path::{Path, PathBuf};
 
 use reqwest::{StatusCode, Url};
 
-/// Where release assets are fetched from when `SPINEL_RELEASES_URL` is unset.
-pub const DEFAULT_BASE: &str = "https://github.com/ar4mirez/spinel/releases/download";
+/// Where release assets are fetched from when `ROSICLER_RELEASES_URL` is unset.
+pub const DEFAULT_BASE: &str = "https://github.com/ar4mirez/rosicler/releases/download";
 
 /// The variable that replaces `DEFAULT_BASE`.
-pub const BASE_VAR: &str = "SPINEL_RELEASES_URL";
+pub const BASE_VAR: &str = "ROSICLER_RELEASES_URL";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Os {
@@ -37,7 +37,7 @@ enum Arch {
     Aarch64,
 }
 
-/// A platform `spinel build` can write an app for.
+/// A platform `rosicler build` can write an app for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Target {
     /// The name `--target` takes and the release asset is named by.
@@ -83,12 +83,12 @@ impl Target {
             })
     }
 
-    /// The `spinel` for this target at `version`: the cached copy under
+    /// The `rosicler` for this target at `version`: the cached copy under
     /// `home` when there is one, otherwise fetched from `base` and kept
     /// there. Either way it is checked to be an executable for the target.
     pub fn binary(self, version: &str, base: &str, home: &Path) -> Result<PathBuf, String> {
         let dir = home.join("targets").join(version).join(self.name);
-        let path = dir.join("spinel");
+        let path = dir.join("rosicler");
         if path.is_file() {
             self.check(&path)
                 .map_err(|err| format!("{}: {err}", path.display()))?;
@@ -96,14 +96,17 @@ impl Target {
         }
         let url = asset_url(base, version, self.name)?;
         fs::create_dir_all(&dir).map_err(|err| format!("{}: {err}", dir.display()))?;
-        let partial = dir.join(format!(".spinel.{}.partial", std::process::id()));
+        let partial = dir.join(format!(".rosicler.{}.partial", std::process::id()));
         let fetched = fetch(&url, &partial)
             .map_err(|err| match err {
                 Fetch::Missing => {
-                    format!("no spinel {version} for {}: {url} is not there", self.name)
+                    format!(
+                        "no rosicler {version} for {}: {url} is not there",
+                        self.name
+                    )
                 }
                 Fetch::Failed(message) => format!(
-                    "cannot fetch spinel {version} for {} from {url}: {message}",
+                    "cannot fetch rosicler {version} for {} from {url}: {message}",
                     self.name
                 ),
             })
@@ -137,7 +140,7 @@ impl Target {
             Some((os, arch)) => format!("an executable for {}", name_of(os, arch)),
             None => "not a Linux or macOS executable".to_owned(),
         };
-        Err(format!("the spinel for {} is {what}", self.name))
+        Err(format!("the rosicler for {} is {what}", self.name))
     }
 }
 
@@ -148,7 +151,7 @@ fn name_of(os: Os, arch: Arch) -> &'static str {
         .map_or("an unknown platform", |target| target.name)
 }
 
-/// The base release assets are fetched from: `SPINEL_RELEASES_URL` when set
+/// The base release assets are fetched from: `ROSICLER_RELEASES_URL` when set
 /// and not empty, else `DEFAULT_BASE`.
 pub fn base() -> String {
     std::env::var(BASE_VAR)
@@ -157,10 +160,10 @@ pub fn base() -> String {
         .unwrap_or_else(|| DEFAULT_BASE.to_owned())
 }
 
-/// `<base>/v<version>/spinel-<triple>`, for an `https` or `file` base.
+/// `<base>/v<version>/rosicler-<triple>`, for an `https` or `file` base.
 fn asset_url(base: &str, version: &str, triple: &str) -> Result<Url, String> {
     let url = Url::parse(&format!(
-        "{}/v{version}/spinel-{triple}",
+        "{}/v{version}/rosicler-{triple}",
         base.trim_end_matches('/')
     ))
     .map_err(|err| format!("{BASE_VAR}={base}: {err}"))?;
@@ -204,7 +207,7 @@ async fn download(url: &Url, to: &Path) -> Result<(), Fetch> {
     // A GitHub release asset redirects to its storage host; `https_only`
     // holds every hop to HTTPS.
     let client = reqwest::Client::builder()
-        .user_agent(concat!("spinel/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("rosicler/", env!("CARGO_PKG_VERSION")))
         .https_only(true)
         .build()
         .map_err(failed)?;
@@ -333,13 +336,13 @@ mod tests {
             asset_url(DEFAULT_BASE, "1.2.3", "aarch64-linux")
                 .unwrap()
                 .as_str(),
-            "https://github.com/ar4mirez/spinel/releases/download/v1.2.3/spinel-aarch64-linux"
+            "https://github.com/ar4mirez/rosicler/releases/download/v1.2.3/rosicler-aarch64-linux"
         );
         assert_eq!(
             asset_url("file:///mirror/", "1.2.3", "x86_64-macos")
                 .unwrap()
                 .as_str(),
-            "file:///mirror/v1.2.3/spinel-x86_64-macos"
+            "file:///mirror/v1.2.3/rosicler-x86_64-macos"
         );
         let err = asset_url("http://mirror.example", "1.2.3", "x86_64-linux").unwrap_err();
         assert!(err.contains("HTTPS only"), "{err}");

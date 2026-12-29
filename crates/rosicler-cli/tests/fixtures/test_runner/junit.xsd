@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  JUnit XML as CI systems read it, which `spinel test`'s JUnit reporter
+  JUnit XML as CI systems read it, which `rosicler test`'s JUnit reporter
   (#95) is checked against. The shape is Jenkins' JUnit schema
   (`jenkins-junit.xsd`, which GitLab, GitHub Actions' test reporters and
   CircleCI read as well): `testsuites`, holding a `testsuite` per file,

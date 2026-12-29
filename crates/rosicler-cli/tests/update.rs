@@ -1,11 +1,11 @@
-//! `spinel update` (#87, docs/package-manager.md, "11. `spinel update`")
+//! `rosicler update` (#87, docs/package-manager.md, "11. `rosicler update`")
 //! against the gems `tests/fixtures/update/build.sh` builds with `gem
 //! build`, served on 127.0.0.1 with a compact index written from their
 //! checksums: rake 1.0.0 and 2.0.0, which depend on rake-dep and shared;
 //! other 1.0.0 and 2.0.0, which depend on shared; and rake-dep and shared,
 //! 1.0.0 and 2.0.0. The project starts from `fixtures/update/bundler/
 //! installed.lock`, the lockfile Bundler 4.0.20 wrote for the Gemfile there
-//! with only the 1.0.0 versions published, and every lockfile Spinel writes
+//! with only the 1.0.0 versions published, and every lockfile Rosicler writes
 //! is compared with the one Bundler wrote for the same update
 //! (`fixtures/update/bundler.sh`), byte for byte.
 
@@ -20,7 +20,7 @@ use std::sync::{Arc, Mutex};
 use md5::Md5;
 use sha2::{Digest as _, Sha256};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/update")
@@ -132,7 +132,7 @@ fn serve(stream: TcpStream, files: &Mutex<HashMap<String, Vec<u8>>>) {
     let _ = stream.write_all(&body);
 }
 
-/// A project and a Spinel home of its own, and the server.
+/// A project and a Rosicler home of its own, and the server.
 struct Sandbox {
     root: PathBuf,
     server: Server,
@@ -164,8 +164,8 @@ impl Sandbox {
                 sandbox.bundlers("installed.lock"),
             )
             .unwrap();
-            let out = sandbox.spinel(&["install"]);
-            ok(&out, "spinel install");
+            let out = sandbox.rosicler(&["install"]);
+            ok(&out, "rosicler install");
             // Nothing changed: Bundler's lockfile stays as it was.
             assert_eq!(sandbox.lock(), sandbox.bundlers("installed.lock"));
         }
@@ -192,11 +192,11 @@ impl Sandbox {
         fs::read(self.project().join("Gemfile.lock")).ok()
     }
 
-    fn spinel(&self, args: &[&str]) -> Output {
-        let mut command = Command::new(SPINEL);
+    fn rosicler(&self, args: &[&str]) -> Output {
+        let mut command = Command::new(ROSICLER);
         command
             .current_dir(self.project())
-            .env("SPINEL_HOME", self.root.join("home"))
+            .env("ROSICLER_HOME", self.root.join("home"))
             .args(args);
         for var in [
             "http_proxy",
@@ -216,17 +216,17 @@ impl Sandbox {
         ] {
             command.env_remove(var);
         }
-        command.output().expect("spinel runs")
+        command.output().expect("rosicler runs")
     }
 
     fn update(&self, args: &[&str]) -> Output {
         let mut all = vec!["update"];
         all.extend_from_slice(args);
-        self.spinel(&all)
+        self.rosicler(&all)
     }
 
     fn linked(&self) -> Vec<String> {
-        let mut names: Vec<String> = fs::read_dir(self.project().join(".spinel/gem_home/gems"))
+        let mut names: Vec<String> = fs::read_dir(self.project().join(".rosicler/gem_home/gems"))
             .map(|dir| {
                 dir.flatten()
                     .map(|e| e.file_name().to_string_lossy().into_owned())
@@ -281,7 +281,7 @@ fn update_rake_moves_only_rake_and_its_dependencies() {
     sandbox.server.publish(|_, _| true);
     let out = sandbox.update(&["rake"]);
     assert_eq!(
-        ok(&out, "spinel update rake"),
+        ok(&out, "rosicler update rake"),
         "~ rake 1.0.0 -> 2.0.0\n\
          ~ rake-dep 1.0.0 -> 2.0.0\n\
          ~ shared 1.0.0 -> 2.0.0\n"
@@ -315,7 +315,7 @@ fn update_with_no_gems_moves_everything() {
         sandbox.server.publish(|_, _| true);
         let out = sandbox.update(args);
         assert_eq!(
-            ok(&out, &format!("spinel update {args:?}")),
+            ok(&out, &format!("rosicler update {args:?}")),
             "~ other 1.0.0 -> 2.0.0\n\
              ~ rake 1.0.0 -> 2.0.0\n\
              ~ rake-dep 1.0.0 -> 2.0.0\n\
@@ -336,10 +336,10 @@ fn update_with_no_gems_moves_everything() {
 
 #[test]
 fn update_with_no_lockfile_installs() {
-    // Nothing to unlock: the newest of everything, as `spinel install`.
+    // Nothing to unlock: the newest of everything, as `rosicler install`.
     let sandbox = Sandbox::new("no-lockfile", false);
     sandbox.server.publish(|_, _| true);
-    ok(&sandbox.update(&[]), "spinel update");
+    ok(&sandbox.update(&[]), "rosicler update");
     assert_eq!(
         sandbox.linked(),
         [
@@ -354,9 +354,9 @@ fn update_with_no_lockfile_installs() {
     let sandbox = Sandbox::new("no-lockfile-named", false);
     let out = sandbox.update(&["rake"]);
     assert_eq!(
-        failed(&out, 22, "spinel update rake"),
+        failed(&out, 22, "rosicler update rake"),
         "This Bundle hasn't been installed yet. \
-         Run `spinel install` to update and install the bundled gems.\n"
+         Run `rosicler install` to update and install the bundled gems.\n"
     );
     assert_eq!(sandbox.lock_bytes(), None);
 }
@@ -372,19 +372,19 @@ fn an_unknown_gem_is_bundlers_error_and_writes_nothing() {
     let (message, status) = bundler.rsplit_once("exit ").unwrap();
     let out = sandbox.update(&["nope"]);
     assert_eq!(
-        failed(&out, status.trim().parse().unwrap(), "spinel update nope"),
+        failed(&out, status.trim().parse().unwrap(), "rosicler update nope"),
         message
     );
     // A near miss is suggested, as `DidYouMean` suggests it.
     let out = sandbox.update(&["rake", "rakedep"]);
     assert_eq!(
-        failed(&out, 7, "spinel update rake rakedep"),
+        failed(&out, 7, "rosicler update rake rakedep"),
         "Could not find gem 'rakedep'.\nDid you mean 'rake-dep'?\n"
     );
     // Every gem missing is named, once each, in the order given.
     let out = sandbox.update(&["nope", "rake", "rakedep", "nope"]);
     assert_eq!(
-        failed(&out, 7, "spinel update nope rake rakedep nope"),
+        failed(&out, 7, "rosicler update nope rake rakedep nope"),
         "Could not find gem 'nope'.\n\
          Could not find gem 'rakedep'.\nDid you mean 'rake-dep'?\n"
     );
@@ -414,13 +414,13 @@ fn options_not_supported_yet_are_refused_and_write_nothing() {
     ] {
         let out = sandbox.update(args);
         assert_eq!(
-            failed(&out, 15, &format!("spinel update {args:?}")),
-            format!("`{option}` is not supported by `spinel update` yet.\n")
+            failed(&out, 15, &format!("rosicler update {args:?}")),
+            format!("`{option}` is not supported by `rosicler update` yet.\n")
         );
     }
     let out = sandbox.update(&["--all", "rake"]);
     assert_eq!(
-        failed(&out, 15, "spinel update --all rake"),
+        failed(&out, 15, "rosicler update --all rake"),
         "Cannot specify --all along with specific options.\n"
     );
     assert_eq!(sandbox.lock_bytes(), before);

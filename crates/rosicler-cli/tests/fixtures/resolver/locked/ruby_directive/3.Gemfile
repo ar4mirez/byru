@@ -1,4 +1,4 @@
-source ENV.fetch("SPINEL_RESOLVER_SOURCE")
+source ENV.fetch("ROSICLER_RESOLVER_SOURCE")
 
 ruby ">= 3.0"
 

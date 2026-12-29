@@ -4,17 +4,17 @@
 # standard libraries. Each `require` looks along a load path of 100 gem
 # directories before the standard library. It is run without a require map,
 # where each of those directories is looked at on disk, and with one, as
-# `spinel install` writes it, which passes over those that do not have the
+# `rosicler install` writes it, which passes over those that do not have the
 # file. The bytecode cache is warm for both, so what differs is the search.
 #
 #   scripts/bench.sh require_map
-#   target/release/spinel run bench/require_map.rb
+#   target/release/rosicler run bench/require_map.rb
 #   ruby --yjit bench/require_map.rb
 #
-# Either way it times the release `spinel` (or $SPINEL) as a child process,
+# Either way it times the release `rosicler` (or $ROSICLER) as a child process,
 # since what is measured is a whole run; on Ruby it also times `ruby --yjit`
 # on the same program for comparison, which has no map. The map is written
-# with `spinel require-map`, the hidden command that writes what `spinel
+# with `rosicler require-map`, the hidden command that writes what `rosicler
 # install` writes for directories given. Numbers go in the pull request, not
 # here (`docs/roadmap.md`, rule 7).
 
@@ -24,7 +24,7 @@ GEMS = 100
 FILES = 5
 RUNS = 5
 STDLIB = %w[optparse erb time fileutils tmpdir securerandom shellwords uri].freeze
-SPINEL = ENV.fetch("SPINEL") { File.expand_path("../target/release/spinel", __dir__) }
+ROSICLER = ENV.fetch("ROSICLER") { File.expand_path("../target/release/rosicler", __dir__) }
 
 def time_ms
   started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
@@ -43,7 +43,7 @@ def run(dir, *command)
   elapsed
 end
 
-Dir.mktmpdir("spinel-bench-require-map") do |dir|
+Dir.mktmpdir("rosicler-bench-require-map") do |dir|
   dir = File.realpath(dir)
   libs = GEMS.times.map do |g|
     lib = File.join(dir, "gems", "gem#{g}-1.0.0", "lib")
@@ -66,26 +66,26 @@ Dir.mktmpdir("spinel-bench-require-map") do |dir|
   main += "total = #{GEMS.times.map { |g| "Gem#{g}.parts" }.join(" + ")}\n"
   main += "File.write(File.join(__dir__, \"total\"), total.to_s)\n"
   File.write(File.join(dir, "main.rb"), main)
-  # What `spinel install` leaves, which is what makes this a project.
-  Dir.mkdir(File.join(dir, ".spinel"))
-  Dir.mkdir(File.join(dir, ".spinel", "gem_home"))
-  map = File.join(dir, ".spinel", "require_map.bin")
+  # What `rosicler install` leaves, which is what makes this a project.
+  Dir.mkdir(File.join(dir, ".rosicler"))
+  Dir.mkdir(File.join(dir, ".rosicler", "gem_home"))
+  map = File.join(dir, ".rosicler", "require_map.bin")
 
   # Warm the bytecode cache, so neither side parses.
-  run(dir, SPINEL, "run", "main.rb")
-  without = RUNS.times.map { run(dir, SPINEL, "run", "main.rb") }
-  run(dir, SPINEL, "require-map", map, *libs)
-  with = RUNS.times.map { run(dir, SPINEL, "run", "main.rb") }
+  run(dir, ROSICLER, "run", "main.rb")
+  without = RUNS.times.map { run(dir, ROSICLER, "run", "main.rb") }
+  run(dir, ROSICLER, "require-map", map, *libs)
+  with = RUNS.times.map { run(dir, ROSICLER, "run", "main.rb") }
   total = File.read(File.join(dir, "total"))
 
   puts "#{GEMS} gems of #{FILES + 1} files and #{STDLIB.length} standard libraries " \
        "required (#{GEMS * (FILES + 1) + STDLIB.length} requires), total #{total}, " \
        "map #{File.size(map)} bytes"
-  puts "spinel without a map:      #{median(without).round(1)} ms (median of #{RUNS})"
-  puts "spinel with the map:       #{median(with).round(1)} ms (median of #{RUNS})"
+  puts "rosicler without a map:      #{median(without).round(1)} ms (median of #{RUNS})"
+  puts "rosicler with the map:       #{median(with).round(1)} ms (median of #{RUNS})"
   puts "with the map is #{(median(without) / median(with)).round(2)}x faster"
   if RUBY_ENGINE == "ruby"
     yjit = RUNS.times.map { run(dir, RbConfig.ruby, "--yjit", "main.rb") }
-    puts "ruby --yjit:               #{median(yjit).round(1)} ms (median of #{RUNS})"
+    puts "ruby --yjit:                 #{median(yjit).round(1)} ms (median of #{RUNS})"
   end
 end

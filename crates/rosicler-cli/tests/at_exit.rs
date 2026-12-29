@@ -1,7 +1,7 @@
 //! The backtraces an `at_exit` block and a `trap(:EXIT)` handler see, on
-//! the `spinel` binary (#899): only the program's frames, as CRuby's, with
+//! the `rosicler` binary (#899): only the program's frames, as CRuby's, with
 //! none of the code that ends the program — the `<exit>` frames Minitest
-//! printed at the end of every failure under `spinel test`.
+//! printed at the end of every failure under `rosicler test`.
 //!
 //! And what an error Ruby cannot rescue does there (#130): the engine's own,
 //! for something it does not support.
@@ -13,12 +13,12 @@ use std::process::{Command, Output, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 /// Run a fixture from its directory, killing it if it has not ended in a
 /// minute: a program that never ends would otherwise hang the test.
 fn run(args: &[&str]) -> Output {
-    let mut child = Command::new(SPINEL)
+    let mut child = Command::new(ROSICLER)
         .arg("run")
         .args(args)
         .current_dir(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/run"))
@@ -26,7 +26,7 @@ fn run(args: &[&str]) -> Output {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     let started = Instant::now();
     while child
         .try_wait()

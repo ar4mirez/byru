@@ -1,11 +1,11 @@
 //! Built-in gem substitution (#83, docs/package-manager.md, section 6, step
 //! 1): `fixtures/builtin-gem` locks `json` and `stringio`, two default gems
-//! whose upstream `.gem`s carry an `ext/` and which Spinel ships as built-ins.
-//! `spinel install` uses the built-ins: it fetches neither gem, so no `ext/`
+//! whose upstream `.gem`s carry an `ext/` and which Rosicler ships as built-ins.
+//! `rosicler install` uses the built-ins: it fetches neither gem, so no `ext/`
 //! is built and nothing compiled is written, links the locked identity into
-//! the GEM_HOME, records the substitution in `.spinel/substitutions.json`, and
+//! the GEM_HOME, records the substitution in `.rosicler/substitutions.json`, and
 //! leaves the lockfile as Bundler wrote it. `require "bundler/setup"` then
-//! activates the locked specs and `require` loads Spinel's built-ins. And the
+//! activates the locked specs and `require` loads Rosicler's built-ins. And the
 //! skew between the locked version and the built-in's: a different patch
 //! version is silent, a different minor warns, a different major fails before
 //! anything is written.
@@ -23,7 +23,7 @@ use std::process::{Command, Output};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 const RUBYGEMS: &str = "https://rubygems.org";
 
 fn fixture() -> PathBuf {
@@ -71,7 +71,7 @@ fn not_found(stream: TcpStream) {
     );
 }
 
-/// A project and a Spinel home of its own, under the test's scratch
+/// A project and a Rosicler home of its own, under the test's scratch
 /// directory.
 struct Sandbox {
     root: PathBuf,
@@ -114,11 +114,11 @@ impl Sandbox {
         fs::read_to_string(self.project().join(name)).unwrap()
     }
 
-    fn spinel(&self) -> Command {
-        let mut command = Command::new(SPINEL);
+    fn rosicler(&self) -> Command {
+        let mut command = Command::new(ROSICLER);
         command
             .current_dir(self.project())
-            .env("SPINEL_HOME", self.home());
+            .env("ROSICLER_HOME", self.home());
         for var in [
             "http_proxy",
             "HTTP_PROXY",
@@ -141,17 +141,17 @@ impl Sandbox {
     }
 
     fn install(&self) -> Output {
-        self.spinel()
+        self.rosicler()
             .args(["install", "--frozen"])
             .output()
-            .expect("spinel runs")
+            .expect("rosicler runs")
     }
 
     /// `require "bundler/setup"`, then the built-ins: their versions, the
     /// specs Bundler activated, and where `json.rb` was loaded from.
     fn load(&self) -> String {
         let out = self
-            .spinel()
+            .rosicler()
             .args([
                 "run",
                 "-e",
@@ -166,7 +166,7 @@ puts StringIO.new("x\ny").readlines.inspect"#,
             ])
             .output()
             .unwrap();
-        ok(&out, "spinel run -e")
+        ok(&out, "rosicler run -e")
     }
 
     /// Every file and directory under `dir`, relative to it.
@@ -218,7 +218,7 @@ fn loaded(sandbox: &Sandbox, json_spec: &str) {
         format!("bundler-4.0.16,{json_spec},stringio-3.2.0"),
         "{out}"
     );
-    // The built-in's Ruby half: the standard library Spinel extracted into
+    // The built-in's Ruby half: the standard library Rosicler extracted into
     // its home, not anything under the GEM_HOME.
     assert!(
         Path::new(lines[3]).starts_with(sandbox.home().join("stdlib")),
@@ -233,7 +233,7 @@ fn loaded(sandbox: &Sandbox, json_spec: &str) {
 /// built-in table claims for it.
 #[test]
 fn each_built_in_reports_the_version_it_is_substituted_at() {
-    let out = Command::new(SPINEL)
+    let out = Command::new(ROSICLER)
         .args([
             "-e",
             r#"%w[bigdecimal date digest etc fcntl fiddle io/console json openssl psych stringio strscan zlib].each { |f| require f }
@@ -242,8 +242,8 @@ puts BigDecimal::VERSION, Date::VERSION, Digest::VERSION, Etc::VERSION, Fcntl::V
   StringScanner::Version, Zlib::VERSION"#,
         ])
         .output()
-        .expect("spinel runs");
-    let out = ok(&out, "spinel -e");
+        .expect("rosicler runs");
+    let out = ok(&out, "rosicler -e");
     assert_eq!(
         out.lines().collect::<Vec<_>>(),
         [
@@ -262,7 +262,7 @@ fn the_lock_installs_the_built_ins_and_skips_ext() {
 
     let out = sandbox.install();
     assert_eq!(
-        ok(&out, "spinel install --frozen"),
+        ok(&out, "rosicler install --frozen"),
         "+ json 2.18.0\n+ stringio 3.2.0\n"
     );
     assert_eq!(stderr(&out), "");
@@ -273,7 +273,7 @@ fn the_lock_installs_the_built_ins_and_skips_ext() {
     // The lockfile is Bundler's, byte for byte: it still pins the gems.
     assert_eq!(sandbox.read("Gemfile.lock"), lock);
 
-    let gem_home = sandbox.project().join(".spinel/gem_home");
+    let gem_home = sandbox.project().join(".rosicler/gem_home");
     assert_eq!(
         sandbox.tree(&gem_home.join("gems")),
         ["json-2.18.0", "stringio-3.2.0"]
@@ -293,7 +293,7 @@ fn the_lock_installs_the_built_ins_and_skips_ext() {
     assert!(spec.contains("  s.version = \"2.18.0\".freeze\n"), "{spec}");
 
     assert_eq!(
-        sandbox.read(".spinel/substitutions.json"),
+        sandbox.read(".rosicler/substitutions.json"),
         r#"{
   "substitutions": [
     {
@@ -319,7 +319,7 @@ fn the_lock_installs_the_built_ins_and_skips_ext() {
 
     // A second install has nothing to do and says so.
     let out = sandbox.install();
-    assert_eq!(ok(&out, "a second spinel install"), "Nothing to change\n");
+    assert_eq!(ok(&out, "a second rosicler install"), "Nothing to change\n");
     assert_eq!(stderr(&out), "");
     assert_eq!(server.requests(), 0);
 }
@@ -330,7 +330,7 @@ fn a_patch_version_apart_is_silent() {
     let sandbox = Sandbox::new("patch", &server, &[("json (2.18.0)", "json (2.18.5)")]);
     let out = sandbox.install();
     assert_eq!(
-        ok(&out, "spinel install --frozen"),
+        ok(&out, "rosicler install --frozen"),
         "+ json 2.18.5\n+ stringio 3.2.0\n"
     );
     assert_eq!(stderr(&out), "");
@@ -344,12 +344,12 @@ fn a_minor_version_apart_warns() {
     let sandbox = Sandbox::new("minor", &server, &[("json (2.18.0)", "json (2.19.1)")]);
     let out = sandbox.install();
     assert_eq!(
-        ok(&out, "spinel install --frozen"),
+        ok(&out, "rosicler install --frozen"),
         "+ json 2.19.1\n+ stringio 3.2.0\n"
     );
     assert_eq!(
         stderr(&out),
-        "spinel: install: warning: Gemfile.lock pins json 2.19.1, and Spinel's built-in json \
+        "rosicler: install: warning: Gemfile.lock pins json 2.19.1, and Rosicler's built-in json \
          is 2.18.0: using the built-in\n"
     );
     assert_eq!(server.requests(), 0);
@@ -374,16 +374,16 @@ fn a_major_version_apart_fails_before_anything_is_written() {
     // Each gem a major version apart is named, not only the first.
     assert_eq!(
         stderr(&out),
-        "spinel: install: Gemfile.lock pins json 3.0.0, and Spinel's built-in json is 2.18.0: \
-         a different major version, whose Ruby half may expect other primitives than Spinel's; \
+        "rosicler: install: Gemfile.lock pins json 3.0.0, and Rosicler's built-in json is 2.18.0: \
+         a different major version, whose Ruby half may expect other primitives than Rosicler's; \
          `gem \"json\", \"~> 2.18.0\"` in the Gemfile keeps it to the built-in's version\n\
-         spinel: install: Gemfile.lock pins stringio 4.1.0, and Spinel's built-in stringio is \
+         rosicler: install: Gemfile.lock pins stringio 4.1.0, and Rosicler's built-in stringio is \
          3.2.0: a different major version, whose Ruby half may expect other primitives than \
-         Spinel's; `gem \"stringio\", \"~> 3.2.0\"` in the Gemfile keeps it to the built-in's version\n"
+         Rosicler's; `gem \"stringio\", \"~> 3.2.0\"` in the Gemfile keeps it to the built-in's version\n"
     );
     assert_eq!(server.requests(), 0);
     assert_eq!(sandbox.read("Gemfile.lock"), lock);
-    assert!(!sandbox.project().join(".spinel").exists());
+    assert!(!sandbox.project().join(".rosicler").exists());
     assert!(!sandbox.project().join(".bundle").exists());
     assert!(!sandbox.home().join("builtin").exists());
 }

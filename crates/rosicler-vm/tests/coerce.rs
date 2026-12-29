@@ -82,7 +82,7 @@ fn flatten_addresses(text: &str) -> String {
 }
 
 #[test]
-fn spinel_agrees_with_the_ruby_that_measured_the_table() {
+fn rosicler_agrees_with_the_ruby_that_measured_the_table() {
     let mut rows = 0;
     let mut checked = 0;
     let mut wrong = Vec::new();
@@ -97,7 +97,7 @@ fn spinel_agrees_with_the_ruby_that_measured_the_table() {
         rows += 1;
         // Rows this slice deliberately does not answer. Each names why, and
         // each is a refusal rather than a wrong value — the property that
-        // matters is that Spinel says so, which `refusals_are_refusals` checks.
+        // matters is that Rosicler says so, which `refusals_are_refusals` checks.
         if SKIPPED.iter().any(|(prefix, _)| source.starts_with(prefix)) {
             continue;
         }
@@ -105,7 +105,7 @@ fn spinel_agrees_with_the_ruby_that_measured_the_table() {
         match eval(source) {
             Ok(got) if got == want => {}
             Ok(got) => wrong.push(format!(
-                "coerce.txt:{}: {source}\n  ruby:   {want}\n  spinel: {got}",
+                "coerce.txt:{}: {source}\n  ruby:     {want}\n  rosicler: {got}",
                 index + 1
             )),
             Err(why) => wrong.push(format!("coerce.txt:{}: {source}\n  {why}", index + 1)),

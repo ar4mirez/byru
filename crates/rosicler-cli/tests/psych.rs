@@ -1,5 +1,5 @@
 //! The built-in `psych` (#108): ruby/psych 5.3.1's `lib/` vendored in
-//! `stdlib/`, over its C half in Ruby (`lib/psych/spinel.rb`) over libyaml
+//! `stdlib/`, over its C half in Ruby (`lib/psych/rosicler.rb`) over libyaml
 //! 0.2.5 in Rust (`crates/rosicler-vm/src/psych.rs`).
 //!
 //! ruby/spec's `library/yaml` checks the API with a handful of documents.
@@ -9,7 +9,7 @@
 //! `.nan`, nil and the booleans, Times and Dates, Structs and objects,
 //! multi-document streams, anchors and aliases, parsed documents emitted
 //! again — written by `make.rb` on ruby 4.0.9, and `roundtrip.rb` checks
-//! Spinel's dumps against those bytes and what loading them gives back,
+//! Rosicler's dumps against those bytes and what loading them gives back,
 //! along with `load` and `safe_load`'s refusals (permitted classes and
 //! symbols, aliases, unknown anchors and classes, syntax errors). Its output
 //! must be what it printed on CRuby, `roundtrip.out`. Everything runs offline.
@@ -17,20 +17,20 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 fn fixtures() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/psych")
 }
 
-fn spinel(script: &str) -> String {
-    let output = Command::new(SPINEL)
+fn rosicler(script: &str) -> String {
+    let output = Command::new(ROSICLER)
         .args(["-e", script])
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     assert!(
         output.status.success(),
-        "spinel failed: {}",
+        "rosicler failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     String::from_utf8_lossy(&output.stdout).into_owned()
@@ -38,14 +38,14 @@ fn spinel(script: &str) -> String {
 
 #[test]
 fn round_trips_against_cruby_produced_yaml() {
-    let output = Command::new(SPINEL)
+    let output = Command::new(ROSICLER)
         .arg("run")
         .arg(fixtures().join("roundtrip.rb"))
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     assert!(
         output.status.success(),
-        "spinel failed: {}",
+        "rosicler failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     let actual = String::from_utf8_lossy(&output.stdout);
@@ -65,7 +65,7 @@ fn round_trips_against_cruby_produced_yaml() {
             .position(|(e, a)| e != a)
             .unwrap_or_else(|| expected.lines().count().min(actual.lines().count()));
         panic!(
-            "output differs from ruby 4.0.9's at line {}:\n  ruby:   {:?}\n  spinel: {:?}",
+            "output differs from ruby 4.0.9's at line {}:\n  ruby:     {:?}\n  rosicler: {:?}",
             first + 1,
             expected.lines().nth(first),
             actual.lines().nth(first)
@@ -77,7 +77,7 @@ fn round_trips_against_cruby_produced_yaml() {
 /// release CRuby's Psych links.
 #[test]
 fn reports_the_psych_and_libyaml_it_is() {
-    let out = spinel(
+    let out = rosicler(
         r##"require "yaml"
 puts Psych::VERSION, Psych::LIBYAML_VERSION, Psych.libyaml_version.inspect, YAML.equal?(Psych)"##,
     );
@@ -89,7 +89,7 @@ puts Psych::VERSION, Psych::LIBYAML_VERSION, Psych.libyaml_version.inspect, YAML
 /// from an IO; and a syntax error after the events before it.
 #[test]
 fn a_handler_sees_libyamls_events() {
-    let out = spinel(
+    let out = rosicler(
         r##"require "psych"
 require "stringio"
 class Log < Psych::Handler
@@ -148,7 +148,7 @@ end_stream [] at=[4, 0, 4, 0] mark=[63, 4, 0]
 /// refuses, with libyaml's words.
 #[test]
 fn the_emitter_writes_as_libyaml_flushes() {
-    let out = spinel(
+    let out = rosicler(
         r##"require "psych"
 require "stringio"
 io = StringIO.new
@@ -194,7 +194,7 @@ wrong argument type Integer (expected String)
 /// CRuby's Psych can build without overflowing its stack, still loads.
 #[test]
 fn nesting_is_bounded() {
-    let out = spinel(
+    let out = rosicler(
         r##"require "yaml"
 deep = "[" * 10_001 + "]" * 10_001
 begin
@@ -219,7 +219,7 @@ puts depth"##,
 /// gives them.
 #[test]
 fn event_parsing_is_unbounded() {
-    let out = spinel(
+    let out = rosicler(
         r##"require "yaml"
 class Counter < Psych::Handler
   attr_reader :starts, :ends
@@ -238,7 +238,7 @@ puts counter.starts, counter.ends"##,
 /// it, ASCII-only ones too, as `rb_str_conv_enc` retags them on CRuby.
 #[test]
 fn parsed_strings_take_the_default_internal_encoding() {
-    let out = spinel(
+    let out = rosicler(
         r##"require "yaml"
 Encoding.default_internal = Encoding::ISO_8859_1
 doc = YAML.load("foo: bar\nn: \"caf\u00e9\"\n")

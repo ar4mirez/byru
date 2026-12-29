@@ -1,7 +1,7 @@
 # Which overridable methods a core method calls, for `tests/overrides.txt`.
 #
 # Loaded by both sides: `scripts/overrides-oracle.rb` on CRuby, which writes the
-# table, and `tests/overrides.rs` on Spinel, which is held to it.
+# table, and `tests/overrides.rs` on Rosicler, which is held to it.
 #
 # `r` is a subclass of the section's class that overrides every method below,
 # writes its name down and calls `super`. `rs`, `rh` and `ra` make another such

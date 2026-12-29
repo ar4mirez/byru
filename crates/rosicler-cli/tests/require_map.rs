@@ -1,12 +1,12 @@
 //! The require map (#66, docs/cli.md, "Bytecode cache and require map"):
-//! `.spinel/require_map.bin` lists what the installed gems' `require_paths`
+//! `.rosicler/require_map.bin` lists what the installed gems' `require_paths`
 //! and the standard library held, and `require` passes over the load path
 //! entries it lists that do not have a file instead of looking on disk. The
 //! map is only ever a cache: a program run with it prints exactly what the
 //! same program prints without it, whatever `$LOAD_PATH` it makes, whatever
 //! `-I` it is given, and however the listed directories changed since the
-//! map was written. `tests/install.rs` checks that `spinel install` writes
-//! it; these make it with the hidden `spinel require-map`, which writes the
+//! map was written. `tests/install.rs` checks that `rosicler install` writes
+//! it; these make it with the hidden `rosicler require-map`, which writes the
 //! same map for directories given.
 //!
 //! Each test runs the fixture in a copy of its own, since some change it.
@@ -15,7 +15,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 /// The fixture copied to a fresh directory of the test's own, made a
 /// project as far as the setup shim looks, with no map yet.
@@ -28,7 +28,7 @@ fn project(name: &str) -> PathBuf {
         &Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/require_map"),
         &dir,
     );
-    fs::create_dir_all(dir.join(".spinel/gem_home")).expect("the gem home is made");
+    fs::create_dir_all(dir.join(".rosicler/gem_home")).expect("the gem home is made");
     fs::canonicalize(&dir).expect("the copy exists")
 }
 
@@ -46,26 +46,30 @@ fn copy_dir(from: &Path, to: &Path) {
 }
 
 fn map_path(dir: &Path) -> PathBuf {
-    dir.join(".spinel/require_map.bin")
+    dir.join(".rosicler/require_map.bin")
 }
 
 /// Write the project's map of alpha/lib, beta/lib and the standard library.
 fn write_map(dir: &Path) {
-    let out = spinel(
+    let out = rosicler(
         dir,
         &[
             "require-map",
-            ".spinel/require_map.bin",
+            ".rosicler/require_map.bin",
             "alpha/lib",
             "beta/lib",
         ],
     );
-    assert!(out.status.success(), "spinel require-map: {}", stderr(&out));
+    assert!(
+        out.status.success(),
+        "rosicler require-map: {}",
+        stderr(&out)
+    );
     assert!(map_path(dir).is_file());
 }
 
-fn spinel(dir: &Path, args: &[&str]) -> Output {
-    Command::new(SPINEL)
+fn rosicler(dir: &Path, args: &[&str]) -> Output {
+    Command::new(ROSICLER)
         .args(args)
         .current_dir(dir)
         .env_remove("GEM_HOME")
@@ -73,7 +77,7 @@ fn spinel(dir: &Path, args: &[&str]) -> Output {
         .env_remove("RUBYOPT")
         .env_remove("RUBYLIB")
         .output()
-        .expect("spinel runs")
+        .expect("rosicler runs")
 }
 
 fn stderr(out: &Output) -> String {
@@ -92,10 +96,10 @@ fn transcript(out: &Output) -> (Option<i32>, String, String) {
 /// Run `args` with the map in place, then with it moved aside, and answer
 /// the first run's transcript after checking the two are the same.
 fn same_with_and_without_map(dir: &Path, args: &[&str]) -> (Option<i32>, String, String) {
-    let with = transcript(&spinel(dir, args));
+    let with = transcript(&rosicler(dir, args));
     let aside = dir.join("require_map.aside");
     fs::rename(map_path(dir), &aside).expect("the map moves aside");
-    let without = transcript(&spinel(dir, args));
+    let without = transcript(&rosicler(dir, args));
     fs::rename(&aside, map_path(dir)).expect("the map moves back");
     assert_eq!(with, without, "{args:?} with the map and without it");
     with
@@ -105,7 +109,7 @@ fn same_with_and_without_map(dir: &Path, args: &[&str]) -> (Option<i32>, String,
 fn the_map_answers_for_the_directories_it_lists() {
     let dir = project("probe");
     write_map(&dir);
-    let out = spinel(
+    let out = rosicler(
         &dir,
         &[
             "run",
@@ -183,7 +187,7 @@ fn a_stale_map_resolves_as_the_disk_does() {
     );
     // The map no longer answers for the directories that changed, or for
     // anything under them, and still does for the standard library.
-    let out = spinel(&dir, &["run", "probe.rb", "nested/deep.rb", "optparse.rb"]);
+    let out = rosicler(&dir, &["run", "probe.rb", "nested/deep.rb", "optparse.rb"]);
     assert_eq!(
         String::from_utf8_lossy(&out.stdout),
         "nested/deep.rb: disk beta/lib, disk alpha/lib, disk elsewhere, none\n\
@@ -213,7 +217,7 @@ fn a_directory_replaced_since_the_map_is_looked_at_on_disk() {
     fs::create_dir(&nested).unwrap();
     fs::write(nested.join("deep.rb"), "WHICH << \"new nested\"\n").unwrap();
     fs::write(nested.join("extra.rb"), "WHICH << \"extra\"\n").unwrap();
-    let out = spinel(
+    let out = rosicler(
         &dir,
         &["run", "probe.rb", "nested/deep.rb", "nested/extra.rb"],
     );
@@ -228,7 +232,7 @@ fn a_directory_replaced_since_the_map_is_looked_at_on_disk() {
 fn a_damaged_map_is_not_used() {
     let dir = project("damaged");
     write_map(&dir);
-    let good = transcript(&spinel(&dir, &["run", "edits.rb"]));
+    let good = transcript(&rosicler(&dir, &["run", "edits.rb"]));
     let bytes = fs::read(map_path(&dir)).unwrap();
     // Truncated, a byte changed, and not a map at all.
     let damaged = [
@@ -243,8 +247,8 @@ fn a_damaged_map_is_not_used() {
     ];
     for bad in damaged {
         fs::write(map_path(&dir), &bad).unwrap();
-        assert_eq!(transcript(&spinel(&dir, &["run", "edits.rb"])), good);
-        let out = spinel(&dir, &["run", "probe.rb", "which.rb"]);
+        assert_eq!(transcript(&rosicler(&dir, &["run", "edits.rb"])), good);
+        let out = rosicler(&dir, &["run", "probe.rb", "which.rb"]);
         assert_eq!(
             String::from_utf8_lossy(&out.stdout),
             "which.rb: disk beta/lib, disk alpha/lib, disk elsewhere, disk rubylibdir, none\n"
@@ -256,8 +260,8 @@ fn a_damaged_map_is_not_used() {
 fn outside_a_project_the_map_is_not_read() {
     let dir = project("outside");
     write_map(&dir);
-    fs::remove_dir_all(dir.join(".spinel/gem_home")).unwrap();
-    let out = spinel(&dir, &["run", "probe.rb", "which.rb"]);
+    fs::remove_dir_all(dir.join(".rosicler/gem_home")).unwrap();
+    let out = rosicler(&dir, &["run", "probe.rb", "which.rb"]);
     assert_eq!(
         String::from_utf8_lossy(&out.stdout),
         "which.rb: disk beta/lib, disk alpha/lib, disk elsewhere, disk rubylibdir, none\n"

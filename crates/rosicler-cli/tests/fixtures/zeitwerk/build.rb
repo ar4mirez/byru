@@ -3,7 +3,7 @@
 #
 #   ruby crates/rosicler-cli/tests/fixtures/zeitwerk/build.rb
 #
-# Runs `suite.rb` as `tests/zeitwerk.rs` runs it on Spinel: a copy of `app/`,
+# Runs `suite.rb` as `tests/zeitwerk.rs` runs it on Rosicler: a copy of `app/`,
 # which `vendor.sh` vendors, with the gems of `../install/gems/` it needs
 # unpacked beside it and put on the load path, in a directory with no hidden
 # one in its path, since Zeitwerk ignores what is under one and its tests

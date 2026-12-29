@@ -3,7 +3,7 @@
 # elements does, the way CRuby's explicit-stack `flatten()` makes it.
 #
 #   scripts/bench.sh array_flatten
-#   target/release/spinel run bench/array_flatten.rb
+#   target/release/rosicler run bench/array_flatten.rb
 #   ruby --yjit bench/array_flatten.rb
 #
 # One file for both sides, so neither can quietly measure something else.

@@ -1,5 +1,5 @@
-//! `spinel test --watch` (#97, docs/test-runner.md, "Watch"): `--watch`'s
-//! supervisor (#69) running `spinel test`, each change mapped to the tests
+//! `rosicler test --watch` (#97, docs/test-runner.md, "Watch"): `--watch`'s
+//! supervisor (#69) running `rosicler test`, each change mapped to the tests
 //! to run again. A changed test file runs itself; a changed `lib/user.rb` or
 //! `app/models/account.rb` runs the tests named for it, under `test/` and
 //! `spec/` at any depth; any other change runs what failed last, by the
@@ -7,7 +7,7 @@
 //! runs every test, whatever files were given; and Ctrl-C ends the supervisor, the run and its workers,
 //! and leaves no file of the supervisor's behind.
 //!
-//! Each test runs `spinel test --watch --reporter json` in a fresh copy of
+//! Each test runs `rosicler test --watch --reporter json` in a fresh copy of
 //! `fixtures/test_watch`, with the test runner's minitest and rspec-core
 //! stand-ins beside it (`tests/test_runner.rs` says why they stand in), and
 //! reads what each run ran from its `done` events, one per file, up to its
@@ -27,7 +27,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 /// The longest any one expected line may take: a cold debug build on a busy
 /// CI runner, not a timing the test depends on.
@@ -55,7 +55,7 @@ struct Run {
     ended: String,
 }
 
-/// `spinel test --watch` in a fresh copy of `fixtures/test_watch`.
+/// `rosicler test --watch` in a fresh copy of `fixtures/test_watch`.
 struct Watch {
     base: PathBuf,
     project: PathBuf,
@@ -71,10 +71,10 @@ impl Watch {
         Watch::start_with(name, &[])
     }
 
-    /// `spinel test --watch` given `paths`.
+    /// `rosicler test --watch` given `paths`.
     fn start_with(name: &str, paths: &[&str]) -> Watch {
         let base =
-            std::env::temp_dir().join(format!("spinel-test-watch-{name}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("rosicler-test-watch-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let project = base.join("project");
         copy_dir(&fixtures().join("test_watch"), &project);
@@ -88,19 +88,19 @@ impl Watch {
         fs::create_dir_all(&home).expect("home dir");
         // The supervisor's own files go here, to be seen gone at the end.
         fs::create_dir_all(base.join("tmp")).expect("tmp dir");
-        let mut supervisor = Command::new(SPINEL)
+        let mut supervisor = Command::new(ROSICLER)
             .args(["test", "--watch", "-j", "2", "--reporter", "json"])
             .args(paths)
             .current_dir(&project)
             .env("HOME", &home)
             .env("XDG_CONFIG_HOME", home.join(".config"))
             .env("TMPDIR", base.join("tmp"))
-            .env("SPINEL_TEST_LOG", base.join("log"))
+            .env("ROSICLER_TEST_LOG", base.join("log"))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .expect("spinel runs");
+            .expect("rosicler runs");
         let (send, lines) = mpsc::channel();
         let read = |stream: Stream, pipe: Box<dyn Read + Send>| {
             let send = send.clone();
@@ -130,7 +130,7 @@ impl Watch {
             lines,
             seen: Vec::new(),
         };
-        watch.expect(Stream::Err, |l| l.starts_with("spinel: watching "));
+        watch.expect(Stream::Err, |l| l.starts_with("rosicler: watching "));
         watch
     }
 
@@ -180,7 +180,7 @@ impl Watch {
                         _ => {}
                     }
                 }
-                Stream::Err if line.starts_with("spinel: the tests ") => ended = Some(line),
+                Stream::Err if line.starts_with("rosicler: the tests ") => ended = Some(line),
                 Stream::Err => {}
             }
         }
@@ -192,7 +192,7 @@ impl Watch {
 
     /// The line naming `changed` and what it runs.
     fn changed(&mut self, changed: &str) -> String {
-        let prefix = format!("spinel: {changed} changed; ");
+        let prefix = format!("rosicler: {changed} changed; ");
         self.expect(Stream::Err, |l| l.starts_with(&prefix))
     }
 
@@ -240,12 +240,12 @@ impl Watch {
         }
     }
 
-    /// No line so far has named the runner's own writes under `.spinel/`.
-    fn spinel_dir_never_counted(&self) {
+    /// No line so far has named the runner's own writes under `.rosicler/`.
+    fn rosicler_dir_never_counted(&self) {
         for (stream, line) in &self.seen {
             assert!(
-                !(*stream == Stream::Err && line.contains(".spinel")),
-                "a write under .spinel/ counted as a change: {line}"
+                !(*stream == Stream::Err && line.contains(".rosicler")),
+                "a write under .rosicler/ counted as a change: {line}"
             );
         }
     }
@@ -307,14 +307,14 @@ fn the_first_run_is_every_test_and_a_changed_test_file_runs_itself() {
     assert_eq!(first.files, set(&EVERY));
     assert_eq!(
         first.ended,
-        "spinel: the tests exited with status 1; waiting for a change, or Enter to run every test",
+        "rosicler: the tests exited with status 1; waiting for a change, or Enter to run every test",
         "test/answer_test.rb fails"
     );
 
     watch.touch("test/user_test.rb");
     assert_eq!(
         watch.changed("test/user_test.rb"),
-        "spinel: test/user_test.rb changed; running test/user_test.rb"
+        "rosicler: test/user_test.rb changed; running test/user_test.rb"
     );
     let run = watch.run();
     assert_eq!(run.files, set(&["test/user_test.rb"]));
@@ -324,7 +324,7 @@ fn the_first_run_is_every_test_and_a_changed_test_file_runs_itself() {
     watch.touch("spec/models/user_spec.rb");
     watch.changed("spec/models/user_spec.rb");
     assert_eq!(watch.run().files, set(&["spec/models/user_spec.rb"]));
-    watch.spinel_dir_never_counted();
+    watch.rosicler_dir_never_counted();
 }
 
 #[test]
@@ -339,7 +339,7 @@ fn a_changed_source_file_runs_the_tests_named_for_it() {
     );
     assert_eq!(
         watch.changed("lib/user.rb"),
-        "spinel: lib/user.rb changed; running spec/models/user_spec.rb, test/user_test.rb"
+        "rosicler: lib/user.rb changed; running spec/models/user_spec.rb, test/user_test.rb"
     );
     assert_eq!(
         watch.run().files,
@@ -351,7 +351,7 @@ fn a_changed_source_file_runs_the_tests_named_for_it() {
     watch.touch("app/models/account.rb");
     watch.changed("app/models/account.rb");
     assert_eq!(watch.run().files, set(&["test/models/account_test.rb"]));
-    watch.spinel_dir_never_counted();
+    watch.rosicler_dir_never_counted();
 }
 
 #[test]
@@ -364,7 +364,7 @@ fn any_other_change_runs_what_failed_last() {
     watch.touch("config/answer.rb");
     assert_eq!(
         watch.changed("config/answer.rb"),
-        "spinel: config/answer.rb changed; running test/answer_test.rb:7"
+        "rosicler: config/answer.rb changed; running test/answer_test.rb:7"
     );
     let run = watch.run();
     assert_eq!(run.files, set(&["test/answer_test.rb"]));
@@ -378,7 +378,7 @@ fn any_other_change_runs_what_failed_last() {
     watch.touch("lib/helper.rb");
     assert_eq!(
         watch.changed("lib/helper.rb"),
-        "spinel: lib/helper.rb changed; running test/answer_test.rb:7"
+        "rosicler: lib/helper.rb changed; running test/answer_test.rb:7"
     );
     watch.run();
 
@@ -391,14 +391,14 @@ fn any_other_change_runs_what_failed_last() {
     watch.touch("config/answer.rb");
     assert_eq!(
         watch.changed("config/answer.rb"),
-        "spinel: config/answer.rb changed; nothing failed last time, so no test runs \
+        "rosicler: config/answer.rb changed; nothing failed last time, so no test runs \
          (Enter runs every test)"
     );
     // Nothing ran for it: the next run is the next change's alone.
     watch.touch("test/user_test.rb");
     watch.changed("test/user_test.rb");
     assert_eq!(watch.run().files, set(&["test/user_test.rb"]));
-    watch.spinel_dir_never_counted();
+    watch.rosicler_dir_never_counted();
 }
 
 #[test]
@@ -410,7 +410,7 @@ fn enter_runs_every_test() {
     assert_eq!(watch.run().files, set(&["test/user_test.rb"]));
 
     watch.enter();
-    watch.expect(Stream::Err, |l| l == "spinel: running every test");
+    watch.expect(Stream::Err, |l| l == "rosicler: running every test");
     assert_eq!(watch.run().files, set(&EVERY));
 }
 
@@ -420,7 +420,7 @@ fn enter_runs_every_test_whatever_files_were_given() {
     assert_eq!(watch.run().files, set(&["test/user_test.rb"]));
 
     watch.enter();
-    watch.expect(Stream::Err, |l| l == "spinel: running every test");
+    watch.expect(Stream::Err, |l| l == "rosicler: running every test");
     assert_eq!(watch.run().files, set(&EVERY));
 }
 

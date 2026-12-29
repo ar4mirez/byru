@@ -19,7 +19,7 @@
 //! to separate "an order of magnitude" from "noise", which is the only question
 //! being asked. Numbers go in the PR, not in the repo — see `CLAUDE.md`.
 //!
-//! [#9]: https://github.com/ar4mirez/spinel/issues/9
+//! [#9]: https://github.com/ar4mirez/rosicler/issues/9
 
 use std::time::{Duration, Instant};
 
@@ -296,7 +296,7 @@ fn main() {
     }
 
     // Boot: several hundred definitions, most of them on `Object` or `Kernel`.
-    // Every `spinel` process pays this once, and a corpus run starts hundreds.
+    // Every `rosicler` process pays this once, and a corpus run starts hundreds.
     const B: u32 = 200;
     let boot = time(B, || {
         let mut heap = Heap::new();

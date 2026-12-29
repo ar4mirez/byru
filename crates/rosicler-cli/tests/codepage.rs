@@ -1,4 +1,4 @@
-//! The single-byte code pages and the locale, on the `spinel` binary (#41):
+//! The single-byte code pages and the locale, on the `rosicler` binary (#41):
 //! a Windows-1252 file read and written through `File.open`'s converters,
 //! and the default external encoding the environment's locale names, as
 //! CRuby gives them. Every expectation is ruby 4.0.9's output for the same
@@ -7,7 +7,7 @@
 use std::path::PathBuf;
 use std::process::{Command, Output};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 /// A UTF-8 locale the machine has: glibc's `C.UTF-8`, or `en_US.UTF-8` on
 /// macOS, which has no `C.UTF-8`.
@@ -33,13 +33,13 @@ fn fixture(name: &str) -> PathBuf {
 /// exactly the locale variables `locale` sets: the test's own environment's
 /// are taken away first.
 fn run(flags: &[&str], script: &str, args: &[&std::ffi::OsStr], locale: &[(&str, &str)]) -> Output {
-    let mut command = Command::new(SPINEL);
+    let mut command = Command::new(ROSICLER);
     command.args(flags).arg(fixture(script)).args(args);
     for name in ["LANG", "LC_ALL", "LC_CTYPE"] {
         command.env_remove(name);
     }
     command.envs(locale.iter().copied());
-    let output = command.output().expect("spinel runs");
+    let output = command.output().expect("rosicler runs");
     assert!(
         output.status.success(),
         "stderr: {}",
@@ -50,7 +50,7 @@ fn run(flags: &[&str], script: &str, args: &[&std::ffi::OsStr], locale: &[(&str,
 
 #[test]
 fn a_windows_1252_file_reads_and_writes_through_its_converters() {
-    let dir = std::env::temp_dir().join(format!("spinel-codepage-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("rosicler-codepage-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("a scratch directory");
     let out = dir.join("out");
     let source = fixture("windows1252.txt");

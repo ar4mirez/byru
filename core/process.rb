@@ -1,12 +1,12 @@
 # The program's own state: its name and arguments, and what runs at exit
 # (#145, which needs them to run mspec). `Process` itself is #43.
 
-# How Spinel identifies itself: the Ruby it implements, and itself as the
-# engine. The same constants `spinel --version` prints (docs/cli.md).
+# How Rosicler identifies itself: the Ruby it implements, and itself as the
+# engine. The same constants `rosicler --version` prints (docs/cli.md).
 __ruby_constants__.each_slice(2) { |name, value| Object.const_set(name, value.freeze) }
-# -1 as JRuby and TruffleRuby report it: Spinel is not a CRuby patch release.
+# -1 as JRuby and TruffleRuby report it: Rosicler is not a CRuby patch release.
 RUBY_PATCHLEVEL = -1
-RUBY_REVISION = "spinel".freeze
+RUBY_REVISION = "rosicler".freeze
 
 # Ruby 4.0's home for the same values, each the very object its `RUBY_`
 # constant holds.
@@ -570,7 +570,7 @@ end
 
 module Process
   # What `waitpid(2)` said about a child, kept as the raw status word. The
-  # macros are POSIX's and read the same bits on every target Spinel builds
+  # macros are POSIX's and read the same bits on every target Rosicler builds
   # for.
   class Status
     class << self

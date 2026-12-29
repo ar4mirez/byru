@@ -78,7 +78,7 @@ fn flatten_addresses(text: &str) -> String {
 }
 
 #[test]
-fn spinel_agrees_with_the_ruby_that_measured_the_table() {
+fn rosicler_agrees_with_the_ruby_that_measured_the_table() {
     let mut rows = 0;
     let mut checked = 0;
     let mut wrong = Vec::new();
@@ -103,7 +103,7 @@ fn spinel_agrees_with_the_ruby_that_measured_the_table() {
         match eval(source) {
             Ok(got) if got == want => {}
             Ok(got) => wrong.push(format!(
-                "anonymous.txt:{}: {source}\n  ruby:   {want}\n  spinel: {got}",
+                "anonymous.txt:{}: {source}\n  ruby:     {want}\n  rosicler: {got}",
                 index + 1
             )),
             Err(why) => wrong.push(format!("anonymous.txt:{}: {source}\n  {why}", index + 1)),

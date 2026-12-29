@@ -7,7 +7,7 @@ if RUBY_ENGINE == 'jruby'
     end
   end
 else
-  require RUBY_ENGINE == 'spinel' ? 'bigdecimal/spinel' : 'bigdecimal.so'
+  require RUBY_ENGINE == 'rosicler' ? 'bigdecimal/rosicler' : 'bigdecimal.so'
 end
 
 class BigDecimal

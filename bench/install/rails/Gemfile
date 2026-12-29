@@ -65,6 +65,6 @@ group :test do
   gem "selenium-webdriver"
 end
 
-# Not in the `rails new` template: Spinel's built-in json is 2.18, and a lock
+# Not in the `rails new` template: Rosicler's built-in json is 2.18, and a lock
 # pinning another major version of a built-in is refused (docs/package-manager.md).
 gem "json", "~> 2.18.0"

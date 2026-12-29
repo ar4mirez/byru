@@ -26,7 +26,7 @@ DEPENDENCIES
 
 CHECKSUMS
   gadget (0.1.0)
-  shared (2.0.0) sha256=a63db724e634f6fca3f52c9f70ed516d00b8fafa57d867d25dd5234f2d90323a
+  shared (2.0.0) sha256=b4491b745ea7f3f9b8b85bc4095c08b21353ad490f1c5fe5e45ddcdd7862fdc9
   widget (1.1.0)
 
 BUNDLED WITH

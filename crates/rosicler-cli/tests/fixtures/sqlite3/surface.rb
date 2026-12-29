@@ -1,8 +1,8 @@
 # What a program sees of the sqlite3 gem's Ruby API: each line one call's
 # answer or the exception it raised, class, message and code. `surface.txt`
 # is what CRuby 4.0 printed with upstream sqlite3 2.10.2 (`build.rb` records
-# it); `crates/rosicler-cli/tests/sqlite3.rs` runs this on Spinel with
-# sqlite3-spinel installed in sqlite3's place and compares, line for line.
+# it); `crates/rosicler-cli/tests/sqlite3.rs` runs this on Rosicler with
+# sqlite3-rosicler installed in sqlite3's place and compares, line for line.
 # `Module#constants` lists C-defined constants in hash order on CRuby, so
 # `Open`'s are sorted.
 require "sqlite3"

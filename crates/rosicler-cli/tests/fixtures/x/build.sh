@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Rebuild the `spinel x` fixtures (#68) from `src/`, byte for byte:
+# Rebuild the `rosicler x` fixtures (#68) from `src/`, byte for byte:
 #
 #   crates/rosicler-cli/tests/fixtures/x/build.sh
 #   git diff --exit-code crates/rosicler-cli/tests/fixtures/x/gems
@@ -17,7 +17,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-work="$(mktemp -d "${TMPDIR:-/tmp}/spinel-x.XXXXXX")"
+work="$(mktemp -d "${TMPDIR:-/tmp}/rosicler-x.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 
 export SOURCE_DATE_EPOCH=1700000000

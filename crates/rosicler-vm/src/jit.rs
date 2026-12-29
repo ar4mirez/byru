@@ -6,7 +6,7 @@
 //! [`HandleScope::set_jit`]), and the per-heap table of what it made. The
 //! loop runs it from `interp::jit_enter`. The backend itself is `rosicler-jit`,
 //! which this crate does not depend on, as it does not depend on Prism:
-//! `spinel run` installs it when `SPINEL_JIT=force` is set (`docs/engine.md`,
+//! `rosicler run` installs it when `ROSICLER_JIT=force` is set (`docs/engine.md`,
 //! "JIT").
 //!
 //! # The one way out

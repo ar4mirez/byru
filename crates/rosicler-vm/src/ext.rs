@@ -1,11 +1,11 @@
 //! The host side of the native-extension ABI (#103): the function table a
-//! `spinel` hands an extension, the check that decides whether an extension
-//! speaks an ABI this `spinel` loads, and the calls into one.
+//! `rosicler` hands an extension, the check that decides whether an extension
+//! speaks an ABI this `rosicler` loads, and the calls into one.
 //!
 //! The declarations are `rosicler_ext::abi`'s, so the host implements exactly
 //! what an extension is compiled against. An extension is checked before any
 //! of its code runs: its frozen [`Header`] says which ABI it was built
-//! against, and one this `spinel` does not load is refused with a
+//! against, and one this `rosicler` does not load is refused with a
 //! [`LoadError`] naming the extension, both ABIs and what to do.
 //!
 //! Values cross as root-stack indexes ([`RawValue`]). Each call into an
@@ -15,7 +15,7 @@
 //! stale pointer: it is refused with an `ArgumentError`, or, if it falls in
 //! this call's range, names a value of this call.
 //!
-//! `require` loads a `.spinel` file it finds through [`load`] (#104),
+//! `require` loads a `.rosicler` file it finds through [`load`] (#104),
 //! `Kernel#__load_extension__`: `core/load.rb` decides whether the feature
 //! is already provided and records it in `$LOADED_FEATURES`, as it does for
 //! a Ruby file, and this opens, checks and initialises it.
@@ -44,9 +44,9 @@ use crate::method::{ExtData, ExtMethod};
 pub enum LoadError {
     /// The library could not be opened at all.
     Open { path: PathBuf, reason: String },
-    /// The library is not a Spinel extension: no header, or not one of ours.
+    /// The library is not a Rosicler extension: no header, or not one of ours.
     NotAnExtension { path: PathBuf, reason: String },
-    /// The extension was built against an ABI this `spinel` does not load.
+    /// The extension was built against an ABI this `rosicler` does not load.
     Abi {
         path: PathBuf,
         name: String,
@@ -54,8 +54,8 @@ pub enum LoadError {
         /// The ABI the extension was built against.
         built: u32,
     },
-    /// The extension's own check of this `spinel`'s function table failed:
-    /// it was built against the same ABI with entries this `spinel` does not
+    /// The extension's own check of this `rosicler`'s function table failed:
+    /// it was built against the same ABI with entries this `rosicler` does not
     /// have.
     TableTooShort {
         path: PathBuf,
@@ -78,14 +78,14 @@ impl LoadError {
 impl fmt::Display for LoadError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let running = rosicler_ext::ABI;
-        let spinel = crate::ENGINE_VERSION;
+        let rosicler = crate::ENGINE_VERSION;
         match self {
             LoadError::Open { path, reason } => {
                 write!(f, "cannot load the extension {}: {reason}", path.display())
             }
             LoadError::NotAnExtension { path, reason } => write!(
                 f,
-                "{} is not a Spinel extension: {reason}; an extension is a cdylib crate built \
+                "{} is not a Rosicler extension: {reason}; an extension is a cdylib crate built \
                  with rosicler-ext that names its init with rosicler_ext::extension!",
                 path.display()
             ),
@@ -97,7 +97,7 @@ impl fmt::Display for LoadError {
             } if *built > running => write!(
                 f,
                 "{} was built against rosicler-ext ABI {built}, newer than the ABI {running} \
-                 this spinel {spinel} loads; upgrade spinel, or install a version of the gem \
+                 this rosicler {rosicler} loads; upgrade rosicler, or install a version of the gem \
                  built for ABI {running}",
                 LoadError::label(path, name, version)
             ),
@@ -109,7 +109,7 @@ impl fmt::Display for LoadError {
             } => write!(
                 f,
                 "{} was built against rosicler-ext ABI {built}, older than the ABI {} this \
-                 spinel {spinel} loads; rebuild it against this spinel by \
+                 rosicler {rosicler} loads; rebuild it against this rosicler by \
                  reinstalling the gem that ships it",
                 LoadError::label(path, name, version),
                 if rosicler_ext::OLDEST_ABI == running {
@@ -124,8 +124,8 @@ impl fmt::Display for LoadError {
                 version,
             } => write!(
                 f,
-                "{} needs entries of rosicler-ext ABI {running} that this spinel {spinel} does \
-                 not provide; upgrade spinel",
+                "{} needs entries of rosicler-ext ABI {running} that this rosicler {rosicler} does \
+                 not provide; upgrade rosicler",
                 LoadError::label(path, name, version)
             ),
         }
@@ -140,14 +140,14 @@ impl From<LoadError> for Error {
     }
 }
 
-/// Whether `header`, read from the extension at `path`, is one this `spinel`
+/// Whether `header`, read from the extension at `path`, is one this `rosicler`
 /// loads: the right magic, and an ABI between `rosicler_ext::OLDEST_ABI` and
 /// `rosicler_ext::ABI`.
 pub fn check(path: &Path, header: &Header) -> Result<(), LoadError> {
     if header.magic != abi::MAGIC {
         return Err(LoadError::NotAnExtension {
             path: path.to_owned(),
-            reason: format!("its {HEADER_SYMBOL} does not start with Spinel's magic bytes"),
+            reason: format!("its {HEADER_SYMBOL} does not start with Rosicler's magic bytes"),
         });
     }
     if !(rosicler_ext::OLDEST_ABI..=rosicler_ext::ABI).contains(&header.abi) {
@@ -161,7 +161,7 @@ pub fn check(path: &Path, header: &Header) -> Result<(), LoadError> {
     Ok(())
 }
 
-/// An extension this `spinel` has checked and will run: its header, and the
+/// An extension this `rosicler` has checked and will run: its header, and the
 /// init behind it.
 #[derive(Debug, Clone)]
 pub struct Extension {
@@ -339,7 +339,7 @@ fn dlerror() -> String {
 }
 
 /// Read a [`Header`] at `at`, the address of an extension's
-/// `spinel_ext_header`, a field at a time: the magic first, and nothing
+/// `rosicler_ext_header`, a field at a time: the magic first, and nothing
 /// past what the header's own `size` says it holds.
 fn read_header(at: *const u8) -> Result<Header, String> {
     let field = |offset: usize, len: usize, out: &mut [u8]| {
@@ -351,7 +351,7 @@ fn read_header(at: *const u8) -> Result<Header, String> {
     field(0, 8, &mut magic);
     if magic != abi::MAGIC {
         return Err(format!(
-            "its {HEADER_SYMBOL} does not start with Spinel's magic bytes"
+            "its {HEADER_SYMBOL} does not start with Rosicler's magic bytes"
         ));
     }
     let mut word = [0u8; 4];
@@ -477,7 +477,7 @@ fn run_hooks<'h>(
 
 /// `Kernel#__load_extension__(path)` (#104): open the extension at `path`,
 /// check it, and run its init in this heap, answering true. A library this
-/// `spinel` will not load is a `LoadError` saying why, with none of its code
+/// `rosicler` will not load is a `LoadError` saying why, with none of its code
 /// run; an exception its init raises leaves as that exception, and whatever
 /// it defined before raising stays defined, as a C extension's would. The
 /// `const_added` and `inherited` hooks its definitions owe run once the init
@@ -702,7 +702,7 @@ unsafe fn with_host<T>(
         Err(_) => {
             host.refusal = Some(Error::raise(
                 "RuntimeError",
-                "spinel failed inside a call from a native extension",
+                "rosicler failed inside a call from a native extension",
             ));
             on_panic
         }

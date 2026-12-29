@@ -1,5 +1,5 @@
 //! Git and path sources (#88, docs/package-manager.md, "Git and path
-//! sources"), through `spinel install`, `update` and `add`.
+//! sources"), through `rosicler install`, `update` and `add`.
 //!
 //! Each test makes a git repository at test time from
 //! `tests/fixtures/git_path/widget-<version>/` (widget, which depends on
@@ -24,7 +24,7 @@ use std::sync::{Arc, Mutex};
 use md5::Md5;
 use sha2::{Digest as _, Sha256};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/git_path")
@@ -121,10 +121,10 @@ fn git(dir: &Path, args: &[&str], date: &str) -> String {
     let out = Command::new("git")
         .current_dir(dir)
         .args(args)
-        .env("GIT_AUTHOR_NAME", "Spinel")
-        .env("GIT_AUTHOR_EMAIL", "spinel@example.invalid")
-        .env("GIT_COMMITTER_NAME", "Spinel")
-        .env("GIT_COMMITTER_EMAIL", "spinel@example.invalid")
+        .env("GIT_AUTHOR_NAME", "Rosicler")
+        .env("GIT_AUTHOR_EMAIL", "rosicler@example.invalid")
+        .env("GIT_COMMITTER_NAME", "Rosicler")
+        .env("GIT_COMMITTER_EMAIL", "rosicler@example.invalid")
         .env("GIT_AUTHOR_DATE", date)
         .env("GIT_COMMITTER_DATE", date)
         .env("GIT_CONFIG_NOSYSTEM", "1")
@@ -141,7 +141,7 @@ fn git(dir: &Path, args: &[&str], date: &str) -> String {
     String::from_utf8_lossy(&out.stdout).into_owned()
 }
 
-/// A project with a git repository and a path gem beside it, a Spinel home
+/// A project with a git repository and a path gem beside it, a Rosicler home
 /// of its own, and the server.
 struct Sandbox {
     root: PathBuf,
@@ -234,9 +234,12 @@ impl Sandbox {
         fs::read_to_string(self.project().join(name)).ok()
     }
 
-    fn spinel_in(&self, dir: &Path, home: &Path, args: &[&str]) -> Output {
-        let mut command = Command::new(SPINEL);
-        command.current_dir(dir).env("SPINEL_HOME", home).args(args);
+    fn rosicler_in(&self, dir: &Path, home: &Path, args: &[&str]) -> Output {
+        let mut command = Command::new(ROSICLER);
+        command
+            .current_dir(dir)
+            .env("ROSICLER_HOME", home)
+            .args(args);
         for var in [
             "http_proxy",
             "HTTP_PROXY",
@@ -257,11 +260,11 @@ impl Sandbox {
         ] {
             command.env_remove(var);
         }
-        command.output().expect("spinel runs")
+        command.output().expect("rosicler runs")
     }
 
-    fn spinel(&self, args: &[&str]) -> Output {
-        self.spinel_in(&self.project(), &self.home(), args)
+    fn rosicler(&self, args: &[&str]) -> Output {
+        self.rosicler_in(&self.project(), &self.home(), args)
     }
 
     /// The Gemfile `bundler.sh` locks.
@@ -272,7 +275,7 @@ impl Sandbox {
     /// The GEM_HOME's `gems/`, each entry with where its symlink leads.
     fn linked(&self) -> Vec<(String, PathBuf)> {
         let mut names: Vec<(String, PathBuf)> =
-            fs::read_dir(self.project().join(".spinel/gem_home/gems"))
+            fs::read_dir(self.project().join(".rosicler/gem_home/gems"))
                 .map(|dir| {
                     dir.flatten()
                         .map(|e| {
@@ -337,7 +340,7 @@ fn a_git_and_a_path_source_install_and_lock() {
     let revision = sandbox.commit("widget-1.0.0");
     sandbox.gemfile();
     assert_eq!(
-        ok(&sandbox.spinel(&["install"]), "spinel install"),
+        ok(&sandbox.rosicler(&["install"]), "rosicler install"),
         "+ gadget 0.1.0\n+ shared 2.0.0\n+ widget 1.0.0\n"
     );
     // The lockfile Bundler wrote: the revision `main` is at, the path as
@@ -366,7 +369,7 @@ fn a_git_and_a_path_source_install_and_lock() {
     assert!(gemspec.contains("s.files = [\"lib/widget.rb\".freeze, \"lib/widget/version.rb\".freeze, \"widget.gemspec\".freeze]"), "{gemspec}");
     assert_eq!(
         fs::read_link(sandbox.project().join(format!(
-            ".spinel/gem_home/bundler/gems/repo-{}",
+            ".rosicler/gem_home/bundler/gems/repo-{}",
             &revision[..12]
         )))
         .unwrap(),
@@ -387,20 +390,20 @@ fn a_git_and_a_path_source_install_and_lock() {
     assert!(
         sandbox
             .project()
-            .join(".spinel/gem_home/bin/gadget")
+            .join(".rosicler/gem_home/bin/gadget")
             .is_file()
     );
     assert!(
         sandbox
             .project()
-            .join(".spinel/gem_home/specifications/widget-1.0.0.gemspec")
+            .join(".rosicler/gem_home/specifications/widget-1.0.0.gemspec")
             .is_file()
     );
 
     // Both load through RubyGems, as any installed gem does.
     let script = "require \"widget\"; require \"gadget\"; puts Widget::VERSION, Gadget::NAME";
     assert_eq!(
-        ok(&sandbox.spinel(&["run", "-e", script]), "spinel run"),
+        ok(&sandbox.rosicler(&["run", "-e", script]), "rosicler run"),
         "1.0.0\ngadget\n"
     );
     // A change to the path gem is there without an install.
@@ -411,8 +414,8 @@ fn a_git_and_a_path_source_install_and_lock() {
     .unwrap();
     assert_eq!(
         ok(
-            &sandbox.spinel(&["run", "-e", "require \"gadget\"; puts Gadget::NAME"]),
-            "spinel run"
+            &sandbox.rosicler(&["run", "-e", "require \"gadget\"; puts Gadget::NAME"]),
+            "rosicler run"
         ),
         "changed in place\n"
     );
@@ -420,14 +423,14 @@ fn a_git_and_a_path_source_install_and_lock() {
     // Again: nothing to do, nothing written.
     let lock = sandbox.read("Gemfile.lock");
     assert_eq!(
-        ok(&sandbox.spinel(&["install"]), "spinel install again"),
+        ok(&sandbox.rosicler(&["install"]), "rosicler install again"),
         "Nothing to change\n"
     );
     assert_eq!(sandbox.read("Gemfile.lock"), lock);
     assert_eq!(
         ok(
-            &sandbox.spinel(&["install", "--frozen"]),
-            "spinel install --frozen"
+            &sandbox.rosicler(&["install", "--frozen"]),
+            "rosicler install --frozen"
         ),
         "Nothing to change\n"
     );
@@ -438,20 +441,20 @@ fn a_locked_revision_is_kept_until_the_gem_is_updated() {
     let mut sandbox = Sandbox::new("revision");
     sandbox.commit("widget-1.0.0");
     sandbox.gemfile();
-    ok(&sandbox.spinel(&["install"]), "spinel install");
+    ok(&sandbox.rosicler(&["install"]), "rosicler install");
     let installed = sandbox.bundlers("installed.lock");
     assert_eq!(sandbox.read("Gemfile.lock"), installed);
 
     // `main` moves on; the lockfile keeps its revision.
     let newer = sandbox.commit("widget-1.1.0");
     assert_eq!(
-        ok(&sandbox.spinel(&["install"]), "spinel install"),
+        ok(&sandbox.rosicler(&["install"]), "rosicler install"),
         "Nothing to change\n"
     );
     assert_eq!(sandbox.read("Gemfile.lock"), installed);
     assert_eq!(sandbox.linked()[2].0, "widget-1.0.0");
 
-    // Bundler's lockfile in another project, with a Spinel home that has
+    // Bundler's lockfile in another project, with a Rosicler home that has
     // never seen the repository: installed at the locked revision, though
     // `main` is past it, and left byte for byte as Bundler wrote it.
     let other = sandbox.root.join("other");
@@ -461,8 +464,8 @@ fn a_locked_revision_is_kept_until_the_gem_is_updated() {
     let other_home = sandbox.root.join("other-home");
     assert_eq!(
         ok(
-            &sandbox.spinel_in(&other, &other_home, &["install", "--frozen"]),
-            "spinel install --frozen from Bundler's lockfile"
+            &sandbox.rosicler_in(&other, &other_home, &["install", "--frozen"]),
+            "rosicler install --frozen from Bundler's lockfile"
         ),
         "+ gadget 0.1.0\n+ shared 2.0.0\n+ widget 1.0.0\n"
     );
@@ -471,13 +474,13 @@ fn a_locked_revision_is_kept_until_the_gem_is_updated() {
         installed
     );
 
-    // `spinel update widget` lets the revision go: `main`'s now, with the
+    // `rosicler update widget` lets the revision go: `main`'s now, with the
     // version it has, and no warning, as the source is not the one it was
     // locked from.
     assert_eq!(
         ok(
-            &sandbox.spinel(&["update", "widget"]),
-            "spinel update widget"
+            &sandbox.rosicler(&["update", "widget"]),
+            "rosicler update widget"
         ),
         "~ widget 1.0.0 -> 1.1.0\n"
     );
@@ -486,12 +489,12 @@ fn a_locked_revision_is_kept_until_the_gem_is_updated() {
     assert!(updated.contains(&newer));
     let script = "require \"widget\"; puts Widget::VERSION";
     assert_eq!(
-        ok(&sandbox.spinel(&["run", "-e", script]), "spinel run"),
+        ok(&sandbox.rosicler(&["run", "-e", script]), "rosicler run"),
         "1.1.0\n"
     );
     // The old checkout is no longer where Bundler looks.
     let checkouts: Vec<String> =
-        fs::read_dir(sandbox.project().join(".spinel/gem_home/bundler/gems"))
+        fs::read_dir(sandbox.project().join(".rosicler/gem_home/bundler/gems"))
             .unwrap()
             .flatten()
             .map(|e| e.file_name().to_string_lossy().into_owned())
@@ -504,7 +507,7 @@ fn a_changed_path_gemspec_is_read_again() {
     let mut sandbox = Sandbox::new("path");
     sandbox.commit("widget-1.0.0");
     sandbox.gemfile();
-    ok(&sandbox.spinel(&["install"]), "spinel install");
+    ok(&sandbox.rosicler(&["install"]), "rosicler install");
     let gemspec = sandbox.root.join("gadget/gadget.gemspec");
     let text = fs::read_to_string(&gemspec).unwrap();
     fs::write(
@@ -516,19 +519,19 @@ fn a_changed_path_gemspec_is_read_again() {
     // Frozen, the lockfile no longer holds the Gemfile: Bundler's words.
     let lock = sandbox.read("Gemfile.lock");
     let err = failed(
-        &sandbox.spinel(&["install", "--frozen"]),
+        &sandbox.rosicler(&["install", "--frozen"]),
         16,
-        "spinel install --frozen",
+        "rosicler install --frozen",
     );
     assert_eq!(
         err,
         "The gemspecs for path gems changed, but the lockfile can't be updated because frozen mode is set\n\n\
-         Run `spinel install` elsewhere and add the updated Gemfile.lock to version control.\n"
+         Run `rosicler install` elsewhere and add the updated Gemfile.lock to version control.\n"
     );
     assert_eq!(sandbox.read("Gemfile.lock"), lock);
 
     assert_eq!(
-        ok(&sandbox.spinel(&["install"]), "spinel install"),
+        ok(&sandbox.rosicler(&["install"]), "rosicler install"),
         "~ gadget 0.1.0 -> 0.2.0\n"
     );
     assert_eq!(
@@ -538,15 +541,15 @@ fn a_changed_path_gemspec_is_read_again() {
 }
 
 #[test]
-fn spinel_add_takes_a_git_source() {
+fn rosicler_add_takes_a_git_source() {
     let mut sandbox = Sandbox::new("add");
     sandbox.commit("widget-1.0.0");
     sandbox.commit("widget-1.1.0");
     sandbox.write("Gemfile", &format!("source \"{}\"\n", sandbox.server.url));
     assert_eq!(
         ok(
-            &sandbox.spinel(&["add", "widget", "--git", &sandbox.repo_url()]),
-            "spinel add --git"
+            &sandbox.rosicler(&["add", "widget", "--git", &sandbox.repo_url()]),
+            "rosicler add --git"
         ),
         "+ shared 2.0.0\n+ widget 1.1.0\n"
     );
@@ -564,9 +567,9 @@ fn a_source_that_cannot_be_read_writes_nothing() {
     // A repository that is not there: git's error, and nothing written.
     let missing = format!("file://{}", sandbox.root.join("no-such-repo").display());
     let err = failed(
-        &sandbox.spinel(&["add", "widget", "--git", &missing]),
+        &sandbox.rosicler(&["add", "widget", "--git", &missing]),
         1,
-        "spinel add of a missing repository",
+        "rosicler add of a missing repository",
     );
     assert!(
         err.starts_with("Git error: command `git clone --bare"),
@@ -586,7 +589,7 @@ fn a_source_that_cannot_be_read_writes_nothing() {
             marker.display()
         ),
     );
-    let err = failed(&sandbox.spinel(&["install"]), 2, "an option for a branch");
+    let err = failed(&sandbox.rosicler(&["install"]), 2, "an option for a branch");
     assert!(err.contains("starts with `-`"), "{err}");
     assert!(!marker.exists());
     assert_eq!(sandbox.try_read("Gemfile.lock"), None);
@@ -601,7 +604,7 @@ fn a_source_that_cannot_be_read_writes_nothing() {
         ),
     );
     let err = failed(
-        &sandbox.spinel(&["install"]),
+        &sandbox.rosicler(&["install"]),
         1,
         "a gem the repository lacks",
     );
@@ -624,7 +627,7 @@ fn a_source_that_cannot_be_read_writes_nothing() {
             sandbox.server.url
         ),
     );
-    let err = failed(&sandbox.spinel(&["install"]), 1, "a missing path");
+    let err = failed(&sandbox.rosicler(&["install"]), 1, "a missing path");
     assert_eq!(
         err,
         format!(
@@ -647,7 +650,7 @@ fn a_gemspec_gemfile_installs_its_gem_from_a_path_source() {
     // The gem itself from `.`, and its development dependency with the
     // requirement its gemspec gives it.
     assert_eq!(
-        ok(&sandbox.spinel(&["install"]), "spinel install"),
+        ok(&sandbox.rosicler(&["install"]), "rosicler install"),
         "+ app 0.3.0\n+ shared 1.0.0\n"
     );
     assert_eq!(
@@ -658,15 +661,15 @@ fn a_gemspec_gemfile_installs_its_gem_from_a_path_source() {
     assert_eq!(linked[0], ("app-0.3.0".to_owned(), sandbox.project()));
     assert_eq!(
         ok(
-            &sandbox.spinel(&["run", "-e", "require \"app\"; require \"shared\"; p App"]),
-            "spinel run"
+            &sandbox.rosicler(&["run", "-e", "require \"app\"; require \"shared\"; p App"]),
+            "rosicler run"
         ),
         "App\n"
     );
     assert_eq!(
         ok(
-            &sandbox.spinel(&["install", "--frozen"]),
-            "spinel install --frozen"
+            &sandbox.rosicler(&["install", "--frozen"]),
+            "rosicler install --frozen"
         ),
         "Nothing to change\n"
     );
@@ -679,7 +682,7 @@ fn a_gemfile_with_no_rubygems_source_installs_its_path_gem() {
     // Bundler locks it with a `GEM` section of no remote and no specs, and
     // reads no index.
     assert_eq!(
-        ok(&sandbox.spinel(&["install"]), "spinel install"),
+        ok(&sandbox.rosicler(&["install"]), "rosicler install"),
         "+ gadget 0.1.0\n"
     );
     assert_eq!(
@@ -688,15 +691,15 @@ fn a_gemfile_with_no_rubygems_source_installs_its_path_gem() {
     );
     assert_eq!(
         ok(
-            &sandbox.spinel(&["run", "-e", "require \"gadget\"; puts Gadget::NAME"]),
-            "spinel run"
+            &sandbox.rosicler(&["run", "-e", "require \"gadget\"; puts Gadget::NAME"]),
+            "rosicler run"
         ),
         "gadget\n"
     );
     assert_eq!(
         ok(
-            &sandbox.spinel(&["install", "--frozen"]),
-            "spinel install --frozen"
+            &sandbox.rosicler(&["install", "--frozen"]),
+            "rosicler install --frozen"
         ),
         "Nothing to change\n"
     );
@@ -706,7 +709,7 @@ fn a_gemfile_with_no_rubygems_source_installs_its_path_gem() {
         "Gemfile",
         "gem \"gadget\", path: \"../gadget\"\ngem \"shared\"\n",
     );
-    let err = failed(&sandbox.spinel(&["install"]), 1, "a gem from no source");
+    let err = failed(&sandbox.rosicler(&["install"]), 1, "a gem from no source");
     assert!(
         err.contains("Could not find gem 'shared' in locally installed gems."),
         "{err}"

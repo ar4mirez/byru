@@ -21,14 +21,14 @@
 //! NaN, the infinities, and `-0.0` — the three cases where bit equality and `==`
 //! disagree.
 //!
-//! [`Heap`]: https://github.com/ar4mirez/spinel/issues/7
+//! [`Heap`]: https://github.com/ar4mirez/rosicler/issues/7
 
 use std::fmt;
 use std::num::NonZeroU64;
 use std::ptr::{self, NonNull};
 
 #[cfg(not(target_pointer_width = "64"))]
-compile_error!("Value is a 64-bit tagged word; Spinel does not support 32-bit targets");
+compile_error!("Value is a 64-bit tagged word; Rosicler does not support 32-bit targets");
 
 // The definition of done for #6, checked by the compiler rather than by a reviewer.
 const _: () = {

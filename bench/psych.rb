@@ -2,7 +2,7 @@
 # large one parsed to events with a handler that does nothing (libyaml and
 # the event replay alone) and to a tree, and that tree emitted again.
 #
-#   target/release/spinel run bench/psych.rb
+#   target/release/rosicler run bench/psych.rb
 #   ruby --yjit bench/psych.rb
 #
 # Numbers go in the pull request, not here (`docs/roadmap.md`, rule 7).

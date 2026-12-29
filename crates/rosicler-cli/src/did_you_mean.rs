@@ -1,6 +1,6 @@
 //! `DidYouMean::SpellChecker`, as Ruby 4.0's `did_you_mean` has it: the
 //! suggestions Bundler's `gem_not_found_message` makes for a gem name it
-//! cannot find (`spinel update`, #87).
+//! cannot find (`rosicler update`, #87).
 
 /// `DidYouMean::SpellChecker.new(dictionary:).correct(input)`.
 pub(crate) fn correct<'a>(dictionary: &'a [String], input: &str) -> Vec<&'a str> {

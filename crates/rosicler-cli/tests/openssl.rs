@@ -1,5 +1,5 @@
 //! The built-in `openssl` (#106), phase 1: ruby/openssl 4.0.2's `lib/`
-//! vendored in `stdlib/`, over its C half in Ruby (`lib/openssl/spinel.rb`)
+//! vendored in `stdlib/`, over its C half in Ruby (`lib/openssl/rosicler.rb`)
 //! over the system's OpenSSL 3 (`crates/rosicler-vm/src/openssl.rs`).
 //!
 //! ruby/spec's `library/openssl` checks the API with a handful of inputs.
@@ -16,20 +16,20 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 fn fixtures() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/openssl")
 }
 
-fn spinel(script: &str) -> String {
-    let output = Command::new(SPINEL)
+fn rosicler(script: &str) -> String {
+    let output = Command::new(ROSICLER)
         .args(["-e", script])
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     assert!(
         output.status.success(),
-        "spinel failed: {}",
+        "rosicler failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     String::from_utf8_lossy(&output.stdout).into_owned()
@@ -37,14 +37,14 @@ fn spinel(script: &str) -> String {
 
 #[test]
 fn openssl_matches_the_published_vectors_and_ruby() {
-    let output = Command::new(SPINEL)
+    let output = Command::new(ROSICLER)
         .arg("run")
         .arg(fixtures().join("openssl.rb"))
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     assert!(
         output.status.success(),
-        "spinel failed: {}",
+        "rosicler failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     let actual = String::from_utf8_lossy(&output.stdout);
@@ -64,7 +64,7 @@ fn openssl_matches_the_published_vectors_and_ruby() {
             .position(|(e, a)| e != a)
             .unwrap_or_else(|| expected.lines().count().min(actual.lines().count()));
         panic!(
-            "output differs from ruby 4.0.9's at line {}:\n  ruby:   {:?}\n  spinel: {:?}",
+            "output differs from ruby 4.0.9's at line {}:\n  ruby:     {:?}\n  rosicler: {:?}",
             first + 1,
             expected.lines().nth(first),
             actual.lines().nth(first)
@@ -77,7 +77,7 @@ fn openssl_matches_the_published_vectors_and_ruby() {
 /// the length asked, BINARY Strings.
 #[test]
 fn known_answers_and_random_bytes() {
-    let out = spinel(
+    let out = rosicler(
         r#"require "openssl"
 puts OpenSSL::Digest::SHA256.hexdigest("abc")
 puts OpenSSL::Digest.hexdigest("SHA1", "abc")
@@ -106,7 +106,7 @@ p [r.class, r.bytesize, r.encoding, r == OpenSSL::Random.random_bytes(32)]"#,
 #[cfg(target_os = "linux")]
 #[test]
 fn contexts_are_freed_with_their_objects() {
-    let out = spinel(
+    let out = rosicler(
         r#"require "openssl"
 def rss = File.read("/proc/self/status")[/VmRSS:\s+(\d+)/, 1].to_i
 def round(n)
@@ -132,7 +132,7 @@ puts grown < 16_384 ? "bounded" : "grew #{grown} KB""#,
 /// are undefined rather than stood in for.
 #[test]
 fn later_phases_are_absent_not_faked() {
-    let out = spinel(
+    let out = rosicler(
         r#"require "openssl"
 p %i[Cipher PKey X509 SSL BN KDF ASN1].map { |c| OpenSSL.const_defined?(c, false) }
 p 1.respond_to?(:to_bn)"#,

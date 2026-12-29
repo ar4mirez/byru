@@ -1,7 +1,7 @@
 //! IO, File and socket state out of reflection's sight, as on CRuby, whose
 //! IO keeps its state in the `T_FILE` struct and whose `File::Stat` and
 //! `Addrinfo` are `T_DATA`: `instance_variables` of every one is `[]`.
-//! Spinel keeps that state in Ruby, in `core/io.rb`, `core/file.rb` and
+//! Rosicler keeps that state in Ruby, in `core/io.rb`, `core/file.rb` and
 //! `lib/socket.rb`, spelled `@__name__`, which `instance_variables` leaves
 //! out. Psych dumps an object by its instance variables, so a `File` dumps
 //! as CRuby's does, `--- !ruby/object:File {}`.
@@ -16,7 +16,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 fn fixtures() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/io_hidden_state")
@@ -25,15 +25,15 @@ fn fixtures() -> PathBuf {
 /// Runs `name.rb` from the fixtures directory, where `__FILE__` is the bare
 /// name, as it was when ruby wrote `name.out`.
 fn run(name: &str) -> String {
-    let output = Command::new(SPINEL)
+    let output = Command::new(ROSICLER)
         .arg("run")
         .arg(format!("{name}.rb"))
         .current_dir(fixtures())
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     assert!(
         output.status.success(),
-        "spinel failed: {}",
+        "rosicler failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     String::from_utf8_lossy(&output.stdout).into_owned()

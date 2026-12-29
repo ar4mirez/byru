@@ -2,7 +2,7 @@
 # to its default precision, rounding, parsing and printing, and the Ruby
 # half's arbitrary-precision work, sqrt and BigMath.PI.
 #
-#   target/release/spinel run bench/bigdecimal.rb
+#   target/release/rosicler run bench/bigdecimal.rb
 #   ruby --yjit bench/bigdecimal.rb
 #
 # Numbers go in the pull request, not here (`docs/roadmap.md`, rule 7).

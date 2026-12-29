@@ -1,8 +1,8 @@
-# Spinel's stand-in for yjit-bench's `lib/harness/loader.rb`, which every
+# Rosicler's stand-in for yjit-bench's `lib/harness/loader.rb`, which every
 # vendored benchmark requires by this relative path. It is not the upstream
 # harness: that one picks `harness/default.rb`, which reads `RubyVM`, `RbConfig`
 # and RSS and writes CSV. This one keeps only the protocol the benchmarks call,
-# `run_benchmark(hint) { ... }`, and runs the same way on Spinel and on CRuby so
+# `run_benchmark(hint) { ... }`, and runs the same way on Rosicler and on CRuby so
 # both sides of the table are timed by the same code.
 #
 #   WARMUP_ITRS  iterations run and thrown away first (default 1)

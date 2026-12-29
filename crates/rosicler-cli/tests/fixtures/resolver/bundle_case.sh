@@ -21,7 +21,7 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 case_dir="$(cd "${1:?usage: bundle_case.sh <case dir>}" && pwd)"
-work="$(mktemp -d "${TMPDIR:-/tmp}/spinel-bundle-case.XXXXXX")"
+work="$(mktemp -d "${TMPDIR:-/tmp}/rosicler-bundle-case.XXXXXX")"
 server=""
 cleanup() {
   [[ -n "$server" ]] && kill "$server" 2>/dev/null

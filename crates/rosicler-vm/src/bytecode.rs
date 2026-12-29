@@ -48,7 +48,7 @@ pub enum Insn {
     /// `self`. There is one receiver per frame until [#11][] gives frames a
     /// caller.
     ///
-    /// [#11]: https://github.com/ar4mirez/spinel/issues/11
+    /// [#11]: https://github.com/ar4mirez/rosicler/issues/11
     PushSelf,
     /// An integer that fits a fixnum. Larger ones go through the literal pool
     /// once bignums exist.
@@ -328,7 +328,7 @@ pub enum Insn {
     /// Explicit `return`. Distinct from `Leave` because a `return` inside a
     /// block leaves the enclosing *method*, and telling the two apart is what
     /// lets a lambda return locally while a proc's `return` reports itself as
-    /// [#12](https://github.com/ar4mirez/spinel/issues/12)'s work rather than
+    /// [#12](https://github.com/ar4mirez/rosicler/issues/12)'s work rather than
     /// silently returning from the wrong frame.
     Return,
     /// `break` out of a block. Pops the value; ends the *call the block was
@@ -935,7 +935,7 @@ pub struct Iseq {
     pub literals: Vec<Literal>,
     /// Symbols **by name**. See the module docs on position independence.
     pub symbols: Vec<Box<str>>,
-    /// Slot index to name. `Binding#local_variable_get` and `spinel`'s
+    /// Slot index to name. `Binding#local_variable_get` and `rosicler`'s
     /// diagnostics both read this; the interpreter only needs the length.
     pub locals: Vec<Box<str>>,
     /// The deepest the value stack gets, computed by the compiler.

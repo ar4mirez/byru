@@ -12,7 +12,7 @@ when 'jruby'
     org.jruby.ext.psych.PsychLibrary.new.load(JRuby.runtime, false)
   end
 else
-  require RUBY_ENGINE == 'spinel' ? 'psych/spinel' : 'psych.so'
+  require RUBY_ENGINE == 'rosicler' ? 'psych/rosicler' : 'psych.so'
 end
 require_relative 'psych/nodes'
 require_relative 'psych/streaming'

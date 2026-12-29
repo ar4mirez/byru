@@ -27,7 +27,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
 fn fixtures() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/puma_engine")
@@ -36,15 +36,15 @@ fn fixtures() -> PathBuf {
 /// Runs `name.rb` from the fixtures directory, where `__FILE__` is the bare
 /// name, as it was when ruby wrote `name.out`, and compares.
 fn check(name: &str) {
-    let output = Command::new(SPINEL)
+    let output = Command::new(ROSICLER)
         .arg("run")
         .arg(format!("{name}.rb"))
         .current_dir(fixtures())
         .output()
-        .expect("spinel runs");
+        .expect("rosicler runs");
     assert!(
         output.status.success(),
-        "spinel failed: {}",
+        "rosicler failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     let expected = std::fs::read_to_string(fixtures().join(format!("{name}.out")))

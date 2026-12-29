@@ -18,7 +18,7 @@
 # write buffer: the bytes are cut from `@__rbuf__` or put in `@__wbuf__` as the long
 # path would, without asking it everything it asks (`__replain__`).
 #
-# The descriptors Spinel makes for a pipe, `IO.pipe`'s and `IO.popen`'s, are
+# The descriptors Rosicler makes for a pipe, `IO.pipe`'s and `IO.popen`'s, are
 # nonblocking, as CRuby's are: a write takes what fits and waits for the rest
 # in the scheduler (`__write_once__`), where another thread can drain it and a
 # signal is handled. A child is given its standard streams blocking.
@@ -112,7 +112,7 @@ class IO
     # One IO's wait in a non-blocking fiber is its scheduler's `io_wait`, as
     # `rb_io_wait` makes it (#797): what it answers is the events ready, and
     # anything false a timeout. `IO.select` is not one: CRuby asks
-    # `io_select` for it, which Spinel does not, and waits itself.
+    # `io_select` for it, which Rosicler does not, and waits itself.
     unless select
       scheduler = Fiber.current_scheduler
       unless scheduler.nil?
@@ -2560,7 +2560,7 @@ end
   end
 
   # A pipe, a FIFO or a character device: what a read or write of `fd` can
-  # wait on for ever. Not a socket, which Spinel makes nonblocking, and a
+  # wait on for ever. Not a socket, which Rosicler makes nonblocking, and a
   # listening one is never ready.
   def self.__can_block__?(fd)
     stat = __fs_stat__(fd, true)

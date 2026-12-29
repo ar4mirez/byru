@@ -1,8 +1,8 @@
 //! Running a compiled app (#101, docs/build.md "Runtime behavior of a
-//! compiled app"): an app built by `spinel build --compile` extracts its
-//! payload once to `$XDG_CACHE_HOME/spinel/apps/<sha256>/` and runs its entry
+//! compiled app"): an app built by `rosicler build --compile` extracts its
+//! payload once to `$XDG_CACHE_HOME/rosicler/apps/<sha256>/` and runs its entry
 //! point there, its whole command line its own. A second run is a cache hit
-//! that writes nothing, and a `spinel` with no payload is the plain CLI.
+//! that writes nothing, and a `rosicler` with no payload is the plain CLI.
 //!
 //! Each test copies `fixtures/app` into a directory of its own, installs its
 //! path gem offline, builds the app, and runs it with a cache directory of
@@ -18,9 +18,9 @@ use std::time::SystemTime;
 
 use sha2::{Digest, Sha256};
 
-const SPINEL: &str = env!("CARGO_BIN_EXE_spinel");
+const ROSICLER: &str = env!("CARGO_BIN_EXE_rosicler");
 
-/// Variables a test's `spinel` must not inherit from the shell running it.
+/// Variables a test's `rosicler` must not inherit from the shell running it.
 const SCRUBBED: [&str; 9] = [
     "GEM_HOME",
     "GEM_PATH",
@@ -34,7 +34,7 @@ const SCRUBBED: [&str; 9] = [
 ];
 
 /// A fresh directory for one test, under Cargo's scratch directory, removed
-/// again when it drops: each app is a copy of the whole `spinel`.
+/// again when it drops: each app is a copy of the whole `rosicler`.
 struct Sandbox(PathBuf);
 
 impl Sandbox {
@@ -56,9 +56,12 @@ impl Sandbox {
     fn built(name: &str) -> (Sandbox, String) {
         let sandbox = Sandbox::new(name);
         let project = sandbox.project();
-        ok(&sandbox.spinel(&project, &["install"]), "spinel install");
+        ok(
+            &sandbox.rosicler(&project, &["install"]),
+            "rosicler install",
+        );
         let out = ok(
-            &sandbox.spinel(
+            &sandbox.rosicler(
                 &project,
                 &[
                     "build",
@@ -72,7 +75,7 @@ impl Sandbox {
                     "--from-manifest",
                 ],
             ),
-            "spinel build",
+            "rosicler build",
         );
         let hash = out
             .trim_end()
@@ -97,18 +100,18 @@ impl Sandbox {
         self.0.join("cache")
     }
 
-    /// `<cache>/spinel/apps/`, as its real path.
+    /// `<cache>/rosicler/apps/`, as its real path.
     fn apps(&self) -> PathBuf {
         fs::canonicalize(self.cache())
             .expect("the cache exists")
-            .join("spinel/apps")
+            .join("rosicler/apps")
     }
 
     fn command(&self, program: &Path, dir: &Path) -> Command {
         let mut command = Command::new(program);
         command
             .current_dir(dir)
-            .env("SPINEL_HOME", self.0.join("home"))
+            .env("ROSICLER_HOME", self.0.join("home"))
             .env("HOME", self.0.join("user"));
         for var in SCRUBBED {
             command.env_remove(var);
@@ -116,11 +119,11 @@ impl Sandbox {
         command
     }
 
-    fn spinel(&self, dir: &Path, args: &[&str]) -> Output {
-        self.command(Path::new(SPINEL), dir)
+    fn rosicler(&self, dir: &Path, args: &[&str]) -> Output {
+        self.command(Path::new(ROSICLER), dir)
             .args(args)
             .output()
-            .expect("spinel runs")
+            .expect("rosicler runs")
     }
 
     /// The app, run from the sandbox rather than its project, so nothing of
@@ -209,7 +212,7 @@ fn snapshot(dir: &Path) -> BTreeMap<PathBuf, (u64, u64, SystemTime)> {
 }
 
 /// The payload bytes of the app at `path`, found by its trailer: from the
-/// end of the file on Linux, from the `__SPINEL,__payload` section on macOS.
+/// end of the file on Linux, from the `__ROSICLER,__payload` section on macOS.
 fn payload(path: &Path) -> Vec<u8> {
     let mut file = File::open(path).expect("the app opens");
     let (start, len) = if cfg!(target_os = "macos") {
@@ -222,7 +225,7 @@ fn payload(path: &Path) -> Vec<u8> {
     let mut trailer = [0; 48];
     file.seek(SeekFrom::Start(start + len - 48)).unwrap();
     file.read_exact(&mut trailer).unwrap();
-    assert_eq!(&trailer[40..], b"SPINEL01", "the trailer's magic");
+    assert_eq!(&trailer[40..], b"ROSICL01", "the trailer's magic");
     let payload_len = u64::from_le_bytes(trailer[32..40].try_into().unwrap());
     let mut bytes = vec![0; usize::try_from(payload_len).unwrap()];
     file.seek(SeekFrom::Start(start + len - 48 - payload_len))
@@ -231,7 +234,7 @@ fn payload(path: &Path) -> Vec<u8> {
     bytes
 }
 
-/// The file offset and size of `__SPINEL,__payload`, from the load commands.
+/// The file offset and size of `__ROSICLER,__payload`, from the load commands.
 fn payload_section(head: &[u8]) -> (u64, u64) {
     let u32_at = |at: usize| u32::from_le_bytes(head[at..at + 4].try_into().unwrap());
     let u64_at = |at: usize| u64::from_le_bytes(head[at..at + 8].try_into().unwrap());
@@ -239,13 +242,13 @@ fn payload_section(head: &[u8]) -> (u64, u64) {
     let mut at = 32;
     for _ in 0..u32_at(16) {
         let (cmd, size) = (u32_at(at), u32_at(at + 4) as usize);
-        if cmd == 0x19 && head[at + 8..at + 24].starts_with(b"__SPINEL\0") {
+        if cmd == 0x19 && head[at + 8..at + 24].starts_with(b"__ROSICLER\0") {
             let section = at + 72;
             return (u64::from(u32_at(section + 48)), u64_at(section + 40));
         }
         at += size;
     }
-    panic!("no __SPINEL segment");
+    panic!("no __ROSICLER segment");
 }
 
 /// The payload's files, by path.
@@ -269,7 +272,7 @@ fn payload_files(app: &Path) -> BTreeMap<String, Vec<u8>> {
 fn the_app_runs_its_entry_point_and_its_command_line_is_its_own() {
     let (sandbox, hash) = Sandbox::built("run");
 
-    // `--help` is the app's: its usage, not Spinel's.
+    // `--help` is the app's: its usage, not Rosicler's.
     let help = ok(&sandbox.run(&["--help"]), "mytool --help");
     assert_eq!(
         help,
@@ -410,29 +413,29 @@ fn without_xdg_cache_home_the_cache_is_under_home() {
         }
         ok(&command.arg("--help").output().unwrap(), "mytool --help");
     }
-    assert_eq!(names(&sandbox.0.join("user/.cache/spinel/apps")), [hash]);
+    assert_eq!(names(&sandbox.0.join("user/.cache/rosicler/apps")), [hash]);
     assert!(!sandbox.0.join("relative").exists());
 }
 
 #[test]
-fn a_spinel_without_a_payload_is_the_plain_cli() {
+fn a_rosicler_without_a_payload_is_the_plain_cli() {
     let sandbox = Sandbox::new("plain");
     let out = sandbox
-        .command(Path::new(SPINEL), &sandbox.0)
+        .command(Path::new(ROSICLER), &sandbox.0)
         .env("XDG_CACHE_HOME", sandbox.cache())
         .arg("--help")
         .output()
         .unwrap();
-    let help = ok(&out, "spinel --help");
-    assert!(help.contains("Usage: spinel"), "{help}");
+    let help = ok(&out, "rosicler --help");
+    assert!(help.contains("Usage: rosicler"), "{help}");
     let out = sandbox
-        .command(Path::new(SPINEL), &sandbox.0)
+        .command(Path::new(ROSICLER), &sandbox.0)
         .env("XDG_CACHE_HOME", sandbox.cache())
         .args(["-e", "puts 6 * 7"])
         .output()
         .unwrap();
-    assert_eq!(ok(&out, "spinel -e"), "42\n");
-    // A plain `spinel` extracts nothing.
+    assert_eq!(ok(&out, "rosicler -e"), "42\n");
+    // A plain `rosicler` extracts nothing.
     assert!(!sandbox.cache().exists());
 }
 
@@ -480,7 +483,7 @@ fn a_payload_entry_that_reaches_outside_is_refused() {
         ),
         (
             "a path outside the payload",
-            vec![("/spinel-app-escaped.txt", tar::EntryType::Regular, b"out")],
+            vec![("/rosicler-app-escaped.txt", tar::EntryType::Regular, b"out")],
         ),
         (
             "neither a file nor a directory",
@@ -498,7 +501,7 @@ fn a_payload_entry_that_reaches_outside_is_refused() {
         fs::write(&payload, archive(&all)).unwrap();
         let app = sandbox.0.join(format!("unsafe-{n}"));
         ok(
-            &sandbox.spinel(
+            &sandbox.rosicler(
                 &sandbox.0,
                 &[
                     "pack",
@@ -507,7 +510,7 @@ fn a_payload_entry_that_reaches_outside_is_refused() {
                     &app.to_string_lossy(),
                 ],
             ),
-            "spinel pack",
+            "rosicler pack",
         );
         let out = sandbox
             .command(&app, &sandbox.0)
@@ -520,8 +523,8 @@ fn a_payload_entry_that_reaches_outside_is_refused() {
         assert!(out.stdout.is_empty());
         // Nothing escaped, and nothing of the attempt is left.
         assert!(!sandbox.0.join("escaped.txt").exists());
-        assert!(!sandbox.cache().join("spinel/escaped.txt").exists());
-        assert!(!Path::new("/spinel-app-escaped.txt").exists());
+        assert!(!sandbox.cache().join("rosicler/escaped.txt").exists());
+        assert!(!Path::new("/rosicler-app-escaped.txt").exists());
         assert_eq!(names(&sandbox.apps()), Vec::<String>::new(), "{what}");
     }
 }

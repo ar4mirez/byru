@@ -30,8 +30,8 @@
 //! Not criterion, for the reason `method_cache.rs` gives: the question is
 //! "order of magnitude or noise", and `Instant` answers it.
 //!
-//! [#184]: https://github.com/ar4mirez/spinel/issues/184
-//! [#243]: https://github.com/ar4mirez/spinel/issues/243
+//! [#184]: https://github.com/ar4mirez/rosicler/issues/184
+//! [#243]: https://github.com/ar4mirez/rosicler/issues/243
 
 use std::time::{Duration, Instant};
 

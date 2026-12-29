@@ -2,7 +2,7 @@
 # over a String, and sorting an Array — each at three sizes, so a loop that is
 # quadratic in its subject shows as one.
 #
-#   target/release/spinel run bench/string_loops.rb
+#   target/release/rosicler run bench/string_loops.rb
 #   ruby --yjit bench/string_loops.rb
 #
 # One file for both sides, so neither can quietly measure something else.
