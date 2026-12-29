@@ -1068,8 +1068,9 @@ class String
   def start_with?(*prefixes)
     prefixes.any? do |prefix|
       if Regexp === prefix
-        match = prefix.match(self)
-        !match.nil? && match.begin(0) == 0
+        # At the start and nowhere else: a match further on is not one, and
+        # does not set `$~`. Backward from there is just there.
+        !prefix.__rmatch__(self, 0).nil?
       else
         prefix = String.__coerce__(prefix)
         __bytesize__ >= prefix.__bytesize__ && __byteslice__(0, prefix.__bytesize__) == prefix &&
@@ -1680,6 +1681,13 @@ class String
   # --- regexp substitution ---------------------------------------------------
 
   def scan(pattern, &block)
+    if __encoding_index__ > 2 && !(Regexp === pattern) && __encoding__.dummy?
+      found = __as_bytes__(pattern) { |bytes, text| bytes.scan(text) }
+      found.each { |item| item.force_encoding(__encoding__) }
+      return found if block.nil?
+      found.each(&block)
+      return self
+    end
     pattern = __quoted_pattern__(pattern)
     # Every match in one reading of the String, when the engine can give
     # them; the loop below is for a subject it cannot.
@@ -1716,6 +1724,16 @@ class String
     end
     $~ = last_match
     block.nil? ? found : self
+  end
+
+  # No Regexp is in a dummy encoding, such as a UTF-16 that has not said its
+  # byte order, so a String looked for in one is looked for as bytes.
+  # ponytail: `$~` is then a match on the bytes, in BINARY, where CRuby's is in
+  # the String's own encoding; it takes a MatchData made without a Regexp.
+  def __as_bytes__(pattern)
+    pattern = __pattern_text__(pattern)
+    __combined_encoding__(pattern)
+    yield __copy__.b, pattern.b
   end
 
   def sub(pattern, *replacement, &block)
@@ -1766,10 +1784,24 @@ class String
     plain = String.equal?(__reflect_class_of__(text)) && !text.respond_to?(:to_hash, true)
     hash = replacement.empty? || plain ? nil : Hash.try_convert(text)
     template = replacement.empty? || hash ? nil : String.__coerce__(text)
+    if __encoding_index__ > 2 && !(Regexp === pattern) && __encoding__.dummy?
+      own = __encoding__
+      result = __as_bytes__(pattern) do |bytes, quoted|
+        bytes.__send__(global ? :gsub : :sub, quoted) do |found|
+          on_match&.call
+          found.force_encoding(own)
+          piece = hash ? hash.__aref__(found) : template || block.call(found)
+          piece = String.__as_string__(piece)
+          __combined_encoding__(piece)
+          template ? __expand_template__(piece.b, $~) : piece.b
+        end
+      end
+      return result.force_encoding(own)
+    end
     pattern = __quoted_pattern__(pattern)
     # A replacement with no backslash in it is itself, which is most of them:
-    # asked once, not once a match.
-    literal = !template.nil? && template.__byte_index__("\\", 0).nil?
+    # asked once, not once a match. By the byte, which UTF-16 has one of too.
+    literal = !template.nil? && template.__byte_index__("\\", 0, false).nil?
     template = template.__copy__ unless template.nil? || literal
     source = __copy__
     out = String.new(encoding: __encoding__)
@@ -1841,8 +1873,15 @@ class String
     out
   end
 
+  # What a template says is ASCII, so one in UTF-16 or UTF-32 is read as the
+  # UTF-8 it spells, character for character, and copied as it is.
   def __expand_template__(template, match)
     out = String.new(encoding: template.encoding)
+    written = template
+    wide = template.__encoding_index__ > 2 && !template.encoding.ascii_compatible? && !template.encoding.dummy?
+    if wide
+      template = written.each_char.map { |c| c.valid_encoding? ? c.encode(Encoding::UTF_8) : "\u{fffd}" }.join
+    end
     i = 0
     size = template.length
     while i < size
@@ -1853,7 +1892,7 @@ class String
         when "0", "&" then out << match[0]; i += 2; next
         when "`" then out << match.pre_match; i += 2; next
         when "'" then out << match.post_match; i += 2; next
-        when "\\" then out << "\\"; i += 2; next
+        when "\\" then out << (wide ? written[i + 1] : "\\"); i += 2; next
         when "+"
           last = (1...match.size).reverse_each.find { |group| !match[group].nil? }
           out << (last.nil? ? "" : match[last])
@@ -1862,7 +1901,7 @@ class String
         when "k"
           close = template.index(">", i)
           if template[i + 2] == "<" && close
-            out << (match[template[i + 3...close]] || "")
+            out << (match[written[i + 3...close]] || "")
             i = close + 1
             next
           end
@@ -1874,7 +1913,7 @@ class String
           end
         end
       end
-      out << c
+      out << (wide ? written[i] : c)
       i += 1
     end
     out

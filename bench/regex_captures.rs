@@ -19,8 +19,10 @@
 //! `GROUPS` is that experiment. Every pattern in it does the same catastrophic
 //! walk over the same subject — `(?:a|a)*` repeated, which forces an
 //! exponential number of alternatives — and differs only in how many capture
-//! groups are along for the ride. Group `n` is never referenced, so the only
-//! thing extra groups change is the size of the vector each `Split` clones.
+//! groups are along for the ride. Only group 1 is referenced, by a `\1` that is
+//! always empty and is there because the engine remembers where a pattern
+//! without one failed, and tries nothing twice (#130). So the only thing extra
+//! groups change is the size of the vector each `Split` clones.
 //!
 //! `REAL` is the sanity check beside it: patterns with the shape real code
 //! uses, timed against system `ruby --yjit` the way `CLAUDE.md` requires, so a
@@ -72,7 +74,7 @@ fn groups_experiment() {
         // many slots each `Split` clones. `(a)` would have eaten the input and
         // measured a different, shorter search each time.
         let prefix: String = std::iter::repeat_n("()", groups).collect();
-        let source = format!("^{prefix}(?:a|a)*$");
+        let source = format!(r"^{prefix}(?:a|a)*\1$");
         let re = Regex::new(&source, Flags::default()).expect("a valid pattern");
         let per = time(20, || {
             let _ = std::hint::black_box(re.is_match(std::hint::black_box(subject)));

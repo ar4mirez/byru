@@ -177,6 +177,8 @@ pub enum Native {
     /// take part), or nil. Leaves `$~` alone: what `StringScanner` (#57) is
     /// built on.
     RegexpMatchAt,
+    /// `Regexp#__resume__`: a match that was asked to stop, made again.
+    RegexpResume,
     /// `Regexp#__rmatch__(string, pos)`: the match that starts nearest
     /// before character `pos`, searching backward with `\G` anchored at
     /// `pos`, as a MatchData that `$~` is set to, or nil. CRuby's

@@ -2,12 +2,18 @@
 //!
 //! Backtracking rather than a Thompson NFA because Ruby's dialect has
 //! backreferences and lookaround, neither of which a finite automaton can
-//! express. The machine is iterative over an explicit stack for the main flow,
-//! and recursive only for lookaround, atomic and absent groups. Their nesting
-//! is a property of the pattern until a recursive call runs back into one, and
-//! then it follows the subject: `/(?<p>\((?>[^()]|\g<p>)*\))/` nests once per
-//! parenthesis. Past [`MAX_NESTING`] the search refuses with [`Error::Budget`]
-//! rather than overflow the native stack.
+//! express. The machine is iterative over an explicit stack, lookaround, atomic
+//! and absent groups included ([`Sub`]). Their nesting is a property of the
+//! pattern until a recursive call runs back into one, and then it follows the
+//! subject: `/(?<p>\((?>[^()]|\g<p>)*\))/` nests once per parenthesis, as deep
+//! as the subject does, and none of it is on the native stack.
+//!
+//! A match that has taken many steps for its subject starts to remember where
+//! it has already failed ([`Memo`]), as Onigmo's match cache does, which makes
+//! `/(a+)+b/` against a long run of `a`s linear rather than exponential. The
+//! patterns it cannot do that for, those with a backreference, a call, a
+//! condition or an absent group, stay as slow as they are in Ruby, and
+//! [`Limits`] is what stops them.
 
 use crate::fold::{self, Piece};
 use crate::grapheme::grapheme_end;
@@ -31,6 +37,8 @@ enum Inst {
     Split {
         prefer: usize,
         alt: usize,
+        /// Its place in a [`Memo`], numbered once the program is laid out.
+        point: u32,
     },
     Jump(usize),
     Save(usize),
@@ -47,23 +55,24 @@ enum Inst {
     /// `\K`: the match now starts here.
     Keep,
     /// Run the sub-program at `start` without consuming input.
-    ///
-    /// A look-behind whose body folds a string past one character to one has
-    /// `chars`, the body's length in characters as Onigmo counts it, folded:
-    /// in a UTF-8 subject it steps back exactly that far and runs the body
-    /// once, wherever the body then ends, as Onigmo's `OP_LOOK_BEHIND` does.
-    /// So `/(?i)(?<=ß)x/`, whose body is the two characters `ss`, misses
-    /// `"ßx"` (#788).
     Look {
-        behind: bool,
+        behind: Option<Behind>,
         negate: bool,
-        start: usize,
-        chars: Option<usize>,
+        start: u32,
+        /// Where a [`Memo`] keeps that the body fails here, and after it, for
+        /// a body with no capture in it, that it matches.
+        point: u32,
+        captures: bool,
     },
+    /// Step back this many characters, or fail when there are not as many:
+    /// a look-behind whose body, which follows, is always that wide, and so
+    /// ends where the look-behind sits. Onigmo's `OP_LOOK_BEHIND`.
+    StepBack(usize),
     /// Run the sub-program at `start`, keep its first match, discard its
     /// alternatives. `(?>...)` and every possessive quantifier.
     Atomic {
         start: usize,
+        point: u32,
     },
     /// Record the state at the top of a loop iteration: position, captures,
     /// and how deep the backtrack stack was.
@@ -73,13 +82,15 @@ enum Inst {
     /// An iteration that consumed nothing may still go round again, so long as
     /// it *changed a capture* — that is what lets `/(a|\2b|())*/` cross the
     /// empty iteration in the middle of `"aaabbb"` and carry on matching. When
-    /// nothing moved and nothing changed, the loop stops, and it stops with a
-    /// cut: the body's remaining alternatives are discarded rather than
-    /// retried, which is why `/(?:|a)*/` matches `""` against `"aaa"` instead
-    /// of backtracking into the `a`. Measured in `empty_checks_spec.rb`.
+    /// nothing moved and nothing changed, the loop stops and the match carries
+    /// on after it, which is why `/(?:|a)*/` matches `""` against `"aaa"`. The
+    /// body's other alternatives are still there to come back to:
+    /// `/\A(?:|a)*b/` matches `"aab"`. Measured in `empty_checks_spec.rb`.
     Progress {
         slot: usize,
         exit: usize,
+        /// Whether anything in the loop captures.
+        captures: bool,
     },
     /// End of a sub-program.
     Accept,
@@ -117,12 +128,12 @@ enum Inst {
     Grapheme,
     /// The subject, folded a character at a time, spells this folded text
     /// exactly: Onigmo's `EXACT*_IC`, for a string under `/i` whose folds are
-    /// not one character to one (#788). Only a UTF-8 subject reaches it.
+    /// not one character to one (#788). Only a Unicode subject reaches it.
     Folded(Box<[char]>),
-    /// Carry on in a UTF-8 subject, and go to `otherwise` in any other. The
-    /// folds past one character to one are UTF-8's alone, so a string or a
-    /// class that has them is compiled twice, and this picks the copy the
-    /// subject's encoding reads.
+    /// Carry on in a UTF-8, UTF-16 or UTF-32 subject, and go to `otherwise` in
+    /// any other. The folds past one character to one are Unicode's alone, so
+    /// a string or a class that has them is compiled twice, and this picks the
+    /// copy the subject's encoding reads.
     Unicode {
         otherwise: usize,
     },
@@ -133,11 +144,36 @@ enum Inst {
     /// `Jump` a [`Compiler::star`] goes round per character, which were half
     /// the time the log line in `bench/regex_captures.rs` took, #243. One
     /// character always moves, so the empty check has nothing to stop.
-    Run {
-        one: One,
-        min: u32,
-        max: Option<u32>,
-    },
+    Run(Run),
+}
+
+/// What an [`Inst::Run`] runs.
+#[derive(Debug, Clone)]
+struct Run {
+    one: One,
+    min: u32,
+    max: Option<u32>,
+    /// Whether it is all of an atomic group, `x*+` or `(?>x*)`, and so gives
+    /// nothing back.
+    possessive: bool,
+    /// Where a [`Memo`] keeps that no match goes through the run from here,
+    /// and after it, that none goes on from here after the run.
+    point: u32,
+}
+
+/// Where a look-behind's body is tried from.
+///
+/// The body is as wide as it is, so there is one place: this many characters
+/// back, strings folded and none expanded, as Onigmo counts them. A body that
+/// folds a string past one character to one is not as wide in a Unicode
+/// subject as in others, and there Onigmo steps back exactly that far and runs
+/// the body wherever it then ends: `/(?i)(?<=ß)x/`, whose body is the two
+/// characters `ss`, misses `"ßx"` (#788). `None` for a body of no one width,
+/// which is tried from every place back to the start.
+#[derive(Debug, Clone, Copy)]
+struct Behind {
+    unicode: Option<u32>,
+    other: Option<u32>,
 }
 
 /// What [`Inst::Run`] repeats: the instruction it was, matching one character.
@@ -217,6 +253,9 @@ pub struct Program {
     /// Whether the run keeps a [`Event`] history: a pattern with a call does,
     /// for [`Inst::SaveRec`] and [`Inst::LevelBackref`] to read.
     history: bool,
+    /// How many points a [`Memo`] of it has for each place in the subject, if
+    /// it can have one.
+    points: Option<usize>,
 }
 
 /// Where each capture landed, as byte offsets into the subject.
@@ -230,9 +269,9 @@ pub struct Match {
 /// program larger than the program that wrote it.
 const MAX_PROGRAM: usize = 100_000;
 
-/// Backtracking is exponential on patterns built to make it so. Ruby answers
-/// those slowly; this engine refuses, because a spec run that hangs reports
-/// nothing at all. Tuned well above anything ruby/spec needs.
+/// The steps a match may take when its caller sets no limit of its own.
+/// Backtracking is exponential on patterns built to make it so, and a caller
+/// with nothing to stop one by is told so rather than left hanging.
 const MAX_STEPS: u64 = 5_000_000;
 
 /// What each byte of the subject adds to [`MAX_STEPS`]: a match that walks a
@@ -242,16 +281,23 @@ const MAX_STEPS: u64 = 5_000_000;
 /// grows only with the subject's length.
 const STEPS_PER_BYTE: u64 = 64;
 
-/// How deep sub-programs may nest, each one a native frame of [`Program::run`].
-///
-/// ponytail: Onigmo keeps this nesting on a heap stack and has no such limit.
-/// Lift it by running atomic, lookaround and absent bodies on the explicit
-/// backtrack stack instead of recursing.
-const MAX_NESTING: usize = 256;
+/// How many steps run between two looks at the clock and at whether the caller
+/// was asked to stop. A step is a few nanoseconds; a clock read is tens of
+/// them.
+const LOOK_EVERY: u64 = 1024;
 
-/// How many steps run between two looks at the clock, when a match has a
-/// deadline. A step is a few nanoseconds; a clock read is tens of them.
-const CLOCK_EVERY: u64 = 1024;
+/// The most a [`Memo`] takes, in bits: 32 MiB. A match that would need more,
+/// a point for every choice in the pattern at every byte of the subject,
+/// remembers nothing. Onigmo has no bound but memory.
+const MEMO_BITS: usize = 32 << 23;
+
+/// How many steps for each byte of the subject a match takes, at the least,
+/// before it remembers. One that walks its subject takes a few, so it never
+/// pays for a [`Memo`].
+const MEMO_AFTER: usize = 8;
+
+/// How many times as many steps it takes before it remembers everything.
+const MEMO_ALL: u64 = 16;
 
 pub fn compile(ast: &Ast, groups: usize) -> Result<Program, Error> {
     let mut bodies = HashMap::new();
@@ -261,6 +307,7 @@ pub fn compile(ast: &Ast, groups: usize) -> Result<Program, Error> {
     called.sort_unstable();
     called.dedup();
     let mut c = Compiler {
+        bodies: bodies.clone(),
         insts: Vec::new(),
         classes: Vec::new(),
         marks: 0,
@@ -295,13 +342,43 @@ pub fn compile(ast: &Ast, groups: usize) -> Result<Program, Error> {
             target: starts[&group],
         };
     }
+    let points = number(&mut c.insts);
     Ok(Program {
         insts: c.insts,
         classes: c.classes,
         groups,
         marks: c.marks,
         history: c.history,
+        points,
     })
+}
+
+/// Give every instruction a [`Memo`] has bits for its place in one, and answer
+/// how many there are, or `None` for a program that cannot have one: what
+/// follows a backreference, a call, a condition or an absent group is not
+/// decided by the instruction and the place alone. Onigmo leaves out the same
+/// ones.
+///
+/// It leaves out a capture inside a lookaround or an atomic group, and one of
+/// those inside another, too, because its stack mixes their records with
+/// those around them. A [`Sub`]'s are its own here, so these are kept.
+fn number(insts: &mut [Inst]) -> Option<usize> {
+    let mut points = 0;
+    for inst in insts {
+        let (point, bits) = match inst {
+            Inst::Split { point, .. } | Inst::Atomic { point, .. } => (point, 1),
+            Inst::Look { point, .. } | Inst::Run(Run { point, .. }) => (point, 2),
+            Inst::Backref { .. }
+            | Inst::LevelBackref { .. }
+            | Inst::Call { .. }
+            | Inst::IfMatched { .. }
+            | Inst::Absent { .. } => return None,
+            _ => continue,
+        };
+        *point = points;
+        points += bits;
+    }
+    Some(points as usize)
 }
 
 /// The body of every capturing group, by index, for the ones a call needs.
@@ -432,13 +509,7 @@ fn longer_strings(class: &Class) -> Vec<Vec<char>> {
 
 /// A look-behind body's length in characters as Onigmo counts it in UTF-8,
 /// strings folded and none expanded, if it has one length; and whether
-/// anything in it folds past one character to one, the only case where
-/// [`Inst::Look`] needs the length.
-///
-/// ponytail: Onigmo also splits a top-level alternation of different
-/// lengths into one look-behind per branch. With such a body and a fold past
-/// one character to one, this keeps the search for a start that ends at the
-/// look-behind instead.
+/// anything in it folds past one character to one.
 fn behind_width(ast: &Ast) -> (Option<usize>, bool) {
     let string = |text: &[char]| {
         (
@@ -497,6 +568,67 @@ fn behind_width(ast: &Ast) -> (Option<usize>, bool) {
     }
 }
 
+/// A look-behind body's length in characters where every character of the
+/// pattern is one of the subject's, if it has one length: in any encoding but
+/// Unicode's, and in those for a body that folds nothing past one character to
+/// one. `bodies` are the groups a call can name.
+fn plain_width(ast: &Ast, bodies: &HashMap<usize, &Ast>) -> Option<usize> {
+    match ast {
+        Ast::Empty | Ast::Anchor(_) | Ast::Look { .. } | Ast::Keep => Some(0),
+        Ast::Any { .. } | Ast::Literal { .. } | Ast::Class(_) => Some(1),
+        Ast::Group { body, .. } | Ast::Atomic(body) => plain_width(body, bodies),
+        // The parser refuses a group that must call itself, and one that may
+        // is of no one length.
+        Ast::CallGroup(group) if *group != 0 => {
+            let mut called = Vec::new();
+            let body = bodies.get(group)?;
+            collect_calls(body, &mut called);
+            called.is_empty().then(|| plain_width(body, bodies))?
+        }
+        Ast::Concat(items) => items.iter().map(|item| plain_width(item, bodies)).sum(),
+        Ast::Alt(branches) => {
+            let mut widths = branches.iter().map(|branch| plain_width(branch, bodies));
+            let first = widths.next()??;
+            widths.all(|width| width == Some(first)).then_some(first)
+        }
+        Ast::Repeat { body, min, max, .. } if Some(*min) == *max => {
+            Some(plain_width(body, bodies)? * *min as usize)
+        }
+        _ => None,
+    }
+}
+
+/// The branches of a look-behind body that is an alternation, seeing through
+/// `(?:...)`, which Onigmo does not keep as a node.
+fn branches_of(ast: &Ast) -> &[Ast] {
+    match ast {
+        Ast::Group {
+            index: None,
+            plain: true,
+            body,
+        } => branches_of(body),
+        Ast::Alt(branches) => branches,
+        other => std::slice::from_ref(other),
+    }
+}
+
+/// Whether anything in `ast` captures, a group it calls included.
+fn captures(ast: &Ast) -> bool {
+    match ast {
+        Ast::Group { index: Some(_), .. } | Ast::CallGroup(_) => true,
+        Ast::Concat(parts) | Ast::Alt(parts) => parts.iter().any(captures),
+        Ast::Cond { yes, no, .. } => captures(yes) || captures(no),
+        Ast::Group { body, .. }
+        | Ast::Atomic(body)
+        | Ast::Repeat { body, .. }
+        | Ast::Look { body, .. }
+        | Ast::Absent(body) => captures(body),
+        // `\K` writes where the match starts.
+        Ast::Keep => true,
+        _ => false,
+    }
+}
+
 /// Whether `ast` compiles to one [`Inst::Char`], [`Inst::Class`] or
 /// [`Inst::Any`] and nothing else, which is what [`Inst::Run`] repeats: not a
 /// character that folds to several under `/i`, nor a class that also matches
@@ -517,7 +649,30 @@ fn one_char(ast: &Ast) -> bool {
     }
 }
 
-struct Compiler {
+/// Whether `ast` compiles to one [`Inst::Run`] and nothing else.
+fn one_run(ast: &Ast) -> bool {
+    match ast {
+        Ast::Repeat {
+            body,
+            min,
+            max,
+            greedy: true,
+        } => {
+            let string = |text: Vec<char>| *min > 1 && !fold::one_to_one(&text.repeat(3));
+            max.is_none_or(|max| max >= *min)
+                && one_char(body)
+                && !string_of(body).is_some_and(string)
+        }
+        Ast::Group {
+            index: None, body, ..
+        } => one_run(body),
+        _ => false,
+    }
+}
+
+struct Compiler<'a> {
+    /// The body of every capturing group.
+    bodies: HashMap<usize, &'a Ast>,
     insts: Vec<Inst>,
     classes: Vec<ClassInst>,
     marks: usize,
@@ -533,7 +688,7 @@ struct Compiler {
     behind: usize,
 }
 
-impl Compiler {
+impl Compiler<'_> {
     fn emit(&mut self, inst: Inst) -> usize {
         self.insts.push(inst);
         self.insts.len() - 1
@@ -665,7 +820,7 @@ impl Compiler {
                     |c| c.string_repeat(&text, *min, *max, *greedy),
                     |c| c.repeat(&mut |c| c.node(body), *min, *max, *greedy),
                 )?,
-                _ if *greedy && max.is_none_or(|max| max >= *min) && one_char(body) => {
+                _ if one_run(ast) => {
                     self.node(body)?;
                     let one = match self.insts.pop() {
                         Some(Inst::Char { ch, icase }) => One::Char { ch, icase },
@@ -673,43 +828,92 @@ impl Compiler {
                         Some(Inst::Any { nl }) => One::Any { nl },
                         other => unreachable!("one character compiled to {other:?}"),
                     };
-                    self.emit(Inst::Run {
+                    self.emit(Inst::Run(Run {
                         one,
                         min: *min,
                         max: *max,
-                    });
+                        possessive: false,
+                        point: 0,
+                    }));
                 }
                 _ => self.repeat(&mut |c| c.node(body), *min, *max, *greedy)?,
             },
             Ast::Atomic(body) => {
-                self.sub_program(body, |start| Inst::Atomic { start })?;
+                // A run of one character and nothing else needs no
+                // sub-program to keep it from giving any back.
+                if one_run(body) {
+                    self.node(body)?;
+                    if let Some(Inst::Run(Run { possessive, .. })) = self.insts.last_mut() {
+                        *possessive = true;
+                    }
+                    return Ok(());
+                }
+                self.sub_program(body, |start| Inst::Atomic { start, point: 0 })?;
             }
             Ast::Look {
-                behind,
+                behind: true,
                 negate,
                 body,
             } => {
-                let (behind, negate) = (*behind, *negate);
-                let chars = if behind {
-                    match behind_width(body) {
-                        (Some(chars), true) => Some(chars),
-                        _ => None,
-                    }
-                } else {
-                    None
-                };
-                self.behind += usize::from(behind);
-                let compiled = self.sub_program(body, move |start| Inst::Look {
-                    behind,
-                    negate,
-                    start,
-                    chars,
-                });
-                self.behind -= usize::from(behind);
+                self.behind += 1;
+                let compiled = self.look_behind(*negate, body);
+                self.behind -= 1;
                 compiled?;
             }
+            Ast::Look { negate, body, .. } => self.look(None, *negate, body)?,
         }
         Ok(())
+    }
+
+    /// A look-behind. Onigmo steps back exactly as far as the body is wide,
+    /// and makes an alternation of different widths one look-behind for each:
+    /// any of them for `(?<=a|bc)`, all of them for `(?<!a|bc)`.
+    fn look_behind(&mut self, negate: bool, body: &Ast) -> Result<(), Error> {
+        let behind = self.behind_of(body);
+        let branches = branches_of(body);
+        if branches.len() < 2 || behind.unicode.is_some() && behind.other.is_some() {
+            return self.look_behind_one(negate, body, behind);
+        }
+        let one = |c: &mut Self, branch: &Ast| {
+            let behind = c.behind_of(branch);
+            c.look_behind_one(negate, branch, behind)
+        };
+        if negate {
+            return branches.iter().try_for_each(|branch| one(self, branch));
+        }
+        self.alternatives(branches.len(), |c, i| one(c, &branches[i]))
+    }
+
+    fn behind_of(&self, body: &Ast) -> Behind {
+        let narrow = |width: Option<usize>| width.and_then(|width| u32::try_from(width).ok());
+        let other = narrow(plain_width(body, &self.bodies));
+        let unicode = match behind_width(body) {
+            (width, true) => narrow(width),
+            (_, false) => other,
+        };
+        Behind { unicode, other }
+    }
+
+    fn look_behind_one(&mut self, negate: bool, body: &Ast, behind: Behind) -> Result<(), Error> {
+        match (behind.other, behind_width(body)) {
+            // As wide in every encoding, so it can only end here.
+            (Some(width), (_, false)) if !negate => {
+                self.emit(Inst::StepBack(width as usize));
+                self.node(body)
+            }
+            _ => self.look(Some(behind), negate, body),
+        }
+    }
+
+    fn look(&mut self, behind: Option<Behind>, negate: bool, body: &Ast) -> Result<(), Error> {
+        let captures = captures(body);
+        self.sub_program(body, |start| Inst::Look {
+            behind,
+            negate,
+            start: start as u32,
+            point: 0,
+            captures,
+        })
     }
 
     /// A sub-program sits inline, right after the instruction that calls it,
@@ -742,12 +946,12 @@ impl Compiler {
         };
         let mut jumps = Vec::new();
         for i in 0..last {
-            let split = self.emit(Inst::Split { prefer: 0, alt: 0 });
+            let split = self.emit(Inst::Jump(0));
             let prefer = self.here();
             branch(self, i)?;
             jumps.push(self.emit(Inst::Jump(0)));
             let alt = self.here();
-            self.insts[split] = Inst::Split { prefer, alt };
+            self.insts[split] = split_to(true, prefer, alt);
         }
         branch(self, last)?;
         let end = self.here();
@@ -757,7 +961,7 @@ impl Compiler {
         Ok(())
     }
 
-    /// `utf8` for a UTF-8 subject and `other` for any other, behind an
+    /// `utf8` for a Unicode subject and `other` for any other, behind an
     /// [`Inst::Unicode`].
     fn unicode(
         &mut self,
@@ -914,7 +1118,7 @@ impl Compiler {
                 // repeat takes as many as it can.
                 let mut splits = Vec::new();
                 for _ in 0..optional {
-                    let split = self.emit(Inst::Split { prefer: 0, alt: 0 });
+                    let split = self.emit(Inst::Jump(0));
                     let target = self.here();
                     splits.push((split, target));
                     body(self)?;
@@ -922,17 +1126,7 @@ impl Compiler {
                 }
                 let end = self.here();
                 for (split, target) in splits {
-                    self.insts[split] = if greedy {
-                        Inst::Split {
-                            prefer: target,
-                            alt: end,
-                        }
-                    } else {
-                        Inst::Split {
-                            prefer: end,
-                            alt: target,
-                        }
-                    };
+                    self.insts[split] = split_to(greedy, target, end);
                 }
                 Ok(())
             }
@@ -949,27 +1143,35 @@ impl Compiler {
         self.marks += 1;
 
         let head = self.here();
-        let split = self.emit(Inst::Split { prefer: 0, alt: 0 });
+        let split = self.emit(Inst::Jump(0));
         let body_start = self.here();
         self.emit(Inst::Mark(slot));
         body(self)?;
-        let progress = self.emit(Inst::Progress { slot, exit: 0 });
+        let captures = self.calls.iter().any(|&(at, _)| at > body_start)
+            || self.insts[body_start..]
+                .iter()
+                .any(|inst| matches!(inst, Inst::Save(_) | Inst::Keep));
+        let progress = self.emit(Inst::Jump(0));
         self.emit(Inst::Jump(head));
         let end = self.here();
 
-        self.insts[split] = if greedy {
-            Inst::Split {
-                prefer: body_start,
-                alt: end,
-            }
-        } else {
-            Inst::Split {
-                prefer: end,
-                alt: body_start,
-            }
+        self.insts[split] = split_to(greedy, body_start, end);
+        self.insts[progress] = Inst::Progress {
+            slot,
+            exit: end,
+            captures,
         };
-        self.insts[progress] = Inst::Progress { slot, exit: end };
         Ok(())
+    }
+}
+
+/// The [`Inst::Split`] that tries `body` before `skip`, or after it.
+fn split_to(greedy: bool, body: usize, skip: usize) -> Inst {
+    let (prefer, alt) = if greedy { (body, skip) } else { (skip, body) };
+    Inst::Split {
+        prefer,
+        alt,
+        point: 0,
     }
 }
 
@@ -984,21 +1186,92 @@ struct Mark {
     depth: usize,
 }
 
+/// What a [`Backtrack`] is there for.
+#[derive(Clone, Copy)]
+enum Retry {
+    /// Carry on at `pc` from `sp`, once.
+    Once,
+    /// An [`Inst::Run`]'s: `sp` is the end of the run being tried, and coming
+    /// back gives back one character, down to `floor`. The point stays on the
+    /// stack until the run is back to it, so a run of `n` characters is one
+    /// point rather than `n`.
+    Run { floor: usize },
+    /// Nothing left to try. It stands under the last alternative of a point,
+    /// so that coming back to it says that all of them have failed, for the
+    /// [`Memo`] to keep: from `sp`, and from every place up to `upto`.
+    Tried { upto: usize },
+}
+
 /// One saved point to come back to when the current path fails.
 struct Backtrack {
-    pc: usize,
+    pc: u32,
+    /// Its place in a [`Memo`].
+    point: u32,
     sp: usize,
     saves: Saves,
-    /// How long the [`Trail`] was, which is as long as it is again.
-    trail: usize,
     frames: Frames,
+    /// How long the [`Trail`] was, which is as long as it is again.
+    trail: u32,
     /// How long the [`Event`] history was, which is as long as it is again.
+    history: u32,
+    kind: Retry,
+    /// Whether what was tried from here got to the end of an iteration of a
+    /// loop around it that captures, where [`Inst::Progress`] writes captures
+    /// into the points under this one. Failing from here again would write
+    /// them again, so a [`Memo`] does not keep it, for as long as it is
+    /// [`Memo::exact`].
+    leaks: bool,
+}
+
+/// One sub-program under way: the body of a lookaround, an atomic group or an
+/// absent group. It runs on the same stack as what is around it, from `base`
+/// up, and everything it pushed there goes when it is done.
+struct Sub {
+    /// The instruction that runs it.
+    pc: usize,
+    /// Where the match had got to.
+    sp: usize,
+    /// Where a look-behind's body was started from.
+    from: usize,
+    base: usize,
+    trail: usize,
     history: usize,
-    /// An [`Inst::Run`]'s point: `sp` is the end of the run being tried, and
-    /// coming back gives back one character, down to this. The point stays on
-    /// the stack until the run is back to it, so a run of `n` characters is
-    /// one point rather than `n`.
-    floor: Option<usize>,
+    saves: Saves,
+    frames: Frames,
+    walk: Option<Box<Walk>>,
+}
+
+/// The places a match has already failed from, one bit for each choice in the
+/// program at each byte of the subject: Onigmo's match cache. Whether a match
+/// can be reached from an instruction and a place is the same however the
+/// match got there, in the programs [`number`] allows, so the second time is
+/// no different from the first.
+struct Memo {
+    bits: Vec<u64>,
+    points: usize,
+    /// Whether it leaves out a point that [`Backtrack::leaks`]. Without those
+    /// a match can still blow up, so one that goes on for [`MEMO_ALL`] times
+    /// as long keeps them too, as Onigmo does from the start: what a loop's
+    /// captures hold after it was backtracked into can then differ from a
+    /// match that remembers nothing.
+    exact: bool,
+}
+
+impl Memo {
+    fn at(&self, point: u32, sp: usize) -> (usize, u64) {
+        let bit = sp * self.points + point as usize;
+        (bit / 64, 1 << (bit % 64))
+    }
+
+    fn has(&self, point: u32, sp: usize) -> bool {
+        let (word, bit) = self.at(point, sp);
+        self.bits[word] & bit != 0
+    }
+
+    fn add(&mut self, point: u32, sp: usize) {
+        let (word, bit) = self.at(point, sp);
+        self.bits[word] |= bit;
+    }
 }
 
 /// Each loop mark a path overwrote, with what it held before, newest last.
@@ -1045,50 +1318,166 @@ impl Drop for Frame {
 enum Event {
     Call,
     Return,
-    Save { slot: usize, at: usize },
+    Save {
+        slot: usize,
+        at: usize,
+    },
+    /// A called group's end, and where in the history its start is.
+    Close {
+        slot: usize,
+        at: usize,
+        start: usize,
+    },
 }
 
-/// What one search carries through every attempt and sub-program.
-struct Ctx {
-    /// Steps left before [`Error::Budget`], with no deadline.
-    budget: u64,
-    /// When [`Error::Timeout`] is due, if the caller set one. A deadline
-    /// takes the budget's place: CRuby gives up only when it runs out.
-    deadline: Option<Instant>,
-    steps: u64,
-    history: Vec<Event>,
-    /// How many [`Program::run`]s are open, for [`MAX_NESTING`].
-    nesting: usize,
+/// What stops a match that goes on too long. With none of them it runs until
+/// it is done, as Onigmo's does with no `Regexp.timeout`.
+#[derive(Clone, Copy, Default)]
+pub struct Limits<'a> {
+    /// The steps it may take before [`Error::Budget`].
+    pub steps: Option<u64>,
+    /// When [`Error::Timeout`] is due.
+    pub deadline: Option<Instant>,
+    /// Whether the caller was asked to stop, which ends it with
+    /// [`Error::Interrupted`]. Asked every thousand steps or so.
+    pub asked: Option<&'a dyn Fn() -> bool>,
 }
 
-impl Ctx {
-    fn new(deadline: Option<Instant>, subject_len: usize) -> Ctx {
-        let len = u64::try_from(subject_len).unwrap_or(u64::MAX);
-        Ctx {
-            budget: MAX_STEPS.saturating_add(len.saturating_mul(STEPS_PER_BYTE)),
-            deadline,
-            steps: 0,
-            history: Vec::new(),
-            nesting: 0,
+impl Limits<'_> {
+    /// The limit a caller with none of its own gets, for a subject of `len`
+    /// bytes.
+    #[must_use]
+    pub fn for_subject(len: usize) -> Limits<'static> {
+        let len = u64::try_from(len).unwrap_or(u64::MAX);
+        Limits {
+            steps: Some(MAX_STEPS.saturating_add(len.saturating_mul(STEPS_PER_BYTE))),
+            ..Limits::default()
         }
     }
 
+    /// Only a deadline.
+    #[must_use]
+    pub fn until(deadline: Instant) -> Limits<'static> {
+        Limits {
+            deadline: Some(deadline),
+            ..Limits::default()
+        }
+    }
+}
+
+/// What one search carries through every attempt.
+struct Ctx<'a> {
+    limits: Limits<'a>,
+    /// Steps left before [`Ctx::pause`], which is where anything is checked:
+    /// a step itself is one count down.
+    left: u64,
+    /// Steps taken by the time `left` is 0.
+    taken: u64,
+    /// When to start remembering, then when to remember everything, and how
+    /// large a [`Memo`] that takes: points and bits.
+    remember: Option<(u64, usize, usize)>,
+    memo: Option<Memo>,
+    history: Vec<Event>,
+}
+
+impl<'a> Ctx<'a> {
+    fn new(limits: Limits<'a>, program: &Program, subject_len: usize) -> Ctx<'a> {
+        let remember = program
+            .points
+            .filter(|&points| points > 0)
+            .and_then(|points| {
+                let bits = subject_len.checked_add(1)?.checked_mul(points)?;
+                let after = subject_len.checked_mul(MEMO_AFTER.max(points * 2))?;
+                (bits <= MEMO_BITS).then_some((after as u64 + LOOK_EVERY, points, bits))
+            });
+        let mut ctx = Ctx {
+            limits,
+            left: 0,
+            taken: 0,
+            remember,
+            memo: None,
+            history: Vec::new(),
+        };
+        ctx.next_pause();
+        ctx
+    }
+
+    /// Run on to the next thing there is to check.
+    fn next_pause(&mut self) {
+        let mut next = u64::MAX;
+        if self.limits.deadline.is_some() || self.limits.asked.is_some() {
+            next = self.taken.saturating_add(LOOK_EVERY);
+        }
+        if let Some(steps) = self.limits.steps {
+            next = next.min(steps);
+        }
+        if let Some((after, ..)) = self.remember {
+            next = next.min(after);
+        }
+        self.left = next.saturating_sub(self.taken).max(1);
+        self.taken = self.taken.saturating_add(self.left);
+    }
+
     fn step(&mut self) -> Result<(), Error> {
-        match self.deadline {
-            None => {
-                self.budget = self.budget.saturating_sub(1);
-                if self.budget == 0 {
-                    return Err(Error::Budget);
-                }
-            }
-            Some(deadline) => {
-                self.steps += 1;
-                if self.steps % CLOCK_EVERY == 0 && Instant::now() >= deadline {
-                    return Err(Error::Timeout);
-                }
-            }
+        self.left -= 1;
+        if self.left == 0 {
+            return self.pause();
         }
         Ok(())
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn pause(&mut self) -> Result<(), Error> {
+        if self.limits.steps.is_some_and(|steps| self.taken >= steps) {
+            return Err(Error::Budget);
+        }
+        if self
+            .limits
+            .deadline
+            .is_some_and(|due| Instant::now() >= due)
+        {
+            return Err(Error::Timeout);
+        }
+        if self.limits.asked.is_some_and(|asked| asked()) {
+            return Err(Error::Interrupted);
+        }
+        if let Some((after, points, bits)) = self.remember
+            && self.taken >= after
+        {
+            if let Some(memo) = &mut self.memo {
+                memo.exact = false;
+                self.remember = None;
+            } else {
+                self.memo = Some(Memo {
+                    bits: vec![0; bits.div_ceil(64)],
+                    points,
+                    exact: true,
+                });
+                self.remember = Some((after.saturating_mul(MEMO_ALL), points, bits));
+            }
+        }
+        self.next_pause();
+        Ok(())
+    }
+
+    /// Whether to remember that a point failed, which `leaks` or does not.
+    fn keeps(&self, leaks: bool) -> bool {
+        self.memo
+            .as_ref()
+            .is_some_and(|memo| !(memo.exact && leaks))
+    }
+
+    /// Whether `point` is known to fail at `sp`.
+    fn failed(&self, point: u32, sp: usize) -> bool {
+        self.memo.as_ref().is_some_and(|memo| memo.has(point, sp))
+    }
+
+    /// Remember that `point` fails at `sp`, if this match remembers.
+    fn fails(&mut self, point: u32, sp: usize) {
+        if let Some(memo) = &mut self.memo {
+            memo.add(point, sp);
+        }
     }
 }
 
@@ -1102,10 +1491,7 @@ impl Ctx {
 /// pushed even on a walk that never backtracks — the nine-group log line in
 /// `bench/regex_captures.rs` copied 117KB of captures to take 62 of them,
 /// #243. Onigmo pays for a capture only where one is written.
-type Saves = Rc<Vec<Option<usize>>>;
-
-/// What a sub-program hands back: where it finished, and the captures it set.
-type SubMatch = (usize, Saves);
+type Saves = Rc<[Option<usize>]>;
 
 impl Program {
     /// The leftmost match at or after `start`, which is what Ruby's `=~` wants.
@@ -1113,40 +1499,13 @@ impl Program {
         &self,
         haystack: Subject<'_>,
         start: usize,
-        deadline: Option<Instant>,
+        limits: Limits<'_>,
     ) -> Result<Option<Match>, Error> {
-        let mut ctx = Ctx::new(deadline, haystack.len());
-        let mut at = start;
-        loop {
-            if let Some(m) = self.run_from(haystack, at, start, &mut ctx)? {
-                return Ok(Some(m));
-            }
-            if at >= haystack.len() {
-                return Ok(None);
-            }
-            // Advance one character, never one byte: a match can only begin on
-            // a character boundary.
-            at += haystack.next_char(at).map_or(1, |(_, width)| width);
-        }
+        Machine::new(self, haystack, start, limits).search()
     }
 
-    /// One attempt at `start` and nowhere else, with `\G` anchored there:
-    /// what `StringScanner#scan` asks.
-    pub fn match_at(
-        &self,
-        haystack: Subject<'_>,
-        start: usize,
-        deadline: Option<Instant>,
-    ) -> Result<Option<Match>, Error> {
-        self.run_from(
-            haystack,
-            start,
-            start,
-            &mut Ctx::new(deadline, haystack.len()),
-        )
-    }
-
-    /// One attempt at `at` with `\G` anchored at `anchor`: a step of a
+    /// One attempt at `at` and nowhere else, with `\G` anchored at `anchor`:
+    /// what `StringScanner#scan` asks, from the place itself, and a step of a
     /// backward search, which starts at `anchor` and tries each character
     /// before it in turn.
     pub fn match_anchored(
@@ -1154,33 +1513,74 @@ impl Program {
         haystack: Subject<'_>,
         at: usize,
         anchor: usize,
-        deadline: Option<Instant>,
+        limits: Limits<'_>,
     ) -> Result<Option<Match>, Error> {
-        self.run_from(
+        Machine::new(self, haystack, anchor, limits).attempt(at)
+    }
+}
+
+/// One search: the program, its subject, and everything it can come back to.
+struct Machine<'a> {
+    program: &'a Program,
+    haystack: Subject<'a>,
+    /// Where the whole search began, which is what `\G` anchors to — not where
+    /// an attempt does: measured, `'hello'.match(/\Go/)` is nil, and anchoring
+    /// to the attempt matched the `o`.
+    anchor: usize,
+    ctx: Ctx<'a>,
+    stack: Vec<Backtrack>,
+    trail: Trail,
+    marks: Vec<Option<Mark>>,
+    subs: Vec<Sub>,
+    /// The captures of the attempt that failed last, for the next one to write
+    /// over: a search makes an attempt at every character.
+    spare: Option<Saves>,
+}
+
+impl<'a> Machine<'a> {
+    fn new(
+        program: &'a Program,
+        haystack: Subject<'a>,
+        anchor: usize,
+        limits: Limits<'a>,
+    ) -> Machine<'a> {
+        Machine {
+            program,
             haystack,
-            at,
             anchor,
-            &mut Ctx::new(deadline, haystack.len()),
-        )
+            ctx: Ctx::new(limits, program, haystack.len()),
+            stack: Vec::new(),
+            trail: Vec::new(),
+            marks: vec![None; program.marks],
+            subs: Vec::new(),
+            spare: None,
+        }
     }
 
-    /// One attempt at `at`. `start` is where the whole search began, which is
-    /// what `\G` anchors to — not `at`: measured, `'hello'.match(/\Go/)` is
-    /// nil, and anchoring to the attempt matched the `o`.
-    fn run_from(
-        &self,
-        haystack: Subject<'_>,
-        at: usize,
-        start: usize,
-        ctx: &mut Ctx,
-    ) -> Result<Option<Match>, Error> {
-        let saves = Rc::new(vec![None; (self.groups + 1) * 2]);
-        let marks = vec![None; self.marks];
-        ctx.history.clear();
-        let Some((_, saves)) = self.run(haystack, 0, at, start, saves, marks, ctx)? else {
+    /// An attempt at each place from the anchor on, until one matches.
+    fn search(&mut self) -> Result<Option<Match>, Error> {
+        let mut at = self.anchor;
+        loop {
+            if let Some(m) = self.attempt(at)? {
+                return Ok(Some(m));
+            }
+            if at >= self.haystack.len() {
+                return Ok(None);
+            }
+            // Advance one character, never one byte: a match can only begin on
+            // a character boundary.
+            at += self.haystack.next_char(at).map_or(1, |(_, width)| width);
+        }
+    }
+
+    /// One attempt at `at`.
+    fn attempt(&mut self, at: usize) -> Result<Option<Match>, Error> {
+        let groups = self.program.groups;
+        self.ctx.history.clear();
+        let Some(saves) = self.run(at)? else {
             return Ok(None);
         };
-        let caps = (0..=self.groups)
+        let caps = (0..=groups)
             .map(|g| match (saves[g * 2], saves[g * 2 + 1]) {
                 (Some(s), Some(e)) => Some((s.min(e), e)),
                 _ => None,
@@ -1189,651 +1589,850 @@ impl Program {
         Ok(Some(Match { caps }))
     }
 
-    /// Run from `pc` at `sp`. Answers where the first successful path finished
-    /// and the captures it set, or `None` if every path fails.
-    #[allow(clippy::too_many_arguments)]
-    fn run(
-        &self,
-        haystack: Subject<'_>,
-        pc: usize,
-        sp: usize,
-        anchor: usize,
-        saves: Saves,
-        marks: Vec<Option<Mark>>,
-        ctx: &mut Ctx,
-    ) -> Result<Option<SubMatch>, Error> {
-        if ctx.nesting >= MAX_NESTING {
-            return Err(Error::Budget);
-        }
-        ctx.nesting += 1;
-        let found = self.run_nested(haystack, pc, sp, anchor, saves, marks, ctx);
-        ctx.nesting -= 1;
-        found
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn run_nested(
-        &self,
-        haystack: Subject<'_>,
-        mut pc: usize,
-        mut sp: usize,
-        anchor: usize,
-        mut saves: Saves,
-        mut marks: Vec<Option<Mark>>,
-        ctx: &mut Ctx,
-    ) -> Result<Option<SubMatch>, Error> {
-        let mut stack: Vec<Backtrack> = Vec::new();
-        let mut trail: Trail = Vec::new();
+    /// Run the program from `at`. Answers the captures the first successful
+    /// path set, or `None` if every path fails, with nothing left on any stack.
+    fn run(&mut self, at: usize) -> Result<Option<Saves>, Error> {
+        let program = self.program;
+        let haystack = self.haystack;
+        let mut pc = 0;
+        let mut sp = at;
+        let mut saves = self.no_captures();
         let mut frames: Frames = None;
-        let begun = ctx.history.len();
+        // Where the sub-program under way starts on the stack.
+        let mut base = 0;
 
         loop {
-            let failed = loop {
-                ctx.step()?;
+            let advanced = loop {
+                self.ctx.step()?;
 
-                let advanced = match &self.insts[pc] {
-                    Inst::Match | Inst::Accept => return Ok(Some((sp, saves))),
+                match &program.insts[pc] {
+                    Inst::Match => return Ok(Some(saves)),
+                    Inst::Accept => {
+                        let sub = self.subs.last_mut().expect("a sub-program that accepts");
+                        let done = match &program.insts[sub.pc] {
+                            Inst::Atomic { .. } => {
+                                // Committed: the body's position and captures
+                                // stand, and its alternatives are gone for
+                                // good.
+                                sub.sp = sp;
+                                true
+                            }
+                            Inst::Look {
+                                behind,
+                                negate,
+                                point,
+                                captures,
+                                ..
+                            } => {
+                                // A look-behind's body has to end where the
+                                // look-behind sits, but for a negative one
+                                // that steps back: a body that matches at all,
+                                // wherever it ends, is a match it forbids, as
+                                // in Onigmo. For a positive one Onigmo would
+                                // carry on from where the body ended, and what
+                                // it finds then hangs on its search's
+                                // optimizations: `/(?i)(?<=ß)x/` finds nothing
+                                // in `"ẞßx"`.
+                                let ends = match behind {
+                                    Some(behind) => {
+                                        sp == sub.sp || *negate && behind.width(haystack).is_some()
+                                    }
+                                    None => true,
+                                };
+                                if !ends {
+                                    // Not from here. What else the body has is
+                                    // not asked, only another place to start.
+                                    self.stack.truncate(base);
+                                    break false;
+                                }
+                                if !*captures {
+                                    self.ctx.fails(*point + 1, sub.sp);
+                                }
+                                // A lookahead that held keeps its captures:
+                                // `/(?=(a))/ =~ "a"` sets `$1`. A negative one
+                                // that held matched nothing, so it sets
+                                // nothing.
+                                if *negate {
+                                    saves = Rc::clone(&sub.saves);
+                                    self.ctx.history.truncate(sub.history);
+                                }
+                                !*negate
+                            }
+                            Inst::Absent { start } => {
+                                let walk = sub.walk.as_mut().expect("an absent group's walk");
+                                let previous = match sp {
+                                    0 => -1,
+                                    _ => {
+                                        haystack.enc.char_start_before(haystack.bytes, sp) as isize
+                                    }
+                                };
+                                walk.last = walk.last.min(previous);
+                                walk.leaked = Some(Rc::clone(&saves));
+                                self.stack.truncate(base);
+                                self.ctx.history.truncate(sub.history);
+                                let start = *start;
+                                undo(&mut self.marks, &mut self.trail, sub.trail);
+                                match self.stroll(&mut saves, &mut frames) {
+                                    Some(next) => {
+                                        (pc, sp) = (start, next);
+                                        continue;
+                                    }
+                                    None => {
+                                        base = self.base();
+                                        break false;
+                                    }
+                                }
+                            }
+                            other => unreachable!("{other:?} runs no sub-program"),
+                        };
+                        // What it pushed goes, and the loops it ran are the
+                        // caller's again.
+                        self.stack.truncate(base);
+                        let sub = self.subs.pop().expect("the same sub-program");
+                        undo(&mut self.marks, &mut self.trail, sub.trail);
+                        base = self.base();
+                        frames = sub.frames;
+                        sp = sub.sp;
+                        pc = sub.pc;
+                        break done;
+                    }
                     Inst::Char { ch, icase } => match haystack.next_char(sp) {
                         Some((c, width)) if chars_equal(c, *ch, *icase, haystack.enc) => {
                             sp += width;
-                            true
+                            break true;
                         }
-                        _ => false,
+                        _ => break false,
                     },
                     Inst::Any { nl } => match haystack.next_char(sp) {
                         Some((c, width)) if *nl || c != '\n' => {
                             sp += width;
-                            true
+                            break true;
                         }
-                        _ => false,
+                        _ => break false,
                     },
                     Inst::Class(index) => {
-                        let class = &self.classes[*index as usize];
+                        let class = &program.classes[*index as usize];
                         match haystack.next_char(sp) {
                             Some((c, width)) if class.holds(c, haystack.enc) => {
                                 sp += width;
-                                true
+                                break true;
                             }
-                            _ => false,
+                            _ => break false,
                         }
                     }
-                    Inst::Run { one, min, max } => {
-                        let min = *min as usize;
-                        let max = max.map_or(usize::MAX, |max| max as usize);
-                        let mut count = 0;
-                        let mut floor = sp;
-                        while count < max {
-                            let Some(width) = self.one_at(*one, haystack, sp) else {
-                                break;
-                            };
-                            ctx.step()?;
-                            sp += width;
-                            count += 1;
-                            if count == min {
-                                floor = sp;
-                            }
+                    Inst::Run(run) => match self.take_run(pc, run, sp, &saves, &frames)? {
+                        Some(end) => {
+                            sp = end;
+                            break true;
                         }
-                        if count < min {
-                            false
-                        } else {
-                            if count > min {
-                                self.give_back(
-                                    haystack,
-                                    &mut stack,
-                                    floor,
-                                    sp,
-                                    pc + 1,
-                                    &saves,
-                                    &trail,
-                                    &frames,
-                                    ctx,
-                                );
-                            }
-                            true
+                        None => break false,
+                    },
+                    Inst::Anchor(a) => break anchor_holds(*a, haystack, sp, self.anchor),
+                    Inst::StepBack(chars) => match haystack.step_back(sp, *chars) {
+                        Some(from) => {
+                            sp = from;
+                            break true;
                         }
-                    }
-                    Inst::Anchor(a) => anchor_holds(*a, haystack, sp, anchor),
+                        None => break false,
+                    },
                     Inst::Save(slot) => {
                         set(&mut saves, *slot, Some(sp));
-                        if self.history {
-                            ctx.history.push(Event::Save {
+                        if program.history {
+                            self.ctx.history.push(Event::Save {
                                 slot: *slot,
                                 at: sp,
                             });
                         }
                         pc += 1;
-                        continue;
                     }
                     Inst::SaveRec(group) => {
-                        set(&mut saves, group * 2, rec_start(&ctx.history, *group));
+                        let start = rec_start(&self.ctx.history, *group);
+                        set(&mut saves, group * 2, start.map(|(_, at)| at));
                         set(&mut saves, group * 2 + 1, Some(sp));
-                        ctx.history.push(Event::Save {
+                        self.ctx.history.push(Event::Close {
                             slot: group * 2 + 1,
                             at: sp,
+                            start: start.map_or(0, |(index, _)| index),
                         });
                         pc += 1;
-                        continue;
                     }
                     Inst::Call { target } => {
                         frames = Some(Rc::new(Frame {
                             ret: pc + 1,
-                            marks: marks.clone(),
+                            marks: self.marks.clone(),
                             next: frames.take(),
                         }));
-                        ctx.history.push(Event::Call);
+                        self.ctx.history.push(Event::Call);
                         pc = *target;
-                        continue;
                     }
                     Inst::Return => {
                         let frame = frames.take().expect("a return with no call to return from");
                         pc = frame.ret;
                         for (slot, mark) in frame.marks.iter().enumerate() {
-                            let old = std::mem::replace(&mut marks[slot], mark.clone());
-                            trail.push((slot, old));
+                            let old = std::mem::replace(&mut self.marks[slot], mark.clone());
+                            self.trail.push((slot, old));
                         }
                         frames.clone_from(&frame.next);
-                        ctx.history.push(Event::Return);
-                        continue;
+                        self.ctx.history.push(Event::Return);
                     }
-                    Inst::Fail => false,
+                    Inst::Fail => break false,
                     Inst::LevelBackref {
                         group,
                         icase,
                         level,
-                    } => match level_capture(&ctx.history, *group, *level) {
-                        Some((s, e)) if s <= e => {
-                            let text = haystack.bytes[s..e].to_owned();
-                            match text_at(haystack, sp, &text, *icase) {
-                                Some(end) => {
-                                    sp = end;
-                                    true
-                                }
-                                None => false,
+                    } => {
+                        let text = level_capture(&self.ctx.history, *group, *level);
+                        match backref(haystack, sp, text, *icase) {
+                            Some(end) => {
+                                sp = end;
+                                break true;
                             }
+                            None => break false,
                         }
-                        _ => false,
-                    },
+                    }
+                    Inst::Backref { group, icase } => {
+                        let text = capture(&saves, *group);
+                        match backref(haystack, sp, text, *icase) {
+                            Some(end) => {
+                                sp = end;
+                                break true;
+                            }
+                            None => break false,
+                        }
+                    }
                     Inst::Folded(text) => {
                         match fold::folded_end(|at| haystack.next_char(at), sp, text) {
                             Some(end) => {
                                 sp = end;
-                                true
+                                break true;
                             }
-                            None => false,
+                            None => break false,
                         }
                     }
                     Inst::Unicode { otherwise } => {
-                        pc = if haystack.enc == Encoding::Utf8 {
+                        pc = if haystack.enc.unicode() {
                             pc + 1
                         } else {
                             *otherwise
                         };
-                        continue;
                     }
                     Inst::Grapheme => match grapheme_end(haystack, sp) {
                         Some(end) => {
                             sp = end;
-                            true
+                            break true;
                         }
-                        None => false,
+                        None => break false,
                     },
-                    Inst::Absent { start } => {
-                        let (points, leaked) =
-                            self.absent(haystack, *start, sp, anchor, &saves, &marks, ctx)?;
-                        if let Some(leaked) = leaked {
-                            saves = leaked;
-                        }
-                        let mut points = points.into_iter();
-                        // The longest stretch first; each shorter one is a
-                        // point to come back to.
-                        match points.next_back() {
-                            Some(longest) => {
-                                for point in points {
-                                    stack.push(Backtrack {
-                                        pc: pc + 1,
-                                        sp: point,
-                                        saves: Rc::clone(&saves),
-                                        trail: trail.len(),
-                                        frames: frames.clone(),
-                                        history: ctx.history.len(),
-                                        floor: None,
-                                    });
-                                }
-                                sp = longest;
-                                true
-                            }
-                            None => false,
-                        }
-                    }
                     Inst::Mark(slot) => {
                         let mark = Some(Mark {
                             sp,
                             saves: Rc::clone(&saves),
-                            depth: stack.len(),
+                            depth: self.stack.len(),
                         });
-                        let old = std::mem::replace(&mut marks[*slot], mark);
+                        let old = std::mem::replace(&mut self.marks[*slot], mark);
                         // With nothing to come back to, nothing will undo it.
-                        if !stack.is_empty() {
-                            trail.push((*slot, old));
+                        if !(self.stack.is_empty() && self.subs.is_empty()) {
+                            self.trail.push((*slot, old));
                         }
                         pc += 1;
-                        continue;
                     }
-                    Inst::Progress { slot, exit } => {
-                        let stalled = marks[*slot]
-                            .as_ref()
-                            .is_some_and(|mark| mark.sp == sp && same(&mark.saves, &saves));
-                        if stalled {
-                            // Nothing moved and nothing changed: end the loop,
-                            // and cut away the alternatives this iteration
-                            // opened so none of them is retried.
-                            if let Some(mark) = &marks[*slot] {
-                                stack.truncate(mark.depth);
-                            }
-                            pc = *exit;
-                        } else {
-                            // The iteration completed. Onigmo does not roll a
-                            // *completed* iteration's captures back when the
-                            // loop later backtracks out of it — which is why
-                            // `/^(()|a)*?$/ =~ "aa"` leaves `$2` as `""` and
-                            // not nil, even though the path that set it was
-                            // abandoned. Rolling back *within* an iteration
-                            // still happens: `/((a)x|a)*/ =~ "aa"` leaves `$2`
-                            // nil, because `(a)x` failed before this point was
-                            // ever reached.
-                            //
-                            // So the commit is here, at the bottom of the
-                            // iteration, and it reaches exactly the alternatives
-                            // this iteration opened: everything the mark did not
-                            // already see.
-                            //
-                            // ponytail: visits every surviving alternative, so a
-                            // body with many alternatives pays per iteration —
-                            // a reference count each, now the captures are
-                            // shared. Onigmo instead pushes a restore record
-                            // only for the groups that need one; do the same if
-                            // a real pattern makes this the hot path.
-                            if let Some(mark) = &marks[*slot] {
-                                for entry in stack.iter_mut().skip(mark.depth) {
+                    Inst::Progress {
+                        slot,
+                        exit,
+                        captures,
+                    } => {
+                        let mark = self.marks[*slot].as_ref();
+                        let stalled =
+                            mark.is_some_and(|mark| mark.sp == sp && same(&mark.saves, &saves));
+                        // An iteration that did not stop completed. Onigmo does not roll a
+                        // *completed* iteration's captures back when the loop
+                        // later backtracks out of it — which is why
+                        // `/^(()|a)*?$/ =~ "aa"` leaves `$2` as `""` and not
+                        // nil, even though the path that set it was abandoned.
+                        // Rolling back *within* an iteration still happens:
+                        // `/((a)x|a)*/ =~ "aa"` leaves `$2` nil, because
+                        // `(a)x` failed before this point was ever reached.
+                        //
+                        // So the commit is here, at the bottom of the
+                        // iteration, and it reaches exactly the alternatives
+                        // this iteration opened: everything the mark did not
+                        // already see.
+                        //
+                        // ponytail: visits every surviving alternative, so a
+                        // body with many alternatives pays per iteration — a
+                        // reference count each, now the captures are shared.
+                        // Onigmo instead pushes a restore record only for the
+                        // groups that need one; do the same if a real pattern
+                        // makes this the hot path.
+                        if let Some(mark) = mark.filter(|_| *captures) {
+                            for entry in self.stack.iter_mut().skip(mark.depth) {
+                                // Even with nothing under it, or a loop that
+                                // stops here: reached another way, the same
+                                // point would have had something to write to.
+                                entry.leaks = true;
+                                if !stalled {
                                     entry.saves = Rc::clone(&saves);
                                 }
                             }
-                            pc += 1;
                         }
-                        continue;
+                        pc = if stalled { *exit } else { pc + 1 };
                     }
-                    Inst::Jump(target) => {
-                        pc = *target;
-                        continue;
-                    }
+                    Inst::Jump(target) => pc = *target,
                     Inst::IfMatched { group, no } => {
-                        let matched = saves.get(group * 2).copied().flatten().is_some()
-                            && saves.get(group * 2 + 1).copied().flatten().is_some();
-                        pc = if matched { pc + 1 } else { *no };
-                        continue;
+                        pc = match capture(&saves, *group) {
+                            Some(_) => pc + 1,
+                            None => *no,
+                        };
                     }
                     Inst::Keep => {
                         set(&mut saves, 0, Some(sp));
-                        if self.history {
-                            ctx.history.push(Event::Save { slot: 0, at: sp });
+                        if program.history {
+                            self.ctx.history.push(Event::Save { slot: 0, at: sp });
                         }
                         pc += 1;
-                        continue;
                     }
-                    Inst::Split { prefer, alt } => {
-                        stack.push(Backtrack {
-                            pc: *alt,
-                            sp,
-                            saves: Rc::clone(&saves),
-                            trail: trail.len(),
-                            frames: frames.clone(),
-                            history: ctx.history.len(),
-                            floor: None,
-                        });
+                    Inst::Split { prefer, alt, point } => {
+                        if self.ctx.failed(*point, sp) {
+                            break false;
+                        }
+                        self.push(*alt, *point, sp, &saves, &frames, Retry::Once);
                         pc = *prefer;
-                        continue;
                     }
-                    Inst::Backref { group, icase } => {
-                        match (
-                            saves.get(group * 2).copied().flatten(),
-                            saves.get(group * 2 + 1).copied().flatten(),
-                        ) {
-                            // A recursive group's start can be newer than its
-                            // end, mid-recursion; that pair holds no text.
-                            (Some(s), Some(e)) if s <= e => {
-                                let text = haystack.bytes[s..e].to_owned();
-                                match text_at(haystack, sp, &text, *icase) {
-                                    Some(end) => {
-                                        sp = end;
-                                        true
-                                    }
-                                    None => false,
-                                }
+                    Inst::Atomic { start, point } => {
+                        if self.ctx.memo.is_some() {
+                            if self.ctx.failed(*point, sp) {
+                                break false;
                             }
-                            // A backreference to a group that never matched
-                            // fails, rather than matching the empty string.
-                            _ => false,
+                            let tried = Retry::Tried { upto: sp };
+                            self.push(pc, *point, sp, &saves, &frames, tried);
                         }
-                    }
-                    Inst::Atomic { start } => {
-                        let inner = self.run(
-                            haystack,
-                            *start,
-                            sp,
-                            anchor,
-                            Rc::clone(&saves),
-                            marks.clone(),
-                            ctx,
-                        )?;
-                        match inner {
-                            // Committed: the sub-match's position and captures
-                            // stand, and its alternatives are gone for good.
-                            Some((end, inner_saves)) => {
-                                sp = end;
-                                saves = inner_saves;
-                                pc += 1;
-                                continue;
-                            }
-                            None => false,
-                        }
+                        base = self.enter(pc, sp, sp, &saves, &frames, None);
+                        pc = *start;
                     }
                     Inst::Look {
                         behind,
                         negate,
                         start,
-                        chars,
+                        point,
+                        ..
                     } => {
-                        let before = ctx.history.len();
-                        let stepped = match chars {
-                            Some(n) if *behind && haystack.enc == Encoding::Utf8 => {
-                                Some(haystack.step_back(sp, *n))
-                            }
-                            _ => None,
-                        };
-                        let found = if let Some(from) = stepped {
-                            // Too short a subject behind: no match there. A
-                            // negative body that matches at all, wherever it
-                            // ends, is a match it forbids, as in Onigmo. A
-                            // positive one that ends anywhere but here is no
-                            // match: Onigmo would carry on from where it
-                            // ended, and what it finds then hangs on its
-                            // search's optimizations — `/(?i)(?<=ß)x/` finds
-                            // nothing in `"ẞßx"`.
-                            match from {
-                                Some(from) => self
-                                    .run(
-                                        haystack,
-                                        *start,
-                                        from,
-                                        anchor,
-                                        Rc::clone(&saves),
-                                        marks.clone(),
-                                        ctx,
-                                    )?
-                                    .filter(|(end, _)| *negate || *end == sp),
-                                None => None,
-                            }
-                        } else if *behind {
-                            self.look_behind(haystack, *start, sp, anchor, &saves, &marks, ctx)?
-                        } else {
-                            self.run(
-                                haystack,
-                                *start,
-                                sp,
-                                anchor,
-                                Rc::clone(&saves),
-                                marks.clone(),
-                                ctx,
-                            )?
-                        };
-                        // A negative lookaround that held matched nothing, so
-                        // nothing it did happened.
-                        if *negate {
-                            ctx.history.truncate(before);
+                        if self.ctx.failed(*point, sp) {
+                            break *negate;
                         }
-                        match (found, *negate) {
-                            // A lookahead that held keeps its captures:
-                            // `/(?=(a))/ =~ "a"` sets `$1`. A negative one
-                            // that held matched nothing, so it sets nothing.
-                            (Some((_, inner)), false) => {
-                                saves = inner;
-                                true
+                        if self.ctx.failed(*point + 1, sp) {
+                            break !*negate;
+                        }
+                        let from = match behind.map(|behind| behind.width(haystack)) {
+                            // Too short a subject behind: no match there.
+                            Some(Some(chars)) => match haystack.step_back(sp, chars) {
+                                Some(from) => from,
+                                None => break *negate,
+                            },
+                            Some(None) | None => sp,
+                        };
+                        base = self.enter(pc, sp, from, &saves, &frames, None);
+                        pc = *start as usize;
+                        sp = from;
+                    }
+                    Inst::Absent { start } => {
+                        let walk = Walk {
+                            s: sp,
+                            last: haystack.len() as isize,
+                            points: Vec::new(),
+                            leaked: None,
+                        };
+                        base = self.enter(pc, sp, sp, &saves, &frames, Some(Box::new(walk)));
+                        match self.stroll(&mut saves, &mut frames) {
+                            Some(next) => (pc, sp) = (*start, next),
+                            None => {
+                                base = self.base();
+                                break false;
                             }
-                            (None, true) => true,
-                            _ => false,
                         }
                     }
-                };
-
-                if advanced {
-                    pc += 1;
-                    continue;
                 }
-                break true;
             };
 
+            if advanced {
+                pc += 1;
+                continue;
+            }
+
             // The current path died. Take the most recent alternative.
-            if failed {
-                // A run's point gives back a character and stays, until it is
-                // back to its floor.
-                if let Some(top) = stack.last_mut()
-                    && let Some(floor) = top.floor
-                {
-                    let back = run_back(haystack, floor, top.sp);
-                    top.sp = back;
-                    pc = top.pc;
-                    sp = back;
-                    saves = Rc::clone(&top.saves);
-                    frames.clone_from(&top.frames);
-                    let (at, history) = (top.trail, top.history);
-                    if back <= floor {
-                        stack.pop();
+            loop {
+                if self.stack.len() == base {
+                    // Nothing is left of the sub-program under way, or of the
+                    // attempt when there is none.
+                    let Some(sub) = self.subs.last_mut() else {
+                        self.trail.clear();
+                        self.spare = Some(saves);
+                        return Ok(None);
+                    };
+                    undo(&mut self.marks, &mut self.trail, sub.trail);
+                    self.ctx.history.truncate(sub.history);
+                    let holds = match &program.insts[sub.pc] {
+                        Inst::Look {
+                            behind,
+                            negate,
+                            start,
+                            point,
+                            ..
+                        } => {
+                            // A body of no one width is tried from the place
+                            // before, back to the start.
+                            //
+                            // ponytail: a walk back to the start of the
+                            // subject from every place, for the bodies Onigmo
+                            // refuses and a class that folds to a string under
+                            // `/i`. Refuse the first as Onigmo does, and give
+                            // the second a look-behind for each width.
+                            if sub.from > 0
+                                && behind.is_some_and(|behind| behind.width(haystack).is_none())
+                            {
+                                sub.from = haystack.enc.char_start_before(haystack.bytes, sub.from);
+                                saves = Rc::clone(&sub.saves);
+                                frames.clone_from(&sub.frames);
+                                pc = *start as usize;
+                                sp = sub.from;
+                                break;
+                            }
+                            self.ctx.fails(*point, sub.sp);
+                            *negate
+                        }
+                        Inst::Absent { start } => match self.stroll(&mut saves, &mut frames) {
+                            Some(next) => {
+                                (pc, sp) = (*start, next);
+                                break;
+                            }
+                            None => {
+                                base = self.base();
+                                continue;
+                            }
+                        },
+                        _ => false,
+                    };
+                    let sub = self.subs.pop().expect("the same sub-program");
+                    base = self.base();
+                    if holds {
+                        pc = sub.pc + 1;
+                        sp = sub.sp;
+                        saves = sub.saves;
+                        frames = sub.frames;
+                        break;
                     }
-                    for (slot, old) in trail.drain(at..).rev() {
-                        marks[slot] = old;
-                    }
-                    ctx.history.truncate(history);
                     continue;
                 }
-                match stack.pop() {
-                    Some(entry) => {
-                        pc = entry.pc;
+                let remembers = self.ctx.memo.is_some();
+                let mut last = false;
+                let top = self.stack.last_mut().expect("more than the base");
+                match top.kind {
+                    Retry::Once if !remembers => {
+                        let entry = self.stack.pop().expect("the entry just seen");
+                        pc = entry.pc as usize;
                         sp = entry.sp;
                         saves = entry.saves;
-                        for (slot, old) in trail.drain(entry.trail..).rev() {
-                            marks[slot] = old;
-                        }
                         frames = entry.frames;
-                        ctx.history.truncate(entry.history);
+                        undo(&mut self.marks, &mut self.trail, entry.trail as usize);
+                        self.ctx.history.truncate(entry.history as usize);
+                        break;
                     }
-                    None => {
-                        ctx.history.truncate(begun);
-                        return Ok(None);
+                    Retry::Once => {
+                        if self.ctx.failed(top.point, top.sp) {
+                            self.stack.pop();
+                            continue;
+                        }
+                        top.kind = Retry::Tried { upto: top.sp };
+                    }
+                    Retry::Run { floor } if !remembers => {
+                        if top.sp <= floor {
+                            self.stack.pop();
+                            continue;
+                        }
+                        top.leaks = false;
+                        top.sp = run_back(haystack, floor, top.sp);
+                        last = top.sp <= floor;
+                        self.ctx.step()?;
+                    }
+                    Retry::Run { floor } => {
+                        if self.ctx.keeps(top.leaks) {
+                            self.ctx.fails(top.point, top.sp);
+                        }
+                        top.leaks = false;
+                        let mut back = top.sp;
+                        while back > floor {
+                            back = run_back(haystack, floor, back);
+                            if !self.ctx.failed(top.point, back) {
+                                break;
+                            }
+                            self.ctx.step()?;
+                        }
+                        if back == top.sp || self.ctx.failed(top.point, back) {
+                            self.stack.pop();
+                            continue;
+                        }
+                        top.sp = back;
+                    }
+                    Retry::Tried { upto } => {
+                        if self.ctx.keeps(top.leaks) {
+                            for at in top.sp..=upto {
+                                self.ctx.fails(top.point, at);
+                            }
+                        }
+                        self.stack.pop();
+                        continue;
                     }
                 }
+                // The point stays, unless that was the last of it, and this is
+                // what it says to try next.
+                pc = top.pc as usize;
+                sp = top.sp;
+                saves = Rc::clone(&top.saves);
+                frames.clone_from(&top.frames);
+                let (trail, history) = (top.trail as usize, top.history as usize);
+                if last {
+                    self.stack.pop();
+                }
+                undo(&mut self.marks, &mut self.trail, trail);
+                self.ctx.history.truncate(history);
+                break;
             }
         }
     }
 
-    /// The width of the character at `sp`, if `one` matches it.
-    fn one_at(&self, one: One, haystack: Subject<'_>, sp: usize) -> Option<usize> {
-        let (c, width) = haystack.next_char(sp)?;
-        let held = match one {
-            One::Char { ch, icase } => chars_equal(c, ch, icase, haystack.enc),
-            One::Any { nl } => nl || c != '\n',
-            One::Class(index) => self.classes[index as usize].holds(c, haystack.enc),
-        };
-        held.then_some(width)
+    /// The captures an attempt starts with.
+    fn no_captures(&mut self) -> Saves {
+        if let Some(mut spare) = self.spare.take()
+            && let Some(slots) = Rc::get_mut(&mut spare)
+        {
+            slots.fill(None);
+            return spare;
+        }
+        std::iter::repeat_n(None, (self.program.groups + 1) * 2).collect()
     }
 
-    /// The points an [`Inst::Run`] that took `floor..end` comes back to, each
-    /// one character shorter, to carry on at `pc`: one point that gives a
-    /// character back each time, where the encoding steps back cheaply. In the
-    /// multibyte encodings stepping back reads forward from the last byte that
-    /// can only start a character, which in a long run of them is the run's
-    /// start, so there each place gets a point of its own, as a loop's
-    /// `Split`s would have pushed.
-    #[allow(clippy::too_many_arguments)]
-    fn give_back(
-        &self,
-        haystack: Subject<'_>,
-        stack: &mut Vec<Backtrack>,
-        floor: usize,
-        end: usize,
+    /// Where the sub-program under way starts on the stack.
+    fn base(&self) -> usize {
+        self.subs.last().map_or(0, |sub| sub.base)
+    }
+
+    #[inline]
+    fn push(
+        &mut self,
         pc: usize,
+        point: u32,
+        sp: usize,
         saves: &Saves,
-        trail: &Trail,
         frames: &Frames,
-        ctx: &Ctx,
+        kind: Retry,
     ) {
-        let point = |sp, floor| Backtrack {
-            pc,
+        self.stack.push(Backtrack {
+            pc: pc as u32,
+            point,
             sp,
             saves: Rc::clone(saves),
-            trail: trail.len(),
             frames: frames.clone(),
-            history: ctx.history.len(),
-            floor,
-        };
+            trail: self.trail.len() as u32,
+            history: self.ctx.history.len() as u32,
+            kind,
+            leaks: false,
+        });
+    }
+
+    /// Begin the sub-program the instruction at `pc` runs, and answer where it
+    /// starts on the stack.
+    fn enter(
+        &mut self,
+        pc: usize,
+        sp: usize,
+        from: usize,
+        saves: &Saves,
+        frames: &Frames,
+        walk: Option<Box<Walk>>,
+    ) -> usize {
+        self.subs.push(Sub {
+            pc,
+            sp,
+            from,
+            base: self.stack.len(),
+            trail: self.trail.len(),
+            history: self.ctx.history.len(),
+            saves: Rc::clone(saves),
+            frames: frames.clone(),
+            walk,
+        });
+        self.stack.len()
+    }
+
+    /// Take the [`Inst::Run`] at `pc` from `sp`: where to carry on from, with
+    /// the shorter runs left to come back to, or `None` when there is nowhere.
+    #[inline(always)]
+    fn take_run(
+        &mut self,
+        pc: usize,
+        run: &Run,
+        sp: usize,
+        saves: &Saves,
+        frames: &Frames,
+    ) -> Result<Option<usize>, Error> {
+        if self.ctx.memo.is_some() {
+            return self.take_run_remembering(pc, run, sp, saves, frames);
+        }
+        let min = run.min as usize;
+        let max = run.max.map_or(usize::MAX, |max| max as usize);
+        let mut end = sp;
+        let mut count = 0;
+        let mut floor = sp;
+        while count < max {
+            let Some(width) = self.one_at(run.one, end) else {
+                break;
+            };
+            self.ctx.step()?;
+            end += width;
+            count += 1;
+            if count == min {
+                floor = end;
+            }
+        }
+        if count < min {
+            return Ok(None);
+        }
+        if count > min && !run.possessive {
+            self.give_back(pc, run.point + 1, floor, end, saves, frames);
+        }
+        Ok(Some(end))
+    }
+
+    /// [`Machine::take_run`] for a match that remembers, which also answers
+    /// `None` when the longest run is known to fail and the shorter ones are
+    /// to be come back to at once.
+    #[cold]
+    #[inline(never)]
+    fn take_run_remembering(
+        &mut self,
+        pc: usize,
+        run: &Run,
+        sp: usize,
+        saves: &Saves,
+        frames: &Frames,
+    ) -> Result<Option<usize>, Error> {
+        let &Run {
+            one,
+            min,
+            max,
+            possessive,
+            point,
+        } = run;
+        let after = point + 1;
+        let open = max.is_none();
+        let min = min as usize;
+        let max = max.map_or(usize::MAX, |max| max as usize);
+        if self.ctx.failed(point, sp) {
+            return Ok(None);
+        }
+        let start = sp;
+        let mut end = sp;
+        let mut count = 0;
+        let mut floor = sp;
+        while count < max {
+            let Some(width) = self.one_at(one, end) else {
+                break;
+            };
+            self.ctx.step()?;
+            // A run from the next place on that failed went every way this one
+            // would past it.
+            let known = open && min <= 1 && self.ctx.failed(point, end + width);
+            if known && possessive {
+                self.ctx.fails(point, start);
+                return Ok(None);
+            }
+            if known && min == 0 {
+                break;
+            }
+            end += width;
+            count += 1;
+            if count == min {
+                floor = end;
+            }
+            if known {
+                break;
+            }
+        }
+        if count < min {
+            return Ok(None);
+        }
+        // Without a bound, a run from any place in this one ends here too.
+        let upto = if open { end } else { start };
+        self.push(pc, point, start, saves, frames, Retry::Tried { upto });
+        if possessive {
+            return Ok(Some(end));
+        }
+        self.give_back(pc, after, floor, end, saves, frames);
+        if !self.haystack.enc.multibyte_coded() {
+            return Ok((!self.ctx.failed(after, end)).then_some(end));
+        }
+        self.push(pc + 1, after, end, saves, frames, Retry::Once);
+        Ok(None)
+    }
+
+    /// The points a run that took `floor..end` comes back to, each one
+    /// character shorter: one point that gives a character back each time,
+    /// where the encoding steps back cheaply. In the multibyte encodings
+    /// stepping back reads forward from the last byte that can only start a
+    /// character, which in a long run of them is the run's start, so there
+    /// each place gets a point of its own, as a loop's `Split`s would have
+    /// pushed.
+    fn give_back(
+        &mut self,
+        pc: usize,
+        point: u32,
+        floor: usize,
+        end: usize,
+        saves: &Saves,
+        frames: &Frames,
+    ) {
+        let haystack = self.haystack;
         if !haystack.enc.multibyte_coded() {
-            stack.push(point(end, Some(floor)));
+            self.push(pc + 1, point, end, saves, frames, Retry::Run { floor });
             return;
         }
         let mut at = floor;
         while at < end {
-            stack.push(point(at, None));
+            self.push(pc + 1, point, at, saves, frames, Retry::Once);
             at += haystack.next_char(at).map_or(1, |(_, width)| width);
         }
     }
 
-    /// Lookbehind, by trying every start position whose match could end at `sp`.
-    ///
-    /// Onigmo computes the body's possible widths and steps back exactly that
-    /// far. This walks back one character at a time and asks the body to match
-    /// and finish at `sp`, which is the same answer more slowly.
-    ///
-    /// ponytail: linear scan back to the start of the subject. Fine for the
-    /// bounded lookbehinds Ruby allows; compute the body's min and max width if
-    /// a pattern ever makes this the hot path.
-    #[allow(clippy::too_many_arguments)]
-    fn look_behind(
-        &self,
-        haystack: Subject<'_>,
-        start: usize,
-        sp: usize,
-        anchor: usize,
-        saves: &Saves,
-        marks: &[Option<Mark>],
-        ctx: &mut Ctx,
-    ) -> Result<Option<SubMatch>, Error> {
-        let mut from = sp;
-        loop {
-            let before = ctx.history.len();
-            if let Some((end, inner)) = self.run(
-                haystack,
-                start,
-                from,
-                anchor,
-                Rc::clone(saves),
-                marks.to_vec(),
-                ctx,
-            )? {
-                // Only a body that finishes exactly where the lookbehind sits.
-                if end == sp {
-                    return Ok(Some((end, inner)));
-                }
-                ctx.history.truncate(before);
+    /// The width of the character at `sp`, if `one` matches it.
+    #[inline(always)]
+    fn one_at(&self, one: One, sp: usize) -> Option<usize> {
+        let haystack = self.haystack;
+        let (c, width) = haystack.next_char(sp)?;
+        let held = match one {
+            One::Char { ch, icase } => chars_equal(c, ch, icase, haystack.enc),
+            One::Any { nl } => nl || c != '\n',
+            One::Class(index) => self.program.classes[index as usize].holds(c, haystack.enc),
+        };
+        held.then_some(width)
+    }
+
+    /// The next place the absent group under way tries its pattern from, with
+    /// the captures and calls as they were. When there is none left the group
+    /// is done: every place its stretch may end is a point on the stack, the
+    /// longest on top, to come back to at once.
+    fn stroll(&mut self, saves: &mut Saves, frames: &mut Frames) -> Option<usize> {
+        let sub = self.subs.last_mut().expect("the absent group under way");
+        let walk = sub.walk.as_mut().expect("an absent group's walk");
+        let next = walk.next(self.haystack, sub.sp);
+        *saves = Rc::clone(&sub.saves);
+        frames.clone_from(&sub.frames);
+        if next.is_some() {
+            return next;
+        }
+        let sub = self.subs.pop().expect("the same absent group");
+        let walk = sub.walk.expect("the same walk");
+        let saves = walk.leaked.as_ref().unwrap_or(&sub.saves);
+        for point in walk.points {
+            self.push(sub.pc + 1, 0, point, saves, frames, Retry::Once);
+        }
+        None
+    }
+}
+
+impl Behind {
+    /// How many characters back the body starts, in this subject.
+    fn width(self, haystack: Subject<'_>) -> Option<usize> {
+        let width = if haystack.enc.unicode() {
+            self.unicode
+        } else {
+            self.other
+        };
+        width.map(|width| width as usize)
+    }
+}
+
+/// `(?~absent)`, under way: every place the stretch from its origin may end,
+/// shortest first, and the captures the absent pattern leaked.
+///
+/// Onigmo's `OP_ABSENT`, step for step. It walks forward a character at a
+/// time, and at each place `s` it has not ruled out it notes `s` as an end,
+/// then tries the absent pattern from `s` over the whole subject. A match
+/// of it that ends at `e` rules out every end from the character before
+/// `e` on, so no stretch holds all of it. That is why `"foo".scan(/(?~foo)/)`
+/// is `["fo", "o", ""]`. An empty match of it right at the origin rules out
+/// everything, the origin too, so `(?~)` matches nowhere — except at the end
+/// of the subject, where Onigmo matches `""` without trying it:
+/// `"ab".scan(/(?~)/)` is `[""]`, found at 2. Measured.
+///
+/// The absent pattern's captures are not undone: `/(?~(b))/ =~ "abc"`
+/// leaves `$1` as `"b"`, because Onigmo keeps a capture outside the stack
+/// it pops. Here the last match of it stands.
+///
+/// ponytail: tries the absent pattern once per character after the origin,
+/// so a long stretch costs its length times the pattern. Onigmo does the
+/// same work; a pattern that makes it the hot path wants a literal scan.
+struct Walk {
+    /// The place to try next.
+    s: usize,
+    /// The last place a stretch may end, signed because a match right at the
+    /// origin puts it before the subject's first byte.
+    last: isize,
+    points: Vec<usize>,
+    leaked: Option<Saves>,
+}
+
+impl Walk {
+    /// The next place to try the absent pattern from, or `None` when `points`
+    /// is all there is.
+    fn next(&mut self, haystack: Subject<'_>, origin: usize) -> Option<usize> {
+        let s = self.s;
+        let here = s as isize;
+        if origin >= haystack.len() {
+            self.points.push(origin);
+            return None;
+        }
+        if s > origin && origin as isize > self.last {
+            self.points.clear();
+            return None;
+        }
+        if s > origin && here >= self.last {
+            if here == self.last {
+                self.points.push(s);
             }
-            if from == 0 {
-                return Ok(None);
-            }
-            from -= 1;
-            while from > 0 && !haystack.is_char_boundary(from) {
-                from -= 1;
-            }
+            return None;
+        }
+        self.points.push(s);
+        self.s = s + haystack.next_char(s).map_or(1, |(_, width)| width);
+        Some(s)
+    }
+}
+
+/// Put the loop marks back as they were when the trail was this long.
+fn undo(marks: &mut [Option<Mark>], trail: &mut Trail, len: usize) {
+    if trail.len() > len {
+        for (slot, old) in trail.drain(len..).rev() {
+            marks[slot] = old;
         }
     }
 }
 
-impl Program {
-    /// `(?~absent)` at `origin`: every place the stretch from `origin` may end,
-    /// shortest first, and the captures the absent pattern leaked.
-    ///
-    /// Onigmo's `OP_ABSENT`, step for step. It walks forward a character at a
-    /// time, and at each place `s` it has not ruled out it notes `s` as an end,
-    /// then tries the absent pattern from `s` over the whole subject. A match
-    /// of it that ends at `e` rules out every end from the character before
-    /// `e` on, so no stretch holds all of it. That is why `"foo".scan(/(?~foo)/)`
-    /// is `["fo", "o", ""]`. An empty match of it right at `origin` rules out
-    /// everything, `origin` too, so `(?~)` matches nowhere — except at the end
-    /// of the subject, where Onigmo matches `""` without trying it:
-    /// `"ab".scan(/(?~)/)` is `[""]`, found at 2. Measured.
-    ///
-    /// The absent pattern's captures are not undone: `/(?~(b))/ =~ "abc"`
-    /// leaves `$1` as `"b"`, because Onigmo keeps a capture outside the stack
-    /// it pops. Here the last match of it stands.
-    ///
-    /// ponytail: tries the absent pattern once per character after `origin`,
-    /// so a long stretch costs its length times the pattern. Onigmo does the
-    /// same work; a pattern that makes it the hot path wants a literal scan.
-    #[allow(clippy::too_many_arguments)]
-    fn absent(
-        &self,
-        haystack: Subject<'_>,
-        start: usize,
-        origin: usize,
-        anchor: usize,
-        saves: &Saves,
-        marks: &[Option<Mark>],
-        ctx: &mut Ctx,
-    ) -> Result<(Vec<usize>, Option<Saves>), Error> {
-        // The last place a stretch may end, as a signed offset: a match right
-        // at `origin` puts it before the subject's first byte.
-        if origin >= haystack.len() {
-            return Ok((vec![origin], None));
-        }
-        let mut last = haystack.len() as isize;
-        let mut points = Vec::new();
-        let mut leaked = None;
-        let mut s = origin;
-        loop {
-            let here = s as isize;
-            if (origin as isize) > last && s > origin {
-                return Ok((Vec::new(), leaked));
-            }
-            if here >= last && s > origin {
-                if here == last {
-                    points.push(s);
-                }
-                break;
-            }
-            points.push(s);
-            let before = ctx.history.len();
-            if let Some((end, inner)) = self.run(
-                haystack,
-                start,
-                s,
-                anchor,
-                Rc::clone(saves),
-                marks.to_vec(),
-                ctx,
-            )? {
-                let previous = if end == 0 {
-                    -1
-                } else {
-                    haystack.enc.char_start_before(haystack.bytes, end) as isize
-                };
-                last = last.min(previous);
-                leaked = Some(inner);
-            }
-            ctx.history.truncate(before);
-            s = match haystack.next_char(s) {
-                Some((_, width)) => s + width,
-                None => s + 1,
-            };
-        }
-        Ok((points, leaked))
-    }
+/// What `group` last captured.
+fn capture(saves: &Saves, group: usize) -> Option<(usize, usize)> {
+    let edge = |slot: usize| saves.get(slot).copied().flatten();
+    edge(group * 2).zip(edge(group * 2 + 1))
+}
+
+/// Where a backreference to `text` ends, if it matches at `sp`. One to a group
+/// that never matched fails, rather than matching the empty string, and so
+/// does one to a recursive group whose start is newer than its end,
+/// mid-recursion: that pair holds no text.
+fn backref(
+    haystack: Subject<'_>,
+    sp: usize,
+    text: Option<(usize, usize)>,
+    icase: bool,
+) -> Option<usize> {
+    let (start, end) = text.filter(|(start, end)| start <= end)?;
+    text_at(haystack, sp, &haystack.bytes[start..end], icase)
 }
 
 /// Where the character before `end` starts, in a run [`Inst::Run`] read
@@ -1875,20 +2474,18 @@ fn same(a: &Saves, b: &Saves) -> bool {
     Rc::ptr_eq(a, b) || a == b
 }
 
-/// Where a called group opened, for the close at `group`'s current depth:
-/// the latest start not already paired with a later end. Onigmo's
-/// `STACK_GET_MEM_START`.
-fn rec_start(history: &[Event], group: usize) -> Option<usize> {
-    let mut depth = 0usize;
-    for event in history.iter().rev() {
-        match *event {
-            Event::Save { slot, .. } if slot == group * 2 + 1 => depth += 1,
-            Event::Save { slot, at } if slot == group * 2 => {
-                if depth == 0 {
-                    return Some(at);
-                }
-                depth -= 1;
-            }
+/// Where a called group opened, for the close at `group`'s current depth, and
+/// where in the history that is: the latest start not already paired with a
+/// later end. Onigmo's `STACK_GET_MEM_START`, but for stepping over what a
+/// later end holds, which it walks through: a recursion as deep as the subject
+/// closes once per level.
+fn rec_start(history: &[Event], group: usize) -> Option<(usize, usize)> {
+    let mut index = history.len();
+    while index > 0 {
+        index -= 1;
+        match history[index] {
+            Event::Close { slot, start, .. } if slot == group * 2 + 1 => index = start,
+            Event::Save { slot, at } if slot == group * 2 => return Some((index, at)),
             _ => {}
         }
     }
@@ -1905,7 +2502,7 @@ fn level_capture(history: &[Event], group: usize, level: isize) -> Option<(usize
         match *event {
             Event::Call => here -= 1,
             Event::Return => here += 1,
-            Event::Save { slot, at } if here == level => {
+            Event::Save { slot, at } | Event::Close { slot, at, .. } if here == level => {
                 if slot == group * 2 + 1 {
                     end = Some(at);
                 } else if slot == group * 2
@@ -1914,7 +2511,7 @@ fn level_capture(history: &[Event], group: usize, level: isize) -> Option<(usize
                     return Some((at, end));
                 }
             }
-            Event::Save { .. } => {}
+            Event::Save { .. } | Event::Close { .. } => {}
         }
     }
     None
@@ -1932,16 +2529,32 @@ impl Subject<'_> {
         self.bytes.len()
     }
 
-    fn is_char_boundary(&self, at: usize) -> bool {
-        self.enc.is_char_boundary(self.bytes, at)
-    }
-
     /// The character at `sp` and how many bytes it takes. A byte that does
     /// not start a valid character is never handed over by the VM, which
     /// refuses a broken subject before matching; it reads as one character
     /// that matches nothing a pattern can spell.
     pub(crate) fn next_char(&self, sp: usize) -> Option<(char, usize)> {
         self.enc.decode(self.bytes.get(sp..)?)
+    }
+
+    /// How wide the newline at `at` is, or `None` when there is none.
+    fn newline(&self, at: usize) -> Option<usize> {
+        match self.enc {
+            Encoding::Wide(_) => self
+                .next_char(at)
+                .filter(|&(c, _)| c == '\n')
+                .map(|(_, width)| width),
+            _ => (self.bytes.get(at) == Some(&b'\n')).then_some(1),
+        }
+    }
+
+    /// Whether the character before `at` is a newline.
+    fn after_newline(&self, at: usize) -> bool {
+        let unit = match self.enc {
+            Encoding::Wide(wide) => wide.unit(),
+            _ => 1,
+        };
+        at >= unit && self.newline(at - unit).is_some()
     }
 
     /// Where `chars` characters before `sp` start, if there are that many.
@@ -1971,7 +2584,8 @@ impl Subject<'_> {
 /// a property of the encoding it was read in.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
-    /// ASCII, in any encoding, or anything in UTF-8: Unicode's classes.
+    /// ASCII, in any encoding, or anything in UTF-8, UTF-16 and UTF-32:
+    /// Unicode's classes.
     Unicode,
     /// A byte of BINARY: no class, no case — Onigmo's ASCII-8BIT answers
     /// false for every ctype above `0x7f`, even though the `char` it is
@@ -1990,7 +2604,7 @@ fn kind(c: char, enc: Encoding) -> Kind {
         return Kind::Unicode;
     }
     match enc {
-        Encoding::Utf8 => Kind::Unicode,
+        Encoding::Utf8 | Encoding::Wide(_) => Kind::Unicode,
         Encoding::Binary => Kind::Byte,
         Encoding::Single(set) => Kind::Single(set, u8::try_from(u32::from(c)).unwrap_or(0xff)),
         // GBK's and CP949's `80` is a character alone, in no class.
@@ -2063,10 +2677,10 @@ fn any_other_case(c: char, enc: Encoding, test: impl FnMut(char) -> bool) -> boo
     match kind(c, enc) {
         Kind::Byte | Kind::Single(..) => false,
         Kind::Multibyte => enc.other_case(c).is_some_and(test),
-        // `s` is `ſ`'s other case in UTF-8 alone: no other encoding here holds
+        // `s` is `ſ`'s other case in Unicode alone: no other encoding here holds
         // the characters past ASCII that Unicode folds to its letters.
         Kind::Unicode => fold::same_fold(fold::fold(c))
-            .filter(|&other| other != c && (enc == Encoding::Utf8 || other.is_ascii()))
+            .filter(|&other| other != c && (enc.unicode() || other.is_ascii()))
             .any(test),
     }
 }
@@ -2130,12 +2744,14 @@ fn is_word(c: char, enc: Encoding, ascii: bool) -> bool {
 }
 
 fn anchor_holds(anchor: Anchor, haystack: Subject<'_>, sp: usize, start: usize) -> bool {
-    let bytes = haystack.bytes;
     match anchor {
         Anchor::TextStart => sp == 0,
         Anchor::TextEnd => sp == haystack.len(),
         Anchor::TextEndNewline => {
-            sp == haystack.len() || (bytes[sp..].starts_with(b"\n") && sp + 1 == haystack.len())
+            sp == haystack.len()
+                || haystack
+                    .newline(sp)
+                    .is_some_and(|width| sp + width == haystack.len())
         }
         Anchor::MatchStart => sp == start,
         // Always a line anchor, with no flag to say otherwise. The difference
@@ -2143,8 +2759,8 @@ fn anchor_holds(anchor: Anchor, haystack: Subject<'_>, sp: usize, start: usize) 
         //
         // The end of the subject is not the start of a line even when the
         // subject ends in a newline: "does not match ^ after trailing \n".
-        Anchor::LineStart => sp == 0 || (sp < haystack.len() && bytes[sp - 1] == b'\n'),
-        Anchor::LineEnd => sp == haystack.len() || bytes[sp..].starts_with(b"\n"),
+        Anchor::LineStart => sp == 0 || (sp < haystack.len() && haystack.after_newline(sp)),
+        Anchor::LineEnd => sp == haystack.len() || haystack.newline(sp).is_some(),
         Anchor::WordBoundary { negated, ascii } => {
             let word = |c| is_word(c, haystack.enc, ascii);
             let before = haystack.prev_char(sp).is_some_and(word);
@@ -2862,5 +3478,144 @@ mod encoding_oracle {
             "disagreements with CRuby:\n{}",
             wrong.join("\n")
         );
+    }
+}
+
+#[cfg(test)]
+mod remembering {
+    use super::{Limits, Machine, Match, Memo, Subject};
+    use crate::{Encoding, Error, Flags, Regex};
+
+    enum How {
+        Never,
+        /// From the first step, but for what would change a capture.
+        Exact,
+        All,
+    }
+
+    fn search(
+        re: &Regex,
+        haystack: Subject<'_>,
+        how: How,
+        steps: u64,
+    ) -> Result<Option<Match>, Error> {
+        let limits = Limits {
+            steps: Some(steps),
+            ..Limits::default()
+        };
+        let mut machine = Machine::new(&re.program, haystack, 0, limits);
+        if let Some((_, points, bits)) = machine.ctx.remember.take()
+            && !matches!(how, How::Never)
+        {
+            machine.ctx.memo = Some(Memo {
+                bits: vec![0; bits.div_ceil(64)],
+                points,
+                exact: matches!(how, How::Exact),
+            });
+        }
+        (machine.ctx.left, machine.ctx.taken) = (steps, steps);
+        machine.search()
+    }
+
+    /// Xorshift: the same patterns on every run.
+    struct Dice(u64);
+
+    impl Dice {
+        fn roll(&mut self, sides: u64) -> u64 {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            self.0 % sides
+        }
+
+        fn pattern(&mut self, depth: u32) -> String {
+            let atom = [
+                "a", "b", "ab", ".", "[ab]", "[^a]", "^", "$", "\\b", "", "あ", "c",
+            ];
+            if depth == 0 {
+                return atom[self.roll(12) as usize].to_owned();
+            }
+            let inner = self.pattern(depth - 1);
+            match self.roll(18) {
+                0..=2 => format!("({inner})"),
+                3 => format!("(?:{inner})"),
+                4..=6 => {
+                    let count = [
+                        "*", "+", "?", "*?", "+?", "??", "{2}", "{1,3}", "{2,}", "*+",
+                    ];
+                    format!("(?:{inner}){}", count[self.roll(10) as usize])
+                }
+                7 => format!("({inner})*"),
+                8..=10 => format!("(?:{inner}|{})", self.pattern(depth - 1)),
+                11 => format!("(?={inner})"),
+                12 => format!("(?!{inner})"),
+                13 => format!("(?>{inner})"),
+                14 => {
+                    ["(?<=a)", "(?<!b|ab)", "(?<=b|あa)", "\\K"][self.roll(4) as usize].to_owned()
+                }
+                _ => format!("{inner}{}", self.pattern(depth - 1)),
+            }
+        }
+    }
+
+    /// What is remembered changes how long a match takes and never what it
+    /// answers, its captures included.
+    #[test]
+    fn it_answers_as_without() {
+        let mut dice = Dice(0x9e37_79b9_7f4a_7c15);
+        let (mut compared, mut matched) = (0, 0);
+        for _ in 0..rounds() {
+            let depth = 2 + dice.roll(4) as u32;
+            let pattern = dice.pattern(depth);
+            let Ok(re) = Regex::new(&pattern, Flags::default()) else {
+                continue;
+            };
+            for _ in 0..4 {
+                let text: String = (0..dice.roll(12))
+                    .map(|_| ['a', 'a', 'b', 'b', 'c', 'あ', '\n'][dice.roll(7) as usize])
+                    .collect();
+                let utf16: Vec<u8> = text.encode_utf16().flat_map(u16::to_le_bytes).collect();
+                let euc: Vec<u8> = text
+                    .chars()
+                    .flat_map(|c| {
+                        if c == 'あ' {
+                            vec![0xa4, 0xa2]
+                        } else {
+                            vec![c as u8]
+                        }
+                    })
+                    .collect();
+                for (bytes, enc) in [
+                    (text.as_bytes(), Encoding::Utf8),
+                    (&utf16, Encoding::Wide(crate::Wide::Utf16Le)),
+                    (&euc, Encoding::EucJp),
+                ] {
+                    let subject = Subject { bytes, enc };
+                    let Ok(plain) = search(&re, subject, How::Never, 100_000) else {
+                        continue;
+                    };
+                    let place = format!("/{pattern}/ on {text:?} in {enc:?}");
+                    let exact = search(&re, subject, How::Exact, 10_000_000);
+                    assert_eq!(exact, Ok(plain.clone()), "{place}");
+                    let whole = |found: &Option<Match>| found.as_ref().map(|m| m.caps[0]);
+                    let all = search(&re, subject, How::All, 10_000_000).expect("in time");
+                    assert_eq!(whole(&all), whole(&plain), "{place}");
+                    compared += 1;
+                    matched += usize::from(plain.is_some());
+                }
+            }
+        }
+        assert!(
+            matched > compared / 10 && matched < compared,
+            "{matched} of {compared}"
+        );
+    }
+
+    /// Enough to find a wrong answer in; `REMEMBERING_ROUNDS` asks for more.
+    fn rounds() -> usize {
+        std::env::var("REMEMBERING_ROUNDS")
+            .ok()
+            .and_then(|rounds| rounds.parse().ok())
+            .unwrap_or(3_000)
     }
 }

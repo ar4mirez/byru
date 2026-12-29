@@ -1,0 +1,48 @@
+Timeout =~: "Timeout::Error: execution expired" soon
+Timeout str=~: "Timeout::Error: execution expired" soon
+Timeout match: "Timeout::Error: execution expired" soon
+Timeout match?: "Timeout::Error: execution expired" soon
+Timeout ===: "Timeout::Error: execution expired" soon
+Timeout when: "Timeout::Error: execution expired" soon
+Timeout scan: "Timeout::Error: execution expired" soon
+Timeout gsub: "Timeout::Error: execution expired" soon
+Timeout sub: "Timeout::Error: execution expired" soon
+Timeout split: "Timeout::Error: execution expired" soon
+Timeout index: "Timeout::Error: execution expired" soon
+Timeout rindex: "Timeout::Error: execution expired" soon
+Timeout slice: "Timeout::Error: execution expired" soon
+Timeout start_with?: "Timeout::Error: execution expired" soon
+Regexp.timeout =~: "Regexp::TimeoutError: regexp match timeout" soon
+Regexp.timeout str=~: "Regexp::TimeoutError: regexp match timeout" soon
+Regexp.timeout match: "Regexp::TimeoutError: regexp match timeout" soon
+Regexp.timeout match?: "Regexp::TimeoutError: regexp match timeout" soon
+Regexp.timeout ===: "Regexp::TimeoutError: regexp match timeout" soon
+Regexp.timeout when: "Regexp::TimeoutError: regexp match timeout" soon
+Regexp.timeout scan: "Regexp::TimeoutError: regexp match timeout" soon
+Regexp.timeout gsub: "Regexp::TimeoutError: regexp match timeout" soon
+Regexp.timeout sub: "Regexp::TimeoutError: regexp match timeout" soon
+Regexp.timeout split: "Regexp::TimeoutError: regexp match timeout" soon
+Regexp.timeout index: "Regexp::TimeoutError: regexp match timeout" soon
+Regexp.timeout rindex: "Regexp::TimeoutError: regexp match timeout" soon
+Regexp.timeout slice: "Regexp::TimeoutError: regexp match timeout" soon
+Regexp.timeout start_with?: "Regexp::TimeoutError: regexp match timeout" soon
+raise: "RuntimeError: stop" soon
+kill: nil soon
+others run: 5 soon
+signal: "Interrupt: int" soon
+handler returns: [nil, true] soon
+["b", 1]
+"ab"
+[1, 2]
+19
+"b"
+19
+"bb"
+[1]
+[[nil, "b"]]
+true
+true
+19
+"b"
+true
+"b"

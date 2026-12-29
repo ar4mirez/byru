@@ -95,9 +95,7 @@ fn an_error_ruby_cannot_rescue_is_not_lost_at_exit() {
         assert_eq!(
             (
                 String::from_utf8_lossy(&output.stdout).as_ref(),
-                stderr
-                    .matches("at_exit_refuses.rb: matching a regexp")
-                    .count(),
+                stderr.matches("cannot be answered before").count(),
                 stderr.lines().count(),
                 output.status.code(),
             ),

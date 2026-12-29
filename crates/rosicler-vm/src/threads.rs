@@ -1591,6 +1591,23 @@ pub(super) fn outside_interruptibly<R>(
     })
 }
 
+/// What a call the main thread makes holding the lock can look at while it
+/// runs, when it is the only thread of the only Ractor and so keeps nobody
+/// waiting; None when it might, and the call is [`outside_interruptibly`]'s to
+/// make once it has gone on for a while.
+pub(super) fn undisturbed(scope: &HandleScope<'_>) -> Option<Unblock> {
+    if !alone(scope) || scope.classes_shared() {
+        return None;
+    }
+    let threads = &scope.fibers().threads;
+    let me = threads.current;
+    Some(Unblock {
+        lock: None,
+        me,
+        signals: me == threads.main && !threads.trapping,
+    })
+}
+
 /// Make `call`, a call outside the per-Ractor lock of a heap with no other
 /// thread, with the heap's hold on the class lock let go (#119): nothing of
 /// the heap runs while it does, and a call that blocks in the kernel would

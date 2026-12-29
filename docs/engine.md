@@ -513,12 +513,40 @@ on its first compile instead, and the parser records on each literal which it
 was. A constructor says them at its call, except `Regexp.new(regexp)`, whose
 pattern already did.
 
-A match runs under a step budget, five million steps and 64 more for each
-byte of the subject, so that a match walking a long subject once is answered
-while backtracking built to blow up still is not, and refuses with
-`Error::Budget` past it, unless its caller gives it a deadline: `Regexp.timeout` or a pattern's own
-`timeout:`. Then the deadline replaces the budget, as CRuby gives up only when
-its timeout runs out, and a match past it is `Regexp::TimeoutError`.
+A match may take as many steps as it needs, as in CRuby. Two things keep an
+ordinary pattern from needing many:
+
+- A look-behind whose body has one width steps back by it, `StepBack`, as
+  Onigmo's `OP_LOOK_BEHIND` does, and one whose alternatives each have a width
+  steps back by each. It does not try every start before it.
+- A match that has taken more steps than the subject's length times eight, or
+  times twice the number of places the pattern can backtrack to if that is more,
+  starts to remember where it failed: a bit for each such place at each byte (`Memo`), so that no
+  place is tried twice at one position. This is Onigmo's match cache, and it
+  turns `/^(a|a)*$/` from exponential to linear. A pattern with a back-reference,
+  a condition, an absent operator or a subexpression call is not remembered,
+  since what follows such a place depends on more than the position. Neither is
+  one whose bits would take over 32 MiB, which is the most a match allocates
+  for it. A match that never backtracks much allocates none of it. A loop that captures and stops on an empty iteration may
+  leave different captures when a place is skipped, so places in one are
+  remembered only after sixteen times as many steps; Onigmo remembers them from
+  the start.
+
+What remains can still take for ever, in CRuby too, and is ended the same ways.
+`Regexp.timeout` or a pattern's own `timeout:` is a deadline, past which the
+match is `Regexp::TimeoutError`. A signal, `Thread#raise`, `Thread#kill` and
+`Timeout` end it because the match asks, every 1,024 steps, whether anything
+wants its thread. The only thread of the only Ractor matches holding the lock.
+With other threads a match that has run for 100 ms starts again outside it, over
+its own copy of the subject, so that they run beside it. A match a signal
+handler let go on also starts again (`Regexp#__again__`), and listens again only
+after twice as long as it had run, so it ends however often signals come.
+Under an embedder's budget (`Heap::budget`) the match has a step budget instead,
+five million steps and 64 more for each byte of the subject, and refuses with
+`Error::Budget` past it. The matcher keeps its own stack, for look-arounds,
+atomic groups and calls as well, so neither a long subject nor deep recursion in
+a pattern takes native stack; the parser stops at 4,096 levels of nesting,
+Onigmo's own limit, with its "parse depth limit over".
 
 `\p{}` in a UTF-8 pattern reads `tests/properties.txt`: every name CRuby's
 Onigmo takes there (general categories, scripts, binary properties, blocks
@@ -527,7 +555,7 @@ POSIX brackets are, and baked into range tables by `build.rs`. An age is
 stored as what its version added, and `\p{Age=V}` is the union up to `V`. In
 any other encoding `\p{}` takes only the POSIX bracket names.
 
-Under `/i` a UTF-8 subject folds by Unicode's full case folding, measured
+Under `/i` a UTF-8, UTF-16 or UTF-32 subject folds by Unicode's full case folding, measured
 into `tests/casefold.txt` (#788), so `ß` matches `ss` and `ﬃ` matches `ffi`.
 Onigmo gets there by rewriting each string the pattern spells into the ways
 it may be spelled, until there are more than eight alternatives, and
@@ -574,12 +602,17 @@ disagree in CRuby itself:
   same `Regexp` answers `"ss"` differently depending on what it matched
   before. The VM reads that pair as BINARY, CRuby's first answer, and
   `tests/folds.txt` compiles every pattern for UTF-8 to stay deterministic.
+- In UTF-16 and UTF-32 CRuby counts `/(?i)s{2}/` as at least two characters of
+  bytes, and does not look for it in fewer: it finds `"ß"` in `"ßß"` and not
+  alone. Rosicler finds both, as each does in UTF-8.
 
 None of these is in the oracle tables.
 
 Matching is byte-oriented and reports byte offsets; `MatchData` converts to
 characters, because that is what `#begin` answers. A match reads its subject
-in one of five ways, `rosicler_regex::Encoding`: as UTF-8; a character per byte
+in one of six ways, `rosicler_regex::Encoding`: as UTF-8; as UTF-16LE, UTF-16BE,
+UTF-32LE or UTF-32BE, `Wide`, with UTF-8's classes and folds, a match starting
+and ending only between characters; a character per byte
 with only ASCII's classes and cases, which is BINARY and US-ASCII, and the
 code pages Onigmo classes nothing past ASCII in (IBM437, macRoman,
 Windows-1258 and the rest); a character per byte with the encoding's own
@@ -628,9 +661,11 @@ the escapes after it finish. A source or subject past ASCII in CESU-8 is
 refused until the engine reads its characters
 ([#388](https://github.com/ar4mirez/rosicler/issues/388)). A pattern written in
 UTF-16 or UTF-32 is in that encoding, fixed, and compiled from the characters
-it spells; matching one against a subject in its encoding is refused until the
-engine reads those subjects, and against any other is CRuby's
-`Encoding::CompatibilityError`. `$~` is one slot
+it spells, except that an escaped byte is a byte there: `\x61\x00` is `a` in
+UTF-16LE and `\x61` alone is "too short multibyte code string". Its group names
+are Strings in its encoding. Against a subject in any other encoding it is
+CRuby's `Encoding::CompatibilityError`, and so is every pattern against UTF-16
+and UTF-32 with no byte order, in which no pattern can be written. `$~` is one slot
 per heap — Ruby scopes it per frame and per thread, which arrives with the
 frame specials and with Ractors. The refs derived from it — `$1`, `$&`,
 `` $` ``, `$'`, `$+` — are read off that match rather than out of the global

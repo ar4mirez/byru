@@ -27,6 +27,11 @@
 //! and of the planes past it, `90308130` to `E3329A35` — and its two-byte codes
 //! are exactly as many as the scalar values past ASCII, so those are carried,
 //! and a pattern or subject with any other is refused ([`Encoding::uncarried`]).
+//!
+//! UTF-16 and UTF-32 ([`Wide`]) are Unicode's characters in units of two and
+//! four bytes, so theirs are carried as themselves and matched as UTF-8's
+//! are. They are the only encodings here where an ASCII character is more
+//! than its byte.
 
 use crate::Encoding;
 use crate::parse::{Perl, Posix};
@@ -196,11 +201,137 @@ fn char_rank(c: char) -> u32 {
     }
 }
 
+/// UTF-16 and UTF-32 with their byte order said: the encodings whose unit is
+/// wider than a byte.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Wide {
+    Utf16Le,
+    Utf16Be,
+    Utf32Le,
+    Utf32Be,
+}
+
+/// The first half of a surrogate pair.
+fn high(unit: u32) -> bool {
+    (0xd800..0xdc00).contains(&unit)
+}
+
+/// The second half of a surrogate pair.
+fn low(unit: u32) -> bool {
+    (0xdc00..0xe000).contains(&unit)
+}
+
+impl Wide {
+    /// How many bytes a unit takes. A character starts only at a multiple of
+    /// it.
+    pub(crate) fn unit(self) -> usize {
+        match self {
+            Wide::Utf16Le | Wide::Utf16Be => 2,
+            Wide::Utf32Le | Wide::Utf32Be => 4,
+        }
+    }
+
+    /// The unit at the start of `bytes`, or `None` when it is cut short.
+    fn read(self, bytes: &[u8]) -> Option<u32> {
+        Some(match self {
+            Wide::Utf16Le => u32::from(u16::from_le_bytes(*bytes.first_chunk()?)),
+            Wide::Utf16Be => u32::from(u16::from_be_bytes(*bytes.first_chunk()?)),
+            Wide::Utf32Le => u32::from_le_bytes(*bytes.first_chunk()?),
+            Wide::Utf32Be => u32::from_be_bytes(*bytes.first_chunk()?),
+        })
+    }
+
+    /// The character at the start of `bytes` and its width, or `None` when
+    /// none starts there: a unit cut short, half a surrogate pair, or a code
+    /// past Unicode's.
+    ///
+    /// ponytail: CRuby takes a UTF-32 code with its top bit set as a valid
+    /// character that is in no class. It is carried as U+FFFD, so a pattern
+    /// that spells that character matches it too; carrying it as itself means
+    /// the machine comparing `u32` codes instead of `char`s.
+    pub(crate) fn char_at(self, bytes: &[u8]) -> Option<(char, usize)> {
+        let first = self.read(bytes)?;
+        let unit = self.unit();
+        if unit == 4 {
+            return if first >> 31 == 1 {
+                Some(('\u{fffd}', 4))
+            } else {
+                char::from_u32(first).map(|c| (c, 4))
+            };
+        }
+        if !high(first) {
+            return char::from_u32(first).map(|c| (c, 2));
+        }
+        let second = self.read(&bytes[2..]).filter(|&second| low(second))?;
+        let code = 0x1_0000 + ((first - 0xd800) << 10) + (second - 0xdc00);
+        char::from_u32(code).map(|c| (c, 4))
+    }
+
+    /// [`Wide::char_at`]'s width, with bytes that are missing taken as
+    /// fitting ones when `open` is set.
+    fn measure(self, bytes: &[u8], open: bool) -> Option<usize> {
+        if let Some((_, width)) = self.char_at(bytes) {
+            return Some(width);
+        }
+        let short = match self.read(bytes) {
+            None => self.unit(),
+            Some(first) if self.unit() == 2 && high(first) && bytes.len() < 4 => 4,
+            Some(_) => return None,
+        };
+        open.then_some(short)
+    }
+
+    /// Where the character holding byte `at - 1` starts.
+    fn start_before(self, bytes: &[u8], at: usize) -> usize {
+        let unit = self.unit();
+        let from = at.saturating_sub(1) & !(unit - 1);
+        let is = |at: usize, half: fn(u32) -> bool| self.read(&bytes[at..]).is_some_and(half);
+        if unit == 2 && from >= 2 && is(from, low) && is(from - 2, high) {
+            return from - 2;
+        }
+        from
+    }
+
+    /// `c`'s bytes.
+    fn encode(self, c: char) -> Vec<u8> {
+        let mut units = [0; 2];
+        let units = c.encode_utf16(&mut units).iter();
+        match self {
+            Wide::Utf16Le => units.flat_map(|unit| unit.to_le_bytes()).collect(),
+            Wide::Utf16Be => units.flat_map(|unit| unit.to_be_bytes()).collect(),
+            Wide::Utf32Le => u32::from(c).to_le_bytes().to_vec(),
+            Wide::Utf32Be => u32::from(c).to_be_bytes().to_vec(),
+        }
+    }
+}
+
 impl Encoding {
+    /// How the engine reads UTF-16 or UTF-32, by its CRuby name, which says
+    /// the byte order: `UTF-16` and `UTF-32` alone are CRuby's dummy
+    /// encodings, which no pattern matches. `None` for any other encoding.
+    ///
+    /// A pattern in one of these is parsed from its characters, as UTF-8.
+    #[must_use]
+    pub fn wide(name: &str) -> Option<Encoding> {
+        Some(Encoding::Wide(match name {
+            "UTF-16LE" => Wide::Utf16Le,
+            "UTF-16BE" => Wide::Utf16Be,
+            "UTF-32LE" => Wide::Utf32Le,
+            "UTF-32BE" => Wide::Utf32Be,
+            _ => return None,
+        }))
+    }
+
+    /// Whether its characters are Unicode's, and so its classes and cases.
+    pub(crate) fn unicode(self) -> bool {
+        matches!(self, Encoding::Utf8 | Encoding::Wide(_))
+    }
+
     /// How the engine reads a multibyte encoding, by its CRuby name: the
     /// variants of UTF-8, EUC-JP and Shift_JIS as those, which they measure
     /// the same as, and the rest by their own boundaries. `None` for a
-    /// single-byte encoding, and for CESU-8, which is not read yet.
+    /// single-byte encoding, for UTF-16 and UTF-32, which are
+    /// [`Encoding::wide`]'s, and for CESU-8, which is not read yet.
     #[must_use]
     pub fn multibyte(name: &str) -> Option<Encoding> {
         Some(match name {
@@ -227,7 +358,7 @@ impl Encoding {
     pub(crate) fn multibyte_coded(self) -> bool {
         !matches!(
             self,
-            Encoding::Utf8 | Encoding::Binary | Encoding::Single(_)
+            Encoding::Utf8 | Encoding::Wide(_) | Encoding::Binary | Encoding::Single(_)
         )
     }
 
@@ -275,11 +406,14 @@ impl Encoding {
     /// one when `open` is set.
     fn measure(self, bytes: &[u8], open: bool) -> Option<usize> {
         let first = *bytes.first()?;
+        if let Encoding::Wide(wide) = self {
+            return wide.measure(bytes, open);
+        }
         let trail = |at: usize, ok: fn(u8) -> bool| bytes.get(at).copied().map_or(open, ok);
         let trails =
             |ok: &[fn(u8) -> bool]| ok.iter().enumerate().all(|(at, &ok)| trail(at + 1, ok));
         match self {
-            Encoding::Binary | Encoding::Single(_) => Some(1),
+            Encoding::Binary | Encoding::Single(_) | Encoding::Wide(_) => Some(1),
             Encoding::Utf8 => {
                 let width = match first {
                     0x00..=0x7f => 1,
@@ -387,7 +521,11 @@ impl Encoding {
     /// [`Encoding::uncarried`] refuses before matching.
     pub(crate) fn decode(self, bytes: &[u8]) -> Option<(char, usize)> {
         let first = *bytes.first()?;
-        // Every encoding here reads a byte below `0x80` at a character's start
+        if let Encoding::Wide(wide) = self {
+            let broken = || ('\u{fffd}', wide.unit().min(bytes.len()));
+            return Some(wide.char_at(bytes).unwrap_or_else(broken));
+        }
+        // Every other encoding here reads a byte below `0x80` at a character's start
         // as that ASCII character alone, so the usual subject skips measuring
         // it — which in UTF-8 meant validating it twice per character read.
         if first < 0x80 {
@@ -423,13 +561,14 @@ impl Encoding {
             Encoding::Gbk => !gbk_trail(b),
             Encoding::Gb18030 => !(gb_digit(b) || gbk_trail(b)),
             Encoding::EmacsMule => !mule_byte(b),
-            Encoding::Utf8 | Encoding::Binary | Encoding::Single(_) => true,
+            Encoding::Utf8 | Encoding::Wide(_) | Encoding::Binary | Encoding::Single(_) => true,
         }
     }
 
     /// Whether a character starts at byte `at` of `bytes`.
     ///
-    /// UTF-8 can tell from the byte itself. The other multibyte encodings
+    /// UTF-8 can tell from the byte itself, and UTF-16 and UTF-32 from where
+    /// it is and the unit there. The other multibyte encodings
     /// cannot — a trail byte is also a lead, or an ASCII letter — so this
     /// reads forward from the last byte that can only start a character, or
     /// the start.
@@ -445,6 +584,7 @@ impl Encoding {
         match self {
             Encoding::Binary | Encoding::Single(_) => true,
             Encoding::Utf8 => bytes.get(at).is_none_or(|&b| b & 0xc0 != 0x80),
+            Encoding::Wide(wide) => at >= bytes.len() || wide.start_before(bytes, at + 1) == at,
             _ => at >= bytes.len() || self.char_start_before(bytes, at + 1) == at,
         }
     }
@@ -452,6 +592,9 @@ impl Encoding {
     /// Where the character holding byte `at - 1` starts: the start of the
     /// character before `at`, for a `at` that is itself a boundary.
     pub(crate) fn char_start_before(self, bytes: &[u8], at: usize) -> usize {
+        if let Encoding::Wide(wide) = self {
+            return wide.start_before(bytes, at);
+        }
         if !self.multibyte_coded() {
             let mut from = at.saturating_sub(1);
             while from > 0 && !self.is_char_boundary(bytes, from) {
@@ -526,6 +669,9 @@ impl Encoding {
     pub fn char_bytes(self, c: char) -> Vec<u8> {
         if self == Encoding::Utf8 {
             return c.to_string().into_bytes();
+        }
+        if let Encoding::Wide(wide) = self {
+            return wide.encode(c);
         }
         let code = self.code(c);
         let used = match code {

@@ -57,6 +57,18 @@ pub const NOENCODING: i64 = 32;
 /// constructor takes these bits off before `Regexp#options` can see them.
 pub const LITERAL_ENCODING_SHIFT: u32 = 8;
 
+/// A match that was asked to stop: a signal, or a kill or raise from another
+/// thread, which the Ruby side meets before the match is made again.
+#[derive(Clone, Copy)]
+pub struct Stopped {
+    /// How long it had been matching. Made again, it does not listen until it
+    /// has been at it for twice as long, so that signals that keep coming
+    /// delay it and do not keep it from ending.
+    pub spent: Duration,
+    /// When it was due to give up, which its `timeout:` said when it began.
+    pub deadline: Option<Instant>,
+}
+
 /// Every pattern this heap has compiled, plus the literal cache.
 #[derive(Default)]
 pub struct Regexps {
@@ -68,6 +80,10 @@ pub struct Regexps {
     timeout: Option<Duration>,
     /// The `timeout:` a `Regexp.new` gave, by the compiled pattern's index.
     timeouts: HashMap<usize, Duration>,
+    /// Set by a match that stopped, for the primitive that made it to take,
+    /// and by `Regexp#__resume__`, for the match it makes again. Either is
+    /// taken before anything else can run.
+    pub stopped: Option<Stopped>,
     /// `/o` sites, keyed by the body they are in and their index within it.
     ///
     /// Not keyed by source: `/o` answers the *first* interpolation for ever, so
@@ -96,6 +112,7 @@ impl Regexps {
             cache: HashMap::new(),
             timeout: None,
             timeouts: HashMap::new(),
+            stopped: None,
             once: HashMap::new(),
             strings: HashMap::new(),
         }

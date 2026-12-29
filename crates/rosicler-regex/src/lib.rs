@@ -45,12 +45,12 @@ mod parse;
 mod property;
 mod single_byte;
 
-pub use exec::Match as RawMatch;
+pub use chars::Wide;
+pub use exec::{Limits, Match as RawMatch};
 pub use grapheme::cluster_end;
 pub use single_byte::Charset;
 
 use std::fmt;
-use std::time::Instant;
 
 /// What can go wrong, either when compiling a pattern or when running one.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -66,6 +66,8 @@ pub enum Error {
     /// The match ran past the deadline its caller gave it: `Regexp.timeout`,
     /// which the VM raises as `Regexp::TimeoutError`.
     Timeout,
+    /// The caller was asked to stop while the match ran, [`Limits::asked`].
+    Interrupted,
 }
 
 impl fmt::Display for Error {
@@ -75,6 +77,7 @@ impl fmt::Display for Error {
             Error::Unsupported(what) => write!(f, "{what} is not supported yet"),
             Error::Budget => write!(f, "regexp match took too many steps"),
             Error::Timeout => write!(f, "regexp match timeout"),
+            Error::Interrupted => write!(f, "regexp match interrupted"),
         }
     }
 }
@@ -177,6 +180,10 @@ pub enum Encoding {
     /// folding are Unicode's.
     #[default]
     Utf8,
+    /// UTF-16 and UTF-32, each in either byte order: UTF-8's characters,
+    /// classes and cases, spelled in units of two and four bytes. Only a
+    /// subject is in one: its patterns are parsed as UTF-8.
+    Wide(Wide),
     /// One character per byte, with only ASCII's classes and cases: BINARY,
     /// US-ASCII, and the code pages Onigmo classes nothing past ASCII in —
     /// IBM437, macRoman, Windows-1258 and the rest. A byte past ASCII is
@@ -392,22 +399,25 @@ impl Regex {
         start: usize,
         encoding: Encoding,
     ) -> Result<Option<Captures>, Error> {
-        self.find_until(haystack, start, encoding, None)
+        self.find_until(
+            haystack,
+            start,
+            encoding,
+            Limits::for_subject(haystack.len()),
+        )
     }
 
-    /// [`Regex::find_in`], giving up at `deadline` rather than after a step
-    /// budget when there is one.
+    /// [`Regex::find_in`], stopped by `limits` and nothing else.
     ///
     /// # Errors
     ///
-    /// [`Error::Timeout`] once `deadline` passes, or, with none,
-    /// [`Error::Budget`] if backtracking ran past its step budget.
+    /// The one each of [`Limits`] names, once it is reached.
     pub fn find_until(
         &self,
         haystack: &[u8],
         start: usize,
         encoding: Encoding,
-        deadline: Option<Instant>,
+        limits: Limits<'_>,
     ) -> Result<Option<Captures>, Error> {
         let subject = exec::Subject {
             bytes: haystack,
@@ -415,7 +425,7 @@ impl Regex {
         };
         Ok(self
             .program
-            .find_at(subject, start, deadline)?
+            .find_at(subject, start, limits)?
             .map(|m| Captures { caps: m.caps }))
     }
 
@@ -434,7 +444,7 @@ impl Regex {
         at: usize,
         anchor: usize,
         encoding: Encoding,
-        deadline: Option<Instant>,
+        limits: Limits<'_>,
     ) -> Result<Option<Captures>, Error> {
         let subject = exec::Subject {
             bytes: haystack,
@@ -442,7 +452,7 @@ impl Regex {
         };
         Ok(self
             .program
-            .match_anchored(subject, at, anchor, deadline)?
+            .match_anchored(subject, at, anchor, limits)?
             .map(|m| Captures { caps: m.caps }))
     }
 
@@ -466,10 +476,15 @@ impl Regex {
         start: usize,
         encoding: Encoding,
     ) -> Result<Option<Captures>, Error> {
-        self.match_until(haystack, start, encoding, None)
+        self.match_until(
+            haystack,
+            start,
+            encoding,
+            Limits::for_subject(haystack.len()),
+        )
     }
 
-    /// [`Regex::match_in`], with a deadline as [`Regex::find_until`] has.
+    /// [`Regex::match_in`], with limits as [`Regex::find_until`] has.
     ///
     /// # Errors
     ///
@@ -479,7 +494,7 @@ impl Regex {
         haystack: &[u8],
         start: usize,
         encoding: Encoding,
-        deadline: Option<Instant>,
+        limits: Limits<'_>,
     ) -> Result<Option<Captures>, Error> {
         let subject = exec::Subject {
             bytes: haystack,
@@ -487,7 +502,7 @@ impl Regex {
         };
         Ok(self
             .program
-            .match_at(subject, start, deadline)?
+            .match_anchored(subject, start, start, limits)?
             .map(|m| Captures { caps: m.caps }))
     }
 
@@ -555,6 +570,7 @@ pub fn escape(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Instant;
 
     fn find(pattern: &str, haystack: &str) -> Option<(usize, usize)> {
         Regex::new(pattern, Flags::default())
@@ -1397,21 +1413,87 @@ mod tests {
         assert_eq!(escape("1+1"), "1\\+1");
     }
 
+    /// Every way to split the run of `a`s fails for the same few reasons, and
+    /// each is found once.
     #[test]
-    fn a_pathological_pattern_refuses_rather_than_hangs() {
-        let re = Regex::new("(a+)+b", Flags::default()).expect("compiles");
-        assert_eq!(re.is_match(&"a".repeat(60)), Err(Error::Budget));
+    fn a_pathological_pattern_answers_as_fast_as_it_fails() {
+        for pattern in [
+            "(a+)+b",
+            "^(a*)*$",
+            "(?:a|a)*b",
+            "(?:a?){30}a{30}b",
+            "(?>(?:a|a)*b)",
+        ] {
+            let re = Regex::new(pattern, Flags::default()).expect("compiles");
+            let subject = format!("{}x", "a".repeat(5_000));
+            assert_eq!(re.is_match(&subject), Ok(false), "{pattern}");
+        }
     }
 
+    /// Onigmo's limit on a pattern's own nesting, and a match as deep.
     #[test]
-    fn deep_recursion_refuses_rather_than_overflows_the_stack() {
-        // Each level re-enters the matcher through the atomic group.
-        let re = Regex::new("(?<p>\\((?>[^()]|\\g<p>)*\\))", Flags::default()).expect("compiles");
-        let deep = format!("{}{}", "(".repeat(20_000), ")".repeat(20_000));
-        assert_eq!(re.find_at(&deep, 0), Err(Error::Budget));
-        let nested = format!("{}{}", "(".repeat(200), ")".repeat(200));
-        let found = re.find_at(&nested, 0).expect("runs").expect("matches");
-        assert_eq!(found.group(0), Some((0, 400)));
+    fn a_pattern_nests_as_deep_as_onigmos() {
+        let nested = |open: &str, close: &str, depth: usize| {
+            Regex::new(
+                &format!("{}a{}", open.repeat(depth), close.repeat(depth)),
+                Flags::default(),
+            )
+        };
+        // A debug build's frames are too large for a test's own stack.
+        let deep = move || {
+            for (open, close, matches) in
+                [("(", ")", true), ("(?=a", ")", false), ("[a", "]", true)]
+            {
+                let re = nested(open, close, 4095).expect("compiles");
+                assert_eq!(re.is_match("a"), Ok(matches), "{open}");
+                assert_eq!(
+                    nested(open, close, 4096).err(),
+                    Some(Error::Syntax("parse depth limit over".into()))
+                );
+            }
+        };
+        std::thread::Builder::new()
+            .stack_size(256 << 20)
+            .spawn(deep)
+            .expect("starts")
+            .join()
+            .expect("neither overflows nor fails");
+    }
+
+    /// What follows a backreference depends on what it captured, so nothing is
+    /// remembered and the budget is what ends the match, as `Regexp.timeout`
+    /// or an interrupt does in Ruby.
+    #[test]
+    fn a_pathological_backreference_refuses_rather_than_hangs() {
+        let re = Regex::new("(a+)+\\1b", Flags::default()).expect("compiles");
+        assert_eq!(re.is_match(&"a".repeat(60)), Err(Error::Budget));
+        let asked = || true;
+        let limits = Limits {
+            asked: Some(&asked),
+            ..Limits::default()
+        };
+        assert_eq!(
+            re.find_until("a".repeat(60).as_bytes(), 0, Encoding::Utf8, limits),
+            Err(Error::Interrupted)
+        );
+    }
+
+    /// Each level re-enters the matcher through the atomic group, on the heap.
+    #[test]
+    fn deep_recursion_does_not_overflow_the_stack() {
+        let nested = |depth: usize| format!("{}{}", "(".repeat(depth), ")".repeat(depth));
+        for pattern in [
+            "(?<p>\\((?>[^()]|\\g<p>)*\\))",
+            "(?<p>\\((?=(?:[^()]|\\g<p>)*(\\)))(?:[^()]|\\g<p>)*\\))",
+        ] {
+            let depth = if pattern.contains("?=") { 12 } else { 20_000 };
+            let re = Regex::new(pattern, Flags::default()).expect("compiles");
+            let found = re
+                .find_at(&nested(depth), 0)
+                .expect("runs")
+                .expect("matches");
+            assert_eq!(found.group(0), Some((0, depth * 2)));
+        }
         // No atomic group, but a call chain as long as the subject, dropped
         // when the attempt fails.
         let long = "a".repeat(300_000);
@@ -1435,16 +1517,21 @@ mod tests {
     /// stops a pattern that backtracks without end.
     #[test]
     fn a_deadline_stops_a_match_the_budget_would_not() {
-        let re = Regex::new("^(a*)*$", Flags::default()).expect("compiles");
+        let re = Regex::new("^(a*)*\\1b$", Flags::default()).expect("compiles");
         let subject = format!("{}x", "a".repeat(100_000));
         let deadline = Instant::now() + std::time::Duration::from_millis(1);
         assert_eq!(
-            re.find_until(subject.as_bytes(), 0, Encoding::Utf8, Some(deadline)),
+            re.find_until(
+                subject.as_bytes(),
+                0,
+                Encoding::Utf8,
+                Limits::until(deadline)
+            ),
             Err(Error::Timeout)
         );
         // A match that finishes in time is answered as without one.
         let deadline = Instant::now() + std::time::Duration::from_secs(60);
-        let found = re.find_until(b"aaa", 0, Encoding::Utf8, Some(deadline));
+        let found = re.find_until(b"aab", 0, Encoding::Utf8, Limits::until(deadline));
         assert_eq!(found.map(|c| c.and_then(|c| c.group(0))), Ok(Some((0, 3))));
     }
 }

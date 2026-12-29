@@ -103,10 +103,10 @@ fn classify(c: char) -> Char {
 }
 
 /// Where the cluster that starts at `sp` ends, or `None` at the end of the
-/// subject. Outside UTF-8 a cluster is a CRLF pair or one character, which is
+/// subject. Outside Unicode a cluster is a CRLF pair or one character, which is
 /// Onigmo's `\X` for an encoding without Unicode's tables.
 pub(crate) fn grapheme_end(haystack: Subject<'_>, sp: usize) -> Option<usize> {
-    if haystack.enc != Encoding::Utf8 {
+    if !haystack.enc.unicode() {
         let (first, width) = haystack.next_char(sp)?;
         let end = sp + width;
         let crlf = first == '\r' && haystack.bytes.get(end) == Some(&b'\n');
@@ -115,7 +115,7 @@ pub(crate) fn grapheme_end(haystack: Subject<'_>, sp: usize) -> Option<usize> {
     cluster_end(
         |at| haystack.next_char(at).map(|(c, width)| (Some(c), width)),
         sp,
-        false,
+        matches!(haystack.enc, Encoding::Wide(_)),
     )
 }
 

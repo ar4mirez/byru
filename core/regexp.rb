@@ -104,6 +104,14 @@ class Regexp
     __case_eq__(text)
   end
 
+  # A match that was asked to stop, made again: whatever asked goes first, and
+  # may raise. `which` is the primitive that made it, and `spent` and `left`
+  # how long it had been matching and has until its timeout, in nanoseconds.
+  def __again__(which, spent, left, receiver, args, &block)
+    Thread.__check_interrupts__
+    __resume__(which, spent, left, receiver, args, &block)
+  end
+
   # What `===` matches `other` as, or nil when it is not String-like.
   def __case_text__(other)
     return other if String === other
@@ -166,8 +174,17 @@ class Regexp
 
   def self.__escape_chars__(text)
     out = String.new(encoding: text.encoding)
+    dummy = text.encoding.dummy?
+    wide = !dummy && !text.encoding.ascii_compatible?
     text.each_char do |c|
-      escaped = c.bytesize == 1 ? ESCAPES[c.getbyte(0)] : nil
+      escaped =
+        if wide
+          code = c.valid_encoding? ? c.ord : 128
+          ESCAPES[code].encode(text.encoding) if code < 128 && ESCAPES[code]
+        elsif c.bytesize == 1
+          spelled = ESCAPES[c.getbyte(0)]
+          dummy ? spelled&.dup&.force_encoding(text.encoding) : spelled
+        end
       escaped.nil? ? out << c : out << escaped
     end
     out.force_encoding(Encoding::US_ASCII) if out.ascii_only?
@@ -288,7 +305,7 @@ class Regexp
         part
       end
       encoding = wide || fixed || Encoding::BINARY
-      separator = encoding.ascii_compatible? ? "|" : "|".encode(encoding)
+      separator = encoding.ascii_compatible? || encoding.dummy? ? "|" : "|".encode(encoding)
       Regexp.new(parts.map(&:b).join(separator.b).force_encoding(encoding))
     end
 
