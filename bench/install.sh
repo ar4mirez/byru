@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Cold and warm `rosicler install` of a real lockfile (#91, docs/package-manager.md,
+# Cold and warm `byru install` of a real lockfile (#91, docs/package-manager.md,
 # "Validation targets"), beside `curl` fetching the same `.gem` files, which is
 # what the network costs, and `bundle install` of the same when `bundle` is
 # found.
@@ -18,14 +18,14 @@
 #
 # `bench/install/rails/` is the Gemfile `rails new` writes (Rails 8.1) and the
 # lockfile `bundle lock --add-checksums` resolves for it, with `json` kept to
-# the major version of Rosicler's built-in (its Gemfile says why).
+# the major version of Byru's built-in (its Gemfile says why).
 #
 # Measuring needs the network: it fetches from rubygems.org into a directory
-# the script makes for the run and removes after it, so `~/.rosicler` and
+# the script makes for the run and removes after it, so `~/.byru` and
 # `~/.bundle` are never touched. The cases, each run RUNS times, the median and
 # the fastest wall time kept, with the median CPU time (user + sys):
 #
-#   curl          the `.gem` files `rosicler install` fetched, 32 at a time
+#   curl          the `.gem` files `byru install` fetched, 32 at a time
 #   cold          an empty store and no index cache, a fresh project: every
 #                 gem downloaded, verified, unpacked and linked
 #   warm          every gem already in the store, a fresh project: links,
@@ -41,7 +41,7 @@
 #
 # Numbers live in `bench/` (docs/roadmap.md, rule 7): results.tsv is written
 # here and the table is rendered from it, so neither is ever typed.
-# `crates/rosicler-cli/tests/install_bench.rs` runs `--check`, offline.
+# `crates/byru-cli/tests/install_bench.rs` runs `--check`, offline.
 
 set -euo pipefail
 
@@ -53,7 +53,7 @@ readme="$repo_root/bench/README.md"
 begin='<!-- install table: written by bench/install.sh; do not edit -->'
 end='<!-- end install table -->'
 # The case a warm install is, which `--check` holds to under a second.
-warm_case="rosicler install, warm"
+warm_case="byru install, warm"
 
 sha256() {
   if command -v sha256sum > /dev/null; then sha256sum "$1" | cut -d' ' -f1
@@ -63,14 +63,14 @@ sha256() {
 # A results file -> the Markdown table, on standard output.
 render() {
   LC_ALL=C awk -F'\t' '
-    $1 == "rosicler" { rosicler = $2 }
+    $1 == "byru" { byru = $2 }
     $1 == "lockfile" { lock = $2 }
     $1 == "gems" { gems = $2 }
     $1 == "runs" { runs = $2 }
     $1 == "bundler" { bundler = $2 }
     $1 == "case" { n++; name[n] = $2; med[n] = $3; min[n] = $4; cpu[n] = $5 }
     END {
-      print "Rosicler at `" rosicler "`, `" lock "`: " gems "; " runs "."
+      print "Byru at `" byru "`, `" lock "`: " gems "; " runs "."
       if (bundler != "") print "Bundler: `" bundler "`."
       print ""
       print "| case | median wall | fastest wall | median CPU |"
@@ -129,15 +129,15 @@ esac
 
 lock="$(cd "$(dirname "${1:-$default_lock}")" && pwd)/$(basename "${1:-$default_lock}")"
 runs="${RUNS:-5}"
-rosicler="$repo_root/target/release/rosicler"
+byru="$repo_root/target/release/byru"
 [[ -f "$(dirname "$lock")/Gemfile" ]] || { echo "bench/install.sh: no Gemfile beside $lock" >&2; exit 1; }
 [[ "$runs" =~ ^[1-9][0-9]*$ ]] || { echo "bench/install.sh: RUNS must be a positive number" >&2; exit 1; }
 
-(cd "$repo_root" && cargo build --release -p rosicler-cli --quiet)
+(cd "$repo_root" && cargo build --release -p byru-cli --quiet)
 
-work="$(mktemp -d "${TMPDIR:-/tmp}/rosicler-bench-install.XXXXXX")"
+work="$(mktemp -d "${TMPDIR:-/tmp}/byru-bench-install.XXXXXX")"
 trap 'rm -rf -- "$work"' EXIT
-export ROSICLER_HOME="$work/home"
+export BYRU_HOME="$work/home"
 app="$work/app"
 mkdir "$app"
 cp "$lock" "$app/Gemfile.lock"
@@ -151,18 +151,18 @@ timed() {
   { time "$@" > /dev/null 2>&1; } 2>&1
 }
 
-rosicler_cold_once() {
-  rm -rf -- "$ROSICLER_HOME/store" "$ROSICLER_HOME/index" "$app/.rosicler"
-  (cd "$app" && "$rosicler" install)
+byru_cold_once() {
+  rm -rf -- "$BYRU_HOME/store" "$BYRU_HOME/index" "$app/.byru"
+  (cd "$app" && "$byru" install)
 }
 
-rosicler_warm_once() {
-  rm -rf -- "$app/.rosicler"
-  (cd "$app" && "$rosicler" install)
+byru_warm_once() {
+  rm -rf -- "$app/.byru"
+  (cd "$app" && "$byru" install)
 }
 
-rosicler_again_once() {
-  (cd "$app" && "$rosicler" install)
+byru_again_once() {
+  (cd "$app" && "$byru" install)
 }
 
 curl_once() {
@@ -211,21 +211,21 @@ measure() {
 }
 
 # One cold install first, untimed: what it fetched is what curl fetches.
-if ! rosicler_cold_once > "$work/install.log" 2>&1; then
+if ! byru_cold_once > "$work/install.log" 2>&1; then
   cat "$work/install.log" >&2
-  echo "bench/install.sh: rosicler install of $lock failed" >&2
+  echo "bench/install.sh: byru install of $lock failed" >&2
   exit 1
 fi
 urls=()
 linked=0
-for gem in "$app"/.rosicler/gem_home/gems/*; do
+for gem in "$app"/.byru/gem_home/gems/*; do
   linked=$((linked + 1))
   # A gem from the store, not a built-in: `<full name>` is its `.gem`'s name.
-  if [[ "$(readlink "$gem")" == "$ROSICLER_HOME/store/gems/"* ]]; then
+  if [[ "$(readlink "$gem")" == "$BYRU_HOME/store/gems/"* ]]; then
     urls+=("https://rubygems.org/gems/$(basename "$gem").gem")
   fi
 done
-bytes="$(( $(du -sk "$ROSICLER_HOME/store/gems" | cut -f1) * 1024 ))"
+bytes="$(( $(du -sk "$BYRU_HOME/store/gems" | cut -f1) * 1024 ))"
 
 rev="$(git -C "$repo_root" rev-parse --short HEAD)"
 # Only the installer decides the numbers; an edit under bench/ does not.
@@ -233,7 +233,7 @@ git -C "$repo_root" diff --quiet HEAD -- crates core lib stdlib || rev="$rev wit
 relative="${lock#"$repo_root"/}"
 {
   echo "# Written by bench/install.sh. Seconds; do not edit."
-  printf 'rosicler\t%s\n' "$rev"
+  printf 'byru\t%s\n' "$rev"
   printf 'lockfile\t%s\t%s\n' "$relative" "$(sha256 "$lock")"
   printf 'gems\t%s gems installed, %s of them fetched (%s MB unpacked)\n' \
     "$linked" "${#urls[@]}" "$((bytes / 1000000))"
@@ -245,9 +245,9 @@ relative="${lock#"$repo_root"/}"
 } > "$out"
 
 measure "curl, the same .gem files" curl_once
-measure "rosicler install, cold" rosicler_cold_once
-measure "$warm_case" rosicler_warm_once
-measure "rosicler install, again" rosicler_again_once
+measure "byru install, cold" byru_cold_once
+measure "$warm_case" byru_warm_once
+measure "byru install, again" byru_again_once
 if command -v bundle > /dev/null; then
   measure "bundle install, cold" bundle_cold_once
   measure "bundle install, again" bundle_again_once

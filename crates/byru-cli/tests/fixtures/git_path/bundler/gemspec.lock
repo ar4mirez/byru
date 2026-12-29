@@ -1,0 +1,24 @@
+PATH
+  remote: .
+  specs:
+    app (0.3.0)
+
+GEM
+  remote: @SOURCE@/
+  specs:
+    shared (1.0.0)
+
+PLATFORMS
+  ruby
+  x86_64-linux
+
+DEPENDENCIES
+  app!
+  shared (~> 1.0)
+
+CHECKSUMS
+  app (0.3.0)
+  shared (1.0.0) sha256=3e2a00440cdd3c380b1eec745130265fc66dd970681929f9e8ee8ebb72dbcbd7
+
+BUNDLED WITH
+  4.0.20

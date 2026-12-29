@@ -4,10 +4,10 @@
 #
 #   scripts/bench.sh                 every benchmark
 #   scripts/bench.sh regex_captures  one of them
-#   scripts/bench.sh io_gets         a Ruby one, `bench/io_gets.rb`, on Rosicler
+#   scripts/bench.sh io_gets         a Ruby one, `bench/io_gets.rb`, on Byru
 #   scripts/bench.sh install         a script one, `bench/install.sh` (#91)
 #   scripts/bench.sh --ruby          the same regex patterns on system ruby
-#   scripts/bench.sh --yjit-bench    the yjit-bench subset on Rosicler and ruby
+#   scripts/bench.sh --yjit-bench    the yjit-bench subset on Byru and ruby
 #                                    (#63); rewrites the table in bench/README.md
 #   scripts/bench.sh --yjit-bench-table  re-render that table from results.tsv
 #   scripts/bench.sh --yjit-bench-check  fail if the table is not results.tsv
@@ -35,11 +35,11 @@ patterns="$repo_root/bench/regex-patterns.txt"
 # `bench/yjit-bench/benchmarks/` holds benchmarks copied verbatim from
 # ruby-bench (formerly yjit-bench) at the commit named in
 # `bench/yjit-bench/README.md`; `lib/harness/loader.rb` beside them is ours. A
-# run times each one on the release `rosicler`, on `ruby --disable-yjit` and on
+# run times each one on the release `byru`, on `ruby --disable-yjit` and on
 # `ruby --yjit`, through that one harness, writes the medians to
 # `results.tsv`, and renders the table in `bench/README.md` from that file.
 # The table is only ever written here, and `--yjit-bench-check` (run by
-# `crates/rosicler-cli/tests/yjit_bench.rs`) fails when it is not what
+# `crates/byru-cli/tests/yjit_bench.rs`) fails when it is not what
 # `results.tsv` renders to.
 
 yb_dir="$repo_root/bench/yjit-bench"
@@ -103,14 +103,14 @@ yb_median() {
 yb_render() {
   # The C locale, so a decimal point is a point wherever this runs.
   LC_ALL=C awk -F'\t' '
-    $1 == "rosicler" { rosicler = $2 }
+    $1 == "byru" { byru = $2 }
     $1 == "ruby" { ruby = $2 }
     $1 == "iterations" { itrs = $2 }
     $1 == "bench" { n++; name[n] = $2; sp[n] = $3; interp[n] = $4; yjit[n] = $5 }
     END {
-      print "Rosicler at `" rosicler "`, against `" ruby "`. " itrs "."
+      print "Byru at `" byru "`, against `" ruby "`. " itrs "."
       print ""
-      print "| benchmark | Rosicler | `ruby --disable-yjit` | Rosicler ÷ interpreter | within 1.5× | `ruby --yjit` |"
+      print "| benchmark | Byru | `ruby --disable-yjit` | Byru ÷ interpreter | within 1.5× | `ruby --yjit` |"
       print "|---|---:|---:|---:|:---:|---:|"
       for (i = 1; i <= n; i++) {
         r = sprintf("%.2f", sp[i] / interp[i])
@@ -154,8 +154,8 @@ yb_write_table() {
 
 yb_run() {
   command -v ruby >/dev/null || { echo "bench.sh: no ruby on PATH" >&2; return 2; }
-  cargo build --release -p rosicler-cli
-  local rosicler="$repo_root/target/release/rosicler"
+  cargo build --release -p byru-cli
+  local byru="$repo_root/target/release/byru"
   local rev
   rev="$(git -C "$repo_root" rev-parse --short HEAD)"
   # Only the engine decides the numbers; an edit under bench/ does not.
@@ -167,18 +167,18 @@ yb_run() {
   yb_probe
   {
     echo "# Written by scripts/bench.sh --yjit-bench. Medians in milliseconds; do not edit."
-    printf 'rosicler\t%s\n' "$rev"
+    printf 'byru\t%s\n' "$rev"
     printf 'ruby\t%s\n' "$(ruby --disable-yjit -e 'print RUBY_DESCRIPTION')"
     printf 'iterations\t%s warmup and the median of %s timed iterations each%s\n' "$warmup" "$timed" "$yb_pinning"
-    printf '#\tbenchmark\trosicler\truby --disable-yjit\truby --yjit\n'
+    printf '#\tbenchmark\tbyru\truby --disable-yjit\truby --yjit\n'
   } > "$tmp"
   local name path s i y
   while IFS=$'\t' read -r name path; do
     echo "== $name" >&2
-    s="$(yb_median 600 "$rosicler" run "$path")" || return 1
+    s="$(yb_median 600 "$byru" run "$path")" || return 1
     i="$(yb_median 120 ruby --disable-yjit "$path")" || return 1
     y="$(yb_median 120 ruby --yjit "$path")" || return 1
-    echo "   rosicler $s ms, ruby --disable-yjit $i ms, ruby --yjit $y ms" >&2
+    echo "   byru $s ms, ruby --disable-yjit $i ms, ruby --yjit $y ms" >&2
     printf 'bench\t%s\t%s\t%s\t%s\n' "$name" "$s" "$i" "$y" >> "$tmp"
   done < <(yb_list)
   mv "$tmp" "$yb_results"
@@ -215,11 +215,11 @@ if [[ "${1:-}" == "--ruby" ]]; then
   exit 0
 fi
 
-# A `bench/*.rb` runs on the release `rosicler`, and on `ruby --yjit` by hand:
+# A `bench/*.rb` runs on the release `byru`, and on `ruby --yjit` by hand:
 # its header says how.
 run_ruby_bench() {
   echo "== $1"
-  "$repo_root/target/release/rosicler" run "$1"
+  "$repo_root/target/release/byru" run "$1"
 }
 
 # `cargo bench` with `harness = false` just runs each `main`, so a name selects
@@ -231,14 +231,14 @@ if [[ $# -gt 0 ]]; then
     exec "$repo_root/bench/$1.sh" "${@:2}"
   fi
   if [[ -f "$repo_root/bench/$1.rb" ]]; then
-    cargo build --release -p rosicler-cli
+    cargo build --release -p byru-cli
     run_ruby_bench "$repo_root/bench/$1.rb"
     exit 0
   fi
   exec cargo bench --bench "$1"
 fi
 cargo bench --benches
-cargo build --release -p rosicler-cli
+cargo build --release -p byru-cli
 for bench in "$repo_root"/bench/*.rb; do
   run_ruby_bench "$bench"
 done

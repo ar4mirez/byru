@@ -1,6 +1,6 @@
 # `etc` (#111), as CRuby 4.0 ships it. CRuby's is `ext/etc/etc.c`, a C
 # extension with no Ruby half; here it is Ruby over the C library calls in
-# `rosicler-vm/src/etc.rs`, the `__etc_*__` primitives. What each method
+# `byru-vm/src/etc.rs`, the `__etc_*__` primitives. What each method
 # answers, raises and how it converts its argument follows `etc.c`, measured
 # against CRuby 4.0.9 on Linux.
 #
@@ -214,7 +214,7 @@ module Etc
 
   # --- the system ------------------------------------------------------------
 
-  # CRuby answers the directory it was configured with; Rosicler has no install
+  # CRuby answers the directory it was configured with; Byru has no install
   # prefix of its own, so it answers the system's, which is what a CRuby built
   # for `/usr` answers.
   def self.sysconfdir = "/etc".b

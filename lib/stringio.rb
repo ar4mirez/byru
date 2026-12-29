@@ -1,7 +1,7 @@
 # StringIO — an IO over a String (#56).
 #
 # CRuby's is a C extension, `ext/stringio/stringio.c`; this is the same
-# behaviour in Ruby, which is what a built-in gem's C half becomes in Rosicler
+# behaviour in Ruby, which is what a built-in gem's C half becomes in Byru
 # when Ruby can say it (`docs/engine.md`, "Built-in gems"). It is loaded by
 # `require "stringio"`, not at boot.
 #

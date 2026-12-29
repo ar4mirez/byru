@@ -1,6 +1,7 @@
 # Changelog
 
-Notable changes to Rosicler, named Spinel until the rename below, newest first.
+Notable changes to Byru, newest first. The project was named Spinel, then
+Rosicler, before the rename below, and the entries keep the name of their time.
 The one release so far, v0.1.0, is not split out here, so every entry is under
 Unreleased. A change marked **Breaking** changes something a tool outside the
 engine can see: a command's output, a file format, or the bytecode a tool
@@ -10,21 +11,24 @@ reads.
 
 ### Changed
 
-- **Breaking: Spinel is now Rosicler**
-  ([#944](https://github.com/ar4mirez/rosicler/pull/944),
-  [#945](https://github.com/ar4mirez/rosicler/pull/945)). Another Ruby project
-  already has the name Spinel. The command is `rosicler`, `RUBY_ENGINE` is
-  `"rosicler"`, variables are `ROSICLER_*`, the folders are `~/.rosicler` and a
-  project's `.rosicler/`, the version file is `.rosicler-version`, the
-  native-extension crate is `rosicler-ext` with `.rosicler` files, and the
-  substitute gems are `*-rosicler`. The old names are not read. Upgrading from
-  a build named `spinel`: install gems again with `rosicler install` (the
-  commands `spinel` installed start `#!/usr/bin/env spinel`, which `rosicler`
-  does not run as its own), rebuild native extensions against `rosicler-ext`,
-  and use the new command, variables, folders, version file and gem names. An
-  app already compiled with `build --compile` keeps working, since it carries
-  its own binary. `build --target` needs a release under the new name, and none
-  is published yet: the only release, v0.1.0, is Spinel.
+- **Breaking: Spinel is now Byru.** Another Ruby project already has the name
+  Spinel. The one release so far, v0.1.0, is Spinel and installs `spinel`. For
+  one day in between, with no release, the project was named Rosicler
+  ([#944](https://github.com/ar4mirez/byru/pull/944),
+  [#945](https://github.com/ar4mirez/byru/pull/945)). The command is `byru`,
+  `RUBY_ENGINE` is `"byru"`, variables are `BYRU_*`, the folders are `~/.byru`
+  and a project's `.byru/`, the version file is `.byru-version`, the
+  native-extension crate is `byru-ext` with `.byru` files, and the substitute
+  gems are `*-byru`. The old names, of Spinel and of Rosicler, are not read.
+  Upgrading from a build with either name: install gems again with
+  `byru install` (the commands the old one installed start
+  `#!/usr/bin/env spinel` or `#!/usr/bin/env rosicler`, which `byru` does not
+  run as its own), rebuild native extensions against `byru-ext`, and use the new
+  command, variables, folders, version file and gem names. The old folders are
+  left as they are and can be deleted. An app already compiled with
+  `build --compile` keeps working, since it carries its own binary.
+  `build --target` needs a release under the name Byru, and none is published
+  yet.
 
 ### Added
 

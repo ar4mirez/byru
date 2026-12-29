@@ -3,7 +3,7 @@
 # sizes `sample_spec.rb`'s "samples evenly" draws (#697). Every draw is
 # `Random#__limited__` over MT19937, which is what this measures.
 #
-#   target/release/rosicler run bench/array_sample.rb
+#   target/release/byru run bench/array_sample.rb
 #   ruby --yjit bench/array_sample.rb
 #
 # Numbers go in the pull request, not here (`docs/roadmap.md`, rule 7).

@@ -4,18 +4,18 @@
 #
 #   scripts/spec-report.sh [--table] [--blocked=N] LISTING...
 #
-# Each LISTING is one process's stdout under `ROSICLER_SPEC_LIST=1`: a `LIST`
+# Each LISTING is one process's stdout under `BYRU_SPEC_LIST=1`: a `LIST`
 # line per record, `LIST<TAB>kind<TAB>file<TAB>description<TAB>detail`, the
-# kinds as `spec/rosicler/report.rb` lists them. `scripts/spec.sh` runs a process
+# kinds as `spec/byru/report.rb` lists them. `scripts/spec.sh` runs a process
 # per few spec files and hands their listings here; nothing else should need to.
 #
-# The report is the one `RosiclerReport.report` prints for a single process,
+# The report is the one `ByruReport.report` prints for a single process,
 # with `--blocked=N` capping the ranking of reasons (default 20, 0 for all).
 # `--table` prints `bench/spec-status.md` instead. Either way it exits 1 when
 # an example failed or a tag cannot be used, as one process does.
 #
-# awk, not Ruby on Rosicler: a corpus run is tens of thousands of records, and
-# Rosicler is not yet fast enough to merge them quickly. Nothing here is more
+# awk, not Ruby on Byru: a corpus run is tens of thousands of records, and
+# Byru is not yet fast enough to merge them quickly. Nothing here is more
 # than counting.
 
 set -euo pipefail
@@ -109,7 +109,7 @@ else
   if [[ -n "$ranked" ]]; then
     reasons="$(printf '%s\n' "$ranked" | wc -l | tr -d ' ')"
     echo
-    echo "blocked by, most examples first (https://github.com/ar4mirez/rosicler/milestones):"
+    echo "blocked by, most examples first (https://github.com/ar4mirez/byru/milestones):"
     shown="$reasons"
     [[ "$blocked" -ne 0 && "$blocked" -lt "$reasons" ]] && shown="$blocked"
     printf '%s\n' "$ranked" | head -n "$shown" | awk -F'\t' '{ printf "%7d  %s\n", $1, $2 }'

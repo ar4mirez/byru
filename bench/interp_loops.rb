@@ -1,7 +1,7 @@
 # What the interpreter itself costs: a loop, a call, a block, an index — each
 # 200,000 times, with nothing in the body worth measuring (#299).
 #
-#   target/release/rosicler run bench/interp_loops.rb
+#   target/release/byru run bench/interp_loops.rb
 #   ruby --yjit bench/interp_loops.rb
 #
 # Numbers go in the pull request, not here (`docs/roadmap.md`, rule 7).

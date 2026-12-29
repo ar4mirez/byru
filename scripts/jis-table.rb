@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# The oracle behind `crates/rosicler-vm/src/jis_table.rs` (#378): how CRuby maps
+# The oracle behind `crates/byru-vm/src/jis_table.rs` (#378): how CRuby maps
 # EUC-JP, Shift_JIS, Windows-31J and CP51932 (#419) to Unicode and back. The mapping is a table,
 # not arithmetic, so it is measured through `String#encode` on a real Ruby
 # rather than copied from a standard: what CRuby's `enc/trans/JIS` tables say
@@ -27,7 +27,7 @@
 # CRuby here too, so a Ruby that changes any of it fails CI. What CP50220 makes
 # of the half-width katakana, which it writes full-width, is tabled.
 
-TABLE = File.expand_path("../crates/rosicler-vm/src/jis_table.rs", __dir__)
+TABLE = File.expand_path("../crates/byru-vm/src/jis_table.rs", __dir__)
 CELLS = 94 * 94
 ENCODINGS = %w[EUC-JP Shift_JIS Windows-31J CP51932].freeze
 

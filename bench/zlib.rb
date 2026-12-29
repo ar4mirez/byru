@@ -3,7 +3,7 @@
 # gunzipped, and the two per-call paths a program streams through, a
 # GzipWriter fed a line at a time and a GzipReader read a line at a time.
 #
-#   target/release/rosicler run bench/zlib.rb
+#   target/release/byru run bench/zlib.rb
 #   ruby --yjit bench/zlib.rb
 #
 # Numbers go in the pull request, not here (`docs/roadmap.md`, rule 7).

@@ -4,7 +4,7 @@
 # buffer.
 #
 #   scripts/bench.sh io_gets
-#   target/release/rosicler run bench/io_gets.rb
+#   target/release/byru run bench/io_gets.rb
 #   ruby --yjit bench/io_gets.rb
 #
 # One file for both sides, so neither can quietly measure something else.
@@ -19,7 +19,7 @@ def time(label)
   puts "#{label}: #{elapsed.round(1)} ms"
 end
 
-Dir.mktmpdir("rosicler-bench-io-gets") do |dir|
+Dir.mktmpdir("byru-bench-io-gets") do |dir|
   [1000, 2000, 4000, 16000].each do |k|
     n = File.join(dir, "lines-#{k}")
     File.write(n, "hello world line\n" * k)

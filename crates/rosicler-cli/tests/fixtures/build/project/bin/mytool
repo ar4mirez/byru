@@ -1,5 +1,0 @@
-#!/usr/bin/env rosicler
-require_relative "../lib/greet"
-require "alpha"
-
-puts Greet.line(Alpha.word)

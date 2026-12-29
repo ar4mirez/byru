@@ -2,18 +2,18 @@
 resolver = "3"
 members = [
   "crates/*",
-  "gems/nio4r-rosicler/ext/nio4r_rosicler",
-  "gems/pg-rosicler/ext/pg_rosicler",
-  "gems/puma-rosicler/ext/puma_rosicler",
-  "gems/sqlite3-rosicler/ext/sqlite3_rosicler",
+  "gems/nio4r-byru/ext/nio4r_byru",
+  "gems/pg-byru/ext/pg_byru",
+  "gems/puma-byru/ext/puma_byru",
+  "gems/sqlite3-byru/ext/sqlite3_byru",
 ]
-# pg-rosicler's extension links the system's libpq, so only `--workspace` and
-# `--package pg-rosicler` build it.
+# pg-byru's extension links the system's libpq, so only `--workspace` and
+# `--package pg-byru` build it.
 default-members = [
   "crates/*",
-  "gems/nio4r-rosicler/ext/nio4r_rosicler",
-  "gems/puma-rosicler/ext/puma_rosicler",
-  "gems/sqlite3-rosicler/ext/sqlite3_rosicler",
+  "gems/nio4r-byru/ext/nio4r_byru",
+  "gems/puma-byru/ext/puma_byru",
+  "gems/sqlite3-byru/ext/sqlite3_byru",
 ]
 
 [workspace.package]
@@ -21,16 +21,16 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
 license = "MIT"
-repository = "https://github.com/ar4mirez/rosicler"
+repository = "https://github.com/ar4mirez/byru"
 
 [workspace.dependencies]
-rosicler-ast = { path = "crates/rosicler-ast", version = "0.1.0" }
-rosicler-core = { path = "crates/rosicler-core", version = "0.1.0" }
-rosicler-ext = { path = "crates/rosicler-ext", version = "0.1.0" }
-rosicler-jit = { path = "crates/rosicler-jit", version = "0.1.0" }
-rosicler-parse = { path = "crates/rosicler-parse", version = "0.1.0" }
-rosicler-regex = { path = "crates/rosicler-regex", version = "0.1.0" }
-rosicler-vm = { path = "crates/rosicler-vm", version = "0.1.0" }
+byru-ast = { path = "crates/byru-ast", version = "0.1.0" }
+byru-core = { path = "crates/byru-core", version = "0.1.0" }
+byru-ext = { path = "crates/byru-ext", version = "0.1.0" }
+byru-jit = { path = "crates/byru-jit", version = "0.1.0" }
+byru-parse = { path = "crates/byru-parse", version = "0.1.0" }
+byru-regex = { path = "crates/byru-regex", version = "0.1.0" }
+byru-vm = { path = "crates/byru-vm", version = "0.1.0" }
 clap = { version = "4", features = ["derive"] }
 # The JIT (phase 6, #120). 0.121 is the newest whose `rust-version` the
 # workspace's allows.
@@ -48,7 +48,7 @@ unsafe_op_in_unsafe_fn = "warn"
 mut_from_ref = "deny"
 
 # Cranelift's code generator unoptimised makes a debug build's JIT, and so
-# `rosicler-jit`'s tests, several times slower to compile each body.
+# `byru-jit`'s tests, several times slower to compile each body.
 [profile.dev.package.cranelift-codegen]
 opt-level = 2
 
@@ -57,7 +57,7 @@ opt-level = 2
 
 # What CI's test jobs build (`--cargo-profile ci`): the dev profile, so its
 # debug assertions and overflow checks are on, over optimised code. Most of the
-# suite's time is Ruby running on the `rosicler` under test, and six tests alone
+# suite's time is Ruby running on the `byru` under test, and six tests alone
 # were half of it when that was unoptimised.
 [profile.ci]
 inherits = "dev"

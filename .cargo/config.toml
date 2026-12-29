@@ -1,4 +1,4 @@
-# The sqlite3-rosicler gem's SQLite (gems/sqlite3-rosicler/ext/sqlite3_rosicler)
+# The sqlite3-byru gem's SQLite (gems/sqlite3-byru/ext/sqlite3_byru)
 # compiled as the sqlite3 gem compiles its own: libsqlite3-sys's bundled
 # amalgamation turns foreign keys on by default, which SQLite and the sqlite3
 # gem leave off, and lacks the three options the sqlite3 gem's extconf.rb

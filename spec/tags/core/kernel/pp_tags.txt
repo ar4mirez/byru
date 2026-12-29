@@ -1,1 +1,1 @@
-fails(#47: a vendored standard library: newly run since #43 let ruby_exe start Rosicler, and it disagrees):Kernel#pp lazily loads the 'pp' library and delegates the call to that library
+fails(#47: a vendored standard library: newly run since #43 let ruby_exe start Byru, and it disagrees):Kernel#pp lazily loads the 'pp' library and delegates the call to that library

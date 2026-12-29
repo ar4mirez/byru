@@ -1,7 +1,7 @@
 # Benchmarks
 
 `scripts/bench.sh` runs everything here. A `bench/*.rb` is a Ruby program timed
-on the release `rosicler` (its header says how to run it on `ruby --yjit` for the
+on the release `byru` (its header says how to run it on `ruby --yjit` for the
 comparison), and a `bench/*.rs` is a `cargo bench` target. Their numbers go in
 the pull request that changes them, not into the repo (`docs/roadmap.md`,
 rule 7).
@@ -17,7 +17,7 @@ tables below.
 ## Installing a Rails app's lockfile (#91)
 
 `install/rails/` holds the Gemfile `rails new` writes and the lockfile Bundler
-resolves for it. `install.sh` installs it with `rosicler install` cold (an empty
+resolves for it. `install.sh` installs it with `byru install` cold (an empty
 store, nothing cached) and warm (every gem stored, a fresh project), and again
 with nothing to change, beside `curl` fetching the same `.gem` files and
 `bundle install` cold and again; its header says what each case does.
@@ -36,15 +36,15 @@ one run to the next; compare it with the `curl` row of the same run. `cargo
 test` runs the check.
 
 <!-- install table: written by bench/install.sh; do not edit -->
-Rosicler at `0fcb55d`, `bench/install/rails/Gemfile.lock`: 121 gems installed, 118 of them fetched (131 MB unpacked); the median and the fastest of 5 runs each.
+Byru at `0fcb55d`, `bench/install/rails/Gemfile.lock`: 121 gems installed, 118 of them fetched (131 MB unpacked); the median and the fastest of 5 runs each.
 Bundler: `4.0.20, ruby 4.0.9 (2026-10-23 revision 3e93b23afc) +PRISM [x86_64-linux]`.
 
 | case | median wall | fastest wall | median CPU |
 |---|---:|---:|---:|
 | curl, the same .gem files | 4.874 s | 3.521 s | 0.272 s |
-| rosicler install, cold | 8.155 s | 4.515 s | 1.378 s |
-| rosicler install, warm | 0.261 s | 0.252 s | 0.258 s |
-| rosicler install, again | 0.288 s | 0.265 s | 0.285 s |
+| byru install, cold | 8.155 s | 4.515 s | 1.378 s |
+| byru install, warm | 0.261 s | 0.252 s | 0.258 s |
+| byru install, again | 0.288 s | 0.265 s | 0.285 s |
 | bundle install, cold | 51.230 s | 39.970 s | 161.773 s |
 | bundle install, again | 0.476 s | 0.466 s | 0.471 s |
 <!-- end install table -->
@@ -79,9 +79,9 @@ so a pull request that changes the table says what its other runs read.
 `cargo test` runs the check.
 
 <!-- yjit-bench table: written by scripts/bench.sh --yjit-bench; do not edit -->
-Rosicler at `c24323e`, against `ruby 4.0.9 (2026-10-23 revision 3e93b23afc) +PRISM [x86_64-linux]`. 1 warmup and the median of 5 timed iterations each, one CPU, ASLR off.
+Byru at `c24323e`, against `ruby 4.0.9 (2026-10-23 revision 3e93b23afc) +PRISM [x86_64-linux]`. 1 warmup and the median of 5 timed iterations each, one CPU, ASLR off.
 
-| benchmark | Rosicler | `ruby --disable-yjit` | Rosicler ÷ interpreter | within 1.5× | `ruby --yjit` |
+| benchmark | Byru | `ruby --disable-yjit` | Byru ÷ interpreter | within 1.5× | `ruby --yjit` |
 |---|---:|---:|---:|:---:|---:|
 | binarytrees | 870.0 ms | 315.9 ms | 2.75× | no | 171.1 ms |
 | fib | 372.2 ms | 196.6 ms | 1.89× | no | 22.0 ms |
@@ -96,7 +96,7 @@ Rosicler at `c24323e`, against `ruby 4.0.9 (2026-10-23 revision 3e93b23afc) +PRI
 `ractors/benchmark.rb` is one fixed amount of CPU-bound work — method calls,
 objects with instance variables, blocks, an Array, a Hash and a String —
 cut into as many equal parts as there are Ractors, each part run by a Ractor
-of its own. Run with no Ractor, then 1, 2 and 4, on Rosicler and on CRuby, its
+of its own. Run with no Ractor, then 1, 2 and 4, on Byru and on CRuby, its
 time falls as Ractors are added when they run in parallel; the speedup is
 against 1 Ractor. The time is the program's own, from the first Ractor made to
 the last one's value, so boot is not part of it.
@@ -105,7 +105,7 @@ the last one's value, so boot is not part of it.
 bench/ractors.sh           # measure again and rewrite the table (RUNS=7, UNITS=960 by default)
 bench/ractors.sh --table   # re-render the table from ractors/results.tsv
 bench/ractors.sh --check   # fail if the table is not what results.tsv renders to, a case
-                           # is missing, or Rosicler's time does not fall from 1 Ractor to 2 to 4
+                           # is missing, or Byru's time does not fall from 1 Ractor to 2 to 4
 ```
 
 The runs go round in turns, every case on both engines and then again, and
@@ -117,9 +117,9 @@ machine has and its load average before and after the run: a reading taken
 under load is marked as one. `cargo test` runs the check.
 
 <!-- ractors table: written by bench/ractors.sh; do not edit -->
-Rosicler at `8a999cf`, against `ruby 4.0.9 (2026-10-23 revision 3e93b23afc) +PRISM [x86_64-linux]`. 960 units of work, the fastest of 7 runs each, taken in turns; 8 CPUs, 1-minute load average 8.75 before and 8.03 after.
+Byru at `8a999cf`, against `ruby 4.0.9 (2026-10-23 revision 3e93b23afc) +PRISM [x86_64-linux]`. 960 units of work, the fastest of 7 runs each, taken in turns; 8 CPUs, 1-minute load average 8.75 before and 8.03 after.
 
-| Ractors | Rosicler | Rosicler speedup | CRuby | CRuby speedup |
+| Ractors | Byru | Byru speedup | CRuby | CRuby speedup |
 |---|---:|---:|---:|---:|
 | none (main only) | 2052.5 ms | – | 208.5 ms | – |
 | 1 | 2064.3 ms | 1.00× | 215.0 ms | 1.00× |

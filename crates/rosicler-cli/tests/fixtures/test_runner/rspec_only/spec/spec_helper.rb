@@ -1,5 +1,0 @@
-# Required once, in the parent, before the workers are forked: a load is a
-# line in the log with the pid that did it, and what it defines is seen by
-# the spec files as `HELPER_PID`.
-File.open(ENV.fetch("ROSICLER_TEST_LOG"), "a") { |log| log.write("spec_helper #{Process.pid}\n") }
-HELPER_PID = Process.pid

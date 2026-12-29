@@ -2,15 +2,15 @@
 # into as many equal parts as there are Ractors, each part run by a Ractor of
 # its own, so the time falls as Ractors are added when they run in parallel.
 #
-#   target/release/rosicler run bench/ractors/benchmark.rb 4      # 4 Ractors
+#   target/release/byru run bench/ractors/benchmark.rb 4          # 4 Ractors
 #   ruby bench/ractors/benchmark.rb 4                             # the same on CRuby
-#   target/release/rosicler run bench/ractors/benchmark.rb 0      # no Ractor at all
+#   target/release/byru run bench/ractors/benchmark.rb 0          # no Ractor at all
 #
 # A second argument is the number of units, 960 by default; the parts must
 # divide it. Each unit is a little of what a Ruby program spends its time on:
 # method calls, objects with instance variables, blocks, an Array, a Hash and
 # a String. The checksum is the same however the work is cut, which is what
-# `crates/rosicler-cli/tests/ractor_bench.rs` checks.
+# `crates/byru-cli/tests/ractor_bench.rs` checks.
 #
 # It prints the checksum, then the wall time from the first Ractor made to
 # the last one's value, in milliseconds: boot is not part of it.

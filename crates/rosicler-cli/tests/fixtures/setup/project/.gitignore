@@ -1,3 +1,0 @@
-# The repository ignores `.rosicler/`; this fixture is a project that has one.
-!.rosicler/
-.rosicler/bytecode/

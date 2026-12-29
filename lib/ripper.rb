@@ -1,12 +1,12 @@
 # `ripper` (#837), replaced by a Prism-backed shim (docs/engine.md, "Built-in
 # gems"). CRuby's is `ext/ripper`, its parse.y run as an event-driven
-# parser; Rosicler parses with Prism, so `Ripper` is the prism gem's own
+# parser; Byru parses with Prism, so `Ripper` is the prism gem's own
 # translation, `Prism::Translation::Ripper` (`stdlib/prism/translation/`),
 # which raises the same parser and scanner events over a Prism tree and its
 # tokens. `prism/translation/ripper/shim` is upstream's way of putting it in
 # the `Ripper` constant.
 #
-# What is Rosicler's here is the part of `ext/ripper`'s C that reads the
+# What is Byru's here is the part of `ext/ripper`'s C that reads the
 # source, `ripper_initialize`: an object that answers `gets` is read a line
 # at a time, and anything else is converted with `to_str`, so that
 # `Ripper.sexp` and `Ripper.lex` take what CRuby's take — RSpec hands them
@@ -14,9 +14,9 @@
 # to `Prism.parse`, which takes only a String.
 #
 # ponytail: the translation is Prism 1.9.0's, with its gaps against
-# parse.y, which Rosicler reproduces byte for byte (Prism's translation on
+# parse.y, which Byru reproduces byte for byte (Prism's translation on
 # CRuby answers the same). On spec files `Ripper.sexp` and `Ripper.lex`
-# answer what CRuby 4.0.9's do (`crates/rosicler-cli/tests/ripper.rs`). Where
+# answer what CRuby 4.0.9's do (`crates/byru-cli/tests/ripper.rs`). Where
 # they do not, measured: `lex` gives a different lexer state to some space
 # and comment tokens (after a command's argument, an endless `def`'s
 # parameters, an `in` pattern's keyword, a regexp literal) and to a

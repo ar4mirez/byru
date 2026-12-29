@@ -3,7 +3,7 @@
 # whatever the length of the String it searches.
 #
 #   scripts/bench.sh string_index
-#   target/release/rosicler run bench/string_index.rb
+#   target/release/byru run bench/string_index.rb
 #   ruby --yjit bench/string_index.rb
 #
 # One file for both sides, so neither can quietly measure something else.

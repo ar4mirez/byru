@@ -1,0 +1,55 @@
+Use a reentrant lock in SynchronizedMapBackend
+
+The `lib/` half of https://github.com/ruby-concurrency/concurrent-ruby/pull/1147,
+commit 4ad587f9c549df18fa4079eacc68cd96481c9c5b, by femto
+(https://github.com/femto), unchanged. Its spec is in
+crates/byru-cli/tests/fixtures/concurrent-ruby/app/spec.
+
+An engine concurrent-ruby does not know gets the synchronized map, which runs
+a map's default block inside a Mutex the block takes again when it uses the
+map, as ActiveSupport::Notifications::Fanout's does, and whose #compute and
+#get_and_set take it twice themselves: "deadlock; recursive locking".
+
+Drop this patch when it stands in for a release that has the change.
+
+diff --git a/lib/concurrent-ruby/concurrent/collection/map/non_concurrent_map_backend.rb b/lib/concurrent-ruby/concurrent/collection/map/non_concurrent_map_backend.rb
+index ca5fd9b4..cfd0a2fb 100644
+--- a/lib/concurrent-ruby/concurrent/collection/map/non_concurrent_map_backend.rb
++++ b/lib/concurrent-ruby/concurrent/collection/map/non_concurrent_map_backend.rb
+@@ -8,10 +8,9 @@ module Concurrent
+     # @!visibility private
+     class NonConcurrentMapBackend
+ 
+-      # WARNING: all public methods of the class must operate on the @backend
+-      # directly without calling each other. This is important because of the
+-      # SynchronizedMapBackend which uses a non-reentrant mutex for performance
+-      # reasons.
++      # Public methods should operate on the @backend directly rather than call
++      # each other, so that SynchronizedMapBackend takes its (reentrant) lock
++      # only once per call where it can.
+       def initialize(options = nil, &default_proc)
+         validate_options_hash!(options) if options.kind_of?(::Hash)
+         set_backend(default_proc)
+diff --git a/lib/concurrent-ruby/concurrent/collection/map/synchronized_map_backend.rb b/lib/concurrent-ruby/concurrent/collection/map/synchronized_map_backend.rb
+index efa161ed..feb094c6 100644
+--- a/lib/concurrent-ruby/concurrent/collection/map/synchronized_map_backend.rb
++++ b/lib/concurrent-ruby/concurrent/collection/map/synchronized_map_backend.rb
+@@ -1,3 +1,4 @@
++require 'monitor'
+ require 'concurrent/collection/map/non_concurrent_map_backend'
+ 
+ module Concurrent
+@@ -11,9 +12,10 @@ module Concurrent
+       def initialize(*args, &block)
+         super
+ 
+-        # WARNING: Mutex is a non-reentrant lock, so the synchronized methods are
+-        # not allowed to call each other.
+-        @mutex = Mutex.new
++        # A Monitor, not a Mutex: #compute and #get_and_set call #get_or_default,
++        # and the default proc runs inside #[] with the lock held and may use
++        # the map, as it can with the other backends.
++        @mutex = Monitor.new
+       end
+ 
+       def [](key)

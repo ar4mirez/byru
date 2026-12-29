@@ -1,0 +1,20 @@
+GEM
+  remote: https://rubygems.org/
+  specs:
+    gizmo (1.0.0)
+    widget (1.0.0)
+      gizmo (~> 1.0)
+
+PLATFORMS
+  ruby
+  x86_64-linux
+
+DEPENDENCIES
+  widget
+
+CHECKSUMS
+  gizmo (1.0.0) sha256=519fdecdf669a71755654ff1e5ebe3ffb38386458b4fba20c4f86da0414bb781
+  widget (1.0.0) sha256=19f5fcdb8dd03e525f3a1c2aedc5fb37d7acc94186af9dac1b869a972fb6dcbe
+
+BUNDLED WITH
+  4.0.20

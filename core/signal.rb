@@ -4,7 +4,7 @@
 # `siglist` order, with this platform's numbers from the `libc` crate.
 #
 # A handler runs as CRuby's does: the OS handler only counts the signal
-# (`rosicler_vm::shared::signals`), and the main thread runs the Ruby handler
+# (`byru_vm::shared::signals`), and the main thread runs the Ruby handler
 # at its next safe point — the interpreter's turn check, or the wait it is in,
 # which goes on waiting afterwards or looks again at what it waits for
 # (`Kernel#__thread_wait__`). `__run_pending__` is what both call.

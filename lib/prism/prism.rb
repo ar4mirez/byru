@@ -1,13 +1,13 @@
 # `prism/prism` (#837): the prism gem's C extension, which `prism.rb` loads
 # on CRuby. Its Ruby half is the gem's own `lib/`, vendored in `stdlib/` at
-# the release Rosicler parses with (ruby-prism 1.9.0), and its C half is the
-# copy of Prism Rosicler's parser already links: `rosicler-parse/src/serialize.rs`
+# the release Byru parses with (ruby-prism 1.9.0), and its C half is the
+# copy of Prism Byru's parser already links: `byru-parse/src/serialize.rs`
 # behind four primitives.
 #
 # - `__prism_dump__(kind, source, options)`: Prism's serialization of a
 #   source, read back by the gem's `Prism::Serialize` — the route the gem's
 #   own FFI backend (`prism/ffi.rb`) takes, so the node objects are built in
-#   Ruby by the gem's own code, never by Rosicler;
+#   Ruby by the gem's own code, never by Byru;
 # - `__prism_success__(source, options)`: `pm_parse_success_p`;
 # - `__prism_query__(kind, string, encoding)`: the `StringQuery` predicates;
 # - `__prism_version__`: `pm_version`.

@@ -3,7 +3,7 @@
 #
 #   ruby scripts/rename.rb crates   OLD NEW
 #   ruby scripts/rename.rb identity OLD NEW --marker OLDBC=NEWBC...
-#   ruby scripts/rename.rb docs     OLD NEW --marker OLDBC=NEWBC...
+#   ruby scripts/rename.rb docs     OLD NEW [--marker OLDBC=NEWBC...]
 #   ruby scripts/rename.rb --self-test
 #
 # `crates` renames the crates' folders and names. `identity` renames the rest
@@ -14,8 +14,10 @@
 # OLD and NEW are lowercase; `Old` and `OLD` follow from them. The markers in
 # file formats do not, because each is exactly 8 bytes whatever the name's
 # length: `--marker` gives each one's replacement, spelled as in the source
-# (`ABCDEFG\0` is 8 bytes), and a marker that was not given stops the run
-# before anything is written.
+# (`ABCDEFG\0` is 8 bytes). Two things stop the run before anything is written:
+# a marker that starts with OLD and was not given, and one that was given and is
+# in none of the phase's files. A marker that does not start with OLD, because
+# a long name was cut short, is seen only when it is given.
 #
 # It works on the repository the current directory is in, which must be clean,
 # and needs `git` and `cargo fmt`. It stages what it did and prints the id of
@@ -91,15 +93,17 @@ def rename(phase, old, new, markers)
   crates = Dir["crates/#{old}-*"].map { |dir| dir.delete_prefix("crates/#{old}-") }
   crate = /(?<![A-Za-z0-9])#{old}(?=[-_](?:#{crates.join("|")})(?![A-Za-z0-9_]))/
   marker = /(?<![A-Za-z0-9_])#{old.upcase}(?:[A-Z0-9]|\\0)+/
-  pattern = phase == "crates" ? /#{kept}|#{crate}/ : /#{kept}|#{marker}|#{Regexp.union(names.keys)}/
+  pattern = phase == "crates" ? /#{kept}|#{crate}/ : /#{kept}|#{marker}|#{Regexp.union(markers.keys + names.keys)}/
   refuse "no crates/#{old}-*" if phase == "crates" && crates.empty?
 
   # Every edit is worked out before the first is written.
   into = names.merge(markers)
+  used = []
   mine = ->(path) { phase_of(path) == (phase == "docs" ? "docs" : "identity") }
   replace = lambda do |text, where|
     text.gsub(pattern) do |found|
       refuse "#{where}: no --marker for #{found}" if found.match?(/\A#{marker}\z/) && !markers.key?(found)
+      used << found if markers.key?(found)
       into.fetch(found, found)
     end
   end
@@ -109,6 +113,8 @@ def rename(phase, old, new, markers)
     changed = replace.(text, path)
     [path, changed] if changed != text
   end
+  unused = phase == "crates" ? [] : markers.keys - used
+  refuse "no #{unused.join(" or ")} in the files of `#{phase}`" if unused.any?
   edits.each { |path, text| File.binwrite(path, text) }
 
   # A folder moves whole, with what Git ignores in it, then what is inside it.
@@ -178,7 +184,8 @@ end
 # A made-up tree with one of each thing the phases must tell apart.
 def self_test
   script = File.expand_path(__FILE__)
-  markers = ["--marker", "ACORN001=WALNUT01", "--marker", "ACORNX\\0\\0=WALNUT\\0\\0"]
+  # The last one is a marker cut from a longer name: it does not start with ACORN.
+  markers = ["--marker", "ACORN001=WALNUT01", "--marker", "ACORNX\\0\\0=WALNUT\\0\\0", "--marker", "ACRNMAP1=WALNUTM1"]
   git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"]
   check = ->(what, ok) { ok ? puts("ok: #{what}") : abort("self-test: #{what}") }
   Dir.mktmpdir do |dir|
@@ -190,6 +197,7 @@ def self_test
       "crates/acorn-ast/Cargo.toml" => "[package]\nname = \"acorn-ast\"\nedition = \"2024\"\n",
       "crates/acorn-ast/src/lib.rs" => "pub const TRAILER: &[u8; 8] = b\"ACORN001\";\n" \
                                        "pub const HEADER: &[u8; 8] = b\"ACORNX\\0\\0\";\n" \
+                                       "pub const MAP: &[u8; 8] = b\"ACRNMAP1\";\n" \
                                        "pub const HOME: &str = \"ACORN_HOME\";\n",
       "lib/acorn/ffi.rb" => "# bundler-acorn, matz/acorn, docs/prd/1-acorn-ast.md\nAcorn = acorn_ast_init\n",
       "docs/prd/1-acorn-ast.md" => "acorn\n",
@@ -214,6 +222,7 @@ def self_test
 
     refused.("a marker of 9 bytes", "9 bytes, not 8", "identity", "acorn", "walnut", "--marker", "ACORN001=WALNUT001")
     refused.("a marker not given", "no --marker for ACORNX", "identity", "acorn", "walnut", *markers.first(2))
+    refused.("a marker that is nowhere", "no ACRNMAP2 in", "identity", "acorn", "walnut", *markers, "--marker", "ACRNMAP2=WALNUTM2")
     refused.("a name too long for a segment", "2 to 13", "crates", "acorn", "a" * 14)
     refused.("a name that contains the old one", "contains", "identity", "acorn", "acorns", *markers)
     File.write("untracked", "")
@@ -223,7 +232,7 @@ def self_test
     PHASES.each do |phase|
       trees = Array.new(2) do
         run("git", "reset", "-q", "--hard")
-        out, status = rename.(phase, "acorn", "walnut", *markers)
+        out, status = rename.(phase, "acorn", "walnut", *(phase == "docs" ? markers.first(2) : markers))
         abort(out) unless status.success?
         out[/Tree (\h+)/, 1]
       end
@@ -237,7 +246,8 @@ def self_test
       commit.()
     end
     source = File.read("crates/walnut-ast/src/lib.rs")
-    check.("the markers", source.include?('b"WALNUT01"') && source.include?('b"WALNUT\0\0"'))
+    check.("the markers", source.include?('b"WALNUT01"') && source.include?('b"WALNUT\0\0"') &&
+      source.include?('b"WALNUTM1"'))
     check.("a variable", source.include?('"WALNUT_HOME"'))
     check.("the kept names", File.read("lib/walnut/ffi.rb") ==
       "# bundler-acorn, matz/acorn, docs/prd/1-acorn-ast.md\nWalnut = walnut_ast_init\n")

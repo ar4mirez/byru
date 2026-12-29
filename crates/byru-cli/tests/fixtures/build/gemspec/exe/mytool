@@ -1,0 +1,3 @@
+#!/usr/bin/env byru
+require "mytool"
+puts Mytool::NAME

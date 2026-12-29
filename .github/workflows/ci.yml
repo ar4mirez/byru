@@ -66,14 +66,14 @@ jobs:
 
       # A PostgreSQL 18 server in a container for `tests/pg.rs` (#114), on the
       # Linux leg, where the runner has Docker; it reaches it through
-      # ROSICLER_PG_TEST_URL, and skips the server's checks where that is unset.
+      # BYRU_PG_TEST_URL, and skips the server's checks where that is unset.
       # Started here so it is ready by the Test step, which waits for it.
       - name: PostgreSQL
         run: |
-          docker run -d --name rosicler-pg -p 127.0.0.1:5432:5432 \
-            -e POSTGRES_USER=rosicler -e POSTGRES_PASSWORD=rosicler -e POSTGRES_DB=rosicler \
+          docker run -d --name byru-pg -p 127.0.0.1:5432:5432 \
+            -e POSTGRES_USER=byru -e POSTGRES_PASSWORD=byru -e POSTGRES_DB=byru \
             postgres:18
-          echo "ROSICLER_PG_TEST_URL=postgres://rosicler:rosicler@127.0.0.1:5432/rosicler" >> "$GITHUB_ENV"
+          echo "BYRU_PG_TEST_URL=postgres://byru:byru@127.0.0.1:5432/byru" >> "$GITHUB_ENV"
 
       - uses: Swatinem/rust-cache@v2
 
@@ -87,10 +87,10 @@ jobs:
       - name: PostgreSQL ready
         run: |
           for _ in $(seq 60); do
-            docker exec rosicler-pg pg_isready -h 127.0.0.1 -U rosicler -d rosicler && exit 0
+            docker exec byru-pg pg_isready -h 127.0.0.1 -U byru -d byru && exit 0
             sleep 1
           done
-          docker logs rosicler-pg
+          docker logs byru-pg
           exit 1
 
       - name: Test
@@ -98,7 +98,7 @@ jobs:
         # The one test that leaves the machine: `net/https` fetches a real
         # page (#107, tests/openssl_tls.rs); unset, it skips.
         env:
-          ROSICLER_TLS_NET_TEST_URL: https://example.com/
+          BYRU_TLS_NET_TEST_URL: https://example.com/
 
       # nextest does not run doctests.
       - name: Doctests
@@ -107,19 +107,19 @@ jobs:
       # The tests that need CRuby 4.0's own Bundler and RubyGems, which the run
       # above skips:
       #
-      # - Plain Bundler in a project `rosicler install` made (#71): CRuby's own
-      #   `bundle check` and `bundle exec` must find the gems Rosicler installed,
+      # - Plain Bundler in a project `byru install` made (#71): CRuby's own
+      #   `bundle check` and `bundle exec` must find the gems Byru installed,
       #   and run their executables on CRuby.
-      # - Stock Bundler on a project whose gem `rosicler install` substituted
-      #   with its Rosicler-native build (#112): `bundle install` installs the
-      #   gem itself, never asks for `<gem>-rosicler`, and leaves the lockfile
+      # - Stock Bundler on a project whose gem `byru install` substituted
+      #   with its Byru-native build (#112): `bundle install` installs the
+      #   gem itself, never asks for `<gem>-byru`, and leaves the lockfile
       #   byte for byte as it was.
       # - Stock RubyGems and Bundler against a source that lists the
-      #   sqlite3-rosicler gem (#113) beside sqlite3: `bundle lock --update`,
+      #   sqlite3-byru gem (#113) beside sqlite3: `bundle lock --update`,
       #   `bundle install` and `gem install sqlite3` resolve sqlite3 by name,
-      #   never ask for sqlite3-rosicler, and leave the lockfile as it was. The
-      #   same for pg-rosicler (#114), nio4r-rosicler (#115), puma-rosicler (#116)
-      #   and concurrent-ruby-rosicler (#130).
+      #   never ask for sqlite3-byru, and leave the lockfile as it was. The
+      #   same for pg-byru (#114), nio4r-byru (#115), puma-byru (#116)
+      #   and concurrent-ruby-byru (#130).
       #
       # After the steps above, so no other test sees this Ruby on PATH; on
       # Linux only, as what they check does not depend on the platform. The
@@ -129,9 +129,9 @@ jobs:
         with:
           # The oracles are recorded against CRuby 4.0.9; a newer patch is adopted deliberately.
           ruby-version: '4.0.9'
-      - name: Stock Bundler and RubyGems agree with Rosicler
+      - name: Stock Bundler and RubyGems agree with Byru
         run: |
-          filter='package(rosicler-cli) & (
+          filter='package(byru-cli) & (
             (binary(=bundler_setup) & test(plain_bundle_exec))
             + (binary(=substitute) & test(stock_bundler))
             + (binary(/^(sqlite3|pg|nio4r|puma|concurrent_ruby)$/) & test(stock_rubygems_and_bundler)))'
@@ -142,7 +142,7 @@ jobs:
           fi
         shell: bash
         env:
-          ROSICLER_CRUBY_BUNDLER: '1'
+          BYRU_CRUBY_BUNDLER: '1'
 
   release-linux:
     name: release build (linux-x64)
@@ -169,19 +169,19 @@ jobs:
         run: cargo build --release --workspace
 
       # The issue's definition of done, asserted in CI and not just by a human.
-      - name: rosicler --version
+      - name: byru --version
         run: |
-          ./target/release/rosicler --version
-          ./target/release/rosicler --version | grep -Eq '^rosicler [0-9]+\.[0-9]+\.[0-9]+ \(ruby [0-9]+\.[0-9]+\.[0-9]+\) \[.+\]$'
+          ./target/release/byru --version
+          ./target/release/byru --version | grep -Eq '^byru [0-9]+\.[0-9]+\.[0-9]+ \(ruby [0-9]+\.[0-9]+\.[0-9]+\) \[.+\]$'
 
-      # Puma's own test suite on puma-rosicler (#116), which times its servers
-      # against seconds-long deadlines an unoptimized rosicler does not keep,
+      # Puma's own test suite on puma-byru (#116), which times its servers
+      # against seconds-long deadlines an unoptimized byru does not keep,
       # so it runs on the release build made above; the workspace job's run,
       # with debug assertions, skips it. Linux only: `suite.txt`, what CRuby's
       # run of it ended with, is Linux's. No setup-ruby in this job, so no
       # CRuby is on PATH.
-      - name: Puma's own suite on puma-rosicler
-        run: cargo test --release -p rosicler-cli --test puma pumas_own_suite
+      - name: Puma's own suite on puma-byru
+        run: cargo test --release -p byru-cli --test puma pumas_own_suite
 
   workspace-macos:
     name: workspace tests (macos-arm64)
@@ -211,7 +211,7 @@ jobs:
         # The one test that leaves the machine: `net/https` fetches a real
         # page (#107, tests/openssl_tls.rs); unset, it skips.
         env:
-          ROSICLER_TLS_NET_TEST_URL: https://example.com/
+          BYRU_TLS_NET_TEST_URL: https://example.com/
 
       # nextest does not run doctests.
       - name: Doctests
@@ -237,10 +237,10 @@ jobs:
         run: cargo build --release --workspace
 
       # The issue's definition of done, asserted in CI and not just by a human.
-      - name: rosicler --version
+      - name: byru --version
         run: |
-          ./target/release/rosicler --version
-          ./target/release/rosicler --version | grep -Eq '^rosicler [0-9]+\.[0-9]+\.[0-9]+ \(ruby [0-9]+\.[0-9]+\.[0-9]+\) \[.+\]$'
+          ./target/release/byru --version
+          ./target/release/byru --version | grep -Eq '^byru [0-9]+\.[0-9]+\.[0-9]+ \(ruby [0-9]+\.[0-9]+\.[0-9]+\) \[.+\]$'
 
       # ruby/spec runs on Linux in the jobs below. These four directories are
       # where the platform shows (#41, S10): `platform_is :darwin` examples —
@@ -277,7 +277,7 @@ jobs:
               echo "::error::$dir was still running after ${bound}s; the mspec processes left, each with the spec file it was given:"
               # shellcheck disable=SC2009
               ps -ax -ww -o pid,etime,command | grep '[m]spec-run' || true
-              pkill -f 'release/rosicler run .*mspec-run' || true
+              pkill -f 'release/byru run .*mspec-run' || true
               wait "$pid" || true
               cat spec-report.txt
               exit 1
@@ -347,7 +347,7 @@ jobs:
           components: rustfmt, clippy
 
       # `openssl` (#106) builds against the system's OpenSSL 3, headers and
-      # all (`crates/rosicler-vm/build.rs` refuses an older one). The runner
+      # all (`crates/byru-vm/build.rs` refuses an older one). The runner
       # image has it; this says so rather than relying on it.
       - name: OpenSSL 3
         run: sudo apt-get install -y --no-install-recommends libssl-dev pkg-config
@@ -390,7 +390,7 @@ jobs:
           components: miri
 
       # `openssl` (#106) builds against the system's OpenSSL 3, headers and
-      # all (`crates/rosicler-vm/build.rs` refuses an older one). The runner
+      # all (`crates/byru-vm/build.rs` refuses an older one). The runner
       # image has it; this says so rather than relying on it.
       - name: OpenSSL 3
         run: sudo apt-get install -y --no-install-recommends libssl-dev pkg-config
@@ -426,7 +426,7 @@ jobs:
           fi
 
   # Catches a dependency edge that architecture.md forbids, e.g. Prism escaping
-  # rosicler-parse, before it becomes load-bearing and expensive to unwind.
+  # byru-parse, before it becomes load-bearing and expensive to unwind.
   layering:
     name: crate layering
     runs-on: ubuntu-latest
@@ -434,18 +434,18 @@ jobs:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      # Direct dependencies only: rosicler-cli depends on rosicler-parse, so a
+      # Direct dependencies only: byru-cli depends on byru-parse, so a
       # transitive edge to Prism is expected and fine. A direct one is the bug.
-      - name: No Prism outside rosicler-parse
+      - name: No Prism outside byru-parse
         run: |
           owners=$(cargo metadata --format-version 1 --no-deps \
             | jq -r '.packages[] | select(any(.dependencies[]?; .name == "ruby-prism")) | .name' \
-            | grep -v '^rosicler-parse$' || true)
+            | grep -v '^byru-parse$' || true)
           if [ -n "$owners" ]; then
             echo "::error::these crates depend on ruby-prism directly: $owners (see docs/architecture.md)"
             exit 1
           fi
-          echo "Prism is contained in rosicler-parse"
+          echo "Prism is contained in byru-parse"
 
       # `OnceLock`/`OnceCell` and a `static` lock joined this list in #10, which
       # is what the symbol table is built from: the old pattern would not have
@@ -455,8 +455,8 @@ jobs:
         run: |
           if grep -rnE '(static mut|lazy_static!|thread_local!|OnceLock|OnceCell|static [A-Z_]+ *: *(Mutex|RwLock|Atomic))' \
              crates/ --include='*.rs' \
-             | grep -v 'crates/rosicler-vm/src/shared/'; then
-            echo "::error::process-global mutable state outside rosicler-vm/src/shared/ (see CLAUDE.md)"
+             | grep -v 'crates/byru-vm/src/shared/'; then
+            echo "::error::process-global mutable state outside byru-vm/src/shared/ (see CLAUDE.md)"
             exit 1
           fi
           echo "clean"
@@ -471,48 +471,48 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: ./scripts/vendor-stdlib.sh --check
-      # The same for the Ruby half of the sqlite3-rosicler gem (#113): upstream
+      # The same for the Ruby half of the sqlite3-byru gem (#113): upstream
       # sqlite3 2.10.2's `lib/`, from its packaged gem.
-      - run: ./gems/sqlite3-rosicler/vendor.sh --check
-      # And for the pg-rosicler gem (#114): upstream pg 1.7.0's `lib/`, and the
+      - run: ./gems/sqlite3-byru/vendor.sh --check
+      # And for the pg-byru gem (#114): upstream pg 1.7.0's `lib/`, and the
       # SQLSTATE table generated from its `ext/errorcodes.def`.
-      - run: ./gems/pg-rosicler/vendor.sh --check
-      # And for the nio4r-rosicler gem (#115): upstream nio4r 2.7.5's `lib/`,
+      - run: ./gems/pg-byru/vendor.sh --check
+      # And for the nio4r-byru gem (#115): upstream nio4r 2.7.5's `lib/`,
       # from its packaged gem, and its `spec/`, from the release tag's source
       # archive, which `tests/nio4r.rs` runs.
-      - run: ./gems/nio4r-rosicler/vendor.sh --check
-      # And for the puma-rosicler gem (#116): upstream Puma 8.1.2's `lib/` and
+      - run: ./gems/nio4r-byru/vendor.sh --check
+      # And for the puma-byru gem (#116): upstream Puma 8.1.2's `lib/` and
       # `bin/`, from its packaged gem, and its HTTP parser's grammar, `test/`
       # and `puma.gemspec`, from the release tag's source archive, which
       # `tests/puma.rs` runs.
-      - run: ./gems/puma-rosicler/vendor.sh --check
-      # And for the concurrent-ruby-rosicler gem (#130): upstream
+      - run: ./gems/puma-byru/vendor.sh --check
+      # And for the concurrent-ruby-byru gem (#130): upstream
       # concurrent-ruby 1.3.8's `lib/`, from its packaged gem, with the gem's
       # `patches/` applied and nothing else changed, and the specs of the
       # patched parts, from the release tag's source archive, which
       # `tests/concurrent_ruby.rs` runs.
-      - run: ./gems/concurrent-ruby-rosicler/vendor.sh --check
+      - run: ./gems/concurrent-ruby-byru/vendor.sh --check
       # And for Zeitwerk (#130): upstream 2.8.3's `lib/` and `test/`, from the
       # release tag's source archive, which `tests/zeitwerk.rs` runs.
-      - run: ./crates/rosicler-cli/tests/fixtures/zeitwerk/vendor.sh --check
+      - run: ./crates/byru-cli/tests/fixtures/zeitwerk/vendor.sh --check
       # And for Active Support (#130): upstream 8.1.4.1's `lib/` and `test/`,
       # from the release tag's source archive, which `tests/activesupport.rs`
       # runs.
-      - run: ./crates/rosicler-cli/tests/fixtures/activesupport/vendor.sh --check
+      - run: ./crates/byru-cli/tests/fixtures/activesupport/vendor.sh --check
       # And for Unicode's conformance data (#130): the version's
       # `NormalizationTest.txt` and `GraphemeBreakTest.txt`, which
       # `tests/unicode.rs` reads.
-      - run: ./crates/rosicler-cli/tests/fixtures/unicode/vendor.sh --check
+      - run: ./crates/byru-cli/tests/fixtures/unicode/vendor.sh --check
 
-  # `crates/rosicler-vm/src/encoding_table.rs` is CRuby's encoding list — names,
+  # `crates/byru-vm/src/encoding_table.rs` is CRuby's encoding list — names,
   # aliases, constants and flags — generated by `scripts/encoding-table.rb`
-  # (#19), and `crates/rosicler-vm/src/jis_table.rs` is how CRuby maps EUC-JP,
+  # (#19), and `crates/byru-vm/src/jis_table.rs` is how CRuby maps EUC-JP,
   # Shift_JIS and Windows-31J to Unicode, generated by `scripts/jis-table.rb`
-  # (#378), and `crates/rosicler-vm/src/euckr_table.rs` is how it maps EUC-KR,
+  # (#378), and `crates/byru-vm/src/euckr_table.rs` is how it maps EUC-KR,
   # generated by `scripts/euckr-table.rb` (#725), and
-  # `crates/rosicler-vm/src/codepage_table.rs` is how it maps the single-byte
+  # `crates/byru-vm/src/codepage_table.rs` is how it maps the single-byte
   # code pages, generated by `scripts/codepage-table.rb` (#41), and
-  # `crates/rosicler-vm/src/cjk_table.rs` is how it maps the CJK multibyte
+  # `crates/byru-vm/src/cjk_table.rs` is how it maps the CJK multibyte
   # encodings, generated by `scripts/cjk-table.rb` (#796). This job checks
   # the tables still say what Ruby says.
   encodings:
@@ -529,8 +529,8 @@ jobs:
       - run: ruby scripts/codepage-table.rb --check
       - run: ruby scripts/cjk-table.rb --check
 
-  # `crates/rosicler-vm/tests/ancestors.txt` is CRuby's answer to 30-odd `include`
-  # and `prepend` orderings, and `rosicler-vm` is checked against it by
+  # `crates/byru-vm/tests/ancestors.txt` is CRuby's answer to 30-odd `include`
+  # and `prepend` orderings, and `byru-vm` is checked against it by
   # `tests/ancestors.rs`. This job checks the other half: that the table still
   # says what Ruby says. Without it the table is one engineer's reading of
   # `class.c` frozen into a file that can never be wrong.
@@ -542,7 +542,7 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           # The language version this build implements, so `include` semantics
-          # are the ones Rosicler is targeting rather than an older release's.
+          # are the ones Byru is targeting rather than an older release's.
           #
           # ponytail: pinned to 4.0.6 because 4.0.7 regressed one case in the
           # table. After `include M` into `C` and two `M.prepend`s, 4.0.7
@@ -555,7 +555,7 @@ jobs:
       - run: ruby scripts/ancestors-oracle.rb --check
 
   # And the same again for #12's. `rescue TypeError` picks a handler by walking a
-  # superclass chain, so `crates/rosicler-vm/src/exceptions.txt` has to be Ruby's
+  # superclass chain, so `crates/byru-vm/src/exceptions.txt` has to be Ruby's
   # chain and not a reading of `error.c`: which classes exist, what each inherits
   # from, and which of them define an `initialize` of their own — the last is why
   # `SignalException.new` refuses rather than answering as if it had validated
@@ -571,9 +571,9 @@ jobs:
           ruby-version: '4.0.9'
       - run: ruby scripts/exceptions-oracle.rb --check
 
-  # The same arrangement for #10's answers. `crates/rosicler-vm/tests/eval.txt` is
+  # The same arrangement for #10's answers. `crates/byru-vm/tests/eval.txt` is
   # what CRuby prints for ~90 snippets of the Ruby this slice compiles, and
-  # `tests/eval.rs` is what makes Rosicler agree. This job checks the other half:
+  # `tests/eval.rs` is what makes Byru agree. This job checks the other half:
   # that the table still says what Ruby says. Floored division, the sign of `%`,
   # `0` being truthy and `&&` returning an operand are all places an interpreter
   # written from intuition is quietly wrong, so the expectations are measured
@@ -593,7 +593,7 @@ jobs:
   # backwards from intuition: the block moves `self` without moving the lexical
   # scope, so a constant on the superclass is a NameError inside it; only the
   # *first* constant assignment names a class; and `inherited` fires before the
-  # block, not after. `tests/anonymous.rs` holds Rosicler to the table; this job
+  # block, not after. `tests/anonymous.rs` holds Byru to the table; this job
   # holds the table to Ruby.
   anonymous:
     name: anonymous class oracle
@@ -611,7 +611,7 @@ jobs:
   # worth measuring is where the three variants of that rule disagree — an
   # operand with no `coerce` is a TypeError to `+`, `nil` to `<=>` and an
   # ArgumentError to `<` — and none of that can be read off a reference page.
-  # `tests/coerce.rs` holds Rosicler to the table; this job holds the table to Ruby.
+  # `tests/coerce.rs` holds Byru to the table; this job holds the table to Ruby.
   coerce:
     name: numeric coercion oracle
     runs-on: ubuntu-latest
@@ -626,7 +626,7 @@ jobs:
   # A subclass may override any public method, and which of them a core method
   # calls is behaviour: `Hash#merge` calls none, `Hash#map` calls `each`. The
   # core library is Ruby, where one method calling another is the natural way to
-  # write it and is wrong as often as not. `tests/overrides.rs` holds Rosicler to
+  # write it and is wrong as often as not. `tests/overrides.rs` holds Byru to
   # the table; this job holds the table to Ruby.
   overrides:
     name: overridable calls oracle
@@ -639,7 +639,7 @@ jobs:
           ruby-version: '4.0.9'
       - run: ruby scripts/overrides-oracle.rb --check
 
-  # Every core method in Rosicler is Ruby, but CRuby writes most of its own in C,
+  # Every core method in Byru is Ruby, but CRuby writes most of its own in C,
   # and a C method's `source_location` is nil: `Array#<<` has none where
   # `Kernel#tap` answers `<internal:kernel>`. `core/ruby_written.rb` is the list
   # of the ones CRuby writes in Ruby, measured; this job checks it still is.
@@ -659,7 +659,7 @@ jobs:
   # line anchor that still does not match after a trailing newline, and an empty
   # loop iteration continues only if it changed a capture. `oracle.txt` is what
   # CRuby answers for every pattern `language/regexp/` uses, over a thirty-subject
-  # probe corpus; `crates/rosicler-regex/tests/oracle.rs` makes the engine agree.
+  # probe corpus; `crates/byru-regex/tests/oracle.rs` makes the engine agree.
   # This job checks the other half: that the table still says what Ruby says.
   regexp:
     name: regexp oracle
@@ -675,8 +675,8 @@ jobs:
       - run: ruby scripts/regexp-oracle.rb --check
 
   # The anti-false-pass check, and the reason the pass count can be trusted at
-  # all. Every example Rosicler passes is run again, under the same mspec, on a
-  # real Ruby that runs only those examples. A pass Rosicler had no right to is
+  # all. Every example Byru passes is run again, under the same mspec, on a
+  # real Ruby that runs only those examples. A pass Byru had no right to is
   # strictly worse than a blocked example, and it is exactly the failure mode a
   # partial VM invites. So is a pass Ruby never runs, which the script reports
   # too.
@@ -694,7 +694,7 @@ jobs:
           ruby-version: '4.0.9'
       - uses: dtolnay/rust-toolchain@stable
       # `openssl` (#106) builds against the system's OpenSSL 3, headers and
-      # all (`crates/rosicler-vm/build.rs` refuses an older one). The runner
+      # all (`crates/byru-vm/build.rs` refuses an older one). The runner
       # image has it; this says so rather than relying on it.
       - name: OpenSSL 3
         run: sudo apt-get install -y --no-install-recommends libssl-dev pkg-config
@@ -706,7 +706,7 @@ jobs:
       - run: ruby scripts/verify-passes.rb core language library command_line optional security
 
   # The definition of done for the lowering (#3): every Ruby file in a real
-  # corpus reaches `rosicler_ast` without an unhandled node. The sweep exits
+  # corpus reaches `byru_ast` without an unhandled node. The sweep exits
   # non-zero only on an unhandled node, never on a syntax error, because both
   # corpora ship files that are deliberately invalid Ruby.
   #
@@ -724,7 +724,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
 
       # `openssl` (#106) builds against the system's OpenSSL 3, headers and
-      # all (`crates/rosicler-vm/build.rs` refuses an older one). The runner
+      # all (`crates/byru-vm/build.rs` refuses an older one). The runner
       # image has it; this says so rather than relying on it.
       - name: OpenSSL 3
         run: sudo apt-get install -y --no-install-recommends libssl-dev pkg-config
@@ -734,19 +734,19 @@ jobs:
           shared-key: release
           save-if: false
 
-      - run: cargo build --release -p rosicler-cli
+      - run: cargo build --release -p byru-cli
 
       - name: Sweep vendored corpora
         run: |
           for dir in spec/ruby stdlib; do
             echo "sweeping $dir"
-            ./target/release/rosicler parse "$dir"
+            ./target/release/byru parse "$dir"
           done
 
-  # ruby/spec under mspec, with mspec running on Rosicler (#145). Two floors are
+  # ruby/spec under mspec, with mspec running on Byru (#145). Two floors are
   # asserted below and one ceiling: enough examples to prove the corpus is
   # checked out, enough passes to prove the VM still runs, and zero failures —
-  # because a construct Rosicler has not written yet must be `blocked`, and the
+  # because a construct Byru has not written yet must be `blocked`, and the
   # failure column has to stay meaningful for the day something really does
   # disagree with Ruby. The whole corpus is held to zero failures by the status
   # job below; this one is the fast signal.
@@ -761,7 +761,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
 
       # `openssl` (#106) builds against the system's OpenSSL 3, headers and
-      # all (`crates/rosicler-vm/build.rs` refuses an older one). The runner
+      # all (`crates/byru-vm/build.rs` refuses an older one). The runner
       # image has it; this says so rather than relying on it.
       - name: OpenSSL 3
         run: sudo apt-get install -y --no-install-recommends libssl-dev pkg-config
@@ -815,7 +815,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
 
       # `openssl` (#106) builds against the system's OpenSSL 3, headers and
-      # all (`crates/rosicler-vm/build.rs` refuses an older one). The runner
+      # all (`crates/byru-vm/build.rs` refuses an older one). The runner
       # image has it; this says so rather than relying on it.
       - name: OpenSSL 3
         run: sudo apt-get install -y --no-install-recommends libssl-dev pkg-config

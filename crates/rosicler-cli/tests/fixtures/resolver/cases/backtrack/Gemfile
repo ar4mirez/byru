@@ -1,4 +1,0 @@
-source ENV.fetch("ROSICLER_RESOLVER_SOURCE")
-
-gem "rackup", "~> 2.0"
-gem "sinatra", "< 4"

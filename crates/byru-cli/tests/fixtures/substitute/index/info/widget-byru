@@ -1,0 +1,5 @@
+---
+1.0.0.1 gizmo:~> 1.0|checksum:b3f0a9b4e0d63e041f167b634e156ab3e9f5a1682913e4c62e11c7b56667fd8a
+1.0.0.2 gizmo:~> 1.0|checksum:7b1df1468d5aaa5b9e9123e1a65148b7facc4051b494e7c83d4cb80efcaaf4a1
+1.0.0.3-java |checksum:9569d706bf98d21188c1304fe94c4bd0bb6a9c323f907ca9c50868a6e59ed8b8
+1.0.1.1 |checksum:8bacc50e8d0d8dc9f2bc7fb1b35a4e9a0049937b36e4c2348c2dab0cc0cbef76

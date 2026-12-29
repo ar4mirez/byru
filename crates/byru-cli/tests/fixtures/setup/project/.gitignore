@@ -1,0 +1,3 @@
+# The repository ignores `.byru/`; this fixture is a project that has one.
+!.byru/
+.byru/bytecode/

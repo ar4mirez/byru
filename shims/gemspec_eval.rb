@@ -1,9 +1,9 @@
-# Rosicler's gemspec evaluator (docs/package-manager.md, "Git and path
+# Byru's gemspec evaluator (docs/package-manager.md, "Git and path
 # sources"): the gemspecs of git and path sources, evaluated as Bundler 4's
 # `Source::Path#load_spec_files` evaluates them, printed as JSON.
 #
-# `rosicler install` runs it on the VM in a child `rosicler`, with
-# `$rosicler_gemspec_sources` set in front of it to an Array of Hashes:
+# `byru install` runs it on the VM in a child `byru`, with
+# `$byru_gemspec_sources` set in front of it to an Array of Hashes:
 #
 #   {"dir" => "/abs/checkout", "glob" => "{,*,*/*}.gemspec", "serialize" => false}
 #
@@ -21,7 +21,7 @@
 
 require "json"
 
-def rosicler_load_gemspec(file)
+def byru_load_gemspec(file)
   contents = File.read(file)
   spec =
     if contents.start_with?("---")
@@ -41,7 +41,7 @@ rescue ScriptError, StandardError => e
   exit 1
 end
 
-def rosicler_validate(spec)
+def byru_validate(spec)
   spec.validate(false)
 rescue Gem::InvalidSpecificationException => e
   warn "The gemspec at #{spec.loaded_from} is not valid. Please fix this gemspec.\n" \
@@ -49,18 +49,18 @@ rescue Gem::InvalidSpecificationException => e
   exit 1
 end
 
-def rosicler_dependencies(deps)
+def byru_dependencies(deps)
   deps.map { |d| [d.name, d.requirement.as_list] }
 end
 
-result = $rosicler_gemspec_sources.map do |source|
+result = $byru_gemspec_sources.map do |source|
   dir = source["dir"]
   files = Dir.glob(source["glob"], base: dir).map { |f| File.expand_path(f, dir) }
   files = files.sort_by { |f| -f.split(File::SEPARATOR).size }
   found = {}
   files.each do |file|
-    spec = rosicler_load_gemspec(file)
-    rosicler_validate(spec)
+    spec = byru_load_gemspec(file)
+    byru_validate(spec)
     spec.installed_by_version = Gem::VERSION
     File.binwrite(file, spec.to_ruby) if source["serialize"]
     found[[spec.name, spec.version.to_s, spec.platform.to_s]] = {
@@ -69,8 +69,8 @@ result = $rosicler_gemspec_sources.map do |source|
       "name" => spec.name,
       "version" => spec.version.to_s,
       "platform" => spec.platform.to_s,
-      "dependencies" => rosicler_dependencies(spec.runtime_dependencies),
-      "development_dependencies" => rosicler_dependencies(spec.development_dependencies),
+      "dependencies" => byru_dependencies(spec.runtime_dependencies),
+      "development_dependencies" => byru_dependencies(spec.development_dependencies),
       "required_ruby_version" => spec.required_ruby_version.as_list,
       "required_rubygems_version" => spec.required_rubygems_version.as_list,
       "require_paths" => spec.require_paths,

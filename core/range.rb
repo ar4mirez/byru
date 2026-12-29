@@ -197,7 +197,7 @@ class Range
   # two ranges that are `eql?` hash alike.
   def hash
     flag = @__exclude_end__ ? 1 : 0
-    digest = __hash_combine__(:__rosicler_range__, flag)
+    digest = __hash_combine__(:__byru_range__, flag)
     digest = __hash_combine__(digest, __any_hash__(@__begin__) || __element_hash__(@__begin__))
     digest = __hash_combine__(digest, __any_hash__(@__end__) || __element_hash__(@__end__))
     __hash_combine__(digest, flag << 24)

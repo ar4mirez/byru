@@ -29,7 +29,7 @@
 # asks a class with `===`. What CRuby does call is written as the plain send it
 # is: `default` on a miss, `inspect` in a FrozenError, a key's `hash` and
 # `eql?`; a value's `==` is asked with `__equal__`. The calls CRuby 4.0.9
-# makes are in `crates/rosicler-vm/tests/overrides.txt`.
+# makes are in `crates/byru-vm/tests/overrides.txt`.
 class Hash
   include Enumerable
 
@@ -997,7 +997,7 @@ class Hash
   # Ruby 3.4's form for a Symbol key: `name:` when the name is a plain
   # identifier the inspect encoding can show, and a quoted
   # `"name":` otherwise. Measured: the Symbol-key block in
-  # `crates/rosicler-vm/tests/eval.txt` is the table this answers to.
+  # `crates/byru-vm/tests/eval.txt` is the table this answers to.
   def self.__symbol_key__(key)
     name = key.to_s
     plain = (name.ascii_only? || String.__inspect_encoding__ == name.encoding) &&
@@ -1024,13 +1024,13 @@ class Hash
   # and a value's are both taken as a key's is: a String subclass's own `hash`
   # is not called. Measured.
   def hash
-    __recursive_hash__(__hash_combine__(:__rosicler_recursive_hash__, @__pairs__.size)) do
+    __recursive_hash__(__hash_combine__(:__byru_recursive_hash__, @__pairs__.size)) do
       sum = 0
       @__pairs__.each do |pair|
         digest = __hash_combine__(__key_hash__(pair[0]), __key_hash__(pair[1]))
         sum = (sum + digest) & 0x3fffffffffffffff
       end
-      __hash_combine__(:__rosicler_hash__, @__pairs__.size, sum)
+      __hash_combine__(:__byru_hash__, @__pairs__.size, sum)
     end
   end
 

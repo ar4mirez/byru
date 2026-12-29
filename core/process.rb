@@ -1,12 +1,12 @@
 # The program's own state: its name and arguments, and what runs at exit
 # (#145, which needs them to run mspec). `Process` itself is #43.
 
-# How Rosicler identifies itself: the Ruby it implements, and itself as the
-# engine. The same constants `rosicler --version` prints (docs/cli.md).
+# How Byru identifies itself: the Ruby it implements, and itself as the
+# engine. The same constants `byru --version` prints (docs/cli.md).
 __ruby_constants__.each_slice(2) { |name, value| Object.const_set(name, value.freeze) }
-# -1 as JRuby and TruffleRuby report it: Rosicler is not a CRuby patch release.
+# -1 as JRuby and TruffleRuby report it: Byru is not a CRuby patch release.
 RUBY_PATCHLEVEL = -1
-RUBY_REVISION = "rosicler".freeze
+RUBY_REVISION = "byru".freeze
 
 # Ruby 4.0's home for the same values, each the very object its `RUBY_`
 # constant holds.
@@ -98,7 +98,7 @@ module Kernel
 
   # The handlers that have not run yet. Each leaves its list before it runs,
   # so when one meets an error no `rescue` here sees — the engine's own —
-  # `rosicler_core::exit_status` reports it and calls this again for the rest,
+  # `byru_core::exit_status` reports it and calls this again for the rest,
   # with the status such an error leaves, as an exception does: 1.
   def self.__exit_rest__(status)
     state = __exit_state__
@@ -570,7 +570,7 @@ end
 
 module Process
   # What `waitpid(2)` said about a child, kept as the raw status word. The
-  # macros are POSIX's and read the same bits on every target Rosicler builds
+  # macros are POSIX's and read the same bits on every target Byru builds
   # for.
   class Status
     class << self

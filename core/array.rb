@@ -15,7 +15,7 @@
 # `sort_by` in `sort_by!`, `fetch` in `fetch_values`, `inspect` in a
 # FrozenError, an element's `<=>`, `eql?` and `hash`, and `each` in every method
 # that is Enumerable's own; an element's `==` is asked with `__equal__`. The
-# calls CRuby 4.0.9 makes are in `crates/rosicler-vm/tests/overrides.txt`.
+# calls CRuby 4.0.9 makes are in `crates/byru-vm/tests/overrides.txt`.
 class Array
   include Enumerable
 
@@ -706,8 +706,8 @@ class Array
   # key class with a custom `hash`, digests by content the way `eql?` compares.
   # The class is not in it: measured, a subclass hashes like a plain Array.
   def hash
-    __recursive_hash__(__hash_combine__(:__rosicler_recursive_array__, __size__)) do
-      digest = __hash_combine__(:__rosicler_array__, __size__)
+    __recursive_hash__(__hash_combine__(:__byru_recursive_array__, __size__)) do
+      digest = __hash_combine__(:__byru_array__, __size__)
       i = 0
       while i < __size__
         element = __aref__(i)

@@ -4,7 +4,7 @@
 # linearly with the String.
 #
 #   scripts/bench.sh string_tr
-#   target/release/rosicler run bench/string_tr.rb
+#   target/release/byru run bench/string_tr.rb
 #   ruby --yjit bench/string_tr.rb
 #
 # One file for both sides, so neither can quietly measure something else.

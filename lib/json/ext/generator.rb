@@ -14,7 +14,7 @@
 # code instead, function by function.
 #
 # Plain data is written by `__json_generate__` (#742), in
-# `crates/rosicler-vm/src/interp.rs`: an Array or a Hash of nil, booleans,
+# `crates/byru-vm/src/interp.rs`: an Array or a Hash of nil, booleans,
 # Integers, finite Floats, valid Strings and Arrays and Hashes of the same,
 # which `object` and `array` hand it first. Those are the values the C
 # generator writes without calling into Ruby, and walking them here cost an
@@ -22,15 +22,15 @@
 # up on anything else, appending nothing, and the methods below write that
 # value: they hold every warning, error and `to_json` call there is.
 #
-# Two primitives do byte work (`crates/rosicler-vm/src/json.rs`):
+# Two primitives do byte work (`crates/byru-vm/src/json.rs`):
 # `__json_float__` is the gem's vendored `fpconv_dtoa`, whose Grisu2 digits
 # are not always the shortest ones `Float#to_s` prints and whose arithmetic is
 # 64-bit and wraps, which in Ruby would make every step a Bignum; and
 # `__json_escape__` is the C generator's escaping, a byte table walk that as a
-# `gsub` cost Rosicler some 80µs a String.
+# `gsub` cost Byru some 80µs a String.
 #
 # A State keeps its configuration in `@__name__` instance variables, which
-# Rosicler does not list in `instance_variables` or `inspect`, as a C struct is
+# Byru does not list in `instance_variables` or `inspect`, as a C struct is
 # not: upstream's `State#to_h` adds every listed instance variable to what it
 # answers.
 module JSON
@@ -675,7 +675,7 @@ module JSON
         # extended module, which counts as none.
         #
         # ponytail: CRuby asks only whether the object has a singleton class,
-        # and Rosicler's block `instance_eval` makes one where CRuby's does not
+        # and Byru's block `instance_eval` makes one where CRuby's does not
         # (#716), so an empty one counts as none — wrong only after a bare
         # `obj.singleton_class`. The upgrade is an `instance_eval` that
         # allocates the singleton on its first `def`, as CRuby's does.

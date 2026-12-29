@@ -1,4 +1,4 @@
-//! What the capture-vector clone in `rosicler-regex` costs, if anything.
+//! What the capture-vector clone in `byru-regex` costs, if anything.
 //!
 //! [#184] proposes replacing snapshot-and-restore with Onigmo's restore
 //! records: `exec.rs` then cloned the whole capture vector at every backtrack
@@ -32,12 +32,12 @@
 //! Not criterion, for the reason `method_cache.rs` gives: the question is
 //! "order of magnitude or noise", and `Instant` answers it.
 //!
-//! [#184]: https://github.com/ar4mirez/rosicler/issues/184
-//! [#243]: https://github.com/ar4mirez/rosicler/issues/243
+//! [#184]: https://github.com/ar4mirez/byru/issues/184
+//! [#243]: https://github.com/ar4mirez/byru/issues/243
 
 use std::time::{Duration, Instant};
 
-use rosicler_regex::{Flags, Regex};
+use byru_regex::{Flags, Regex};
 
 /// Min of five runs, as in `method_cache.rs`: the quantity wanted is the time
 /// with nothing else interfering, and a mean folds in the scheduler.

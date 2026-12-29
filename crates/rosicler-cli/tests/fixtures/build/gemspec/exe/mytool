@@ -1,3 +1,0 @@
-#!/usr/bin/env rosicler
-require "mytool"
-puts Mytool::NAME

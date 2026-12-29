@@ -1,0 +1,27 @@
+GEM
+  remote: @SOURCE@/
+  specs:
+    other (2.0.0)
+      shared (>= 1.0)
+    rake (2.0.0)
+      rake-dep (>= 1.0)
+      shared (>= 1.0)
+    rake-dep (2.0.0)
+    shared (2.0.0)
+
+PLATFORMS
+  ruby
+  x86_64-linux
+
+DEPENDENCIES
+  other
+  rake
+
+CHECKSUMS
+  other (2.0.0) sha256=4d30e9c73848b9eaef46b504a86b604fdf8854d1a4652bc9fe3e4e4c1467e132
+  rake (2.0.0) sha256=e2123c9924f7f4c9aee959b40d78d5af5a13fa9e9c7530cb2b7a5316ba782dc1
+  rake-dep (2.0.0) sha256=2bf56594d02363305cc33786b58844ca7706292b11f541c75e2b67105d781b01
+  shared (2.0.0) sha256=d563186c8ab6d7c09298a7e9a7b47a8e3674c3f777719784e56f39eb12b3abe5
+
+BUNDLED WITH
+  4.0.20
