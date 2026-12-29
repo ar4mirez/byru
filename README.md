@@ -101,7 +101,7 @@ Each item below is covered by tests in this repository: ruby/spec under `spec/`,
   [spinel-demo](https://github.com/ar4mirez/spinel-demo) works through these steps with v0.1.0, under the old names (`spinel`, `puma-spinel`).
 
   Until [#894](https://github.com/ar4mirez/rosicler/issues/894) is fixed, `rosicler install --frozen` rejects a lockfile whose gems come from a `source` block.
-- **Rails** does not boot yet. `rosicler install` can install a `rails new` lockfile, and `zeitwerk`'s own test suite passes, but loading Rails waits on `activesupport`'s passing too ([#130](https://github.com/ar4mirez/rosicler/issues/130)) and on a first boot ([#131](https://github.com/ar4mirez/rosicler/issues/131)).
+- **Rails** does not boot yet. `rosicler install` can install a `rails new` lockfile, and `zeitwerk`'s own test suite passes. `activesupport` needs `concurrent-ruby-rosicler`, which is built, served and asked for as Puma's gems above are (`ROSICLER_SUBSTITUTES=concurrent-ruby`), in place of `concurrent-ruby` 1.3.8. Loading Rails waits on `activesupport`'s own suite passing ([#130](https://github.com/ar4mirez/rosicler/issues/130)) and on a first boot ([#131](https://github.com/ar4mirez/rosicler/issues/131)).
 
 ## Building from source
 

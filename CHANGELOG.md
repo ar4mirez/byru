@@ -28,6 +28,16 @@ reads.
 
 ### Added
 
+- **`concurrent-ruby-rosicler`, a concurrent-ruby that does not deadlock**
+  ([#130](https://github.com/ar4mirez/rosicler/issues/130)). concurrent-ruby
+  1.3.8 does not know Rosicler, and its `Concurrent::Map` raised "deadlock;
+  recursive locking" as soon as a default block used the map, as
+  `ActiveSupport::Notifications`' does. `gems/concurrent-ruby-rosicler` is the
+  same gem, patched, and `rosicler install` puts it in place of a locked
+  concurrent-ruby 1.3.8, the lockfile unchanged. It is not published yet: build
+  it, serve it from a gem source of your own, and install with
+  `ROSICLER_SUBSTITUTES=concurrent-ruby`, as for Puma (README.md).
+
 - **The JIT's first slice: bytecode lowered to Cranelift**
   ([#120](https://github.com/ar4mirez/spinel/issues/120)). With
   `SPINEL_JIT=force` set, `spinel run` compiles every body the first time it
