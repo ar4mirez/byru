@@ -390,7 +390,7 @@ The package-manager.md, cli.md, test-runner.md and build.md designs. Slices as l
   - 1,228, since fixed for concurrent-ruby 1.3.8 with a gem of Rosicler's own (the last "Done for" entry below): concurrent-ruby 1.3.6 does not recognise the engine and falls back to a map that deadlocks, as it does on CRuby.
   - 155, since fixed for 30 of them in `Hash` and 121 in `String` (both below): core methods written in Ruby call public methods a subclass overrides (`String#concat` calls `<<`, `Hash#merge` calls `to_a`), without end.
   - 151: the C-extension gems msgpack, nokogiri and ffi, which only the tests need.
-  - 127, since fixed (the last entry below): nothing raises `SystemStackError`, so runaway recursion takes memory until it is killed.
+  - 127, since fixed (the `SystemStackError` entry below): nothing raises `SystemStackError`, so runaway recursion takes memory until it is killed.
   - 106: `String#unicode_normalize` and grapheme clusters are missing.
   - 103: `OpenSSL::Cipher` and key derivation are missing.
   - 97, since fixed: `SecureRandom` has no `__rand__`, so its floats and ranges fail.
