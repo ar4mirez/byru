@@ -354,11 +354,12 @@ impl Stat {
         }
     }
 
-    /// Whether the change time is finer than the 10 ms, or whole seconds,
-    /// that some file systems keep (exFAT, HFS+). There, two changes can
-    /// share one time, so an equal time does not show there was no second.
-    fn is_precise(&self) -> bool {
-        self.ctime.1 % 10_000_000 != 0
+    /// Whether `now`, read later from the same path, shows no change since.
+    /// Some file systems keep change times only to 10 ms, or whole seconds
+    /// (exFAT, HFS+). There, two changes can share one time, so an equal time
+    /// does not show there was no second.
+    fn shows_unchanged(&self, now: &Stat) -> bool {
+        self == now && self.ctime.1 % 10_000_000 != 0
     }
 }
 
@@ -400,7 +401,7 @@ impl Baseline {
     /// may have come and gone since, which its directory shows.
     fn is_unchanged(&self, path: &Path) -> bool {
         match (self.paths.get(path), path.symlink_metadata()) {
-            (Some(Some(was)), Ok(meta)) => *was == Stat::new(&meta) && was.is_precise(),
+            (Some(Some(was)), Ok(meta)) => was.shows_unchanged(&Stat::new(&meta)),
             (None, Err(err)) if err.kind() == std::io::ErrorKind::NotFound => {
                 path.parent().is_some_and(|dir| self.is_unchanged(dir))
             }
@@ -639,6 +640,14 @@ mod tests {
         dir.canonicalize().expect("canonical")
     }
 
+    /// The rules of the project at `root`, without the user's own global ones.
+    fn project_rules(root: &Path) -> Ignored {
+        Ignored {
+            global: Gitignore::empty(),
+            ..Ignored::new(root.to_path_buf())
+        }
+    }
+
     #[test]
     fn gitignore_rules_apply_as_git_applies_them() {
         let root = scratch("rules");
@@ -649,7 +658,7 @@ mod tests {
         fs::write(root.join("build/.gitignore"), "!out.rb\n").unwrap();
         fs::create_dir_all(root.join(".git/info")).unwrap();
         fs::write(root.join(".git/info/exclude"), "secret.rb\n").unwrap();
-        let mut ignored = Ignored::new(root.clone());
+        let mut ignored = project_rules(&root);
 
         assert!(!ignored.is_ignored(&root.join("app.rb"), false));
         assert!(ignored.is_ignored(&root.join("debug.log"), false));
@@ -752,7 +761,7 @@ mod tests {
     #[test]
     fn an_event_from_before_the_first_run_is_not_a_change() {
         let root = old_project("late", &["lib/user.rb", "test/user_test.rb"]);
-        let mut ignored = Ignored::new(root.clone());
+        let mut ignored = project_rules(&root);
         let mut baseline = Baseline::take(&mut ignored);
 
         // Files copied, and an editor's temporary file come and gone, just
@@ -784,7 +793,7 @@ mod tests {
             "since",
             &["same_size.rb", "gone.rb", "moved.rb", "dir/x.rb", "same.rb"],
         );
-        let mut ignored = Ignored::new(root.clone());
+        let mut ignored = project_rules(&root);
         let mut baseline = Baseline::take(&mut ignored);
 
         fs::write(root.join("same_size.rb"), "2\n").unwrap();
@@ -828,20 +837,28 @@ mod tests {
 
     #[test]
     fn a_coarse_change_time_does_not_show_a_file_unchanged() {
-        let root = old_project("coarse", &["app.rb"]);
-        let mut stat = Stat::new(&root.join("app.rb").metadata().unwrap());
-        for (nanos, precise) in [(0, false), (120_000_000, false), (120_000_001, true)] {
-            stat.ctime.1 = nanos;
-            assert_eq!(stat.is_precise(), precise, "{nanos}");
+        let changed_at = |nanos| Stat {
+            dev: 1,
+            ino: 2,
+            size: 3,
+            mtime: (1_000_000_000, 0),
+            ctime: (1_000_000_000, nanos),
+        };
+        for (nanos, unchanged) in [(0, false), (120_000_000, false), (123_456_789, true)] {
+            assert_eq!(
+                changed_at(nanos).shows_unchanged(&changed_at(nanos)),
+                unchanged,
+                "{nanos}"
+            );
         }
-        let _ = fs::remove_dir_all(&root);
+        assert!(!changed_at(123_456_789).shows_unchanged(&changed_at(123_456_790)));
     }
 
     #[test]
     fn a_file_no_longer_ignored_counts() {
         let root = old_project("unignored", &["tmp/x.rb"]);
         fs::write(root.join(".gitignore"), "tmp/\n").unwrap();
-        let mut ignored = Ignored::new(root.clone());
+        let mut ignored = project_rules(&root);
         let mut baseline = Baseline::take(&mut ignored);
         assert!(!baseline.paths.contains_key(&root.join("tmp")));
 
