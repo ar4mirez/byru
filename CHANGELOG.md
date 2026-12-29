@@ -37,6 +37,17 @@ reads.
   it, and other threads run beside a long one. Set `Regexp.timeout` where a
   pattern or its subject is not trusted.
 
+- **`OpenSSL::Cipher` and key derivation**
+  ([#130](https://github.com/ar4mirez/rosicler/issues/130)).
+  The built-in openssl gains `OpenSSL::Cipher`, `OpenSSL::KDF`
+  (`pbkdf2_hmac`, `scrypt`, `hkdf`) and `OpenSSL::PKCS5`, on the system's
+  OpenSSL 3. They answer as CRuby 4.0's do, except that calls CRuby lets read
+  or write out of bounds, or answer from uninitialised memory, raise
+  `CipherError`; `docs/engine.md`, "Built-in gems", lists them. Exporting a
+  private key encrypted with a passphrase is not there yet: an RSA key raises
+  `NotImplementedError`, and a DSA or EC key ignores the cipher and is written
+  unencrypted.
+
 - **Unicode normalization and grapheme clusters**
   ([#130](https://github.com/ar4mirez/rosicler/issues/130)).
   `String#unicode_normalize`, `unicode_normalize!`, `unicode_normalized?`,
@@ -137,8 +148,7 @@ reads.
   `alpn_select_cb` and `client_cert_cb` run Ruby mid-handshake; the
   callbacks OpenSSL cannot pause for (`session_get_cb`,
   `session_remove_cb`, `renegotiation_cb`, `tmp_dh_callback`, NPN, a
-  server's `verify_callback`) raise `NotImplementedError`. `Cipher` and
-  `KDF` are not there yet.
+  server's `verify_callback`) raise `NotImplementedError`.
 
 - **`pg-spinel`, the pg gem for Spinel**
   ([#114](https://github.com/ar4mirez/spinel/issues/114)).
