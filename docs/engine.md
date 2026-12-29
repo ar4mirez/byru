@@ -684,8 +684,8 @@ closure keeps the one it saw (#130). The compiler gives one
 part of it, here or in a block, that reads a global which may be an alias of
 one, or that calls `last_match`, `binding`, `global_variables` or an `eval`.
 Every other body pays nothing, and one that reads its match only indirectly, as
-`Regexp.public_send(:last_match)` does, sees the thread's last one. The core library is written in Ruby, so a match it
-makes is set in the innermost frame that is not its own. That is for the methods
+`Regexp.public_send(:last_match)` does, sees the thread's last one. The core library is written in Ruby, so a
+match it makes is set in the innermost frame that is not its own. That is for the methods
 whose C versions set `$~`; what the library matches for its own work goes through
 `Regexp#__match__`, `match?`, `String#__quiet_sub__` or `#__quiet_gsub__`, which
 leave it as it was. In the block a thread, a fiber or a

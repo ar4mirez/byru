@@ -63,7 +63,7 @@ Seventeen keep a tag, each now saying why:
   answers. Asking every element would cost an exception per non-array (#21).
 - A Symbol carries no encoding (#20), a primitive no frame (#45) and no
   parameter list (#27).
-- `$~` is one slot per heap (#19); `$.` is an ordinary global (#41).
+- `$~` is one slot per heap (#19; since done, #130); `$.` is an ordinary global (#41).
 - `singleton_methods` and a module prepended to `Module`; `load` with `wrap`
   (#28). `Fiber#raise` with backtrace locations (#16). A glob that may match
   `.` (#42).

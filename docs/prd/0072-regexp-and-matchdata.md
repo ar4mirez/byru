@@ -68,7 +68,8 @@ leaves `$~` as it was, and the core library's own parsing uses it, or
 - `Regexp.timeout` is kept and answered, not enforced.
 - `linear_time?` is decided by whether the source has a backreference.
 - `$~` is still one slot per heap. A program's own method that matches still
-  changes its caller's; only the core library stopped.
+  changes its caller's; only the core library stopped. (Since done, #130:
+  `docs/engine.md`, "Regex".)
 
 ## Check
 
