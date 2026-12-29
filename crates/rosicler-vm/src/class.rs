@@ -2162,14 +2162,9 @@ impl Classes {
         id: ClassId,
         name: SymbolId,
     ) -> Option<(ClassId, Value)> {
-        if let Some(value) = self.const_get_here(id, name) {
-            return Some((id, value));
-        }
         let object = Builtin::Object.id();
-        let skip_object = id != object;
-        self.ancestors(id)
-            .into_iter()
-            .filter(|&c| c != id && !(skip_object && c == object))
+        self.const_ancestors(id)
+            .filter(|&c| c == id || c != object)
             .find_map(|c| self.const_get_here(c, name).map(|value| (c, value)))
     }
 
@@ -2218,15 +2213,10 @@ impl Classes {
         // The innermost *lexical* scope, so the ancestors searched are the ones
         // the code was written inside rather than a class an eval node named.
         let innermost = self.cref_base(cref);
-        let ancestors = self.ancestors(innermost);
-        // Its own table first, before any module prepended to it, as for
-        // `A::X` ([`Self::const_qualified_owner`]).
-        if let Some(value) = self.const_get_here(innermost, name).or_else(|| {
-            ancestors
-                .iter()
-                .filter(|&&c| c != innermost)
-                .find_map(|&c| self.const_get_here(c, name))
-        }) {
+        if let Some(value) = self
+            .const_ancestors(innermost)
+            .find_map(|c| self.const_get_here(c, name))
+        {
             return Some(value);
         }
 
@@ -2244,9 +2234,16 @@ impl Classes {
         if self.kind(innermost) == Kind::Class {
             return None;
         }
-        self.ancestors(Builtin::Object.id())
-            .into_iter()
+        self.const_ancestors(Builtin::Object.id())
             .find_map(|c| self.const_get_here(c, name))
+    }
+
+    /// The modules a constant is looked for in through `id`: its own table,
+    /// before any module prepended to it, and then its other ancestors'. A
+    /// prepend moves `id`'s methods behind the module, not its constants. One
+    /// prepended to a superclass does come before the superclass. Measured.
+    pub(crate) fn const_ancestors(&self, id: ClassId) -> impl Iterator<Item = ClassId> + use<> {
+        std::iter::once(id).chain(self.ancestors(id).into_iter().filter(move |&c| c != id))
     }
 
     // -- lexical scopes --------------------------------------------------

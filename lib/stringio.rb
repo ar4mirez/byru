@@ -592,7 +592,7 @@ class StringIO
     @__pos__ = stop
     if chomp && !separator.nil?
       if paragraph
-        line = line.sub(/\n+\z/, "")
+        line = line.__quiet_sub__(/\n+\z/, "")
       elsif line.end_with?(separator)
         line = line[0, line.length - separator.length]
         line = line.chomp("\r") if separator == "\n"

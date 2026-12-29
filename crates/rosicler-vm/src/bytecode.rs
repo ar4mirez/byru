@@ -1040,7 +1040,8 @@ pub struct Iseq {
     /// it is written in, which the blocks inside share, as CRuby's do (#130).
     /// Only a scope that can tell has one: one that names `$~`, `$1` or
     /// another of them, here or in a block, or that calls something which
-    /// may read them for it, `Regexp.last_match`, `binding` or an `eval`.
+    /// may read them for it, `Regexp.last_match`, `binding`,
+    /// `global_variables` or an `eval`.
     pub match_slot: Option<(u16, u16)>,
     /// The encoding [`Self::symbols`] are names in: the source's, when that
     /// is not UTF-8 (#38). `Vπ` in a BINARY `eval` string names the BINARY

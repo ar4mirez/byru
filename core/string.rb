@@ -1793,7 +1793,7 @@ class String
     last_match = nil
     text = __copy__.freeze
     while at <= text.__length__
-      match = pattern.match(text, at)
+      match = pattern.__match__(text, at)
       break if match.nil?
       last_match = match
       item = match.size > 1 ? match.captures : match[0]
@@ -1830,6 +1830,16 @@ class String
     __substitute__(pattern, replacement, block, true)
   end
 
+  # `sub` and `gsub` for the core library's own work: `$~`, which is the
+  # caller's, stays as it was.
+  def __quiet_sub__(pattern, *replacement, &block)
+    __substitute__(pattern, replacement, block, false, false, true)
+  end
+
+  def __quiet_gsub__(pattern, *replacement, &block)
+    __substitute__(pattern, replacement, block, true, false, true)
+  end
+
   def sub!(pattern, *replacement, &block)
     __modify__
     result = __substitute__(pattern, replacement, block, false, true)
@@ -1851,7 +1861,7 @@ class String
   # Matching and copying read a snapshot, so a block that changes the
   # receiver does not change the answer — and in a bang method it is CRuby's
   # `RuntimeError: string modified`. Measured.
-  def __substitute__(pattern, replacement, block, global, bang = false, &on_match)
+  def __substitute__(pattern, replacement, block, global, bang = false, quiet = false, &on_match)
     if replacement.size > 1
       raise ArgumentError, "wrong number of arguments (given #{replacement.size + 1}, expected 1..2)"
     end
@@ -1907,7 +1917,7 @@ class String
           elsif template
             literal ? template : __expand_template__(template, match)
           else
-            $~ = match
+            $~ = match unless quiet
             answer = String.__as_string__(block.call(match[0]))
             raise RuntimeError, "string modified" if bang && self != source
             answer
@@ -1917,14 +1927,14 @@ class String
       end
       size = source.__bytesize__
       out << source.__byteslice__(copied, size - copied) if copied < size
-      $~ = all.last
+      $~ = all.last unless quiet
       return out
     end
     size = source.__length__
     at = 0
     last_match = nil
     while at <= size
-      match = pattern.match(source, at)
+      match = pattern.__match__(source, at)
       break if match.nil?
       last_match = match
       on_match&.call
@@ -1935,7 +1945,7 @@ class String
         elsif template
           literal ? template : __expand_template__(template, match)
         else
-          $~ = match
+          $~ = match unless quiet
           answer = String.__as_string__(block.call(match[0]))
           raise RuntimeError, "string modified" if bang && self != source
           answer
@@ -1952,7 +1962,7 @@ class String
       break unless global
     end
     out << source[copied..] if copied <= size
-    $~ = last_match
+    $~ = last_match unless quiet
     out
   end
 
@@ -2781,7 +2791,7 @@ class String
           end
         end
         fraction = (mantissa & 0xf_ffff_ffff_ffff).to_s(16).rjust(13, "0")
-        fraction = precision ? fraction[0, precision] : fraction.sub(/0+\z/, "")
+        fraction = precision ? fraction[0, precision] : fraction.__quiet_sub__(/0+\z/, "")
       end
       fraction = fraction.ljust(precision, "0") if precision
       text = "0x" + lead
@@ -2835,7 +2845,7 @@ module Kernel
       # answer is that sum's, not the nearest Float to the number written:
       # `Float("0x1.000000000000081p0")` is 1.0. The sum is made the same way
       # here, so it rounds where CRuby's does.
-      whole = hex[2].delete("_").sub(/\A0+/, "")
+      whole = hex[2].delete("_").__quiet_sub__(/\A0+/, "")
       fraction = hex[3].nil? ? "" : hex[3].delete("_")
       exponent = hex[4].nil? ? 0 : hex[4].delete("_").to_i
       sum = 0.0
@@ -2848,7 +2858,7 @@ module Kernel
       end
       if whole.empty?
         # Leading zeros after the point move the power, not the sum.
-        zeros = fraction.size - fraction.sub(/\A0+/, "").size
+        zeros = fraction.size - fraction.__quiet_sub__(/\A0+/, "").size
         fraction = fraction[zeros..]
         power -= 4 * zeros
       end

@@ -1156,7 +1156,7 @@ module Zlib
           ext = spec
         else
           names = String(spec).split(":", 2)
-          ext = Encoding.find(names[0].sub(/\ABOM\|/i, ""))
+          ext = Encoding.find(names[0].__quiet_sub__(/\ABOM\|/i, ""))
           int = names[1] && Encoding.find(names[1])
         end
       end

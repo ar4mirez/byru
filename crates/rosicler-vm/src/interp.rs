@@ -1583,15 +1583,13 @@ fn const_get_owner(
         return None;
     }
     let found = classes
-        .ancestors(module)
-        .into_iter()
+        .const_ancestors(module)
         .find(|&ancestor| classes.const_get_here(ancestor, name).is_some());
     if found.is_some() || classes.kind(module) != Kind::Module {
         return found;
     }
     classes
-        .ancestors(Builtin::Object.id())
-        .into_iter()
+        .const_ancestors(Builtin::Object.id())
         .find(|&ancestor| classes.const_get_here(ancestor, name).is_some())
 }
 
@@ -11293,19 +11291,22 @@ fn const_owners(
         ConstScope::Lexical => {
             let mut owners = scope.classes().nesting(cref);
             let first = owners.first().copied().unwrap_or(Builtin::Object.id());
-            owners.extend(scope.classes().ancestors(first));
-            owners.extend(scope.classes().ancestors(Builtin::Object.id()));
+            owners.extend(scope.classes().const_ancestors(first));
+            owners.extend(scope.classes().const_ancestors(Builtin::Object.id()));
             owners
         }
         ConstScope::Qualified => {
             let object = Builtin::Object.id();
-            let mut owners = scope.classes().ancestors(from);
-            if from != object {
-                owners.retain(|&c| c != object);
-            }
-            owners
+            scope
+                .classes()
+                .const_ancestors(from)
+                .filter(|&c| from == object || c != object)
+                .collect()
         }
-        ConstScope::Top => scope.classes().ancestors(Builtin::Object.id()),
+        ConstScope::Top => scope
+            .classes()
+            .const_ancestors(Builtin::Object.id())
+            .collect(),
     }
 }
 
@@ -25428,7 +25429,8 @@ fn regexp_match_native(
         }
         Native::RegexpQuietMatch => {
             let saved = scope.last_match();
-            let data = regexp_match_value(scope, Some(caller), regexp, subject)?;
+            let pos = nth_arg(call, 1);
+            let data = regexp_search(scope, Some(caller), regexp, subject, pos, false)?;
             scope.set_last_match(saved);
             Ok(data)
         }

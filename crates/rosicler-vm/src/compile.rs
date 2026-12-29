@@ -94,7 +94,7 @@ const LAST_MATCH: &str = "%~";
 
 /// The calls that may read or set the `$~` of the scope they are made in
 /// without naming it.
-const MATCH_READERS: [&str; 7] = [
+const MATCH_READERS: [&str; 8] = [
     "last_match",
     "binding",
     "eval",
@@ -102,6 +102,7 @@ const MATCH_READERS: [&str; 7] = [
     "class_eval",
     "module_eval",
     "irb",
+    "global_variables",
 ];
 
 /// The named globals that cannot be an alias of `$~` or a part of it, as

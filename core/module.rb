@@ -475,14 +475,21 @@ class Module
   # The modules a reference looks in, in order, each once. Told apart by
   # identity, as CRuby tells them: a program may define `hash` or `==` on a
   # module of its own, or undefine `equal?` and `ancestors`, and a constant's
-  # lookup calls none of them.
+  # lookup calls none of them. A module's own constants come before those of
+  # one prepended to it.
   def __const_owners__(how, nesting)
     owners = case how
-             when :lexical then nesting + (nesting.first || self).__ancestors__ + Object.ancestors
-             when :top then Object.ancestors
-             when :inherit then Class === self ? __ancestors__ : __ancestors__ + Object.ancestors
+             when :lexical
+               first = nesting.first || self
+               nesting + [first] + first.__ancestors__ + [Object] + Object.ancestors
+             when :top then [Object] + Object.ancestors
+             when :inherit
+               own = [self] + __ancestors__
+               Class === self ? own : own + [Object] + Object.ancestors
              when :own then [self]
-             else Object.equal?(self) ? __ancestors__ : __ancestors__.reject { |owner| Object.equal?(owner) }
+             else
+               own = [self] + __ancestors__
+               Object.equal?(self) ? own : own.reject { |owner| Object.equal?(owner) }
              end
     seen = {}.compare_by_identity
     owners.each { |owner| seen[owner] = true }

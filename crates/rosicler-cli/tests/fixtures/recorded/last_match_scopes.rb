@@ -75,3 +75,52 @@ t(:proc_in_thread) { u8 }
 "top5" =~ /(\d)/; a; b
 t(:top) { $1 }
 p local_variables, binding.local_variables
+
+# What a method CRuby writes in C matches for its own work is not its caller's
+# to see, and what `sub` and its kin match is.
+def after(code) = eval("def after_it; \"x1\" =~ /(\\d)/; (#{code}); [$1, $~ && $~[0]]; end; after_it")
+require "bigdecimal"
+require "date"
+require "json"
+require "pathname"
+require "prism"
+require "stringio"
+require "strscan"
+require "zlib"
+[
+  'File.basename("a/b//")', 'File.basename("a/b.rb", ".*")', 'File.dirname("//a//b/")', 'File.dirname("a/b/c", 2)',
+  'File.extname("a/.b.rb")', 'File.join("a/", "/b")', 'File.join("a//", "//b")', 'File.expand_path("a/../b/", "/c")',
+  'File.absolute_path("//a/./b")',
+  'Date.parse("3rd Feb 2001 10:20:30 pm EST")', 'Date.parse("sat aug 28 02:55:00 bc 5")', 'Date.parse("H13.02.03")',
+  'Date.parse("20010203T040506+0900")', 'Date._parse("nothing")', 'Date.strptime("2001-02-03 pm +09:00", "%Y-%m-%d %p %z")',
+  'DateTime.strptime("10 eastern standard time", "%H %Z")', 'Date.iso8601("2001-W05-6")', 'Date._iso8601("x")',
+  'Date.rfc3339("2001-02-03T04:05:06+07:00")', 'Date.xmlschema("2001-02")', 'Date.rfc2822("Sat, 3 Feb 2001 00:00:00 +0000")',
+  'Date.httpdate("Sat, 03 Feb 2001 00:00:00 GMT")', 'Date.jisx0301("H13.02.03")', 'Date.new(2001, 2, 3).strftime("%_010Y")',
+  'DateTime.parse("2001-02-03 04:05:06.7 gmt+9,5")',
+  '"%a" % 1.5', '"%A" % 0.1', 'Marshal.dump(1.5)', 'Marshal.dump(0.001)', 'Float("0x1p3")', 'Float("0x0.08p1")', 'Float("1.5")',
+  'StringIO.new("a\n\n\nb").gets("", chomp: true)', 'StringIO.new("a\nb").each_line(chomp: true).to_a',
+  'StringScanner.new("-0x1f").scan_integer(base: 16)', 'StringScanner.new("ab").scan(/a/)',
+  'BigDecimal("1234567.891")', 'BigDecimal("1234567.891").to_s("3F")', 'BigDecimal("1234567.891").to_s("3E")',
+  'Pathname("a/b/").cleanpath(true)', 'Pathname("a//b//").children rescue 0', 'Pathname("/a/b/") <=> Pathname("c")',
+  'Pathname("a/b/").relative_path_from("a")', 'Pathname("//").send(:del_trailing_separator, "//")', 'Pathname("a.b").sub_ext(".c")',
+  '"a\r\nb\r".encode(universal_newline: true)', '"a\n".encode(crlf_newline: true)', '"a\n".encode(cr_newline: true)',
+  '"a b".split', '"\xff1b".split(/1/) rescue 0', '"b".unicode_normalize', '"a".match?(/a/)',
+  '"1/3".to_r', 'Complex("1+2i")', 'Time.new("2000-01-02 03:04:05")', ':"a b".inspect', '%w[a b].grep(/a/)',
+  'JSON.parse("{\"%a\":1,\"%a\":2}", allow_duplicate_key: false) rescue 0', 'JSON.generate("a" => 1.5)',
+  'Prism.parse("1", version: "3.4.0")', 'Prism.parse("1", version: "4.0")',
+  'Zlib::GzipReader.wrap(StringIO.new(Zlib.gzip("a")), encoding: "BOM|utf-8:utf-8", &:read) rescue 0',
+  '"b2".sub(/(\d)/, "")', '"b2".sub("z", "")', '"b2c3".gsub(/(\d)/, "")', '"b2".dup.sub!(/9/, "")', '"b2c3".dup.gsub!(/(\d)/, "")',
+  '"b2c3".scan(/(\d)/)', '"b2" =~ /(\d)/', '"b2".match(/(\d)/)', '/(\d)/.match("b2")', '/(\d)/ === "b2"', '"b2"[/(\d)/]',
+  '"b2".slice(/(\d)/)', '"b2".dup.slice!(/(\d)/)', '"b2".index(/(\d)/)', '"b2c3".rindex(/(\d)/)', '"b2".byteindex(/(\d)/)',
+  '"b2".partition(/(\d)/)', '"b2c3".rpartition(/(\d)/)', '"2b".start_with?(/(\d)/)', '%w[b2 c].grep(/(\d)/) { }',
+  'Pathname("b2").sub(/(\d)/, "")', 'Pathname("b2").sub(/(\d)/) { $1 + "!" }', 'Pathname("b2").sub("z") { "" }',
+].each { |code| puts "#{code}: #{after(code).inspect}" }
+def pathname_sub(&block) = Pathname("ab/c").sub(/(b)/, &block)
+def v1; "x1" =~ /(\d)/; [pathname_sub { $1 }, $1]; end
+t(:pathname_foreign_block) { v1 }
+
+# `global_variables` lists `$1` and the rest from its caller's match.
+def v2; "ab" =~ /(a)(b)/; clobber; global_variables.include?(:$2); end
+t(:global_variables) { v2 }
+def v3; "a" =~ /a/; "ab".then { it =~ /(a)(b)/ }; [Kernel.global_variables.include?(:$2), global_variables.include?(:$3)]; end
+t(:global_variables_block) { v3 }

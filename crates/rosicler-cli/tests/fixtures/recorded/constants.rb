@@ -47,3 +47,31 @@ end
 class Replacement; HERE = 1; end
 Old = Forwarder.new(Replacement)
 p Old::HERE, Old::Deep
+
+# A module prepended to a class gives it methods and not constants: the class's
+# own come first. Last here, since `Object` has the module from now on.
+require "tmpdir"
+module Before; Top = :before; end
+Top = :own
+Object.prepend Before
+module Body
+  def self.top = Top
+  def self.auto = Auto
+end
+p Body.top, Body.const_get(:Top), Body.const_source_location(:Top) == Object.const_source_location(:Top)
+p Top, ::Top, Object.const_get(:Top)
+class Sub < Class.new; def self.top = Top; end
+p Sub.top, Sub.const_get(:Top)
+class Kept; end
+module BeforeKept; end
+Kept.prepend BeforeKept
+Dir.mktmpdir do |dir|
+  [[Object, "class Object"], [Before, "module Before"], [Kept, "class Kept"], [BeforeKept, "module BeforeKept"]].each do |owner, open|
+    file = File.join(dir, "#{owner}.rb")
+    File.write(file, "#{open}; Auto = #{owner.name.inspect}; Auto2 = Auto; Auto3 = Auto; end")
+    owner.autoload(:Auto, file)
+    owner.autoload(:Auto2, file)
+    owner.autoload(:Auto3, file)
+  end
+  p Body.auto, Body.const_get(:Auto2), ::Auto3, Kept::Auto, Kept.const_get(:Auto2)
+end

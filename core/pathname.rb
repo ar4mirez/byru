@@ -1,9 +1,11 @@
 # frozen_string_literal: true
 #
 # Rosicler (#326): CRuby's `pathname_builtin.rb` at v4.0.6, the tag `stdlib/`
-# is vendored at, unchanged below this note. CRuby loads it at boot and
-# `stdlib/pathname.rb` adds the rest. `pathname.c`'s two C methods, `<=>` and
-# `sub`, are not needed: this file defines them in Ruby when they are missing.
+# is vendored at. CRuby loads it at boot and `stdlib/pathname.rb` adds the
+# rest. `pathname.c`'s two C methods, `<=>` and `sub`, are not needed: this file
+# defines them in Ruby when they are missing. Changed below this note for `$~`
+# alone, which a core frame has none of (#130): `sub` sets its caller's, as the
+# C one does, and `del_trailing_separator` and `cleanpath_conservative` do not.
 #
 # = pathname.rb
 #
@@ -270,21 +272,7 @@ class Pathname
   unless method_defined?(:sub, false)
     # Return a pathname which is substituted by String#sub.
     def sub(pattern, *args, **kwargs, &block)
-      if block
-        path = @path.sub(pattern, *args, **kwargs) {|*sub_args|
-          begin
-            old = Thread.current[:pathname_sub_matchdata]
-            Thread.current[:pathname_sub_matchdata] = $~
-            eval("$~ = Thread.current[:pathname_sub_matchdata]", block.binding)
-          ensure
-            Thread.current[:pathname_sub_matchdata] = old
-          end
-          yield(*sub_args)
-        }
-      else
-        path = @path.sub(pattern, *args, **kwargs)
-      end
-      self.class.new(path)
+      self.class.new(@path.sub(pattern, *args, **kwargs, &block))
     end
   end
 
@@ -468,8 +456,8 @@ class Pathname
     if r = chop_basename(path)
       pre, basename = r
       pre + basename
-    elsif /#{SEPARATOR_PAT}+\z/o =~ path
-      $` + File.dirname(path)[/#{SEPARATOR_PAT}*\z/o]
+    elsif match = /#{SEPARATOR_PAT}+\z/o.__match__(path)
+      match.pre_match + /#{SEPARATOR_PAT}*\z/o.__match__(File.dirname(path))[0]
     else
       path
     end
@@ -495,7 +483,7 @@ class Pathname
         names << '.'
       end
       result = prepend_prefix(pre, File.join(*names))
-      if /\A(?:\.|\.\.)\z/ !~ names.last && has_trailing_separator?(path)
+      if !/\A(?:\.|\.\.)\z/.match?(names.last) && has_trailing_separator?(path)
         self.class.new(add_trailing_separator(result))
       else
         self.class.new(result)

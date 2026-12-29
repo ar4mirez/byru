@@ -192,7 +192,7 @@ module JSON
       def raise_duplicate(key, fragment, line, column)
         key = key.name if Symbol === key
         used = false
-        message = "duplicate key #{key.inspect}".gsub(/%[%s]/) do |directive|
+        message = "duplicate key #{key.inspect}".__quiet_gsub__(/%[%s]/) do |directive|
           if directive == "%%"
             "%"
           elsif used

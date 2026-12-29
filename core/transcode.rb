@@ -230,7 +230,7 @@ class String
   # transcoder to report, not refused as a String operation would (#412).
   # No ASCII-compatible encoding has CR or LF as a trailing byte.
   def self.__universal_newline__(text)
-    text.b.split("\r\n", -1).join("\n").gsub("\r", "\n").force_encoding(text.encoding)
+    text.b.split("\r\n", -1).join("\n").__quiet_gsub__("\r", "\n").force_encoding(text.encoding)
   end
 
   # The newline decorator `name` on the bytes of `text`, which are ASCII
@@ -239,8 +239,8 @@ class String
   def self.__newlines__(text, name)
     case name
     when "universal_newline", "lf_newline" then __universal_newline__(text)
-    when "crlf_newline" then text.b.gsub("\n", "\r\n").force_encoding(text.encoding)
-    when "cr_newline" then text.b.gsub("\n", "\r").force_encoding(text.encoding)
+    when "crlf_newline" then text.b.__quiet_gsub__("\n", "\r\n").force_encoding(text.encoding)
+    when "cr_newline" then text.b.__quiet_gsub__("\n", "\r").force_encoding(text.encoding)
     else text
     end
   end

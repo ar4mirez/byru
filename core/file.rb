@@ -79,7 +79,7 @@ class File < IO
       if first
       elsif out.end_with?("/") && part.start_with?("/")
         # Both sides have separators: the right part's win. Measured.
-        out.sub!(%r{/+\z}, "")
+        out.__replace__(out.__quiet_sub__(%r{/+\z}, ""))
       elsif !out.end_with?("/") && !part.start_with?("/")
         out << "/"
       end
@@ -94,9 +94,9 @@ class File < IO
   def self.basename(path, suffix = nil)
     path = __path__(path)
     return "" if path.empty?
-    stripped = path.sub(%r{/+\z}, "")
+    stripped = path.__quiet_sub__(%r{/+\z}, "")
     return "/" if stripped.empty?
-    base = stripped.sub(%r{\A.*/}, "")
+    base = stripped.__quiet_sub__(%r{\A.*/}, "")
     unless suffix.nil?
       suffix = __path__(suffix)
       if suffix == ".*"
@@ -124,19 +124,19 @@ class File < IO
   end
 
   def self.__dirname__(path)
-    stripped = path.sub(%r{/+\z}, "")
+    stripped = path.__quiet_sub__(%r{/+\z}, "")
     return path.start_with?("/") ? "/" : "." if stripped.empty?
     slash = stripped.rindex("/")
     return "." if slash.nil?
-    dir = stripped[0, slash].sub(%r{/+\z}, "")
+    dir = stripped[0, slash].__quiet_sub__(%r{/+\z}, "")
     # Repeated leading separators are one. Measured.
-    dir.empty? ? "/" : dir.sub(%r{\A/+}, "/")
+    dir.empty? ? "/" : dir.__quiet_sub__(%r{\A/+}, "/")
   end
 
   def self.extname(path)
     base = basename(path)
     dot = base.rindex(".")
-    return "" if dot.nil? || dot == 0 || base.sub(/\A\.+/, "").index(".").nil?
+    return "" if dot.nil? || dot == 0 || base.__quiet_sub__(/\A\.+/, "").index(".").nil?
     base[dot..]
   end
 
@@ -204,7 +204,8 @@ class File < IO
     # length many times over (#49). Searched as bytes, so a broken path is
     # looked at as the split below looks at it.
     return path.dup if path.start_with?("/") && !path.b.match?(%r{//|/\.\.?(?:/|\z)|./\z})
-    root = path[/\A\/+/] || "/"
+    lead = %r{\A/+}.__match__(path)
+    root = lead.nil? ? "/" : lead[0]
     parts = []
     path.split("/").each do |part|
       next if part.empty? || part == "."

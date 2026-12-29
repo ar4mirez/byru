@@ -13,3 +13,16 @@ true
 [:cm, :ZIP]
 [:missing, :HERE, "Replacement"]
 [:missing, :Deep, "Replacement"]
+:own
+:own
+true
+:own
+:own
+:own
+:before
+:before
+"Object"
+"Object"
+"Object"
+"Kept"
+"Kept"

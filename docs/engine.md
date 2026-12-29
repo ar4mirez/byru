@@ -682,9 +682,12 @@ blocks written there, so a called method's match is not its caller's and a
 closure keeps the one it saw (#130). The compiler gives one
 (`Iseq::match_slot`) only to a scope that can read it: one that names `$~` or a
 part of it, here or in a block, that reads a global which may be an alias of
-one, or that calls `last_match`, `binding` or an `eval`. Every other body pays
-nothing. The core library is written in Ruby, so a match it makes is set in the
-innermost frame that is not its own. In the block a thread, a fiber or a
+one, or that calls `last_match`, `binding`, `global_variables` or an `eval`.
+Every other body pays nothing. The core library is written in Ruby, so a match it
+makes is set in the innermost frame that is not its own. That is for the methods
+whose C versions set `$~`; what the library matches for its own work goes through
+`Regexp#__match__`, `match?`, `String#__quiet_sub__` or `#__quiet_gsub__`, which
+leave it as it was. In the block a thread, a fiber or a
 Ractor runs, `$~` is that thread's, fiber's or Ractor's own, as CRuby's is: the
 method the block is written in may be running at the same time. A body with no
 slot, and a shareable `Proc`, whose environment nothing writes, use one the heap

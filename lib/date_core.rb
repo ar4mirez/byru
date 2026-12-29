@@ -905,7 +905,7 @@ class Date
   def __pad__(text, width, pad, flags)
     return text if flags.include?("-") || width.nil? || text.size >= width
     # The last of `_` and `0` says how: `%_010h` pads with zeros.
-    last = flags.rindex(/[_0]/)
+    last = [flags.rindex("_"), flags.rindex("0")].compact.max
     pad = flags[last] == "_" ? " " : "0" unless last.nil?
     if pad == "0" && (text.start_with?("-") || text.start_with?("+"))
       text[0] + text[1..].rjust(width - 1, "0")
@@ -1070,24 +1070,27 @@ class Date
   # `date_zone_to_diff`: seconds east of UTC for a zone as `_parse` finds
   # them, or nil.
   def self.__zone_to_diff__(zone)
-    text = zone.to_s.strip.downcase.gsub(/\s+/, " ")
+    text = zone.to_s.strip.downcase.__quiet_gsub__(/\s+/, " ")
     dst = false
-    if text.sub!(/ (?:standard|daylight) time\z/) { |m| dst = m.include?("daylight"); "" }
-    elsif text.sub!(/ dst\z/, "")
+    if (m = / (standard|daylight) time\z/.__match__(text))
+      text = m.pre_match
+      dst = m[1] == "daylight"
+    elsif text.end_with?(" dst")
+      text = text.delete_suffix(" dst")
       dst = true
     end
     if ZONES.key?(text)
       hours = ZONES[text]
       return ((hours + (dst ? 1 : 0)) * 3600).to_i
     end
-    text = text.sub(/\A(?:gmt|utc)(?=[-+])/, "")
-    return nil unless (m = text.match(/\A([-+])(.*)\z/))
+    text = text.__quiet_sub__(/\A(?:gmt|utc)(?=[-+])/, "")
+    return nil unless (m = /\A([-+])(.*)\z/.__match__(text))
     sign = m[1] == "-" ? -1 : 1
     rest = m[2]
     seconds =
-      if (n = rest.match(/\A(\d+):(\d+)(?::(\d+))?\z/))
+      if (n = /\A(\d+):(\d+)(?::(\d+))?\z/.__match__(rest))
         n[1].to_i * 3600 + n[2].to_i * 60 + n[3].to_i
-      elsif (n = rest.match(/\A(\d+)[,.](\d+)\z/))
+      elsif (n = /\A(\d+)[,.](\d+)\z/.__match__(rest))
         (n[1].to_i * 3600 + Rational("0.#{n[2]}") * 3600).round
       elsif rest.match?(/\A\d+\z/)
         case rest.size
@@ -1117,7 +1120,7 @@ class Date
   def self._parse(string, comp = true, limit: 128)
     raise TypeError, "no implicit conversion of nil into String" if string.nil?
     string = __string_arg__(string, limit)
-    str = string.gsub(/[^-+',.\/:@[:alnum:]\[\]]+/, " ")
+    str = string.__quiet_gsub__(/[^-+',.\/:@[:alnum:]\[\]]+/, " ")
     h = {}
     h[:_comp] = comp ? true : false
     alpha = str.match?(/[[:alpha:]]/)
@@ -1177,7 +1180,7 @@ class Date
   end
 
   def self.__subx__(str, re)
-    m = re.match(str)
+    m = re.__match__(str)
     return nil if m.nil?
     str[m.begin(0), m.end(0) - m.begin(0)] = " " * (m.end(0) - m.begin(0))
     m
@@ -1223,13 +1226,13 @@ class Date
     return false if m.nil?
     h[:zone] = m[2] if m[2]
     t = m[1]
-    n = t.match(/\A(\d+)h?
+    n = /\A(\d+)h?
           (?:\s*:?\s*(\d+)m?
             (?:
               \s*:?\s*(\d+)(?:[,.](\d+))?s?
             )?
           )?
-        (?:\s*([ap])(?:m\b|\.m\.))?/ix)
+        (?:\s*([ap])(?:m\b|\.m\.))?/ix.__match__(t)
     hour = n[1].to_i
     h[:hour] = hour
     h[:min] = n[2].to_i if n[2]
@@ -1499,7 +1502,7 @@ class Date
   end
 
   def self.__parse_frag__(str, h)
-    m = str.match(/\A\s*(\d{1,2})\s*\z/)
+    m = /\A\s*(\d{1,2})\s*\z/.__match__(str)
     return false if m.nil?
     n = m[1].to_i
     if h.key?(:hour) && !h.key?(:mday)
@@ -1518,7 +1521,7 @@ class Date
       y, m, d = d, y, m
     end
     if y.nil?
-      if d && d.sub(/\A'/, "").size > 2 && !d.start_with?("'")
+      if d && d.__quiet_sub__(/\A'/, "").size > 2 && !d.start_with?("'")
         y = d
         d = nil
       elsif d && d.start_with?("'")
@@ -1527,25 +1530,25 @@ class Date
       end
     end
     if y
-      if (n = y.match(/\A'?([-+]?\d+)(.+)?\z/)) && n[2]
+      if (n = /\A'?([-+]?\d+)(.+)?\z/.__match__(y)) && n[2]
         y, d = d, n[1]
       end
     end
     if m && (m.start_with?("'") || m.size > 2)
       y, m, d = m, d, y
     end
-    if d && (d.start_with?("'") || d.sub(/\A[-+]/, "").match(/\d+/).to_s.size > 2)
+    if d && (d.start_with?("'") || /\d+/.__match__(d.__quiet_sub__(/\A[-+]/, "")).to_s.size > 2)
       y, d = d, y
     end
     if y
-      n = y.match(/([-+])?(\d+)/)
+      n = /([-+])?(\d+)/.__match__(y)
       comp = false if n[1] || n[2].size > 2
       year = n[0].to_i
       year = -year + 1 if bc
       h[:year] = year
     end
-    h[:mon] = m.match(/\d+/)[0].to_i if m
-    h[:mday] = d.match(/\d+/)[0].to_i if d
+    h[:mon] = /\d+/.__match__(m)[0].to_i if m
+    h[:mday] = /\d+/.__match__(d)[0].to_i if d
     h[:_comp] = comp unless comp.nil?
   end
 end
@@ -1727,7 +1730,7 @@ class Date
     return {} if string.nil?
     string = __string_arg__(string, limit)
     h = {}
-    if (m = string.match(/\A\s*(?:([-+]?\d{2,}|-)-(\d{2})?(?:-(\d{2}))?|([-+]?\d{2,})?-(\d{3})|(\d{4}|\d{2})?-w(\d{2})-(\d)|-w-(\d))(?:t(\d{2}):(\d{2})(?::(\d{2})(?:[,.](\d+))?)?(z|[-+]\d{2}(?::?\d{2})?)?)?\s*\z/i))
+    if (m = /\A\s*(?:([-+]?\d{2,}|-)-(\d{2})?(?:-(\d{2}))?|([-+]?\d{2,})?-(\d{3})|(\d{4}|\d{2})?-w(\d{2})-(\d)|-w-(\d))(?:t(\d{2}):(\d{2})(?::(\d{2})(?:[,.](\d+))?)?(z|[-+]\d{2}(?::?\d{2})?)?)?\s*\z/i.__match__(string))
       if m[1]
         h[:mday] = m[3].to_i if m[3]
         __complete_year__(m[1], h, :year) unless m[1] == "-"
@@ -1744,7 +1747,7 @@ class Date
         h[:cwday] = m[9].to_i
       end
       __time_frags__(h, m[10], m[11], m[12], m[13], m[14]) if m[10]
-    elsif (m = string.match(/\A\s*(?:([-+]?(?:\d{4}|\d{2})|--)(\d{2}|-)(\d{2})|([-+]?(?:\d{4}|\d{2}))(\d{3})|-(\d{3})|(\d{4}|\d{2})w(\d{2})(\d)|-w(\d{2})(\d)|-w-(\d))(?:t?(\d{2})(\d{2})(?:(\d{2})(?:[,.](\d+))?)?(z|[-+]\d{2}(?:\d{2})?)?)?\s*\z/i))
+    elsif (m = /\A\s*(?:([-+]?(?:\d{4}|\d{2})|--)(\d{2}|-)(\d{2})|([-+]?(?:\d{4}|\d{2}))(\d{3})|-(\d{3})|(\d{4}|\d{2})w(\d{2})(\d)|-w(\d{2})(\d)|-w-(\d))(?:t?(\d{2})(\d{2})(?:(\d{2})(?:[,.](\d+))?)?(z|[-+]\d{2}(?:\d{2})?)?)?\s*\z/i.__match__(string))
       if m[3]
         h[:mday] = m[3].to_i
         __complete_year__(m[1], h, :year) unless m[1] == "--"
@@ -1765,9 +1768,9 @@ class Date
         h[:cwday] = m[12].to_i
       end
       __time_frags__(h, m[13], m[14], m[15], m[16], m[17]) if m[13]
-    elsif (m = string.match(/\A\s*(\d{2}):(\d{2})(?::(\d{2})(?:[,.](\d+))?)?(z|[-+]\d{2}(:?\d{2})?)?\s*\z/i))
+    elsif (m = /\A\s*(\d{2}):(\d{2})(?::(\d{2})(?:[,.](\d+))?)?(z|[-+]\d{2}(:?\d{2})?)?\s*\z/i.__match__(string))
       __time_frags__(h, m[1], m[2], m[3], m[4], m[5])
-    elsif (m = string.match(/\A\s*(\d{2})(\d{2})(?:(\d{2})(?:[,.](\d+))?)?(z|[-+]\d{2}(\d{2})?)?\s*\z/i))
+    elsif (m = /\A\s*(\d{2})(\d{2})(?:(\d{2})(?:[,.](\d+))?)?(z|[-+]\d{2}(\d{2})?)?\s*\z/i.__match__(string))
       __time_frags__(h, m[1], m[2], m[3], m[4], m[5])
     end
     h
@@ -1777,7 +1780,7 @@ class Date
     return {} if string.nil?
     string = __string_arg__(string, limit)
     h = {}
-    m = string.match(/\A\s*(-?\d{4})-(\d{2})-(\d{2})(?:t|\s)(\d{2}):(\d{2}):(\d{2})(?:[,.](\d+))?(z|[-+]\d{2}:\d{2})\s*\z/i)
+    m = /\A\s*(-?\d{4})-(\d{2})-(\d{2})(?:t|\s)(\d{2}):(\d{2}):(\d{2})(?:[,.](\d+))?(z|[-+]\d{2}:\d{2})\s*\z/i.__match__(string)
     return h if m.nil?
     h[:year] = m[1].to_i
     h[:mon] = m[2].to_i
@@ -1795,14 +1798,14 @@ class Date
     return {} if string.nil?
     string = __string_arg__(string, limit)
     h = {}
-    if (m = string.match(/\A\s*(-?\d{4,})(?:-(\d{2})(?:-(\d{2}))?)?(?:t(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?)?(z|[-+]\d{2}:\d{2})?\s*\z/i))
+    if (m = /\A\s*(-?\d{4,})(?:-(\d{2})(?:-(\d{2}))?)?(?:t(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?)?(z|[-+]\d{2}:\d{2})?\s*\z/i.__match__(string))
       h[:year] = m[1].to_i
       h[:mon] = m[2].to_i if m[2]
       h[:mday] = m[3].to_i if m[3]
       __time_frags__(h, m[4], m[5], m[6], m[7], m[8])
-    elsif (m = string.match(/\A\s*(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?(z|[-+]\d{2}:\d{2})?\s*\z/i))
+    elsif (m = /\A\s*(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?(z|[-+]\d{2}:\d{2})?\s*\z/i.__match__(string))
       __time_frags__(h, m[1], m[2], m[3], m[4], m[5])
-    elsif (m = string.match(/\A\s*(?:--(\d{2})(?:-(\d{2}))?|---(\d{2}))(z|[-+]\d{2}:\d{2})?\s*\z/i))
+    elsif (m = /\A\s*(?:--(\d{2})(?:-(\d{2}))?|---(\d{2}))(z|[-+]\d{2}:\d{2})?\s*\z/i.__match__(string))
       h[:mon] = m[1].to_i if m[1]
       h[:mday] = m[2].to_i if m[2]
       h[:mday] = m[3].to_i if m[3]
@@ -1818,7 +1821,7 @@ class Date
     return {} if string.nil?
     string = __string_arg__(string, limit)
     h = {}
-    m = string.match(/\A\s*(?:(#{ABBR_DAYS_RE})\s*,\s+)?(\d{1,2})\s+(#{ABBR_MONTHS_RE})\s+(-?\d{2,})\s+(\d{2}):(\d{2})(?::(\d{2}))?\s*([-+]\d{4}|ut|gmt|e[sd]t|c[sd]t|m[sd]t|p[sd]t|[a-ik-z])\s*\z/i)
+    m = /\A\s*(?:(#{ABBR_DAYS_RE})\s*,\s+)?(\d{1,2})\s+(#{ABBR_MONTHS_RE})\s+(-?\d{2,})\s+(\d{2}):(\d{2})(?::(\d{2}))?\s*([-+]\d{4}|ut|gmt|e[sd]t|c[sd]t|m[sd]t|p[sd]t|[a-ik-z])\s*\z/i.__match__(string)
     return h if m.nil?
     h[:wday] = ABBR_DAYS[m[1].downcase] if m[1]
     h[:mday] = m[2].to_i
@@ -1844,13 +1847,13 @@ class Date
     return {} if string.nil?
     string = __string_arg__(string, limit)
     h = {}
-    if (m = string.match(/\A\s*(#{ABBR_DAYS_RE})\s*,\s+(\d{2})\s+(#{ABBR_MONTHS_RE})\s+(-?\d{4})\s+(\d{2}):(\d{2}):(\d{2})\s+(gmt)\s*\z/i))
+    if (m = /\A\s*(#{ABBR_DAYS_RE})\s*,\s+(\d{2})\s+(#{ABBR_MONTHS_RE})\s+(-?\d{4})\s+(\d{2}):(\d{2}):(\d{2})\s+(gmt)\s*\z/i.__match__(string))
       h[:wday] = ABBR_DAYS[m[1].downcase]
       h[:mday] = m[2].to_i
       h[:mon] = ABBR_MONTHS[m[3].downcase]
       h[:year] = m[4].to_i
       __time_frags__(h, m[5], m[6], m[7], nil, m[8])
-    elsif (m = string.match(/\A\s*(#{DAYS_RE})\s*,\s+(\d{2})\s*-\s*(#{ABBR_MONTHS_RE})\s*-\s*(\d{2})\s+(\d{2}):(\d{2}):(\d{2})\s+(gmt)\s*\z/i))
+    elsif (m = /\A\s*(#{DAYS_RE})\s*,\s+(\d{2})\s*-\s*(#{ABBR_MONTHS_RE})\s*-\s*(\d{2})\s+(\d{2}):(\d{2}):(\d{2})\s+(gmt)\s*\z/i.__match__(string))
       h[:wday] = ABBR_DAYS[m[1][0, 3].downcase]
       h[:mday] = m[2].to_i
       h[:mon] = ABBR_MONTHS[m[3].downcase]
@@ -1858,7 +1861,7 @@ class Date
       year += year < 50 ? 2000 : 1900 if year.between?(0, 99)
       h[:year] = year
       __time_frags__(h, m[5], m[6], m[7], nil, m[8])
-    elsif (m = string.match(/\A\s*(#{ABBR_DAYS_RE})\s+(#{ABBR_MONTHS_RE})\s+(\d{1,2})\s+(\d{2}):(\d{2}):(\d{2})\s+(\d{4})\s*\z/i))
+    elsif (m = /\A\s*(#{ABBR_DAYS_RE})\s+(#{ABBR_MONTHS_RE})\s+(\d{1,2})\s+(\d{2}):(\d{2}):(\d{2})\s+(\d{4})\s*\z/i.__match__(string))
       h[:wday] = ABBR_DAYS[m[1].downcase]
       h[:mon] = ABBR_MONTHS[m[2].downcase]
       h[:mday] = m[3].to_i
@@ -1871,7 +1874,7 @@ class Date
   def self._jisx0301(string, limit: 128)
     return {} if string.nil?
     string = __string_arg__(string, limit)
-    m = string.match(/\A\s*([mtshr])?(\d{2})\.(\d{2})\.(\d{2})(?:t(?:(\d{2}):(\d{2})(?::(\d{2})(?:[,.](\d*))?)?(z|[-+]\d{2}(?::?\d{2})?)?)?)?\s*\z/i)
+    m = /\A\s*([mtshr])?(\d{2})\.(\d{2})\.(\d{2})(?:t(?:(\d{2}):(\d{2})(?::(\d{2})(?:[,.](\d*))?)?(z|[-+]\d{2}(?::?\d{2})?)?)?)?\s*\z/i.__match__(string)
     return _iso8601(string, limit: limit) if m.nil?
     h = {}
     era = ERAS[(m[1] || "h").downcase]
@@ -2039,7 +2042,7 @@ class Date
   def self.__read_digits__(string, at, width, signed = false)
     rest = string.byteslice(at, string.bytesize - at)
     pattern = signed ? /\A([-+]?)(\d+)/ : /\A()(\d+)/
-    m = rest.match(pattern)
+    m = pattern.__match__(rest)
     return nil if m.nil?
     digits = m[2]
     digits = digits[0, width] if width
@@ -2175,7 +2178,7 @@ class Date
         at = __strptime__(string, at, " ", h)
       when "P", "p"
         rest = string.byteslice(at, string.bytesize - at)
-        m = rest.match(/\A([ap])(?:m\b|\.m\.)/i)
+        m = /\A([ap])(?:m\b|\.m\.)/i.__match__(rest)
         return nil if m.nil?
         h[:_merid] = m[1].downcase == "p" ? 12 : 0
         at += m[0].bytesize
@@ -2204,7 +2207,7 @@ class Date
         h[:_cent] ||= value >= 69 ? 19 : 20
       when "Z", "z"
         rest = string.byteslice(at, string.bytesize - at)
-        m = rest.match(STRPTIME_ZONE_RE)
+        m = STRPTIME_ZONE_RE.__match__(rest)
         return nil if m.nil?
         h[:zone] = m[1]
         h[:offset] = __zone_to_diff__(m[1])
