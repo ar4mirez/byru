@@ -93,6 +93,10 @@ class String
   # answer rather than asking nil whether it is less than zero.
 end
 
+# Empty until a String is first normalized, and there before that, as in CRuby.
+module UnicodeNormalize # :nodoc:
+end
+
 # Encodings, bytes and in-place change (#19). Every mutator goes through
 # `__modify__`, which is where a frozen String refuses, and through
 # `__splice__`, which replaces a byte range; the encoding rules are
@@ -457,6 +461,55 @@ class String
     out = []
     __each_char__ { |c| out.push(c) }
     out
+  end
+
+  # Unicode's extended grapheme clusters, what a reader takes for one
+  # character, by the rules and tables of a regexp's `\X`; each character in an
+  # encoding that is not one of Unicode's. The receiver is read once, so a
+  # block that changes it does not move the walk. Measured.
+  def each_grapheme_cluster
+    unless block_given?
+      return __sized_enum__(:each_grapheme_cluster, -> { __grapheme_offsets__.size - 1 })
+    end
+    text = __copy__
+    offsets = text.__grapheme_offsets__
+    i = 0
+    while i < offsets.size - 1
+      yield text.__byteslice__(offsets[i], offsets[i + 1] - offsets[i])
+      i += 1
+    end
+    self
+  end
+
+  def grapheme_clusters(&block)
+    return __each_grapheme_cluster__(&block) unless block.nil?
+    offsets = __grapheme_offsets__
+    Array.new(offsets.size - 1) { |i| __byteslice__(offsets[i], offsets[i + 1] - offsets[i]) }
+  end
+
+  # Unicode normalization is CRuby's own, `stdlib/unicode_normalize`, loaded by
+  # the first call as CRuby loads it: its tables are for the Unicode version
+  # `Encoding::UNICODE_VERSION` names, and a program that never normalizes
+  # reads none of them.
+  def unicode_normalize(form = :nfc)
+    String.__unicode_normalize__.normalize(self, form)
+  end
+
+  def unicode_normalize!(form = :nfc)
+    __replace__(String.__unicode_normalize__.normalize(self, form))
+  end
+
+  def unicode_normalized?(form = :nfc)
+    String.__unicode_normalize__.normalized?(self, form)
+  end
+
+  # `normalized?` is the last thing the file defines, so another thread that
+  # finds it there finds the rest.
+  def self.__unicode_normalize__
+    unless Hash.__responds__(::UnicodeNormalize, :normalized?)
+      Kernel.__require__("unicode_normalize/normalize.rb")
+    end
+    ::UnicodeNormalize
   end
 
   # Each character's `ord`, so a character that is not valid in the
@@ -1347,7 +1400,7 @@ class String
     other = __casecmp_operand__(other)
     return nil if other.nil?
     return nil if __compatible__(other).nil?
-    __downcase__(:ascii) <=> other.__downcase__(:ascii)
+    __case_map__(5, true, false) <=> other.__case_map__(5, true, false)
   end
 
   # A String, a Symbol's name, or `to_str`'s answer; nil for anything else,
@@ -1719,23 +1772,23 @@ class String
     literal = !template.nil? && template.__byte_index__("\\", 0).nil?
     template = template.__copy__ unless template.nil? || literal
     source = __copy__
-    size = source.length
     out = String.new(encoding: __encoding__)
-    at = 0
     copied = 0
-    last_match = nil
     # Every match in one reading of the String, for a global substitution the
     # engine can do that for. What lies between two matches is copied as it
-    # is, which is also what carries the character after an empty match.
+    # is, which is also what carries the character after an empty match. In
+    # bytes: past ASCII a character's index is a walk from the start.
     all = global ? pattern.__match_all__(source) : nil
     unless all.nil?
       all.each do |match|
         on_match&.call
-        first = match.begin(0)
-        out << source[copied, first - copied] if first > copied
+        offsets = match.__offsets__
+        first = offsets[0]
+        last = offsets[1]
+        out << source.__byteslice__(copied, first - copied) if first > copied
         piece =
           if hash
-            String.__as_string__(hash.__aref__(match[0]))
+            String.__as_string__(hash.__aref__(source.__byteslice__(first, last - first)))
           elsif template
             literal ? template : __expand_template__(template, match)
           else
@@ -1745,12 +1798,16 @@ class String
             answer
           end
         out << piece
-        copied = match.end(0)
+        copied = last
       end
-      out << source[copied, size - copied] if copied < size
+      size = source.__bytesize__
+      out << source.__byteslice__(copied, size - copied) if copied < size
       $~ = all.last
       return out
     end
+    size = source.__length__
+    at = 0
+    last_match = nil
     while at <= size
       match = pattern.match(source, at)
       break if match.nil?
@@ -2875,6 +2932,7 @@ class String
   alias __downcase__ downcase
   alias __each_byte__ each_byte
   alias __each_char__ each_char
+  alias __each_grapheme_cluster__ each_grapheme_cluster
   alias __each_codepoint__ each_codepoint
   alias __each_line__ each_line
   alias __empty__ empty?

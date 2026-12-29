@@ -631,6 +631,82 @@ pub fn char_offsets(encoding: u8, bytes: &[u8]) -> Option<Vec<usize>> {
     Some(offsets)
 }
 
+/// The byte offset every grapheme cluster starts at, and where the last one
+/// ends; `None` for an encoding this VM cannot walk.
+///
+/// CRuby asks `\X` for them in the encodings it calls Unicode's — UTF-8 and
+/// its variants, CESU-8, and UTF-16 and UTF-32 in one byte order — and answers
+/// the characters in any other, GB18030 among them. A byte that starts no
+/// character is a cluster of its own there, even in UTF-16, and a character
+/// cut short by the end of the String ends the walk: `"a\xC3"` has the one
+/// cluster `"a"`. Measured on ruby 4.0.9.
+#[must_use]
+pub fn grapheme_offsets(encoding: u8, bytes: &[u8]) -> Option<Vec<usize>> {
+    let utf8 = encoding == UTF_8 || multibyte(encoding) == Some(rosicler_regex::Encoding::Utf8);
+    let wide = crate::transcode::wide(encoding);
+    if !(utf8 || encoding == CESU_8 || wide) {
+        return char_offsets(encoding, bytes);
+    }
+    const BROKEN: Option<(Option<char>, usize)> = Some((None, 1));
+    let next = |at: usize| -> Option<(Option<char>, usize)> {
+        let rest = bytes.get(at..).filter(|rest| !rest.is_empty())?;
+        if utf8 {
+            let engine = rosicler_regex::Encoding::Utf8;
+            return match engine.char_len(rest) {
+                Some(len) => {
+                    let c = std::str::from_utf8(&rest[..len]).ok()?.chars().next()?;
+                    Some((Some(c), len))
+                }
+                None if engine.is_cut_short(rest) => None,
+                None => BROKEN,
+            };
+        }
+        if encoding == CESU_8 {
+            return cesu8_char(rest).unwrap_or(BROKEN);
+        }
+        crate::transcode::wide_char(encoding, rest).unwrap_or(BROKEN)
+    };
+    let mut offsets = Vec::with_capacity(bytes.len() + 1);
+    let mut at = 0;
+    while let Some(end) = rosicler_regex::cluster_end(next, at, wide) {
+        offsets.push(at);
+        at = end;
+    }
+    offsets.push(at);
+    Some(offsets)
+}
+
+/// The CESU-8 character at the start of `rest` and its length, `Some(None)`
+/// when the end of the String cuts it short, and `None` when none starts there.
+fn cesu8_char(rest: &[u8]) -> Option<Option<(Option<char>, usize)>> {
+    let Some(len) = cesu8_char_len(rest) else {
+        // One more byte at a time, each a fitting one, until it is whole.
+        let mut open = rest.get(..rest.len().min(6))?.to_vec();
+        while open.len() < 6 && cesu8_char_len(&open).is_none() {
+            open.push(match (open.len(), open[0]) {
+                (1, 0xe0) => 0xa0,
+                (3, _) => 0xed,
+                (4, _) => 0xb0,
+                _ => 0x80,
+            });
+        }
+        return (rest.len() < 6 && cesu8_char_len(&open).is_some_and(|len| len > rest.len()))
+            .then_some(None);
+    };
+    let unit = |at: usize| {
+        u32::from(rest[at] & 0x0f) << 12
+            | u32::from(rest[at + 1] & 0x3f) << 6
+            | u32::from(rest[at + 2] & 0x3f)
+    };
+    let code = match len {
+        1 => u32::from(rest[0]),
+        2 => u32::from(rest[0] & 0x1f) << 6 | u32::from(rest[1] & 0x3f),
+        3 => unit(0),
+        _ => 0x1_0000 + ((unit(0) - 0xd800) << 10) + (unit(3) - 0xdc00),
+    };
+    Some(char::from_u32(code).map(|c| (Some(c), len)))
+}
+
 /// Whether every character of `bytes` is one byte, so that a character index
 /// *is* a byte index: a single-byte encoding, or nothing but ASCII in an
 /// ASCII-compatible one. What lets `s[i]` and a match's offsets skip the
@@ -1238,11 +1314,44 @@ pub fn byte_tr(op: TrOp, encoding: u8, bytes: &[u8], specs: &[(u8, &[u8])]) -> O
     Some(TrOut::Bytes(out))
 }
 
+/// Whether a single-byte encoding has letters past ASCII that CRuby changes the
+/// case of. Every other one, KOI8-R and IBM437 included, maps ASCII alone.
+/// Measured on ruby 4.0.9.
+///
+/// ponytail: `case_map` has no answer for such a letter, since its tables are
+/// not here; the regex engine's folds for these encodings are the start of them.
+fn cases_letters(encoding: u8) -> bool {
+    matches!(
+        name(encoding),
+        "ISO-8859-1"
+            | "ISO-8859-2"
+            | "ISO-8859-3"
+            | "ISO-8859-4"
+            | "ISO-8859-5"
+            | "ISO-8859-7"
+            | "ISO-8859-9"
+            | "ISO-8859-10"
+            | "ISO-8859-13"
+            | "ISO-8859-14"
+            | "ISO-8859-15"
+            | "ISO-8859-16"
+            | "Windows-1250"
+            | "Windows-1251"
+            | "Windows-1252"
+            | "Windows-1253"
+            | "Windows-1254"
+            | "Windows-1257"
+    )
+}
+
 /// Case mapping (#19): kind 0 upcase, 1 downcase, 2 swapcase, 3 capitalize,
-/// 4 fold. Full Unicode mapping for UTF-8 — Rust's, which is Unicode's,
+/// 4 fold, 5 the ASCII downcase `casecmp` compares, which takes a broken string.
+/// Full Unicode mapping for UTF-8 — Rust's, which is Unicode's,
 /// `"ß".upcase` is `"SS"` — and ASCII letters only for `ascii_only`, for
-/// US-ASCII and BINARY, and for an invalid UTF-8 string's bytes. `None` for an
-/// encoding this VM cannot walk.
+/// US-ASCII and BINARY, and for an invalid UTF-8 string's bytes. The multibyte
+/// encodings of East Asia and the single-byte ones [`cases_letters`] leaves
+/// out map ASCII letters alone too, as CRuby's do, and never the second byte of
+/// a character. `None` for an encoding this VM has no answer for.
 #[must_use]
 pub fn case_map(
     encoding: u8,
@@ -1254,7 +1363,7 @@ pub fn case_map(
     let ascii = |b: u8, first: bool| -> u8 {
         match kind {
             0 => b.to_ascii_uppercase(),
-            1 | 4 => b.to_ascii_lowercase(),
+            1 | 4 | 5 => b.to_ascii_lowercase(),
             2 if b.is_ascii_uppercase() => b.to_ascii_lowercase(),
             2 => b.to_ascii_uppercase(),
             _ if first => b.to_ascii_uppercase(),
@@ -1264,7 +1373,18 @@ pub fn case_map(
     let text = match encoding {
         UTF_8 if !ascii_only => std::str::from_utf8(bytes).ok(),
         UTF_8 | BINARY | US_ASCII => None,
-        _ => return None,
+        _ if bytewise(encoding) && (ascii_only || !cases_letters(encoding)) => None,
+        _ if bytewise(encoding) && bytes.is_ascii() && !turkic => None,
+        _ => {
+            multibyte(encoding).filter(|_| !name(encoding).starts_with("UTF"))?;
+            let mut out = bytes.to_vec();
+            let mut at = 0;
+            while at < bytes.len() {
+                out[at] = ascii(bytes[at], at == 0);
+                at += char_len(encoding, bytes, at)?.max(1);
+            }
+            return Some(out);
+        }
     };
     let Some(text) = text else {
         return Some(

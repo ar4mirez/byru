@@ -192,6 +192,7 @@ fn properties(manifest: &std::path::Path) {
     let mut sets = String::from("static SETS: &[&[(u32, u32)]] = &[\n");
     let mut ages = String::from("static AGES: &[(&str, &[(u32, u32)])] = &[\n");
     let mut names: Vec<(String, usize)> = Vec::new();
+    let mut consts = String::new();
     let mut count = 0;
     for line in source.lines() {
         if line.starts_with('#') || line.trim().is_empty() {
@@ -211,6 +212,22 @@ fn properties(manifest: &std::path::Path) {
             continue;
         }
         let _ = writeln!(sets, "    {body},");
+        // The sets `\X` reads, by a constant: it asks for a dozen of them for
+        // every character, and a search by name was most of what that cost.
+        // It knows CR and LF without one.
+        let first = labels.split(',').next().unwrap_or(labels);
+        if (first.starts_with("graphemeclusterbreak=")
+            && !first.ends_with("=cr")
+            && !first.ends_with("=lf"))
+            || first.starts_with("incb=")
+            || first == "extendedpictographic"
+        {
+            let _ = writeln!(
+                consts,
+                "pub(crate) const {}: Property = Property::Set({count});",
+                first.replace('=', "_").to_uppercase()
+            );
+        }
         names.extend(labels.split(',').map(|name| (name.to_owned(), count)));
         count += 1;
     }
@@ -228,6 +245,7 @@ fn properties(manifest: &std::path::Path) {
         let _ = writeln!(out, "    ({name:?}, {index}),");
     }
     out.push_str("];\n");
+    out.push_str(&consts);
 
     let dest = PathBuf::from(std::env::var("OUT_DIR").expect("cargo sets this"))
         .join("property_tables.rs");

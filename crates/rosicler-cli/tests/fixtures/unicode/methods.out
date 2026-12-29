@@ -1,0 +1,1138 @@
+17.0.0
+ascii UTF-8 nfc: UTF-8:706c61696e
+ascii UTF-8 nfc?: true
+ascii UTF-8 nfd: UTF-8:706c61696e
+ascii UTF-8 nfd?: true
+ascii UTF-8 nfkc: UTF-8:706c61696e
+ascii UTF-8 nfkc?: true
+ascii UTF-8 nfkd: UTF-8:706c61696e
+ascii UTF-8 nfkd?: true
+ascii UTF-16LE nfc: UTF-16LE:70006c00610069006e00
+ascii UTF-16LE nfc?: true
+ascii UTF-16LE nfd: UTF-16LE:70006c00610069006e00
+ascii UTF-16LE nfd?: true
+ascii UTF-16LE nfkc: UTF-16LE:70006c00610069006e00
+ascii UTF-16LE nfkc?: true
+ascii UTF-16LE nfkd: UTF-16LE:70006c00610069006e00
+ascii UTF-16LE nfkd?: true
+ascii UTF-16BE nfc: UTF-16BE:0070006c00610069006e
+ascii UTF-16BE nfc?: true
+ascii UTF-16BE nfd: UTF-16BE:0070006c00610069006e
+ascii UTF-16BE nfd?: true
+ascii UTF-16BE nfkc: UTF-16BE:0070006c00610069006e
+ascii UTF-16BE nfkc?: true
+ascii UTF-16BE nfkd: UTF-16BE:0070006c00610069006e
+ascii UTF-16BE nfkd?: true
+ascii UTF-32LE nfc: UTF-32LE:700000006c00000061000000690000006e000000
+ascii UTF-32LE nfc?: true
+ascii UTF-32LE nfd: UTF-32LE:700000006c00000061000000690000006e000000
+ascii UTF-32LE nfd?: true
+ascii UTF-32LE nfkc: UTF-32LE:700000006c00000061000000690000006e000000
+ascii UTF-32LE nfkc?: true
+ascii UTF-32LE nfkd: UTF-32LE:700000006c00000061000000690000006e000000
+ascii UTF-32LE nfkd?: true
+ascii UTF-32BE nfc: UTF-32BE:000000700000006c00000061000000690000006e
+ascii UTF-32BE nfc?: true
+ascii UTF-32BE nfd: UTF-32BE:000000700000006c00000061000000690000006e
+ascii UTF-32BE nfd?: true
+ascii UTF-32BE nfkc: UTF-32BE:000000700000006c00000061000000690000006e
+ascii UTF-32BE nfkc?: true
+ascii UTF-32BE nfkd: UTF-32BE:000000700000006c00000061000000690000006e
+ascii UTF-32BE nfkd?: true
+ascii GB18030 nfc: GB18030:706c61696e
+ascii GB18030 nfc?: true
+ascii GB18030 nfd: GB18030:706c61696e
+ascii GB18030 nfd?: true
+ascii GB18030 nfkc: GB18030:706c61696e
+ascii GB18030 nfkc?: true
+ascii GB18030 nfkd: GB18030:706c61696e
+ascii GB18030 nfkd?: true
+ascii UCS-2BE nfc: UTF-16BE:0070006c00610069006e
+ascii UCS-2BE nfc?: true
+ascii UCS-2BE nfd: UTF-16BE:0070006c00610069006e
+ascii UCS-2BE nfd?: true
+ascii UCS-2BE nfkc: UTF-16BE:0070006c00610069006e
+ascii UCS-2BE nfkc?: true
+ascii UCS-2BE nfkd: UTF-16BE:0070006c00610069006e
+ascii UCS-2BE nfkd?: true
+ascii UCS-4LE nfc: UTF-32LE:700000006c00000061000000690000006e000000
+ascii UCS-4LE nfc?: true
+ascii UCS-4LE nfd: UTF-32LE:700000006c00000061000000690000006e000000
+ascii UCS-4LE nfd?: true
+ascii UCS-4LE nfkc: UTF-32LE:700000006c00000061000000690000006e000000
+ascii UCS-4LE nfkc?: true
+ascii UCS-4LE nfkd: UTF-32LE:700000006c00000061000000690000006e000000
+ascii UCS-4LE nfkd?: true
+empty UTF-8 nfc: UTF-8:
+empty UTF-8 nfc?: true
+empty UTF-8 nfd: UTF-8:
+empty UTF-8 nfd?: true
+empty UTF-8 nfkc: UTF-8:
+empty UTF-8 nfkc?: true
+empty UTF-8 nfkd: UTF-8:
+empty UTF-8 nfkd?: true
+empty UTF-16LE nfc: UTF-16LE:
+empty UTF-16LE nfc?: true
+empty UTF-16LE nfd: UTF-16LE:
+empty UTF-16LE nfd?: true
+empty UTF-16LE nfkc: UTF-16LE:
+empty UTF-16LE nfkc?: true
+empty UTF-16LE nfkd: UTF-16LE:
+empty UTF-16LE nfkd?: true
+empty UTF-16BE nfc: UTF-16BE:
+empty UTF-16BE nfc?: true
+empty UTF-16BE nfd: UTF-16BE:
+empty UTF-16BE nfd?: true
+empty UTF-16BE nfkc: UTF-16BE:
+empty UTF-16BE nfkc?: true
+empty UTF-16BE nfkd: UTF-16BE:
+empty UTF-16BE nfkd?: true
+empty UTF-32LE nfc: UTF-32LE:
+empty UTF-32LE nfc?: true
+empty UTF-32LE nfd: UTF-32LE:
+empty UTF-32LE nfd?: true
+empty UTF-32LE nfkc: UTF-32LE:
+empty UTF-32LE nfkc?: true
+empty UTF-32LE nfkd: UTF-32LE:
+empty UTF-32LE nfkd?: true
+empty UTF-32BE nfc: UTF-32BE:
+empty UTF-32BE nfc?: true
+empty UTF-32BE nfd: UTF-32BE:
+empty UTF-32BE nfd?: true
+empty UTF-32BE nfkc: UTF-32BE:
+empty UTF-32BE nfkc?: true
+empty UTF-32BE nfkd: UTF-32BE:
+empty UTF-32BE nfkd?: true
+empty GB18030 nfc: GB18030:
+empty GB18030 nfc?: true
+empty GB18030 nfd: GB18030:
+empty GB18030 nfd?: true
+empty GB18030 nfkc: GB18030:
+empty GB18030 nfkc?: true
+empty GB18030 nfkd: GB18030:
+empty GB18030 nfkd?: true
+empty UCS-2BE nfc: UTF-16BE:
+empty UCS-2BE nfc?: true
+empty UCS-2BE nfd: UTF-16BE:
+empty UCS-2BE nfd?: true
+empty UCS-2BE nfkc: UTF-16BE:
+empty UCS-2BE nfkc?: true
+empty UCS-2BE nfkd: UTF-16BE:
+empty UCS-2BE nfkd?: true
+empty UCS-4LE nfc: UTF-32LE:
+empty UCS-4LE nfc?: true
+empty UCS-4LE nfd: UTF-32LE:
+empty UCS-4LE nfd?: true
+empty UCS-4LE nfkc: UTF-32LE:
+empty UCS-4LE nfkc?: true
+empty UCS-4LE nfkd: UTF-32LE:
+empty UCS-4LE nfkd?: true
+composed UTF-8 nfc: UTF-8:c3a9e1ba9bcca3
+composed UTF-8 nfc?: true
+composed UTF-8 nfd: UTF-8:65cc81c5bfcca3cc87
+composed UTF-8 nfd?: false
+composed UTF-8 nfkc: UTF-8:c3a9e1b9a9
+composed UTF-8 nfkc?: false
+composed UTF-8 nfkd: UTF-8:65cc8173cca3cc87
+composed UTF-8 nfkd?: false
+composed UTF-16LE nfc: UTF-16LE:e9009b1e2303
+composed UTF-16LE nfc?: true
+composed UTF-16LE nfd: UTF-16LE:650001037f0123030703
+composed UTF-16LE nfd?: false
+composed UTF-16LE nfkc: UTF-16LE:e900691e
+composed UTF-16LE nfkc?: false
+composed UTF-16LE nfkd: UTF-16LE:65000103730023030703
+composed UTF-16LE nfkd?: false
+composed UTF-16BE nfc: UTF-16BE:00e91e9b0323
+composed UTF-16BE nfc?: true
+composed UTF-16BE nfd: UTF-16BE:00650301017f03230307
+composed UTF-16BE nfd?: false
+composed UTF-16BE nfkc: UTF-16BE:00e91e69
+composed UTF-16BE nfkc?: false
+composed UTF-16BE nfkd: UTF-16BE:00650301007303230307
+composed UTF-16BE nfkd?: false
+composed UTF-32LE nfc: UTF-32LE:e90000009b1e000023030000
+composed UTF-32LE nfc?: true
+composed UTF-32LE nfd: UTF-32LE:65000000010300007f0100002303000007030000
+composed UTF-32LE nfd?: false
+composed UTF-32LE nfkc: UTF-32LE:e9000000691e0000
+composed UTF-32LE nfkc?: false
+composed UTF-32LE nfkd: UTF-32LE:6500000001030000730000002303000007030000
+composed UTF-32LE nfkd?: false
+composed UTF-32BE nfc: UTF-32BE:000000e900001e9b00000323
+composed UTF-32BE nfc?: true
+composed UTF-32BE nfd: UTF-32BE:00000065000003010000017f0000032300000307
+composed UTF-32BE nfd?: false
+composed UTF-32BE nfkc: UTF-32BE:000000e900001e69
+composed UTF-32BE nfkc?: false
+composed UTF-32BE nfkd: UTF-32BE:0000006500000301000000730000032300000307
+composed UTF-32BE nfkd?: false
+composed GB18030 nfc: GB18030:a8a68135fd398130c031
+composed GB18030 nfc?: true
+composed GB18030 nfd: GB18030:658130bc37813097378130c0318130bd33
+composed GB18030 nfd?: false
+composed GB18030 nfkc: GB18030:a8a68135f839
+composed GB18030 nfkc?: false
+composed GB18030 nfkd: GB18030:658130bc37738130c0318130bd33
+composed GB18030 nfkd?: false
+composed UCS-2BE nfc: UTF-16BE:00e91e9b0323
+composed UCS-2BE nfc?: true
+composed UCS-2BE nfd: UTF-16BE:00650301017f03230307
+composed UCS-2BE nfd?: false
+composed UCS-2BE nfkc: UTF-16BE:00e91e69
+composed UCS-2BE nfkc?: false
+composed UCS-2BE nfkd: UTF-16BE:00650301007303230307
+composed UCS-2BE nfkd?: false
+composed UCS-4LE nfc: UTF-32LE:e90000009b1e000023030000
+composed UCS-4LE nfc?: true
+composed UCS-4LE nfd: UTF-32LE:65000000010300007f0100002303000007030000
+composed UCS-4LE nfd?: false
+composed UCS-4LE nfkc: UTF-32LE:e9000000691e0000
+composed UCS-4LE nfkc?: false
+composed UCS-4LE nfkd: UTF-32LE:6500000001030000730000002303000007030000
+composed UCS-4LE nfkd?: false
+decomposed UTF-8 nfc: UTF-8:c3a92071cca3cc87
+decomposed UTF-8 nfc?: false
+decomposed UTF-8 nfd: UTF-8:65cc812071cca3cc87
+decomposed UTF-8 nfd?: false
+decomposed UTF-8 nfkc: UTF-8:c3a92071cca3cc87
+decomposed UTF-8 nfkc?: false
+decomposed UTF-8 nfkd: UTF-8:65cc812071cca3cc87
+decomposed UTF-8 nfkd?: false
+decomposed UTF-16LE nfc: UTF-16LE:e9002000710023030703
+decomposed UTF-16LE nfc?: false
+decomposed UTF-16LE nfd: UTF-16LE:650001032000710023030703
+decomposed UTF-16LE nfd?: false
+decomposed UTF-16LE nfkc: UTF-16LE:e9002000710023030703
+decomposed UTF-16LE nfkc?: false
+decomposed UTF-16LE nfkd: UTF-16LE:650001032000710023030703
+decomposed UTF-16LE nfkd?: false
+decomposed UTF-16BE nfc: UTF-16BE:00e90020007103230307
+decomposed UTF-16BE nfc?: false
+decomposed UTF-16BE nfd: UTF-16BE:006503010020007103230307
+decomposed UTF-16BE nfd?: false
+decomposed UTF-16BE nfkc: UTF-16BE:00e90020007103230307
+decomposed UTF-16BE nfkc?: false
+decomposed UTF-16BE nfkd: UTF-16BE:006503010020007103230307
+decomposed UTF-16BE nfkd?: false
+decomposed UTF-32LE nfc: UTF-32LE:e900000020000000710000002303000007030000
+decomposed UTF-32LE nfc?: false
+decomposed UTF-32LE nfd: UTF-32LE:650000000103000020000000710000002303000007030000
+decomposed UTF-32LE nfd?: false
+decomposed UTF-32LE nfkc: UTF-32LE:e900000020000000710000002303000007030000
+decomposed UTF-32LE nfkc?: false
+decomposed UTF-32LE nfkd: UTF-32LE:650000000103000020000000710000002303000007030000
+decomposed UTF-32LE nfkd?: false
+decomposed UTF-32BE nfc: UTF-32BE:000000e900000020000000710000032300000307
+decomposed UTF-32BE nfc?: false
+decomposed UTF-32BE nfd: UTF-32BE:000000650000030100000020000000710000032300000307
+decomposed UTF-32BE nfd?: false
+decomposed UTF-32BE nfkc: UTF-32BE:000000e900000020000000710000032300000307
+decomposed UTF-32BE nfkc?: false
+decomposed UTF-32BE nfkd: UTF-32BE:000000650000030100000020000000710000032300000307
+decomposed UTF-32BE nfkd?: false
+decomposed GB18030 nfc: GB18030:a8a620718130c0318130bd33
+decomposed GB18030 nfc?: false
+decomposed GB18030 nfd: GB18030:658130bc3720718130c0318130bd33
+decomposed GB18030 nfd?: false
+decomposed GB18030 nfkc: GB18030:a8a620718130c0318130bd33
+decomposed GB18030 nfkc?: false
+decomposed GB18030 nfkd: GB18030:658130bc3720718130c0318130bd33
+decomposed GB18030 nfkd?: false
+decomposed UCS-2BE nfc: UTF-16BE:00e90020007103230307
+decomposed UCS-2BE nfc?: false
+decomposed UCS-2BE nfd: UTF-16BE:006503010020007103230307
+decomposed UCS-2BE nfd?: false
+decomposed UCS-2BE nfkc: UTF-16BE:00e90020007103230307
+decomposed UCS-2BE nfkc?: false
+decomposed UCS-2BE nfkd: UTF-16BE:006503010020007103230307
+decomposed UCS-2BE nfkd?: false
+decomposed UCS-4LE nfc: UTF-32LE:e900000020000000710000002303000007030000
+decomposed UCS-4LE nfc?: false
+decomposed UCS-4LE nfd: UTF-32LE:650000000103000020000000710000002303000007030000
+decomposed UCS-4LE nfd?: false
+decomposed UCS-4LE nfkc: UTF-32LE:e900000020000000710000002303000007030000
+decomposed UCS-4LE nfkc?: false
+decomposed UCS-4LE nfkd: UTF-32LE:650000000103000020000000710000002303000007030000
+decomposed UCS-4LE nfkd?: false
+hangul UTF-8 nfc: UTF-8:ed959ced959c
+hangul UTF-8 nfc?: false
+hangul UTF-8 nfd: UTF-8:e18492e185a1e186abe18492e185a1e186ab
+hangul UTF-8 nfd?: false
+hangul UTF-8 nfkc: UTF-8:ed959ced959c
+hangul UTF-8 nfkc?: false
+hangul UTF-8 nfkd: UTF-8:e18492e185a1e186abe18492e185a1e186ab
+hangul UTF-8 nfkd?: false
+hangul UTF-16LE nfc: UTF-16LE:5cd55cd5
+hangul UTF-16LE nfc?: false
+hangul UTF-16LE nfd: UTF-16LE:12116111ab1112116111ab11
+hangul UTF-16LE nfd?: false
+hangul UTF-16LE nfkc: UTF-16LE:5cd55cd5
+hangul UTF-16LE nfkc?: false
+hangul UTF-16LE nfkd: UTF-16LE:12116111ab1112116111ab11
+hangul UTF-16LE nfkd?: false
+hangul UTF-16BE nfc: UTF-16BE:d55cd55c
+hangul UTF-16BE nfc?: false
+hangul UTF-16BE nfd: UTF-16BE:1112116111ab1112116111ab
+hangul UTF-16BE nfd?: false
+hangul UTF-16BE nfkc: UTF-16BE:d55cd55c
+hangul UTF-16BE nfkc?: false
+hangul UTF-16BE nfkd: UTF-16BE:1112116111ab1112116111ab
+hangul UTF-16BE nfkd?: false
+hangul UTF-32LE nfc: UTF-32LE:5cd500005cd50000
+hangul UTF-32LE nfc?: false
+hangul UTF-32LE nfd: UTF-32LE:1211000061110000ab1100001211000061110000ab110000
+hangul UTF-32LE nfd?: false
+hangul UTF-32LE nfkc: UTF-32LE:5cd500005cd50000
+hangul UTF-32LE nfkc?: false
+hangul UTF-32LE nfkd: UTF-32LE:1211000061110000ab1100001211000061110000ab110000
+hangul UTF-32LE nfkd?: false
+hangul UTF-32BE nfc: UTF-32BE:0000d55c0000d55c
+hangul UTF-32BE nfc?: false
+hangul UTF-32BE nfd: UTF-32BE:0000111200001161000011ab0000111200001161000011ab
+hangul UTF-32BE nfd?: false
+hangul UTF-32BE nfkc: UTF-32BE:0000d55c0000d55c
+hangul UTF-32BE nfkc?: false
+hangul UTF-32BE nfkd: UTF-32BE:0000111200001161000011ab0000111200001161000011ab
+hangul UTF-32BE nfkd?: false
+hangul GB18030 nfc: GB18030:8336843383368433
+hangul GB18030 nfc?: false
+hangul GB18030 nfd: GB18030:81339f348133a7338133ae3781339f348133a7338133ae37
+hangul GB18030 nfd?: false
+hangul GB18030 nfkc: GB18030:8336843383368433
+hangul GB18030 nfkc?: false
+hangul GB18030 nfkd: GB18030:81339f348133a7338133ae3781339f348133a7338133ae37
+hangul GB18030 nfkd?: false
+hangul UCS-2BE nfc: UTF-16BE:d55cd55c
+hangul UCS-2BE nfc?: false
+hangul UCS-2BE nfd: UTF-16BE:1112116111ab1112116111ab
+hangul UCS-2BE nfd?: false
+hangul UCS-2BE nfkc: UTF-16BE:d55cd55c
+hangul UCS-2BE nfkc?: false
+hangul UCS-2BE nfkd: UTF-16BE:1112116111ab1112116111ab
+hangul UCS-2BE nfkd?: false
+hangul UCS-4LE nfc: UTF-32LE:5cd500005cd50000
+hangul UCS-4LE nfc?: false
+hangul UCS-4LE nfd: UTF-32LE:1211000061110000ab1100001211000061110000ab110000
+hangul UCS-4LE nfd?: false
+hangul UCS-4LE nfkc: UTF-32LE:5cd500005cd50000
+hangul UCS-4LE nfkc?: false
+hangul UCS-4LE nfkd: UTF-32LE:1211000061110000ab1100001211000061110000ab110000
+hangul UCS-4LE nfkd?: false
+compat UTF-8 nfc: UTF-8:efac81e291a0efbca1c2bd
+compat UTF-8 nfc?: true
+compat UTF-8 nfd: UTF-8:efac81e291a0efbca1c2bd
+compat UTF-8 nfd?: true
+compat UTF-8 nfkc: UTF-8:6669314131e2818432
+compat UTF-8 nfkc?: false
+compat UTF-8 nfkd: UTF-8:6669314131e2818432
+compat UTF-8 nfkd?: false
+compat UTF-16LE nfc: UTF-16LE:01fb602421ffbd00
+compat UTF-16LE nfc?: true
+compat UTF-16LE nfd: UTF-16LE:01fb602421ffbd00
+compat UTF-16LE nfd?: true
+compat UTF-16LE nfkc: UTF-16LE:6600690031004100310044203200
+compat UTF-16LE nfkc?: false
+compat UTF-16LE nfkd: UTF-16LE:6600690031004100310044203200
+compat UTF-16LE nfkd?: false
+compat UTF-16BE nfc: UTF-16BE:fb012460ff2100bd
+compat UTF-16BE nfc?: true
+compat UTF-16BE nfd: UTF-16BE:fb012460ff2100bd
+compat UTF-16BE nfd?: true
+compat UTF-16BE nfkc: UTF-16BE:0066006900310041003120440032
+compat UTF-16BE nfkc?: false
+compat UTF-16BE nfkd: UTF-16BE:0066006900310041003120440032
+compat UTF-16BE nfkd?: false
+compat UTF-32LE nfc: UTF-32LE:01fb00006024000021ff0000bd000000
+compat UTF-32LE nfc?: true
+compat UTF-32LE nfd: UTF-32LE:01fb00006024000021ff0000bd000000
+compat UTF-32LE nfd?: true
+compat UTF-32LE nfkc: UTF-32LE:66000000690000003100000041000000310000004420000032000000
+compat UTF-32LE nfkc?: false
+compat UTF-32LE nfkd: UTF-32LE:66000000690000003100000041000000310000004420000032000000
+compat UTF-32LE nfkd?: false
+compat UTF-32BE nfc: UTF-32BE:0000fb01000024600000ff21000000bd
+compat UTF-32BE nfc?: true
+compat UTF-32BE nfd: UTF-32BE:0000fb01000024600000ff21000000bd
+compat UTF-32BE nfd?: true
+compat UTF-32BE nfkc: UTF-32BE:00000066000000690000003100000041000000310000204400000032
+compat UTF-32BE nfkc?: false
+compat UTF-32BE nfkd: UTF-32BE:00000066000000690000003100000041000000310000204400000032
+compat UTF-32BE nfkd?: false
+compat GB18030 nfc: GB18030:8430b233a2d9a3c181308635
+compat GB18030 nfc?: true
+compat GB18030 nfd: GB18030:8430b233a2d9a3c181308635
+compat GB18030 nfd?: true
+compat GB18030 nfkc: GB18030:66693141318136a83832
+compat GB18030 nfkc?: false
+compat GB18030 nfkd: GB18030:66693141318136a83832
+compat GB18030 nfkd?: false
+compat UCS-2BE nfc: UTF-16BE:fb012460ff2100bd
+compat UCS-2BE nfc?: true
+compat UCS-2BE nfd: UTF-16BE:fb012460ff2100bd
+compat UCS-2BE nfd?: true
+compat UCS-2BE nfkc: UTF-16BE:0066006900310041003120440032
+compat UCS-2BE nfkc?: false
+compat UCS-2BE nfkd: UTF-16BE:0066006900310041003120440032
+compat UCS-2BE nfkd?: false
+compat UCS-4LE nfc: UTF-32LE:01fb00006024000021ff0000bd000000
+compat UCS-4LE nfc?: true
+compat UCS-4LE nfd: UTF-32LE:01fb00006024000021ff0000bd000000
+compat UCS-4LE nfd?: true
+compat UCS-4LE nfkc: UTF-32LE:66000000690000003100000041000000310000004420000032000000
+compat UCS-4LE nfkc?: false
+compat UCS-4LE nfkd: UTF-32LE:66000000690000003100000041000000310000004420000032000000
+compat UCS-4LE nfkd?: false
+excluded UTF-8 nfc: UTF-8:e0a495e0a4bccea9c385
+excluded UTF-8 nfc?: false
+excluded UTF-8 nfd: UTF-8:e0a495e0a4bccea941cc8a
+excluded UTF-8 nfd?: false
+excluded UTF-8 nfkc: UTF-8:e0a495e0a4bccea9c385
+excluded UTF-8 nfkc?: false
+excluded UTF-8 nfkd: UTF-8:e0a495e0a4bccea941cc8a
+excluded UTF-8 nfkd?: false
+excluded UTF-16LE nfc: UTF-16LE:15093c09a903c500
+excluded UTF-16LE nfc?: false
+excluded UTF-16LE nfd: UTF-16LE:15093c09a90341000a03
+excluded UTF-16LE nfd?: false
+excluded UTF-16LE nfkc: UTF-16LE:15093c09a903c500
+excluded UTF-16LE nfkc?: false
+excluded UTF-16LE nfkd: UTF-16LE:15093c09a90341000a03
+excluded UTF-16LE nfkd?: false
+excluded UTF-16BE nfc: UTF-16BE:0915093c03a900c5
+excluded UTF-16BE nfc?: false
+excluded UTF-16BE nfd: UTF-16BE:0915093c03a90041030a
+excluded UTF-16BE nfd?: false
+excluded UTF-16BE nfkc: UTF-16BE:0915093c03a900c5
+excluded UTF-16BE nfkc?: false
+excluded UTF-16BE nfkd: UTF-16BE:0915093c03a90041030a
+excluded UTF-16BE nfkd?: false
+excluded UTF-32LE nfc: UTF-32LE:150900003c090000a9030000c5000000
+excluded UTF-32LE nfc?: false
+excluded UTF-32LE nfd: UTF-32LE:150900003c090000a9030000410000000a030000
+excluded UTF-32LE nfd?: false
+excluded UTF-32LE nfkc: UTF-32LE:150900003c090000a9030000c5000000
+excluded UTF-32LE nfkc?: false
+excluded UTF-32LE nfkd: UTF-32LE:150900003c090000a9030000410000000a030000
+excluded UTF-32LE nfkd?: false
+excluded UTF-32BE nfc: UTF-32BE:000009150000093c000003a9000000c5
+excluded UTF-32BE nfc?: false
+excluded UTF-32BE nfd: UTF-32BE:000009150000093c000003a9000000410000030a
+excluded UTF-32BE nfd?: false
+excluded UTF-32BE nfkc: UTF-32BE:000009150000093c000003a9000000c5
+excluded UTF-32BE nfkc?: false
+excluded UTF-32BE nfkd: UTF-32BE:000009150000093c000003a9000000410000030a
+excluded UTF-32BE nfkd?: false
+excluded GB18030 nfc: GB18030:8131ce398131d238a6b881308733
+excluded GB18030 nfc?: false
+excluded GB18030 nfd: GB18030:8131ce398131d238a6b8418130bd36
+excluded GB18030 nfd?: false
+excluded GB18030 nfkc: GB18030:8131ce398131d238a6b881308733
+excluded GB18030 nfkc?: false
+excluded GB18030 nfkd: GB18030:8131ce398131d238a6b8418130bd36
+excluded GB18030 nfkd?: false
+excluded UCS-2BE nfc: UTF-16BE:0915093c03a900c5
+excluded UCS-2BE nfc?: false
+excluded UCS-2BE nfd: UTF-16BE:0915093c03a90041030a
+excluded UCS-2BE nfd?: false
+excluded UCS-2BE nfkc: UTF-16BE:0915093c03a900c5
+excluded UCS-2BE nfkc?: false
+excluded UCS-2BE nfkd: UTF-16BE:0915093c03a90041030a
+excluded UCS-2BE nfkd?: false
+excluded UCS-4LE nfc: UTF-32LE:150900003c090000a9030000c5000000
+excluded UCS-4LE nfc?: false
+excluded UCS-4LE nfd: UTF-32LE:150900003c090000a9030000410000000a030000
+excluded UCS-4LE nfd?: false
+excluded UCS-4LE nfkc: UTF-32LE:150900003c090000a9030000c5000000
+excluded UCS-4LE nfkc?: false
+excluded UCS-4LE nfkd: UTF-32LE:150900003c090000a9030000410000000a030000
+excluded UCS-4LE nfkd?: false
+astral UTF-8 nfc: UTF-8:f09d8597f09d85a5e4b8bdf09f91a8e2808df09f91a9
+astral UTF-8 nfc?: false
+astral UTF-8 nfd: UTF-8:f09d8597f09d85a5e4b8bdf09f91a8e2808df09f91a9
+astral UTF-8 nfd?: false
+astral UTF-8 nfkc: UTF-8:f09d8597f09d85a5e4b8bdf09f91a8e2808df09f91a9
+astral UTF-8 nfkc?: false
+astral UTF-8 nfkd: UTF-8:f09d8597f09d85a5e4b8bdf09f91a8e2808df09f91a9
+astral UTF-8 nfkd?: false
+astral UTF-16LE nfc: UTF-16LE:34d857dd34d865dd3d4e3dd868dc0d203dd869dc
+astral UTF-16LE nfc?: false
+astral UTF-16LE nfd: UTF-16LE:34d857dd34d865dd3d4e3dd868dc0d203dd869dc
+astral UTF-16LE nfd?: false
+astral UTF-16LE nfkc: UTF-16LE:34d857dd34d865dd3d4e3dd868dc0d203dd869dc
+astral UTF-16LE nfkc?: false
+astral UTF-16LE nfkd: UTF-16LE:34d857dd34d865dd3d4e3dd868dc0d203dd869dc
+astral UTF-16LE nfkd?: false
+astral UTF-16BE nfc: UTF-16BE:d834dd57d834dd654e3dd83ddc68200dd83ddc69
+astral UTF-16BE nfc?: false
+astral UTF-16BE nfd: UTF-16BE:d834dd57d834dd654e3dd83ddc68200dd83ddc69
+astral UTF-16BE nfd?: false
+astral UTF-16BE nfkc: UTF-16BE:d834dd57d834dd654e3dd83ddc68200dd83ddc69
+astral UTF-16BE nfkc?: false
+astral UTF-16BE nfkd: UTF-16BE:d834dd57d834dd654e3dd83ddc68200dd83ddc69
+astral UTF-16BE nfkd?: false
+astral UTF-32LE nfc: UTF-32LE:57d1010065d101003d4e000068f401000d20000069f40100
+astral UTF-32LE nfc?: false
+astral UTF-32LE nfd: UTF-32LE:57d1010065d101003d4e000068f401000d20000069f40100
+astral UTF-32LE nfd?: false
+astral UTF-32LE nfkc: UTF-32LE:57d1010065d101003d4e000068f401000d20000069f40100
+astral UTF-32LE nfkc?: false
+astral UTF-32LE nfkd: UTF-32LE:57d1010065d101003d4e000068f401000d20000069f40100
+astral UTF-32LE nfkd?: false
+astral UTF-32BE nfc: UTF-32BE:0001d1570001d16500004e3d0001f4680000200d0001f469
+astral UTF-32BE nfc?: false
+astral UTF-32BE nfd: UTF-32BE:0001d1570001d16500004e3d0001f4680000200d0001f469
+astral UTF-32BE nfd?: false
+astral UTF-32BE nfkc: UTF-32BE:0001d1570001d16500004e3d0001f4680000200d0001f469
+astral UTF-32BE nfkc?: false
+astral UTF-32BE nfkd: UTF-32BE:0001d1570001d16500004e3d0001f4680000200d0001f469
+astral UTF-32BE nfkd?: false
+astral GB18030 nfc: GB18030:9432c4319432c535c0f69439d3388136a4399439d339
+astral GB18030 nfc?: false
+astral GB18030 nfd: GB18030:9432c4319432c535c0f69439d3388136a4399439d339
+astral GB18030 nfd?: false
+astral GB18030 nfkc: GB18030:9432c4319432c535c0f69439d3388136a4399439d339
+astral GB18030 nfkc?: false
+astral GB18030 nfkd: GB18030:9432c4319432c535c0f69439d3388136a4399439d339
+astral GB18030 nfkd?: false
+astral UCS-2BE nfc: UTF-16BE:d834dd57d834dd654e3dd83ddc68200dd83ddc69
+astral UCS-2BE nfc?: false
+astral UCS-2BE nfd: UTF-16BE:d834dd57d834dd654e3dd83ddc68200dd83ddc69
+astral UCS-2BE nfd?: false
+astral UCS-2BE nfkc: UTF-16BE:d834dd57d834dd654e3dd83ddc68200dd83ddc69
+astral UCS-2BE nfkc?: false
+astral UCS-2BE nfkd: UTF-16BE:d834dd57d834dd654e3dd83ddc68200dd83ddc69
+astral UCS-2BE nfkd?: false
+astral UCS-4LE nfc: UTF-32LE:57d1010065d101003d4e000068f401000d20000069f40100
+astral UCS-4LE nfc?: false
+astral UCS-4LE nfd: UTF-32LE:57d1010065d101003d4e000068f401000d20000069f40100
+astral UCS-4LE nfd?: false
+astral UCS-4LE nfkc: UTF-32LE:57d1010065d101003d4e000068f401000d20000069f40100
+astral UCS-4LE nfkc?: false
+astral UCS-4LE nfkd: UTF-32LE:57d1010065d101003d4e000068f401000d20000069f40100
+astral UCS-4LE nfkd?: false
+marks UTF-8 nfc: UTF-8:c3a0d6aecc80cc9562
+marks UTF-8 nfc?: false
+marks UTF-8 nfd: UTF-8:61d6aecc80cc80cc9562
+marks UTF-8 nfd?: false
+marks UTF-8 nfkc: UTF-8:c3a0d6aecc80cc9562
+marks UTF-8 nfkc?: false
+marks UTF-8 nfkd: UTF-8:61d6aecc80cc80cc9562
+marks UTF-8 nfkd?: false
+marks UTF-16LE nfc: UTF-16LE:e000ae05000315036200
+marks UTF-16LE nfc?: false
+marks UTF-16LE nfd: UTF-16LE:6100ae050003000315036200
+marks UTF-16LE nfd?: false
+marks UTF-16LE nfkc: UTF-16LE:e000ae05000315036200
+marks UTF-16LE nfkc?: false
+marks UTF-16LE nfkd: UTF-16LE:6100ae050003000315036200
+marks UTF-16LE nfkd?: false
+marks UTF-16BE nfc: UTF-16BE:00e005ae030003150062
+marks UTF-16BE nfc?: false
+marks UTF-16BE nfd: UTF-16BE:006105ae0300030003150062
+marks UTF-16BE nfd?: false
+marks UTF-16BE nfkc: UTF-16BE:00e005ae030003150062
+marks UTF-16BE nfkc?: false
+marks UTF-16BE nfkd: UTF-16BE:006105ae0300030003150062
+marks UTF-16BE nfkd?: false
+marks UTF-32LE nfc: UTF-32LE:e0000000ae050000000300001503000062000000
+marks UTF-32LE nfc?: false
+marks UTF-32LE nfd: UTF-32LE:61000000ae05000000030000000300001503000062000000
+marks UTF-32LE nfd?: false
+marks UTF-32LE nfkc: UTF-32LE:e0000000ae050000000300001503000062000000
+marks UTF-32LE nfkc?: false
+marks UTF-32LE nfkd: UTF-32LE:61000000ae05000000030000000300001503000062000000
+marks UTF-32LE nfkd?: false
+marks UTF-32BE nfc: UTF-32BE:000000e0000005ae000003000000031500000062
+marks UTF-32BE nfc?: false
+marks UTF-32BE nfd: UTF-32BE:00000061000005ae00000300000003000000031500000062
+marks UTF-32BE nfd?: false
+marks UTF-32BE nfkc: UTF-32BE:000000e0000005ae000003000000031500000062
+marks UTF-32BE nfkc?: false
+marks UTF-32BE nfkd: UTF-32BE:00000061000005ae00000300000003000000031500000062
+marks UTF-32BE nfkd?: false
+marks GB18030 nfc: GB18030:a8a48130f5388130bc368130be3762
+marks GB18030 nfc?: false
+marks GB18030 nfd: GB18030:618130f5388130bc368130bc368130be3762
+marks GB18030 nfd?: false
+marks GB18030 nfkc: GB18030:a8a48130f5388130bc368130be3762
+marks GB18030 nfkc?: false
+marks GB18030 nfkd: GB18030:618130f5388130bc368130bc368130be3762
+marks GB18030 nfkd?: false
+marks UCS-2BE nfc: UTF-16BE:00e005ae030003150062
+marks UCS-2BE nfc?: false
+marks UCS-2BE nfd: UTF-16BE:006105ae0300030003150062
+marks UCS-2BE nfd?: false
+marks UCS-2BE nfkc: UTF-16BE:00e005ae030003150062
+marks UCS-2BE nfkc?: false
+marks UCS-2BE nfkd: UTF-16BE:006105ae0300030003150062
+marks UCS-2BE nfkd?: false
+marks UCS-4LE nfc: UTF-32LE:e0000000ae050000000300001503000062000000
+marks UCS-4LE nfc?: false
+marks UCS-4LE nfd: UTF-32LE:61000000ae05000000030000000300001503000062000000
+marks UCS-4LE nfd?: false
+marks UCS-4LE nfkc: UTF-32LE:e0000000ae050000000300001503000062000000
+marks UCS-4LE nfkc?: false
+marks UCS-4LE nfkd: UTF-32LE:61000000ae05000000030000000300001503000062000000
+marks UCS-4LE nfkd?: false
+normalize ASCII-8BIT: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ASCII-8BIT"
+normalized? ASCII-8BIT: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ASCII-8BIT"
+normalize UTF-8: UTF-8:61
+normalized? UTF-8: true
+normalize US-ASCII: US-ASCII:61
+normalized? US-ASCII: true
+normalize UTF-16BE: Encoding::InvalidByteSequenceError: "incomplete \"a\" on UTF-16BE"
+normalized? UTF-16BE: Encoding::InvalidByteSequenceError: "incomplete \"a\" on UTF-16BE"
+normalize UTF-16LE: Encoding::InvalidByteSequenceError: "incomplete \"a\" on UTF-16LE"
+normalized? UTF-16LE: Encoding::InvalidByteSequenceError: "incomplete \"a\" on UTF-16LE"
+normalize UTF-32BE: Encoding::InvalidByteSequenceError: "\"a\" on UTF-32BE"
+normalized? UTF-32BE: Encoding::InvalidByteSequenceError: "\"a\" on UTF-32BE"
+normalize UTF-32LE: Encoding::InvalidByteSequenceError: "incomplete \"a\" on UTF-32LE"
+normalized? UTF-32LE: Encoding::InvalidByteSequenceError: "incomplete \"a\" on UTF-32LE"
+normalize UTF-16: Encoding::CompatibilityError: "Unicode Normalization not appropriate for UTF-16"
+normalized? UTF-16: Encoding::CompatibilityError: "Unicode Normalization not appropriate for UTF-16"
+normalize UTF-32: Encoding::CompatibilityError: "Unicode Normalization not appropriate for UTF-32"
+normalized? UTF-32: Encoding::CompatibilityError: "Unicode Normalization not appropriate for UTF-32"
+normalize UTF8-MAC: Encoding::CompatibilityError: "Unicode Normalization not appropriate for UTF8-MAC"
+normalized? UTF8-MAC: Encoding::CompatibilityError: "Unicode Normalization not appropriate for UTF8-MAC"
+normalize EUC-JP: Encoding::CompatibilityError: "Unicode Normalization not appropriate for EUC-JP"
+normalized? EUC-JP: Encoding::CompatibilityError: "Unicode Normalization not appropriate for EUC-JP"
+normalize Windows-31J: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Windows-31J"
+normalized? Windows-31J: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Windows-31J"
+normalize Big5: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Big5"
+normalized? Big5: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Big5"
+normalize Big5-HKSCS: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Big5-HKSCS"
+normalized? Big5-HKSCS: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Big5-HKSCS"
+normalize Big5-UAO: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Big5-UAO"
+normalized? Big5-UAO: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Big5-UAO"
+normalize CESU-8: Encoding::CompatibilityError: "Unicode Normalization not appropriate for CESU-8"
+normalized? CESU-8: Encoding::CompatibilityError: "Unicode Normalization not appropriate for CESU-8"
+normalize CP949: Encoding::CompatibilityError: "Unicode Normalization not appropriate for CP949"
+normalized? CP949: Encoding::CompatibilityError: "Unicode Normalization not appropriate for CP949"
+normalize Emacs-Mule: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Emacs-Mule"
+normalized? Emacs-Mule: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Emacs-Mule"
+normalize EUC-KR: Encoding::CompatibilityError: "Unicode Normalization not appropriate for EUC-KR"
+normalized? EUC-KR: Encoding::CompatibilityError: "Unicode Normalization not appropriate for EUC-KR"
+normalize EUC-TW: Encoding::CompatibilityError: "Unicode Normalization not appropriate for EUC-TW"
+normalized? EUC-TW: Encoding::CompatibilityError: "Unicode Normalization not appropriate for EUC-TW"
+normalize GB18030: GB18030:61
+normalized? GB18030: true
+normalize GBK: Encoding::CompatibilityError: "Unicode Normalization not appropriate for GBK"
+normalized? GBK: Encoding::CompatibilityError: "Unicode Normalization not appropriate for GBK"
+normalize ISO-8859-1: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-1"
+normalized? ISO-8859-1: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-1"
+normalize ISO-8859-2: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-2"
+normalized? ISO-8859-2: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-2"
+normalize ISO-8859-3: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-3"
+normalized? ISO-8859-3: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-3"
+normalize ISO-8859-4: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-4"
+normalized? ISO-8859-4: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-4"
+normalize ISO-8859-5: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-5"
+normalized? ISO-8859-5: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-5"
+normalize ISO-8859-6: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-6"
+normalized? ISO-8859-6: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-6"
+normalize ISO-8859-7: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-7"
+normalized? ISO-8859-7: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-7"
+normalize ISO-8859-8: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-8"
+normalized? ISO-8859-8: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-8"
+normalize ISO-8859-9: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-9"
+normalized? ISO-8859-9: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-9"
+normalize ISO-8859-10: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-10"
+normalized? ISO-8859-10: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-10"
+normalize ISO-8859-11: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-11"
+normalized? ISO-8859-11: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-11"
+normalize ISO-8859-13: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-13"
+normalized? ISO-8859-13: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-13"
+normalize ISO-8859-14: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-14"
+normalized? ISO-8859-14: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-14"
+normalize ISO-8859-15: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-15"
+normalized? ISO-8859-15: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-15"
+normalize ISO-8859-16: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-16"
+normalized? ISO-8859-16: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-16"
+normalize KOI8-R: Encoding::CompatibilityError: "Unicode Normalization not appropriate for KOI8-R"
+normalized? KOI8-R: Encoding::CompatibilityError: "Unicode Normalization not appropriate for KOI8-R"
+normalize KOI8-U: Encoding::CompatibilityError: "Unicode Normalization not appropriate for KOI8-U"
+normalized? KOI8-U: Encoding::CompatibilityError: "Unicode Normalization not appropriate for KOI8-U"
+normalize Shift_JIS: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Shift_JIS"
+normalized? Shift_JIS: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Shift_JIS"
+normalize Windows-1250: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Windows-1250"
+normalized? Windows-1250: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Windows-1250"
+normalize Windows-1251: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Windows-1251"
+normalized? Windows-1251: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Windows-1251"
+normalize Windows-1252: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Windows-1252"
+normalized? Windows-1252: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Windows-1252"
+normalize Windows-1253: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Windows-1253"
+normalized? Windows-1253: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Windows-1253"
+normalize Windows-1254: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Windows-1254"
+normalized? Windows-1254: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Windows-1254"
+normalize Windows-1257: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Windows-1257"
+normalized? Windows-1257: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Windows-1257"
+normalize IBM437: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM437"
+normalized? IBM437: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM437"
+normalize IBM720: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM720"
+normalized? IBM720: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM720"
+normalize IBM737: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM737"
+normalized? IBM737: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM737"
+normalize IBM775: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM775"
+normalized? IBM775: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM775"
+normalize CP850: Encoding::CompatibilityError: "Unicode Normalization not appropriate for CP850"
+normalized? CP850: Encoding::CompatibilityError: "Unicode Normalization not appropriate for CP850"
+normalize IBM852: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM852"
+normalized? IBM852: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM852"
+normalize CP852: Encoding::CompatibilityError: "Unicode Normalization not appropriate for CP852"
+normalized? CP852: Encoding::CompatibilityError: "Unicode Normalization not appropriate for CP852"
+normalize IBM855: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM855"
+normalized? IBM855: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM855"
+normalize CP855: Encoding::CompatibilityError: "Unicode Normalization not appropriate for CP855"
+normalized? CP855: Encoding::CompatibilityError: "Unicode Normalization not appropriate for CP855"
+normalize IBM857: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM857"
+normalized? IBM857: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM857"
+normalize IBM860: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM860"
+normalized? IBM860: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM860"
+normalize IBM861: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM861"
+normalized? IBM861: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM861"
+normalize IBM862: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM862"
+normalized? IBM862: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM862"
+normalize IBM863: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM863"
+normalized? IBM863: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM863"
+normalize IBM864: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM864"
+normalized? IBM864: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM864"
+normalize IBM865: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM865"
+normalized? IBM865: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM865"
+normalize IBM866: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM866"
+normalized? IBM866: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM866"
+normalize IBM869: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM869"
+normalized? IBM869: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM869"
+normalize Windows-1258: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Windows-1258"
+normalized? Windows-1258: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Windows-1258"
+normalize GB1988: Encoding::CompatibilityError: "Unicode Normalization not appropriate for GB1988"
+normalized? GB1988: Encoding::CompatibilityError: "Unicode Normalization not appropriate for GB1988"
+normalize macCentEuro: Encoding::CompatibilityError: "Unicode Normalization not appropriate for macCentEuro"
+normalized? macCentEuro: Encoding::CompatibilityError: "Unicode Normalization not appropriate for macCentEuro"
+normalize macCroatian: Encoding::CompatibilityError: "Unicode Normalization not appropriate for macCroatian"
+normalized? macCroatian: Encoding::CompatibilityError: "Unicode Normalization not appropriate for macCroatian"
+normalize macCyrillic: Encoding::CompatibilityError: "Unicode Normalization not appropriate for macCyrillic"
+normalized? macCyrillic: Encoding::CompatibilityError: "Unicode Normalization not appropriate for macCyrillic"
+normalize macGreek: Encoding::CompatibilityError: "Unicode Normalization not appropriate for macGreek"
+normalized? macGreek: Encoding::CompatibilityError: "Unicode Normalization not appropriate for macGreek"
+normalize macIceland: Encoding::CompatibilityError: "Unicode Normalization not appropriate for macIceland"
+normalized? macIceland: Encoding::CompatibilityError: "Unicode Normalization not appropriate for macIceland"
+normalize macRoman: Encoding::CompatibilityError: "Unicode Normalization not appropriate for macRoman"
+normalized? macRoman: Encoding::CompatibilityError: "Unicode Normalization not appropriate for macRoman"
+normalize macRomania: Encoding::CompatibilityError: "Unicode Normalization not appropriate for macRomania"
+normalized? macRomania: Encoding::CompatibilityError: "Unicode Normalization not appropriate for macRomania"
+normalize macThai: Encoding::CompatibilityError: "Unicode Normalization not appropriate for macThai"
+normalized? macThai: Encoding::CompatibilityError: "Unicode Normalization not appropriate for macThai"
+normalize macTurkish: Encoding::CompatibilityError: "Unicode Normalization not appropriate for macTurkish"
+normalized? macTurkish: Encoding::CompatibilityError: "Unicode Normalization not appropriate for macTurkish"
+normalize macUkraine: Encoding::CompatibilityError: "Unicode Normalization not appropriate for macUkraine"
+normalized? macUkraine: Encoding::CompatibilityError: "Unicode Normalization not appropriate for macUkraine"
+normalize CP950: Encoding::CompatibilityError: "Unicode Normalization not appropriate for CP950"
+normalized? CP950: Encoding::CompatibilityError: "Unicode Normalization not appropriate for CP950"
+normalize CP951: Encoding::CompatibilityError: "Unicode Normalization not appropriate for CP951"
+normalized? CP951: Encoding::CompatibilityError: "Unicode Normalization not appropriate for CP951"
+normalize IBM037: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM037"
+normalized? IBM037: Encoding::CompatibilityError: "Unicode Normalization not appropriate for IBM037"
+normalize stateless-ISO-2022-JP: Encoding::CompatibilityError: "Unicode Normalization not appropriate for stateless-ISO-2022-JP"
+normalized? stateless-ISO-2022-JP: Encoding::CompatibilityError: "Unicode Normalization not appropriate for stateless-ISO-2022-JP"
+normalize eucJP-ms: Encoding::CompatibilityError: "Unicode Normalization not appropriate for eucJP-ms"
+normalized? eucJP-ms: Encoding::CompatibilityError: "Unicode Normalization not appropriate for eucJP-ms"
+normalize CP51932: Encoding::CompatibilityError: "Unicode Normalization not appropriate for CP51932"
+normalized? CP51932: Encoding::CompatibilityError: "Unicode Normalization not appropriate for CP51932"
+normalize EUC-JIS-2004: Encoding::CompatibilityError: "Unicode Normalization not appropriate for EUC-JIS-2004"
+normalized? EUC-JIS-2004: Encoding::CompatibilityError: "Unicode Normalization not appropriate for EUC-JIS-2004"
+normalize GB2312: Encoding::CompatibilityError: "Unicode Normalization not appropriate for GB2312"
+normalized? GB2312: Encoding::CompatibilityError: "Unicode Normalization not appropriate for GB2312"
+normalize GB12345: Encoding::CompatibilityError: "Unicode Normalization not appropriate for GB12345"
+normalized? GB12345: Encoding::CompatibilityError: "Unicode Normalization not appropriate for GB12345"
+normalize ISO-2022-JP: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-2022-JP"
+normalized? ISO-2022-JP: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-2022-JP"
+normalize ISO-2022-JP-2: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-2022-JP-2"
+normalized? ISO-2022-JP-2: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-2022-JP-2"
+normalize CP50220: Encoding::CompatibilityError: "Unicode Normalization not appropriate for CP50220"
+normalized? CP50220: Encoding::CompatibilityError: "Unicode Normalization not appropriate for CP50220"
+normalize CP50221: Encoding::CompatibilityError: "Unicode Normalization not appropriate for CP50221"
+normalized? CP50221: Encoding::CompatibilityError: "Unicode Normalization not appropriate for CP50221"
+normalize Windows-1256: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Windows-1256"
+normalized? Windows-1256: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Windows-1256"
+normalize Windows-1255: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Windows-1255"
+normalized? Windows-1255: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Windows-1255"
+normalize TIS-620: Encoding::CompatibilityError: "Unicode Normalization not appropriate for TIS-620"
+normalized? TIS-620: Encoding::CompatibilityError: "Unicode Normalization not appropriate for TIS-620"
+normalize Windows-874: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Windows-874"
+normalized? Windows-874: Encoding::CompatibilityError: "Unicode Normalization not appropriate for Windows-874"
+normalize MacJapanese: Encoding::CompatibilityError: "Unicode Normalization not appropriate for MacJapanese"
+normalized? MacJapanese: Encoding::CompatibilityError: "Unicode Normalization not appropriate for MacJapanese"
+normalize UTF-7: Encoding::CompatibilityError: "Unicode Normalization not appropriate for UTF-7"
+normalized? UTF-7: Encoding::CompatibilityError: "Unicode Normalization not appropriate for UTF-7"
+normalize UTF8-DoCoMo: Encoding::CompatibilityError: "Unicode Normalization not appropriate for UTF8-DoCoMo"
+normalized? UTF8-DoCoMo: Encoding::CompatibilityError: "Unicode Normalization not appropriate for UTF8-DoCoMo"
+normalize SJIS-DoCoMo: Encoding::CompatibilityError: "Unicode Normalization not appropriate for SJIS-DoCoMo"
+normalized? SJIS-DoCoMo: Encoding::CompatibilityError: "Unicode Normalization not appropriate for SJIS-DoCoMo"
+normalize UTF8-KDDI: Encoding::CompatibilityError: "Unicode Normalization not appropriate for UTF8-KDDI"
+normalized? UTF8-KDDI: Encoding::CompatibilityError: "Unicode Normalization not appropriate for UTF8-KDDI"
+normalize SJIS-KDDI: Encoding::CompatibilityError: "Unicode Normalization not appropriate for SJIS-KDDI"
+normalized? SJIS-KDDI: Encoding::CompatibilityError: "Unicode Normalization not appropriate for SJIS-KDDI"
+normalize ISO-2022-JP-KDDI: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-2022-JP-KDDI"
+normalized? ISO-2022-JP-KDDI: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-2022-JP-KDDI"
+normalize stateless-ISO-2022-JP-KDDI: Encoding::CompatibilityError: "Unicode Normalization not appropriate for stateless-ISO-2022-JP-KDDI"
+normalized? stateless-ISO-2022-JP-KDDI: Encoding::CompatibilityError: "Unicode Normalization not appropriate for stateless-ISO-2022-JP-KDDI"
+normalize UTF8-SoftBank: Encoding::CompatibilityError: "Unicode Normalization not appropriate for UTF8-SoftBank"
+normalized? UTF8-SoftBank: Encoding::CompatibilityError: "Unicode Normalization not appropriate for UTF8-SoftBank"
+normalize SJIS-SoftBank: Encoding::CompatibilityError: "Unicode Normalization not appropriate for SJIS-SoftBank"
+normalized? SJIS-SoftBank: Encoding::CompatibilityError: "Unicode Normalization not appropriate for SJIS-SoftBank"
+broken UTF-8 ff: ArgumentError: "invalid byte sequence in UTF-8"
+broken? UTF-8 ff: ArgumentError: "invalid byte sequence in UTF-8"
+broken UTF-8 c3: ArgumentError: "invalid byte sequence in UTF-8"
+broken? UTF-8 c3: ArgumentError: "invalid byte sequence in UTF-8"
+broken UTF-8 61ffff: ArgumentError: "invalid byte sequence in UTF-8"
+broken? UTF-8 61ffff: ArgumentError: "invalid byte sequence in UTF-8"
+broken UTF-8 00d8: ArgumentError: "invalid byte sequence in UTF-8"
+broken? UTF-8 00d8: ArgumentError: "invalid byte sequence in UTF-8"
+broken UTF-8 00dc0000: ArgumentError: "invalid byte sequence in UTF-8"
+broken? UTF-8 00dc0000: ArgumentError: "invalid byte sequence in UTF-8"
+broken UTF-8 8130: ArgumentError: "invalid byte sequence in UTF-8"
+broken? UTF-8 8130: ArgumentError: "invalid byte sequence in UTF-8"
+broken US-ASCII ff: US-ASCII:ff
+broken? US-ASCII ff: true
+broken US-ASCII c3: US-ASCII:c3
+broken? US-ASCII c3: true
+broken US-ASCII 61ffff: US-ASCII:61ffff
+broken? US-ASCII 61ffff: true
+broken US-ASCII 00d8: US-ASCII:00d8
+broken? US-ASCII 00d8: true
+broken US-ASCII 00dc0000: US-ASCII:00dc0000
+broken? US-ASCII 00dc0000: true
+broken US-ASCII 8130: US-ASCII:8130
+broken? US-ASCII 8130: true
+broken UTF-16LE ff: Encoding::InvalidByteSequenceError: "incomplete \"\\xFF\" on UTF-16LE"
+broken? UTF-16LE ff: Encoding::InvalidByteSequenceError: "incomplete \"\\xFF\" on UTF-16LE"
+broken UTF-16LE c3: Encoding::InvalidByteSequenceError: "incomplete \"\\xC3\" on UTF-16LE"
+broken? UTF-16LE c3: Encoding::InvalidByteSequenceError: "incomplete \"\\xC3\" on UTF-16LE"
+broken UTF-16LE 61ffff: Encoding::InvalidByteSequenceError: "incomplete \"\\xFF\" on UTF-16LE"
+broken? UTF-16LE 61ffff: Encoding::InvalidByteSequenceError: "incomplete \"\\xFF\" on UTF-16LE"
+broken UTF-16LE 00d8: Encoding::InvalidByteSequenceError: "incomplete \"\\x00\\xD8\" on UTF-16LE"
+broken? UTF-16LE 00d8: Encoding::InvalidByteSequenceError: "incomplete \"\\x00\\xD8\" on UTF-16LE"
+broken UTF-16LE 00dc0000: Encoding::InvalidByteSequenceError: "\"\\x00\\xDC\" on UTF-16LE"
+broken? UTF-16LE 00dc0000: Encoding::InvalidByteSequenceError: "\"\\x00\\xDC\" on UTF-16LE"
+broken UTF-16LE 8130: UTF-16LE:8130
+broken? UTF-16LE 8130: true
+broken UTF-16BE ff: Encoding::InvalidByteSequenceError: "incomplete \"\\xFF\" on UTF-16BE"
+broken? UTF-16BE ff: Encoding::InvalidByteSequenceError: "incomplete \"\\xFF\" on UTF-16BE"
+broken UTF-16BE c3: Encoding::InvalidByteSequenceError: "incomplete \"\\xC3\" on UTF-16BE"
+broken? UTF-16BE c3: Encoding::InvalidByteSequenceError: "incomplete \"\\xC3\" on UTF-16BE"
+broken UTF-16BE 61ffff: Encoding::InvalidByteSequenceError: "incomplete \"\\xFF\" on UTF-16BE"
+broken? UTF-16BE 61ffff: Encoding::InvalidByteSequenceError: "incomplete \"\\xFF\" on UTF-16BE"
+broken UTF-16BE 00d8: UTF-16BE:00d8
+broken? UTF-16BE 00d8: true
+broken UTF-16BE 00dc0000: UTF-16BE:00dc0000
+broken? UTF-16BE 00dc0000: true
+broken UTF-16BE 8130: UTF-16BE:8130
+broken? UTF-16BE 8130: true
+broken UTF-32LE ff: Encoding::InvalidByteSequenceError: "incomplete \"\\xFF\" on UTF-32LE"
+broken? UTF-32LE ff: Encoding::InvalidByteSequenceError: "incomplete \"\\xFF\" on UTF-32LE"
+broken UTF-32LE c3: Encoding::InvalidByteSequenceError: "incomplete \"\\xC3\" on UTF-32LE"
+broken? UTF-32LE c3: Encoding::InvalidByteSequenceError: "incomplete \"\\xC3\" on UTF-32LE"
+broken UTF-32LE 61ffff: Encoding::InvalidByteSequenceError: "\"a\\xFF\\xFF\" on UTF-32LE"
+broken? UTF-32LE 61ffff: Encoding::InvalidByteSequenceError: "\"a\\xFF\\xFF\" on UTF-32LE"
+broken UTF-32LE 00d8: Encoding::InvalidByteSequenceError: "incomplete \"\\x00\\xD8\" on UTF-32LE"
+broken? UTF-32LE 00d8: Encoding::InvalidByteSequenceError: "incomplete \"\\x00\\xD8\" on UTF-32LE"
+broken UTF-32LE 00dc0000: Encoding::InvalidByteSequenceError: "\"\\x00\\xDC\\x00\\x00\" on UTF-32LE"
+broken? UTF-32LE 00dc0000: Encoding::InvalidByteSequenceError: "\"\\x00\\xDC\\x00\\x00\" on UTF-32LE"
+broken UTF-32LE 8130: Encoding::InvalidByteSequenceError: "incomplete \"\\x810\" on UTF-32LE"
+broken? UTF-32LE 8130: Encoding::InvalidByteSequenceError: "incomplete \"\\x810\" on UTF-32LE"
+broken GB18030 ff: Encoding::InvalidByteSequenceError: "\"\\xFF\" on GB18030"
+broken? GB18030 ff: Encoding::InvalidByteSequenceError: "\"\\xFF\" on GB18030"
+broken GB18030 c3: Encoding::InvalidByteSequenceError: "incomplete \"\\xC3\" on GB18030"
+broken? GB18030 c3: Encoding::InvalidByteSequenceError: "incomplete \"\\xC3\" on GB18030"
+broken GB18030 61ffff: Encoding::InvalidByteSequenceError: "\"\\xFF\" on GB18030"
+broken? GB18030 61ffff: Encoding::InvalidByteSequenceError: "\"\\xFF\" on GB18030"
+broken GB18030 00d8: Encoding::InvalidByteSequenceError: "incomplete \"\\xD8\" on GB18030"
+broken? GB18030 00d8: Encoding::InvalidByteSequenceError: "incomplete \"\\xD8\" on GB18030"
+broken GB18030 00dc0000: Encoding::InvalidByteSequenceError: "\"\\xDC\" followed by \"\\x00\" on GB18030"
+broken? GB18030 00dc0000: Encoding::InvalidByteSequenceError: "\"\\xDC\" followed by \"\\x00\" on GB18030"
+broken GB18030 8130: Encoding::InvalidByteSequenceError: "incomplete \"\\x810\" on GB18030"
+broken? GB18030 8130: Encoding::InvalidByteSequenceError: "incomplete \"\\x810\" on GB18030"
+broken ISO-8859-1 ff: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-1"
+broken? ISO-8859-1 ff: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-1"
+broken ISO-8859-1 c3: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-1"
+broken? ISO-8859-1 c3: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-1"
+broken ISO-8859-1 61ffff: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-1"
+broken? ISO-8859-1 61ffff: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-1"
+broken ISO-8859-1 00d8: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-1"
+broken? ISO-8859-1 00d8: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-1"
+broken ISO-8859-1 00dc0000: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-1"
+broken? ISO-8859-1 00dc0000: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-1"
+broken ISO-8859-1 8130: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-1"
+broken? ISO-8859-1 8130: Encoding::CompatibilityError: "Unicode Normalization not appropriate for ISO-8859-1"
+form :nope: ArgumentError: "Invalid normalization form nope."
+form? :nope: ArgumentError: "Invalid normalization form nope."
+form! :nope: ArgumentError: "Invalid normalization form nope."
+ascii form :nope: US-ASCII:65
+form "nfc": ArgumentError: "Invalid normalization form nfc."
+form? "nfc": ArgumentError: "Invalid normalization form nfc."
+form! "nfc": ArgumentError: "Invalid normalization form nfc."
+ascii form "nfc": US-ASCII:65
+form nil: ArgumentError: "Invalid normalization form ."
+form? nil: ArgumentError: "Invalid normalization form ."
+form! nil: ArgumentError: "Invalid normalization form ."
+ascii form nil: US-ASCII:65
+form 1: ArgumentError: "Invalid normalization form 1."
+form? 1: ArgumentError: "Invalid normalization form 1."
+form! 1: ArgumentError: "Invalid normalization form 1."
+ascii form 1: US-ASCII:65
+unicode_normalize arity: -1
+unicode_normalize of three: ArgumentError: "wrong number of arguments (given 3, expected 0..1)"
+unicode_normalize! arity: -1
+unicode_normalize! of three: ArgumentError: "wrong number of arguments (given 3, expected 0..1)"
+unicode_normalized? arity: -1
+unicode_normalized? of three: ArgumentError: "wrong number of arguments (given 3, expected 0..1)"
+grapheme_clusters arity: 0
+grapheme_clusters of three: ArgumentError: "wrong number of arguments (given 3, expected 0)"
+each_grapheme_cluster arity: 0
+each_grapheme_cluster of three: ArgumentError: "wrong number of arguments (given 3, expected 0)"
+in place: [true UTF-8:c3a9]
+in place unchanged: [true UTF-8:c3a9]
+frozen: FrozenError: "can't modify frozen String: \"e\xCC\x81\""
+frozen unchanged: FrozenError: "can't modify frozen String: \"a\""
+frozen read: false
+frozen bad form: ArgumentError: "Invalid normalization form nope."
+in place UTF-16LE: UTF-16LE:e900
+subclass: [String [String String String]]
+subclass in place: [Text UTF-8:c3a9780d0a]
+subclass us-ascii: Text
+marks UTF-8: [UTF-8:65cc81 UTF-8:78 UTF-8:0d0a UTF-8:0a UTF-8:0d]
+marks UTF-8 size: 5
+marks UTF-16LE: [UTF-16LE:65000103 UTF-16LE:7800 UTF-16LE:0d000a00 UTF-16LE:0a00 UTF-16LE:0d00]
+marks UTF-16LE size: 5
+marks UTF-16BE: [UTF-16BE:00650301 UTF-16BE:0078 UTF-16BE:000d000a UTF-16BE:000a UTF-16BE:000d]
+marks UTF-16BE size: 5
+marks UTF-32LE: [UTF-32LE:6500000001030000 UTF-32LE:78000000 UTF-32LE:0d0000000a000000 UTF-32LE:0a000000 UTF-32LE:0d000000]
+marks UTF-32LE size: 5
+marks UTF-32BE: [UTF-32BE:0000006500000301 UTF-32BE:00000078 UTF-32BE:0000000d0000000a UTF-32BE:0000000a UTF-32BE:0000000d]
+marks UTF-32BE size: 5
+marks CESU-8: [CESU-8:65cc81 CESU-8:78 CESU-8:0d0a CESU-8:0a CESU-8:0d]
+marks CESU-8 size: 5
+marks GB18030: [GB18030:65 GB18030:8130bc37 GB18030:78 GB18030:0d GB18030:0a GB18030:0a GB18030:0d]
+marks GB18030 size: 7
+flags UTF-8: [UTF-8:f09f87a6f09f87a7 UTF-8:f09f87a8]
+flags UTF-8 size: 2
+flags UTF-16LE: [UTF-16LE:3cd8e6dd3cd8e7dd UTF-16LE:3cd8e8dd]
+flags UTF-16LE size: 2
+flags UTF-16BE: [UTF-16BE:d83cdde6d83cdde7 UTF-16BE:d83cdde8]
+flags UTF-16BE size: 2
+flags UTF-32LE: [UTF-32LE:e6f10100e7f10100 UTF-32LE:e8f10100]
+flags UTF-32LE size: 2
+flags UTF-32BE: [UTF-32BE:0001f1e60001f1e7 UTF-32BE:0001f1e8]
+flags UTF-32BE size: 2
+flags CESU-8: [CESU-8:eda0bcedb7a6eda0bcedb7a7 CESU-8:eda0bcedb7a8]
+flags CESU-8 size: 2
+flags GB18030: [GB18030:94399336 GB18030:94399337 GB18030:94399338]
+flags GB18030 size: 3
+family UTF-8: [UTF-8:f09f91a8e2808df09f91a9e2808df09f91a7 UTF-8:21]
+family UTF-8 size: 2
+family UTF-16LE: [UTF-16LE:3dd868dc0d203dd869dc0d203dd867dc UTF-16LE:2100]
+family UTF-16LE size: 2
+family UTF-16BE: [UTF-16BE:d83ddc68200dd83ddc69200dd83ddc67 UTF-16BE:0021]
+family UTF-16BE size: 2
+family UTF-32LE: [UTF-32LE:68f401000d20000069f401000d20000067f40100 UTF-32LE:21000000]
+family UTF-32LE size: 2
+family UTF-32BE: [UTF-32BE:0001f4680000200d0001f4690000200d0001f467 UTF-32BE:00000021]
+family UTF-32BE size: 2
+family CESU-8: [CESU-8:eda0bdedb1a8e2808deda0bdedb1a9e2808deda0bdedb1a7 CESU-8:21]
+family CESU-8 size: 2
+family GB18030: [GB18030:9439d338 GB18030:8136a439 GB18030:9439d339 GB18030:8136a439 GB18030:9439d337 GB18030:21]
+family GB18030 size: 6
+hangul UTF-8: [UTF-8:e18492e185a1e186ab UTF-8:ed959ce186ab]
+hangul UTF-8 size: 2
+hangul UTF-16LE: [UTF-16LE:12116111ab11 UTF-16LE:5cd5ab11]
+hangul UTF-16LE size: 2
+hangul UTF-16BE: [UTF-16BE:1112116111ab UTF-16BE:d55c11ab]
+hangul UTF-16BE size: 2
+hangul UTF-32LE: [UTF-32LE:1211000061110000ab110000 UTF-32LE:5cd50000ab110000]
+hangul UTF-32LE size: 2
+hangul UTF-32BE: [UTF-32BE:0000111200001161000011ab UTF-32BE:0000d55c000011ab]
+hangul UTF-32BE size: 2
+hangul CESU-8: [CESU-8:e18492e185a1e186ab CESU-8:ed959ce186ab]
+hangul CESU-8 size: 2
+hangul GB18030: [GB18030:81339f34 GB18030:8133a733 GB18030:8133ae37 GB18030:83368433 GB18030:8133ae37]
+hangul GB18030 size: 5
+tone UTF-8: [UTF-8:f09f918df09f8fbd]
+tone UTF-8 size: 1
+tone UTF-16LE: [UTF-16LE:3dd84ddc3cd8fddf]
+tone UTF-16LE size: 1
+tone UTF-16BE: [UTF-16BE:d83ddc4dd83cdffd]
+tone UTF-16BE size: 1
+tone UTF-32LE: [UTF-32LE:4df40100fdf30100]
+tone UTF-32LE size: 1
+tone UTF-32BE: [UTF-32BE:0001f44d0001f3fd]
+tone UTF-32BE size: 1
+tone CESU-8: [CESU-8:eda0bdedb18deda0bcedbfbd]
+tone CESU-8 size: 1
+tone GB18030: [GB18030:9439d131 GB18030:9439c931]
+tone GB18030 size: 2
+conjunct UTF-8: [UTF-8:e0a495e0a58de0a4b7e0a4bf]
+conjunct UTF-8 size: 1
+conjunct UTF-16LE: [UTF-16LE:15094d0937093f09]
+conjunct UTF-16LE size: 1
+conjunct UTF-16BE: [UTF-16BE:0915094d0937093f]
+conjunct UTF-16BE size: 1
+conjunct UTF-32LE: [UTF-32LE:150900004d090000370900003f090000]
+conjunct UTF-32LE size: 1
+conjunct UTF-32BE: [UTF-32BE:000009150000094d000009370000093f]
+conjunct UTF-32BE size: 1
+conjunct CESU-8: [CESU-8:e0a495e0a58de0a4b7e0a4bf]
+conjunct CESU-8 size: 1
+conjunct GB18030: [GB18030:8131ce39 GB18030:8131d435 GB18030:8131d233 GB18030:8131d331]
+conjunct GB18030 size: 4
+prepend UTF-8: [UTF-8:d88031 UTF-8:d880 UTF-8:0d UTF-8:cc81]
+prepend UTF-8 size: 4
+prepend UTF-16LE: [UTF-16LE:00063100 UTF-16LE:00060d000103]
+prepend UTF-16LE size: 2
+prepend UTF-16BE: [UTF-16BE:06000031 UTF-16BE:0600000d0301]
+prepend UTF-16BE size: 2
+prepend UTF-32LE: [UTF-32LE:0006000031000000 UTF-32LE:000600000d00000001030000]
+prepend UTF-32LE size: 2
+prepend UTF-32BE: [UTF-32BE:0000060000000031 UTF-32BE:000006000000000d00000301]
+prepend UTF-32BE size: 2
+prepend CESU-8: [CESU-8:d88031 CESU-8:d880 CESU-8:0d CESU-8:cc81]
+prepend CESU-8 size: 4
+prepend GB18030: [GB18030:8130fe30 GB18030:31 GB18030:8130fe30 GB18030:0d GB18030:8130bc37]
+prepend GB18030 size: 5
+empty UTF-8: []
+empty UTF-8 size: 0
+empty UTF-16LE: []
+empty UTF-16LE size: 0
+empty UTF-16BE: []
+empty UTF-16BE size: 0
+empty UTF-32LE: []
+empty UTF-32LE size: 0
+empty UTF-32BE: []
+empty UTF-32BE size: 0
+empty CESU-8: []
+empty CESU-8 size: 0
+empty GB18030: []
+empty GB18030 size: 0
+leading UTF-8: [UTF-8:cc81 UTF-8:61]
+leading UTF-8 size: 2
+leading UTF-16LE: [UTF-16LE:0103 UTF-16LE:6100]
+leading UTF-16LE size: 2
+leading UTF-16BE: [UTF-16BE:0301 UTF-16BE:0061]
+leading UTF-16BE size: 2
+leading UTF-32LE: [UTF-32LE:01030000 UTF-32LE:61000000]
+leading UTF-32LE size: 2
+leading UTF-32BE: [UTF-32BE:00000301 UTF-32BE:00000061]
+leading UTF-32BE size: 2
+leading CESU-8: [CESU-8:cc81 CESU-8:61]
+leading CESU-8 size: 2
+leading GB18030: [GB18030:8130bc37 GB18030:61]
+leading GB18030 size: 2
+clusters ASCII-8BIT: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters UTF-8: US-ASCII:312c322c322c312c312c312c312031203120332c312c322c3120312c312c31203120312c312c312c31203120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters US-ASCII: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters UTF-16BE: US-ASCII:342c322c3220322020322c322c32203220322034203220322c322c3220322c322c3220312c3220322c322c322c322c3220322c322c322c322c322c3220322c322c322c32
+clusters UTF-16LE: US-ASCII:322c322c322c3220322020322c322c322032203220322c322020322c312c3220322c312c3220322c3220322c322c322c322c3220342c312c322c322c3220322c322c322c32
+clusters UTF-32BE: US-ASCII:342c34202020342020203420203420342034203820342c342c3420342c34
+clusters UTF-32LE: US-ASCII:342c3420202034202020342020342034203420342c3420342c342c3420342c34
+clusters UTF-16: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters UTF-32: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters UTF8-MAC: US-ASCII:312c322c322c312c312c312c312031203120332c312c322c3120312c312c31203120312c312c312c31203120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters EUC-JP: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c322c312c3120312c312c3120312c312c3120312c322c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters Windows-31J: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c322c312c3220312c312c3120312c3220312c322c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters Big5: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c322c312c3120312c312c3120312c312c3120312c322c3120312c3120312c312c312c322c3120312c312c312c322c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters Big5-HKSCS: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c322c312c3120312c312c3120312c312c3120312c322c3120312c3120312c312c312c322c3120312c312c312c322c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters Big5-UAO: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c322c312c3120312c312c3120312c312c3120312c322c3120312c3120312c312c312c322c3120312c312c312c322c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters CESU-8: US-ASCII:312c322c322c312c312c312c312031203120332c312c322c3120312c312c3120312031203120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters CP949: US-ASCII:312c312c312c322c312c312c312c3120312c31203120312c322c322c3220312c312c3120312c3220312c322c3120312c3120312c312c312c322c3120312c312c312c322c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters Emacs-Mule: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c322c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters EUC-KR: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c322c312c3120312c312c3120312c312c3120312c322c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters EUC-TW: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c322c312c3120312c312c3120312c312c3120312c322c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters GB18030: US-ASCII:312c312c312c322c312c312c312c3120312c31203120312c322c322c3220312c312c3120312c3220312c322c3120312c3120312c312c312c322c3120312c312c312c322c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters GBK: US-ASCII:312c312c312c322c312c312c312c3120312c31203120312c322c322c3220312c312c3120312c3220312c322c3120312c3120312c312c312c322c3120312c312c312c322c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters ISO-8859-1: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters ISO-8859-2: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters ISO-8859-3: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters ISO-8859-4: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters ISO-8859-5: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters ISO-8859-6: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters ISO-8859-7: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters ISO-8859-8: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters ISO-8859-9: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters ISO-8859-10: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters ISO-8859-11: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters ISO-8859-13: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters ISO-8859-14: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters ISO-8859-15: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters ISO-8859-16: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters KOI8-R: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters KOI8-U: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters Shift_JIS: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c322c312c3220312c312c3120312c3220312c322c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters Windows-1250: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters Windows-1251: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters Windows-1252: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters Windows-1253: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters Windows-1254: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters Windows-1257: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters IBM437: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters IBM720: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters IBM737: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters IBM775: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters CP850: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters IBM852: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters CP852: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters IBM855: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters CP855: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters IBM857: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters IBM860: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters IBM861: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters IBM862: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters IBM863: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters IBM864: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters IBM865: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters IBM866: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters IBM869: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters Windows-1258: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters GB1988: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters macCentEuro: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters macCroatian: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters macCyrillic: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters macGreek: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters macIceland: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters macRoman: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters macRomania: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters macThai: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters macTurkish: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters macUkraine: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters CP950: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c322c312c3120312c312c3120312c312c3120312c322c3120312c3120312c312c312c322c3120312c312c312c322c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters CP951: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c322c312c3120312c312c3120312c312c3120312c322c3120312c3120312c312c312c322c3120312c312c312c322c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters IBM037: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters stateless-ISO-2022-JP: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c322c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters eucJP-ms: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c322c312c3120312c312c3120312c312c3120312c322c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters CP51932: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c322c312c3120312c312c3120312c312c3120312c322c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters EUC-JIS-2004: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c322c312c3120312c312c3120312c312c3120312c322c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters GB2312: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c322c312c3120312c312c3120312c312c3120312c322c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters GB12345: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c322c312c3120312c312c3120312c312c3120312c322c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters ISO-2022-JP: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters ISO-2022-JP-2: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters CP50220: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters CP50221: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters Windows-1256: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters Windows-1255: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters TIS-620: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters Windows-874: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters MacJapanese: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c322c312c3220312c312c3120312c3220312c322c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters UTF-7: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters UTF8-DoCoMo: US-ASCII:312c322c322c312c312c312c312031203120332c312c322c3120312c312c31203120312c312c312c31203120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters SJIS-DoCoMo: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c322c312c3220312c312c3120312c3220312c322c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters UTF8-KDDI: US-ASCII:312c322c322c312c312c312c312031203120332c312c322c3120312c312c31203120312c312c312c31203120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters SJIS-KDDI: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c322c312c3220312c312c3120312c3220312c322c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters ISO-2022-JP-KDDI: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c312c312c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters stateless-ISO-2022-JP-KDDI: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c322c312c312c3120312c312c3120312c312c3120312c312c312c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters UTF8-SoftBank: US-ASCII:312c322c322c312c312c312c312031203120332c312c322c3120312c312c31203120312c312c312c31203120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+clusters SJIS-SoftBank: US-ASCII:312c312c312c312c312c312c312c312c3120312c31203120312c312c322c312c3220312c312c3120312c3220312c322c3120312c3120312c312c312c312c312c3120312c312c312c312c312c3120312c312c312c3120312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c312c312c312c312c3120312c312c312c312c312c312c312c31
+block: [true UTF-8:65cc8178]
+clusters block: [true]
+enumerator: [[0 UTF-8:65cc81] [1 UTF-8:78]]
+enumerator inspect: ASCII-8BIT:233c456e756d657261746f723a202265cc8178223a656163685f6772617068656d655f636c75737465723e
+frozen clusters: [false false]
+changed in the block: [[UTF-8:61 UTF-8:62 UTF-8:63] UTF-8:7a7a7a7a7a]

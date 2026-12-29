@@ -1480,7 +1480,7 @@ impl Compiler {
                     // cannot go through the iseq's symbol table, which is fixed
                     // when the iseq is compiled.
                     None => {
-                        self.interpolated(&symbol.parts, self.source_encoding())?;
+                        self.interpolated(&symbol.parts, encoding)?;
                         self.emit(Insn::Intern);
                     }
                 }

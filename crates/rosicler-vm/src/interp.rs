@@ -1368,6 +1368,13 @@ fn str_native(
             }
             None => return Err(unknown_encoding("a character operation")),
         },
+        StrOp::GraphemeOffsets => match strings::grapheme_offsets(encoding, &bytes) {
+            Some(offsets) => {
+                let items: Vec<Value> = offsets.iter().map(|&o| fixnum(o as i64)).collect();
+                new_array(scope, &items)
+            }
+            None => return Err(unknown_encoding("a character operation")),
+        },
         StrOp::CutShort => bool_value(strings::cut_short(encoding, &bytes)),
         StrOp::Transcode => {
             // `__transcode__(path, start, state, decorators, finish)`: see
@@ -1465,6 +1472,14 @@ fn str_native(
             let kind = u8::try_from(index_arg(0)?).unwrap_or(0);
             let ascii_only = arg(1).is_truthy();
             let turkic = arg(2).is_truthy();
+            // ponytail: CRuby raises for a broken UTF-8 string as well, unless
+            // `:ascii` is given; that one is mapped as bytes here.
+            if kind != 5
+                && strings::multibyte(encoding).is_some()
+                && strings::valid(encoding, &bytes) == Some(false)
+            {
+                return Err(Error::raise("ArgumentError", "input string invalid"));
+            }
             let Some(mapped) = strings::case_map(encoding, &bytes, kind, ascii_only, turkic) else {
                 return Err(unknown_encoding("case mapping"));
             };
@@ -20810,6 +20825,11 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
         ),
         (
             Builtin::String,
+            &["__grapheme_offsets__"],
+            Native::Str(StrOp::GraphemeOffsets),
+        ),
+        (
+            Builtin::String,
             &["__cut_short__"],
             Native::Str(StrOp::CutShort),
         ),
@@ -25241,20 +25261,17 @@ fn match_data_new(
     // CRuby's `rb_str_new_frozen` does: measured, `md.string` is frozen and is
     // not the caller's String, so mutating that String later cannot change
     // what the match reports.
-    let subject = match string_bytes(scope, subject) {
-        Some(bytes) => {
-            let original = scope.root(subject);
-            if scope.is_frozen(original) {
-                subject
-            } else {
-                let encoding = string_encoding(scope, subject).unwrap_or(crate::strings::UTF_8);
-                let copy = string_bytes_in(scope, Builtin::String.id(), &bytes, encoding);
-                let copy = scope.root(copy);
-                scope.freeze(copy);
-                scope.get(copy)
-            }
-        }
-        None => subject,
+    let original = scope.root(subject);
+    let subject = if scope.is_frozen(original) {
+        subject
+    } else if let Some(bytes) = string_bytes(scope, subject) {
+        let encoding = string_encoding(scope, subject).unwrap_or(crate::strings::UTF_8);
+        let copy = string_bytes_in(scope, Builtin::String.id(), &bytes, encoding);
+        let copy = scope.root(copy);
+        scope.freeze(copy);
+        scope.get(copy)
+    } else {
+        subject
     };
     let array = new_array(scope, offsets);
     let class = class_handle(scope, Builtin::MatchData);

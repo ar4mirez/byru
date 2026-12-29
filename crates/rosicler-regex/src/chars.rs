@@ -676,12 +676,6 @@ impl Table {
         self.folds.binary_search(&(x, y)).is_ok()
     }
 
-    /// Whether a class holding `x` matches `y` under `/i`, for a pair with a
-    /// side past ASCII and a class of more than one character.
-    pub(crate) fn class_folds(&self, x: u8, y: u8) -> bool {
-        self.class_folds.binary_search(&(x, y)).is_ok()
-    }
-
     /// Every `x` a class can hold to match `y` under `/i`, past ASCII's own
     /// cases.
     pub(crate) fn class_partners(&self, y: u8) -> impl Iterator<Item = u8> + '_ {

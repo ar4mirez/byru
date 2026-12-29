@@ -46,6 +46,7 @@ mod property;
 mod single_byte;
 
 pub use exec::Match as RawMatch;
+pub use grapheme::cluster_end;
 pub use single_byte::Charset;
 
 use std::fmt;

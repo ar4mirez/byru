@@ -161,6 +161,10 @@ struct ClassInst {
     /// and their shorthands cost per character — a quarter of the log line in
     /// `bench/regex_captures.rs`, #243.
     ascii: Option<u128>,
+    /// Its characters as sorted ranges, to be searched rather than walked,
+    /// when it is spelled with characters and ranges alone and folds no case.
+    /// `unicode_normalize`'s classes hold hundreds.
+    ranges: Option<Vec<(char, char)>>,
 }
 
 impl ClassInst {
@@ -174,13 +178,20 @@ impl ClassInst {
             class: class.clone(),
             only: folds_as_literal(class),
             ascii,
+            ranges: ascii.and_then(|_| char_set(class)),
         }
     }
 
     fn holds(&self, c: char, enc: Encoding) -> bool {
         match self.ascii {
             Some(table) if c.is_ascii() => table >> u32::from(c) & 1 == 1,
-            _ => class_holds(&self.class, self.only, c, enc),
+            _ => match &self.ranges {
+                Some(ranges) => {
+                    let after = ranges.partition_point(|&(low, _)| low <= c);
+                    after > 0 && c <= ranges[after - 1].1
+                }
+                None => class_holds(&self.class, self.only, c, enc),
+            },
         }
     }
 }
@@ -1223,9 +1234,7 @@ impl Program {
                 let advanced = match &self.insts[pc] {
                     Inst::Match | Inst::Accept => return Ok(Some((sp, saves))),
                     Inst::Char { ch, icase } => match haystack.next_char(sp) {
-                        Some((c, width))
-                            if chars_equal(c, *ch, *icase, haystack.enc, Fold::Literal) =>
-                        {
+                        Some((c, width)) if chars_equal(c, *ch, *icase, haystack.enc) => {
                             sp += width;
                             true
                         }
@@ -1650,7 +1659,7 @@ impl Program {
     fn one_at(&self, one: One, haystack: Subject<'_>, sp: usize) -> Option<usize> {
         let (c, width) = haystack.next_char(sp)?;
         let held = match one {
-            One::Char { ch, icase } => chars_equal(c, ch, icase, haystack.enc, Fold::Literal),
+            One::Char { ch, icase } => chars_equal(c, ch, icase, haystack.enc),
             One::Any { nl } => nl || c != '\n',
             One::Class(index) => self.classes[index as usize].holds(c, haystack.enc),
         };
@@ -1995,23 +2004,16 @@ fn byte(c: char) -> Option<u8> {
     u8::try_from(u32::from(c)).ok()
 }
 
-/// Which of a single-byte encoding's two case maps a comparison takes:
-/// Onigmo folds a literal by one and a character class by another, and they
-/// differ (#372). Every other encoding has the one.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Fold {
-    Literal,
-    Class,
-}
-
 /// Whether the subject's `a` matches the pattern's `b`.
 ///
 /// In a single-byte encoding with a table the cases are the table's. A
 /// literal's are not symmetric — Windows-1251's `/\x80/i` matches `"\x90"`,
 /// and `/\x90/i` does not match `"\x80"` — and reach into ASCII: ISO-8859-9's
 /// `/i/i` matches `İ`. A class's are fewer: `/[\x80\x81]/i` does not match
-/// `"\x90"`, nor `/[h-j]/i` `İ`. ASCII's own cases are Unicode's.
-fn chars_equal(a: char, b: char, icase: bool, enc: Encoding, fold: Fold) -> bool {
+/// `"\x90"`, nor `/[h-j]/i` `İ`: that is [`any_other_case`], since Onigmo
+/// folds a literal by one map and a class by another (#372). ASCII's own cases
+/// are Unicode's.
+fn chars_equal(a: char, b: char, icase: bool, enc: Encoding) -> bool {
     if a == b {
         return true;
     }
@@ -2022,10 +2024,9 @@ fn chars_equal(a: char, b: char, icase: bool, enc: Encoding, fold: Fold) -> bool
         && !(a.is_ascii() && b.is_ascii())
     {
         let table = set.table();
-        return byte(a).zip(byte(b)).is_some_and(|(a, b)| match fold {
-            Fold::Literal => table.literal_folds(b, a),
-            Fold::Class => table.class_folds(b, a),
-        });
+        return byte(a)
+            .zip(byte(b))
+            .is_some_and(|(a, b)| table.literal_folds(b, a));
     }
     if kind(a, enc) == Kind::Multibyte || kind(b, enc) == Kind::Multibyte {
         return enc.other_case(a) == Some(b);
@@ -2045,7 +2046,7 @@ fn chars_equal(a: char, b: char, icase: bool, enc: Encoding, fold: Fold) -> bool
 
 /// Whether `test` holds for some other case of the subject's `c`: some
 /// character a pattern could spell that matches `c` under `/i`.
-fn any_other_case(c: char, enc: Encoding, mut test: impl FnMut(char) -> bool) -> bool {
+fn any_other_case(c: char, enc: Encoding, test: impl FnMut(char) -> bool) -> bool {
     if let Encoding::Single(set) = enc {
         let ascii = c.is_ascii_alphabetic().then(|| {
             if c.is_ascii_lowercase() {
@@ -2062,7 +2063,11 @@ fn any_other_case(c: char, enc: Encoding, mut test: impl FnMut(char) -> bool) ->
     match kind(c, enc) {
         Kind::Byte | Kind::Single(..) => false,
         Kind::Multibyte => enc.other_case(c).is_some_and(test),
-        Kind::Unicode => fold::same_fold(fold::fold(c)).any(|other| other != c && test(other)),
+        // `s` is `ſ`'s other case in UTF-8 alone: no other encoding here holds
+        // the characters past ASCII that Unicode folds to its letters.
+        Kind::Unicode => fold::same_fold(fold::fold(c))
+            .filter(|&other| other != c && (enc == Encoding::Utf8 || other.is_ascii()))
+            .any(test),
     }
 }
 
@@ -2090,8 +2095,8 @@ fn text_at(haystack: Subject<'_>, sp: usize, text: &[u8], icase: bool) -> Option
     while let Some((w, width)) = want.next_char(at) {
         match haystack.next_char(got) {
             Some((c, used))
-                if chars_equal(c, w, true, haystack.enc, Fold::Literal)
-                    || chars_equal(w, c, true, haystack.enc, Fold::Literal) =>
+                if chars_equal(c, w, true, haystack.enc)
+                    || chars_equal(w, c, true, haystack.enc) =>
             {
                 got += used;
             }
@@ -2102,20 +2107,26 @@ fn text_at(haystack: Subject<'_>, sp: usize, text: &[u8], icase: bool) -> Option
     Some(got)
 }
 
-/// Ruby's `\b` is defined in terms of a word character: ASCII's in UTF-8
-/// and BINARY here, the encoding's own table in the other single-byte
-/// encodings, and every multibyte character in the multibyte encodings past
-/// UTF-8, which `\w` is not.
+/// Whether `\b` takes `c` as a word character: `[[:word:]]`'s answer in UTF-8,
+/// where `\w` is ASCII's alone, the encoding's own table in the single-byte
+/// encodings that have one, and every multibyte character in the multibyte
+/// encodings past UTF-8. Under `(?a)`, `ascii`, only ASCII's word characters
+/// are, in every encoding. Measured.
 ///
-/// ponytail: CRuby's UTF-8 `\b` is Unicode's word, not ASCII's —
-/// `/\b/ =~ "é"` is 0 there. Out of #339's scope; it moves with the rest of
-/// the Onigmo dialect.
-fn is_word(c: char, enc: Encoding) -> bool {
-    match kind(c, enc) {
-        Kind::Single(set, b) => set.table().word(b),
-        Kind::Multibyte => true,
-        Kind::Unicode | Kind::Byte => c.is_ascii_alphanumeric() || c == '_',
+/// Onigmo reads a character below U+0100 from ISO-8859-1's table here and from
+/// Unicode's in a bracket, and they differ on the superscripts and fractions:
+/// `/\b/` finds an edge in `"²"`, and `/[[:word:]]/` nothing.
+fn is_word(c: char, enc: Encoding, ascii: bool) -> bool {
+    if c.is_ascii() {
+        return c.is_ascii_alphanumeric() || c == '_';
     }
+    !ascii
+        && match kind(c, enc) {
+            Kind::Unicode => matches!(c, '²' | '³' | '¹' | '¼' | '½' | '¾') || in_ranges(WORD, c),
+            Kind::Single(set, b) => set.table().word(b),
+            Kind::Multibyte => true,
+            Kind::Byte => false,
+        }
 }
 
 fn anchor_holds(anchor: Anchor, haystack: Subject<'_>, sp: usize, start: usize) -> bool {
@@ -2134,11 +2145,11 @@ fn anchor_holds(anchor: Anchor, haystack: Subject<'_>, sp: usize, start: usize) 
         // subject ends in a newline: "does not match ^ after trailing \n".
         Anchor::LineStart => sp == 0 || (sp < haystack.len() && bytes[sp - 1] == b'\n'),
         Anchor::LineEnd => sp == haystack.len() || bytes[sp..].starts_with(b"\n"),
-        Anchor::WordBoundary | Anchor::NotWordBoundary => {
-            let enc = haystack.enc;
-            let before = haystack.prev_char(sp).is_some_and(|c| is_word(c, enc));
-            let after = haystack.next_char(sp).is_some_and(|(c, _)| is_word(c, enc));
-            (before != after) == matches!(anchor, Anchor::WordBoundary)
+        Anchor::WordBoundary { negated, ascii } => {
+            let word = |c| is_word(c, haystack.enc, ascii);
+            let before = haystack.prev_char(sp).is_some_and(word);
+            let after = haystack.next_char(sp).is_some_and(|(c, _)| word(c));
+            (before != after) != negated
         }
     }
 }
@@ -2147,7 +2158,7 @@ fn anchor_holds(anchor: Anchor, haystack: Subject<'_>, sp: usize, start: usize) 
 /// answered for it when the pattern was compiled.
 fn class_holds(class: &Class, only: Option<char>, c: char, enc: Encoding) -> bool {
     match only {
-        Some(only) => chars_equal(c, only, true, enc, Fold::Literal),
+        Some(only) => chars_equal(c, only, true, enc),
         None => class_matches(class, c, enc),
     }
 }
@@ -2180,7 +2191,11 @@ fn char_set(class: &Class) -> Option<Vec<(char, char)>> {
             ClassItem::Char(c) => set.push((*c, *c)),
             ClassItem::Range(low, high) => set.push((*low, *high)),
             ClassItem::Nested(inner) => set.extend(char_set(inner)?),
-            ClassItem::Perl(..) | ClassItem::Posix(..) | ClassItem::Property(..) => return None,
+            ClassItem::Perl(..)
+            | ClassItem::Posix(..)
+            | ClassItem::AsciiPosix(..)
+            | ClassItem::Word(..)
+            | ClassItem::Property(..) => return None,
         }
     }
     let mut set = merged(set);
@@ -2210,57 +2225,52 @@ fn merged(mut set: Vec<(char, char)>) -> Vec<(char, char)> {
     out
 }
 
+/// Whether a class matches `c`. Under `/i` Onigmo makes the whole class's set
+/// first, nested and intersected parts and their `^`s in it, and then adds the
+/// other cases of what is there: `/(?i)[A-Z&&[a-z]]/` matches nothing, since
+/// no character is in both. The outer `^` comes last.
 fn class_matches(class: &Class, c: char, enc: Encoding) -> bool {
-    let mut held = class
-        .items
-        .iter()
-        .any(|item| item_matches(item, c, class.icase, enc));
-    // Case folding inside a class: `[a]` under `/i` also matches `A`.
+    let mut held = class_body(class, c, enc, false);
     if !held && class.icase {
         held = any_other_case(c, enc, |folded| {
             // A fold between ASCII and past it — `s` and `ſ`, `k` and `K` —
-            // does not reach through `\w`, `[:word:]` or `[:ascii:]`, which
-            // Onigmo leaves out of the class it checks those against
-            // (`i_apply_case_fold`'s `asc_cc`): `/(?i)[\W]/` misses `"s"`.
-            let crosses = folded.is_ascii() != c.is_ascii();
-            class
-                .items
-                .iter()
-                .filter(|item| !matches!(item, ClassItem::Nested(_)))
-                .filter(|item| {
-                    !crosses
-                        || !matches!(
-                            item,
-                            ClassItem::Perl(Perl::Word, _)
-                                | ClassItem::Posix(Posix::Word | Posix::Ascii, _)
-                        )
-                })
-                .any(|item| item_matches(item, folded, false, enc))
+            // does not reach through `\w`, `[:word:]`, `[:ascii:]` or a bracket
+            // under `(?a)`, which Onigmo leaves out of the class it checks
+            // those against (`i_apply_case_fold`'s `asc_cc`): `/(?i)[\W]/`
+            // misses `"s"`.
+            class_body(class, folded, enc, false)
+                && (folded.is_ascii() == c.is_ascii() || class_body(class, folded, enc, true))
         });
     }
-    // `[a-z&&[^b]]`: every intersected branch has to agree, and the `^`
-    // negates the *whole* class including the intersection. Onigmo's
-    // precedence, and the reason `[a-z&&[^d-i&&[^d-f]]]+` matches "abcdef"
-    // rather than "abc" — `regexp_spec.rb`, "supports character class
-    // composition".
-    held = held
-        && class
-            .intersect
-            .iter()
-            .all(|other| class_matches(other, c, enc));
-    if class.negated {
-        held = !held;
-    }
-    held
+    held != class.negated
 }
 
-fn item_matches(item: &ClassItem, c: char, icase: bool, enc: Encoding) -> bool {
-    match item {
-        ClassItem::Char(want) => chars_equal(c, *want, icase, enc, Fold::Class),
-        ClassItem::Range(low, high) => {
-            (*low..=*high).contains(&c)
-                || (icase && any_other_case(c, enc, |f| (*low..=*high).contains(&f)))
+/// Whether `c` is in the set `class` spells, before any case folding and its
+/// own `^`; `crossing` leaves out the items [`class_matches`] names.
+///
+/// `[a-z&&[^b]]`: every intersected branch has to agree, and the `^` negates
+/// the *whole* class including the intersection. Onigmo's precedence, and the
+/// reason `[a-z&&[^d-i&&[^d-f]]]+` matches "abcdef" rather than "abc" —
+/// `regexp_spec.rb`, "supports character class composition".
+fn class_body(class: &Class, c: char, enc: Encoding, crossing: bool) -> bool {
+    let nested = |inner: &Class| class_body(inner, c, enc, crossing) != inner.negated;
+    class.items.iter().any(|item| match item {
+        ClassItem::Nested(inner) => nested(inner),
+        ClassItem::Perl(Perl::Word, _)
+        | ClassItem::Posix(Posix::Word | Posix::Ascii, _)
+        | ClassItem::AsciiPosix(..)
+            if crossing =>
+        {
+            false
         }
+        item => item_matches(item, c, enc),
+    }) && class.intersect.iter().all(nested)
+}
+
+fn item_matches(item: &ClassItem, c: char, enc: Encoding) -> bool {
+    match item {
+        ClassItem::Char(want) => c == *want,
+        ClassItem::Range(low, high) => (*low..=*high).contains(&c),
         ClassItem::Perl(perl, negated) => {
             let held = match kind(c, enc) {
                 Kind::Single(set, b) => set.table().perl(*perl, b),
@@ -2277,13 +2287,25 @@ fn item_matches(item: &ClassItem, c: char, icase: bool, enc: Encoding) -> bool {
             };
             held != *negated
         }
+        ClassItem::Word(negated) => is_word(c, enc, false) != *negated,
+        // `(?a)` cuts a bracket down to ASCII before its `^`, so `[[:^alpha:]]`
+        // still matches `あ`. In a single-byte encoding with a table it does
+        // that to three of them only: `/(?a)[[:alpha:]]/` matches ISO-8859-1's
+        // `é`, and `/(?a)[[:word:]]/` does not. Measured.
+        ClassItem::AsciiPosix(posix, negated) => {
+            let cut = !matches!(kind(c, enc), Kind::Single(..))
+                || matches!(posix, Posix::Word | Posix::Graph | Posix::Print);
+            let held =
+                (c.is_ascii() || !cut) && item_matches(&ClassItem::Posix(*posix, false), c, enc);
+            held != *negated
+        }
         // Only a UTF-8 pattern holds a property, and a character of another
         // encoding has none of them.
         ClassItem::Property(property, negated) => {
             let held = kind(c, enc) == Kind::Unicode && crate::property::contains(*property, c);
             held != *negated
         }
-        ClassItem::Nested(inner) => class_matches(inner, c, enc),
+        ClassItem::Nested(inner) => class_body(inner, c, enc, false) != inner.negated,
     }
 }
 
@@ -2514,9 +2536,7 @@ mod posix_oracle {
 /// is checked, over every character each encoding has.
 #[cfg(test)]
 mod encoding_oracle {
-    use super::{
-        Fold, chars_equal, class_holds, class_matches, folds_as_literal, is_word, item_matches,
-    };
+    use super::{chars_equal, class_holds, class_matches, folds_as_literal, is_word, item_matches};
     use crate::Encoding;
     use crate::parse::{Class, ClassItem, Perl};
     use std::collections::{BTreeSet, HashMap};
@@ -2633,9 +2653,9 @@ mod encoding_oracle {
     }
 
     fn holds(label: &str, c: char, enc: Encoding) -> bool {
-        let perl = |kind| item_matches(&ClassItem::Perl(kind, false), c, false, enc);
+        let perl = |kind| item_matches(&ClassItem::Perl(kind, false), c, enc);
         match label {
-            "\\b" => is_word(c, enc),
+            "\\b" => is_word(c, enc, false),
             "\\w" => perl(Perl::Word),
             "\\d" => perl(Perl::Digit),
             "\\s" => perl(Perl::Space),
@@ -2643,7 +2663,6 @@ mod encoding_oracle {
             name => item_matches(
                 &ClassItem::Posix(super::posix_oracle::kind(name), false),
                 c,
-                false,
                 enc,
             ),
         }
@@ -2707,7 +2726,7 @@ mod encoding_oracle {
                 .filter_map(|&(code, c)| {
                     let other = enc.other_case(c)?;
                     let holds = if label == "fold" {
-                        chars_equal(other, c, true, enc, Fold::Literal)
+                        chars_equal(other, c, true, enc)
                     } else {
                         let two = Class {
                             negated: false,
@@ -2735,7 +2754,7 @@ mod encoding_oracle {
                 }
                 let (cx, cy) = (char::from(x), char::from(y));
                 let (held, other) = if label == "fold" {
-                    (chars_equal(cy, cx, true, enc, Fold::Literal), {
+                    (chars_equal(cy, cx, true, enc), {
                         let one = class(vec![ClassItem::Range(cx, cx)]);
                         class_holds(&one, folds_as_literal(&one), cy, enc)
                     })

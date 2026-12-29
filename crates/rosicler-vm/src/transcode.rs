@@ -1084,6 +1084,44 @@ pub fn decode_wide(encoding: u8, bytes: &[u8]) -> Option<String> {
     Some(text)
 }
 
+/// The character at the start of `rest`, which is not empty, in a [`wide`]
+/// encoding, and its length: `Some(None)` when the end of the String cuts it
+/// short, and `None` when none starts there. UTF-32 is read four bytes at a
+/// time whatever they spell, as Onigmo reads it, with no character for a
+/// surrogate or a code past Unicode's last. Measured.
+#[must_use]
+pub fn wide_char(encoding: u8, rest: &[u8]) -> Option<Option<(Option<char>, usize)>> {
+    let big = matches!(encoding, UTF_16BE | UTF_32BE);
+    if matches!(encoding, UTF_32BE | UTF_32LE) {
+        let Some(&quad) = rest.first_chunk::<4>() else {
+            return Some(None);
+        };
+        let code = if big {
+            u32::from_be_bytes(quad)
+        } else {
+            u32::from_le_bytes(quad)
+        };
+        return Some(Some((char::from_u32(code), 4)));
+    }
+    // Which half of a pair a unit is shows in its high byte, the first one in
+    // UTF-16BE, so there a unit cut in two can already be known for no start.
+    let high = |unit: usize| rest.get(unit * 2 + usize::from(!big)).copied();
+    match high(0) {
+        Some(0xdc..=0xdf) => None,
+        Some(0xd8..=0xdb) => match high(1) {
+            Some(0xdc..=0xdf) | None => match decode(encoding, rest, 0) {
+                Decoded::Char(code, len) => Some(char::from_u32(code).map(|c| (Some(c), len))),
+                _ => Some(None),
+            },
+            Some(_) => None,
+        },
+        _ => match decode(encoding, rest, 0) {
+            Decoded::Char(code, len) => Some(char::from_u32(code).map(|c| (Some(c), len))),
+            _ => Some(None),
+        },
+    }
+}
+
 /// Character boundaries for the non-ASCII-compatible encodings and Latin-1,
 /// so `length` and `[]` work on a transcoded string: UTF-16 in units with
 /// surrogate pairs, UTF-32 in fours, a broken tail as one character.

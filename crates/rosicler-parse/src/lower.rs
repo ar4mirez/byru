@@ -373,7 +373,7 @@ impl Lower<'_> {
                 let parts = self.str_parts(&n.parts());
                 ExprKind::Str(Box::new(StrLit {
                     parts,
-                    encoding: ForcedEncoding::None,
+                    encoding: parts_encoding(&n.parts()),
                     frozen: frozen(n.is_frozen(), n.is_mutable()),
                 }))
             }
@@ -394,7 +394,7 @@ impl Lower<'_> {
                 let parts = self.str_parts(&n.parts());
                 ExprKind::XStr(Box::new(StrLit {
                     parts,
-                    encoding: ForcedEncoding::None,
+                    encoding: parts_encoding(&n.parts()),
                     frozen: None,
                 }))
             }
@@ -415,7 +415,7 @@ impl Lower<'_> {
                 let parts = self.str_parts(&n.parts());
                 ExprKind::Sym(Box::new(StrLit {
                     parts,
-                    encoding: ForcedEncoding::None,
+                    encoding: parts_encoding(&n.parts()),
                     frozen: None,
                 }))
             }
@@ -1997,6 +1997,46 @@ fn to_radix_string(negative: bool, digits: &[u32], base: IntBase) -> String {
         out.push('-');
     }
     out.iter().rev().collect()
+}
+
+/// Whether literal text spells a character `\u00e9` or `\u{e9}`.
+fn has_u_escape(source: &[u8]) -> bool {
+    let mut bytes = source.iter();
+    while let Some(byte) = bytes.next() {
+        if *byte == b'\\' && bytes.next() == Some(&b'u') {
+            return true;
+        }
+    }
+    false
+}
+
+/// The encoding an interpolated literal, or adjacent literals, take from their
+/// parts: that of the first one an escape forced to an encoding its bytes past
+/// ASCII are in. `"" "\u00e9"` in a `# coding: us-ascii` file is UTF-8, and
+/// `"a" "\u0061"` is US-ASCII. Measured on ruby 4.0.9.
+fn parts_encoding(list: &pm::NodeList<'_>) -> ForcedEncoding {
+    list.iter()
+        .map(|part| match &part {
+            pm::Node::StringNode { .. } => {
+                let n = get!(&part, as_string_node);
+                if n.unescaped().is_ascii() {
+                    ForcedEncoding::None
+                } else {
+                    forced(
+                        // Prism does not flag a symbol's parts.
+                        n.is_forced_utf8_encoding() || has_u_escape(n.content_loc().as_slice()),
+                        n.is_forced_binary_encoding(),
+                        false,
+                    )
+                }
+            }
+            pm::Node::InterpolatedStringNode { .. } => {
+                parts_encoding(&get!(&part, as_interpolated_string_node).parts())
+            }
+            _ => ForcedEncoding::None,
+        })
+        .find(|encoding| *encoding != ForcedEncoding::None)
+        .unwrap_or_default()
 }
 
 fn forced(utf8: bool, binary: bool, us_ascii: bool) -> ForcedEncoding {
