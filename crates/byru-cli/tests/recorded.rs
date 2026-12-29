@@ -6,6 +6,15 @@ use std::path::Path;
 use std::process::Command;
 
 fn prints_what_ruby_does(name: &str) {
+    prints_what_ruby_does_with(name, &[]);
+}
+
+/// The same with every body compiled the first time it runs.
+fn prints_what_ruby_does_compiled(name: &str) {
+    prints_what_ruby_does_with(name, &[("BYRU_JIT", "force")]);
+}
+
+fn prints_what_ruby_does_with(name: &str, environment: &[(&str, &str)]) {
     let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/recorded");
     // From the script's own directory: `warn` prints the path it was given.
     let output = Command::new(env!("CARGO_BIN_EXE_byru"))
@@ -16,6 +25,8 @@ fn prints_what_ruby_does(name: &str) {
         // The offset the `.out` files were recorded at, as a POSIX rule, which
         // needs no zone file.
         .env("TZ", "EST5")
+        .env_remove("BYRU_JIT")
+        .envs(environment.iter().copied())
         .output()
         .expect("byru runs");
     let stderr = String::from_utf8_lossy(&output.stderr);
@@ -37,6 +48,34 @@ fn prints_what_ruby_does(name: &str) {
         actual.lines().count(),
         "{name}.rb: {stderr}"
     );
+}
+
+/// A block with several parameters given one object: which lists spread it, and
+/// what the object is asked, through every way into a block.
+#[test]
+fn a_block_spreads_what_answers_to_ary() {
+    prints_what_ruby_does("block_to_ary");
+    prints_what_ruby_does_compiled("block_to_ary");
+}
+
+/// And a `to_ary` that raises, throws, switches fibers or redefines things.
+#[test]
+fn a_block_asks_to_ary_before_it_starts() {
+    prints_what_ruby_does("block_to_ary_control");
+    prints_what_ruby_does_compiled("block_to_ary_control");
+}
+
+/// With a collection at every allocation while it does.
+#[test]
+fn a_block_keeps_what_to_ary_answers() {
+    prints_what_ruby_does("block_to_ary_gc");
+    prints_what_ruby_does_compiled("block_to_ary_gc");
+}
+
+#[test]
+fn a_block_asks_to_ary_in_a_ractor() {
+    prints_what_ruby_does("block_to_ary_ractor");
+    prints_what_ruby_does_compiled("block_to_ary_ractor");
 }
 
 /// `$~` and what is read off it, in methods, blocks, closures, `eval` strings

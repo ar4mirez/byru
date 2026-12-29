@@ -109,6 +109,15 @@ pub enum Insn {
     /// `...` forwards the method's own rest parameter, which is always an
     /// `Array`, and gets none.
     SplatArray,
+    /// The first instruction of [`Iseq::spread`]: ask the object the frame was
+    /// given what it spreads as, with `Array.__check_array__`, which is CRuby's
+    /// `rb_check_array_type`. Pushes an `Array`, or `nil` to bind it whole.
+    ///
+    /// No body the compiler makes has this or the next one.
+    AskSpread,
+    /// The second and last of [`Iseq::spread`]: pop that answer, bind the
+    /// block's parameters from it, and run the block's body in this frame.
+    BindSpread,
 
     // -- locals -----------------------------------------------------------
     /// `(slot, depth)`. `depth` is how many lexical scopes up the slot lives:
@@ -1053,6 +1062,23 @@ pub struct Iseq {
 }
 
 impl Iseq {
+    /// What the frame of a block runs before the block's own body when the
+    /// one object it was given may answer `to_ary` (#130). The binder is Rust
+    /// between two instructions and cannot call Ruby; an instruction can.
+    ///
+    /// Its path is the core library's: a backtrace has no line for it, and no
+    /// signal's handler or finalizer runs on top of it.
+    #[must_use]
+    pub fn spread() -> Iseq {
+        Iseq {
+            name: "spread".into(),
+            insns: vec![Insn::AskSpread, Insn::BindSpread],
+            max_stack: 1,
+            path: Some("<internal:spread>".into()),
+            ..Iseq::default()
+        }
+    }
+
     /// [`Iseq::link`], resolved once and shared by every frame that runs this
     /// unit: a call costs a reference count rather than a table lookup per
     /// name.

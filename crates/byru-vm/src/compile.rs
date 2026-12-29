@@ -988,6 +988,7 @@ impl Compiler {
             | Insn::Dup
             // Never continues, but `Leave` follows it, and the depth model reads
             // it as the value the body would have left.
+            | Insn::AskSpread
             | Insn::Refuse(_) => 1,
             // Pops the splatted array and pushes its snapshot: net zero.
             Insn::CaptureSplat => 0,
@@ -1029,6 +1030,7 @@ impl Compiler {
             // wants after it. Counting it anything but -1 would put the two
             // arms of an `if` containing a `next` one slot apart.
             | Insn::LeaveThroughEnsure
+            | Insn::BindSpread
             | Insn::Leave => -1,
             Insn::GetLocal(_, _) | Insn::MakeProc(_, _) => 1,
             // `Return` pops its value at run time, but control does not fall

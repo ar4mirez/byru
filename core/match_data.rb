@@ -43,10 +43,6 @@ class MatchData
     indices.map { |index| self[index] }
   end
 
-  def to_ary
-    to_a
-  end
-
   # Two MatchData are equal when the same pattern matched the same subject in
   # the same places. Ruby compares the regexp, the string, and the offsets;
   # `to_a` is the offsets, read out.

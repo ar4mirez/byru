@@ -259,7 +259,7 @@ one for `define_singleton_method` with an UnboundMethod, which is #27's.
 
 #28 removed the tags it owned — a `singleton_method_added` that never fired,
 `instance_exec` class variables, and a `to_ary` only `method_missing` answers
-(which now refuses, since the block binder cannot call Ruby) — and #202's two,
+(which refused from then until #130, when a block's frame came to ask it) — and #202's two,
 which its `is_a?` fix paid off. It added eighty-six, nearly all one shape:
 `core/kernel/*_spec.rb` opens with "is a private method" and "`Kernel.X` is a
 public method", which ran for the first time when reflection did, and the

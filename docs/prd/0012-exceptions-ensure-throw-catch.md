@@ -240,6 +240,7 @@ answer Spinel would give is indistinguishable from a wrong one.
 - A block parameter list spreading an object that defines `#to_ary`. Ruby calls it;
   the binder is on the Rust stack and cannot. Binding `a` to the object and `b` to
   `nil` would also hide a `#to_ary` that raises, which `block_spec.rb` asserts on.
+  (Answered since, in #130: the block's frame calls it before its body runs.)
 - A singleton `def` on a receiver that defines `singleton_method_added`. The hook is
   #28's; defining the method without firing it reports a state the program never
   reached.

@@ -708,6 +708,8 @@ wire_enum!(Insn {
     83 => CaseEqLiteral,
     84 => Equal,
     85 => Rescued,
+    86 => AskSpread,
+    87 => BindSpread,
 });
 
 wire_struct!(ClassDef {

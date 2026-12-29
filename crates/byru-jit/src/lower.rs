@@ -207,6 +207,8 @@ pub fn lower(insn: Insn, pc: usize, iseq: &Iseq) -> Option<Op> {
         | Insn::Intern
         | Insn::CaptureSplat
         | Insn::SplatArray
+        | Insn::AskSpread
+        | Insn::BindSpread
         | Insn::Refuse(_)
         | Insn::BlockToProc
         | Insn::NewArray(_)
@@ -305,6 +307,8 @@ pub const COVERAGE: &[(&str, Coverage, &str)] = {
         ("Dup", Lowered, ""),
         ("CaptureSplat", Bails, "copies an Array"),
         ("SplatArray", Bails, CALLS),
+        ("AskSpread", Bails, CALLS),
+        ("BindSpread", Bails, "puts another body in the frame"),
         (
             "GetLocal",
             Lowered,
@@ -711,6 +715,8 @@ mod tests {
             (Insn::Dup, true),
             (Insn::CaptureSplat, false),
             (Insn::SplatArray, false),
+            (Insn::AskSpread, false),
+            (Insn::BindSpread, false),
             (Insn::GetLocal(0, 0), true),
             (Insn::GetLocal(0, 1), true),
             (Insn::SetLocal(0, 0), true),
@@ -834,6 +840,8 @@ mod tests {
             Insn::Dup => "Dup",
             Insn::CaptureSplat => "CaptureSplat",
             Insn::SplatArray => "SplatArray",
+            Insn::AskSpread => "AskSpread",
+            Insn::BindSpread => "BindSpread",
             Insn::GetLocal(..) => "GetLocal",
             Insn::SetLocal(..) => "SetLocal",
             Insn::Jump(..) => "Jump",
