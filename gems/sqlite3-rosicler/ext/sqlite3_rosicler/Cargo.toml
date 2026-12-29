@@ -12,7 +12,7 @@
 # builds it and puts it in the gem.
 [package]
 name = "sqlite3-rosicler"
-description = "The native half of the sqlite3-rosicler gem: SQLite through rosicler-ext."
+description = "The native half of the sqlite3-rosicler gem: SQLite through byru-ext."
 # The gem's version, 2.10.2.1, as SemVer: the upstream version and the
 # revision as build metadata.
 version = "2.10.2+1"
@@ -27,7 +27,7 @@ name = "sqlite3_rosicler"
 crate-type = ["cdylib"]
 
 [dependencies]
-rosicler-ext.workspace = true
+byru-ext.workspace = true
 libsqlite3-sys = { version = "=0.40.0", features = ["bundled"] }
 
 [lints]

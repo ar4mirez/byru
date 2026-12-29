@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# The oracle behind `crates/rosicler-vm/tests/overrides.txt`.
+# The oracle behind `crates/byru-vm/tests/overrides.txt`.
 #
 # A subclass of String, Hash or Array may override any method, and which of them
 # a core method then calls is behaviour: CRuby's `Hash#merge` calls none of the
@@ -18,12 +18,12 @@
 #   ruby scripts/overrides-oracle.rb --generate   # rewrite the `#=>` results
 #
 # To add a row, write its snippet under the section of its class, `== Hash`, and
-# generate. `crates/rosicler-vm/tests/fixtures/overrides.rb` says what a snippet
+# generate. `crates/byru-vm/tests/fixtures/overrides.rb` says what a snippet
 # may use and does the measuring, on both engines.
 
-require_relative "../crates/rosicler-vm/tests/fixtures/overrides"
+require_relative "../crates/byru-vm/tests/fixtures/overrides"
 
-TABLE = File.expand_path("../crates/rosicler-vm/tests/overrides.txt", __dir__)
+TABLE = File.expand_path("../crates/byru-vm/tests/overrides.txt", __dir__)
 
 mode = ARGV[0] || "--check"
 abort "usage: #{$0} [--check|--generate]" unless %w[--check --generate].include?(mode)

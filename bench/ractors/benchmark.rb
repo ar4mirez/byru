@@ -10,7 +10,7 @@
 # divide it. Each unit is a little of what a Ruby program spends its time on:
 # method calls, objects with instance variables, blocks, an Array, a Hash and
 # a String. The checksum is the same however the work is cut, which is what
-# `crates/rosicler-cli/tests/ractor_bench.rs` checks.
+# `crates/byru-cli/tests/ractor_bench.rs` checks.
 #
 # It prints the checksum, then the wall time from the first Ractor made to
 # the last one's value, in milliseconds: boot is not part of it.

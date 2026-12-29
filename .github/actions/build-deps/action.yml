@@ -5,7 +5,7 @@ runs:
   using: composite
   steps:
     # `openssl` (#106) builds against the system's OpenSSL 3, headers and
-    # all (`crates/rosicler-vm/build.rs` refuses an older one): libssl-dev on
+    # all (`crates/byru-vm/build.rs` refuses an older one): libssl-dev on
     # Linux, Homebrew's openssl@3 on macOS, named by OPENSSL_DIR so the
     # build cannot pick up anything else. Both runner images have it; this
     # says so rather than relying on it.

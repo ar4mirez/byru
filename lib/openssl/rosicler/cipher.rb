@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # `ossl_cipher.c`: `OpenSSL::Cipher` (#130), over `__openssl_cipher__` and
-# `__openssl_cipher_update__` (`rosicler-vm/src/openssl/cipher.rs`), whose
+# `__openssl_cipher_update__` (`byru-vm/src/openssl/cipher.rs`), whose
 # every answer comes from the system's OpenSSL 3. `stdlib/openssl/cipher.rb`
 # is the gem's own Ruby half, on top of this.
 #

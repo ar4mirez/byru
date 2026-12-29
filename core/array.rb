@@ -15,7 +15,7 @@
 # `sort_by` in `sort_by!`, `fetch` in `fetch_values`, `inspect` in a
 # FrozenError, an element's `<=>`, `eql?` and `hash`, and `each` in every method
 # that is Enumerable's own; an element's `==` is asked with `__equal__`. The
-# calls CRuby 4.0.9 makes are in `crates/rosicler-vm/tests/overrides.txt`.
+# calls CRuby 4.0.9 makes are in `crates/byru-vm/tests/overrides.txt`.
 class Array
   include Enumerable
 

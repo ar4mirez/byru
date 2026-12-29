@@ -1,6 +1,6 @@
 # `zlib` (#59), at the version CRuby 4.0.9 ships (3.2.3), over zlib 1.3.1.
 # CRuby's is `ext/zlib/zlib.c`, all C, over the system's libz. Here zlib.c is
-# Ruby, function by function, and libz is `rosicler-vm/src/zlib.rs`, a port of
+# Ruby, function by function, and libz is `byru-vm/src/zlib.rs`, a port of
 # its deflate and inflate behind four primitives:
 #
 # - `__zlib_init__`: deflateInit2 or inflateInit2, a stream's state String;

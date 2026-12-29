@@ -1,7 +1,7 @@
 # The puma gem for Rosicler (#116, docs/package-manager.md, section 6, step
 # 2): upstream Puma 8.1.2's Ruby API and executables, its `lib/` and `bin/`
 # unchanged, its C half in Ruby (`lib/puma/puma_http11.rb`) over a `.rosicler`
-# extension built with `rosicler-ext` (`ext/puma_rosicler`): the HTTP parser,
+# extension built with `byru-ext` (`ext/puma_rosicler`): the HTTP parser,
 # Ragel's machine of upstream's grammar, and MiniSSL's calls on the
 # system's OpenSSL 3.
 #
@@ -13,7 +13,7 @@
 Gem::Specification.new do |s|
   s.name = "puma-rosicler"
   s.version = "8.1.2.1"
-  s.summary = "The puma gem's Ruby API for Rosicler, on a rosicler-ext extension"
+  s.summary = "The puma gem's Ruby API for Rosicler, on a byru-ext extension"
   s.description = "Rosicler's substitute for puma 8.1.2: `rosicler install` installs it in place " \
                   "of a locked puma 8.1.2, and `require \"puma\"` and `puma` run it. It runs only " \
                   "on Rosicler."

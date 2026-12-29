@@ -13,12 +13,12 @@
 # out as it leaves out a typed data struct, and freed by a finalizer.
 #
 # ponytail: what calls back into Ruby from inside SQLite is not here, because
-# `rosicler-ext` cannot call a Ruby method: `create_function`,
+# `byru-ext` cannot call a Ruby method: `create_function`,
 # `create_aggregate`, `define_aggregator`, `collation`, `trace`, a block
 # given to `busy_handler` (so `busy_handler_timeout=`), `authorizer=` with
 # an authorizer, and `statement_timeout=`, each a NotImplementedError that
 # says so; nor `SQLite3::Backup`, `serialize` and `deserialize`. Upgrade: a
-# call-a-method entry in `rosicler-ext`'s API, then each in the C extension's
+# call-a-method entry in `byru-ext`'s API, then each in the C extension's
 # shape.
 
 unless RUBY_ENGINE == "rosicler"

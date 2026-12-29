@@ -98,7 +98,7 @@ fi
 
 # Built quietly so the report is the only thing on stdout, but not silently: a
 # compile error still has to reach the terminal.
-cargo build --release -p rosicler-cli --quiet
+cargo build --release -p byru-cli --quiet
 rosicler="$repo_root/target/release/rosicler"
 
 scratch="$(mktemp -d)"

@@ -24,13 +24,13 @@ license = "MIT"
 repository = "https://github.com/ar4mirez/rosicler"
 
 [workspace.dependencies]
-rosicler-ast = { path = "crates/rosicler-ast", version = "0.1.0" }
-rosicler-core = { path = "crates/rosicler-core", version = "0.1.0" }
-rosicler-ext = { path = "crates/rosicler-ext", version = "0.1.0" }
-rosicler-jit = { path = "crates/rosicler-jit", version = "0.1.0" }
-rosicler-parse = { path = "crates/rosicler-parse", version = "0.1.0" }
-rosicler-regex = { path = "crates/rosicler-regex", version = "0.1.0" }
-rosicler-vm = { path = "crates/rosicler-vm", version = "0.1.0" }
+byru-ast = { path = "crates/byru-ast", version = "0.1.0" }
+byru-core = { path = "crates/byru-core", version = "0.1.0" }
+byru-ext = { path = "crates/byru-ext", version = "0.1.0" }
+byru-jit = { path = "crates/byru-jit", version = "0.1.0" }
+byru-parse = { path = "crates/byru-parse", version = "0.1.0" }
+byru-regex = { path = "crates/byru-regex", version = "0.1.0" }
+byru-vm = { path = "crates/byru-vm", version = "0.1.0" }
 clap = { version = "4", features = ["derive"] }
 # The JIT (phase 6, #120). 0.121 is the newest whose `rust-version` the
 # workspace's allows.
@@ -48,7 +48,7 @@ unsafe_op_in_unsafe_fn = "warn"
 mut_from_ref = "deny"
 
 # Cranelift's code generator unoptimised makes a debug build's JIT, and so
-# `rosicler-jit`'s tests, several times slower to compile each body.
+# `byru-jit`'s tests, several times slower to compile each body.
 [profile.dev.package.cranelift-codegen]
 opt-level = 2
 

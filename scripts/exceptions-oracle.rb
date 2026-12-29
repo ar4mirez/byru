@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# The oracle behind `crates/rosicler-vm/tests/exceptions.txt`.
+# The oracle behind `crates/byru-vm/tests/exceptions.txt`.
 #
 # `rescue TypeError` picks a handler by walking a class's superclass chain, so
 # the chain has to be Ruby's. Which classes exist, and which one each inherits
@@ -24,7 +24,7 @@
 # which is the set Rosicler bootstraps. `fatal` is excluded because it is not
 # reachable as a constant — `rescue fatal` is a NameError in Ruby too.
 
-TABLE = File.expand_path("../crates/rosicler-vm/src/exceptions.txt", __dir__)
+TABLE = File.expand_path("../crates/byru-vm/src/exceptions.txt", __dir__)
 
 HEADER = <<~TEXT
   # CRuby's exception hierarchy, measured. Do not edit by hand.

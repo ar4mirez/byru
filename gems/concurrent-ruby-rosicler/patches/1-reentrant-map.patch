@@ -3,7 +3,7 @@ Use a reentrant lock in SynchronizedMapBackend
 The `lib/` half of https://github.com/ruby-concurrency/concurrent-ruby/pull/1147,
 commit 4ad587f9c549df18fa4079eacc68cd96481c9c5b, by femto
 (https://github.com/femto), unchanged. Its spec is in
-crates/rosicler-cli/tests/fixtures/concurrent-ruby/app/spec.
+crates/byru-cli/tests/fixtures/concurrent-ruby/app/spec.
 
 An engine concurrent-ruby does not know gets the synchronized map, which runs
 a map's default block inside a Mutex the block takes again when it uses the

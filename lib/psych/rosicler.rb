@@ -9,7 +9,7 @@
 # and `#mark`; `psych_emitter.c`'s `Psych::Emitter`; `psych_to_ruby.c`'s
 # `ToRuby#build_exception` and `ClassLoader#path2class`; and the classes
 # `psych_yaml_tree.c` defines. The YAML itself is libyaml 0.2.5, the release
-# CRuby's Psych links, in Rust (`rosicler-vm/src/psych.rs`, the `__psych_*__`
+# CRuby's Psych links, in Rust (`byru-vm/src/psych.rs`, the `__psych_*__`
 # primitives), so events, marks, errors and emitted bytes are libyaml's.
 #
 # The parser runs over the whole input in one primitive call, which answers
@@ -38,7 +38,7 @@
 require "psych/syntax_error"
 
 module Psych
-  # psych.c: the libyaml `rosicler-vm/src/psych.rs` is.
+  # psych.c: the libyaml `byru-vm/src/psych.rs` is.
   def self.libyaml_version = [0, 2, 5]
 
   # `rb_str_export_to_enc(string, UTF-8)`: `string` in UTF-8, a copy retagged

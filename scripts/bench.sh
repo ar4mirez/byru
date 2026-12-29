@@ -39,7 +39,7 @@ patterns="$repo_root/bench/regex-patterns.txt"
 # `ruby --yjit`, through that one harness, writes the medians to
 # `results.tsv`, and renders the table in `bench/README.md` from that file.
 # The table is only ever written here, and `--yjit-bench-check` (run by
-# `crates/rosicler-cli/tests/yjit_bench.rs`) fails when it is not what
+# `crates/byru-cli/tests/yjit_bench.rs`) fails when it is not what
 # `results.tsv` renders to.
 
 yb_dir="$repo_root/bench/yjit-bench"
@@ -154,7 +154,7 @@ yb_write_table() {
 
 yb_run() {
   command -v ruby >/dev/null || { echo "bench.sh: no ruby on PATH" >&2; return 2; }
-  cargo build --release -p rosicler-cli
+  cargo build --release -p byru-cli
   local rosicler="$repo_root/target/release/rosicler"
   local rev
   rev="$(git -C "$repo_root" rev-parse --short HEAD)"
@@ -231,14 +231,14 @@ if [[ $# -gt 0 ]]; then
     exec "$repo_root/bench/$1.sh" "${@:2}"
   fi
   if [[ -f "$repo_root/bench/$1.rb" ]]; then
-    cargo build --release -p rosicler-cli
+    cargo build --release -p byru-cli
     run_ruby_bench "$repo_root/bench/$1.rb"
     exit 0
   fi
   exec cargo bench --bench "$1"
 fi
 cargo bench --benches
-cargo build --release -p rosicler-cli
+cargo build --release -p byru-cli
 for bench in "$repo_root"/bench/*.rb; do
   run_ruby_bench "$bench"
 done

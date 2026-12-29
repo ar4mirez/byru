@@ -23,16 +23,16 @@
 //! is undefined behavior, which a tag in each box only catches when the
 //! address still holds a box. Only `pg_ext.rb` passes them, from instance
 //! variables a finalizer frees after. Upgrade: an object with native data
-//! and a free function in `rosicler-ext`, as CRuby's typed data.
+//! and a free function in `byru-ext`, as CRuby's typed data.
 
 mod ffi;
 
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
 use std::ptr;
 
-use rosicler_ext::{Context, Error, Result, Value};
+use byru_ext::{Context, Error, Result, Value};
 
-rosicler_ext::extension!(init);
+byru_ext::extension!(init);
 
 /// What a [`Conn`] box starts with, so that another box's handle passed as
 /// a connection's is refused.
@@ -123,7 +123,7 @@ macro_rules! call_optional {
 fn init(cx: &mut Context<'_>) -> Result<()> {
     let pg = cx.define_module("PG")?;
     let rosicler = cx.define_module_under(pg, "Rosicler")?;
-    let table: &[(&str, i32, rosicler_ext::Method)] = &[
+    let table: &[(&str, i32, byru_ext::Method)] = &[
         ("has", 1, has),
         ("lib_version", 0, lib_version),
         ("isthreadsafe", 0, isthreadsafe),

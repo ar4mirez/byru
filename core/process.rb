@@ -98,7 +98,7 @@ module Kernel
 
   # The handlers that have not run yet. Each leaves its list before it runs,
   # so when one meets an error no `rescue` here sees — the engine's own —
-  # `rosicler_core::exit_status` reports it and calls this again for the rest,
+  # `byru_core::exit_status` reports it and calls this again for the rest,
   # with the status such an error leaves, as an exception does: 1.
   def self.__exit_rest__(status)
     state = __exit_state__

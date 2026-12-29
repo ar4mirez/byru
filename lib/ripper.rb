@@ -16,7 +16,7 @@
 # ponytail: the translation is Prism 1.9.0's, with its gaps against
 # parse.y, which Rosicler reproduces byte for byte (Prism's translation on
 # CRuby answers the same). On spec files `Ripper.sexp` and `Ripper.lex`
-# answer what CRuby 4.0.9's do (`crates/rosicler-cli/tests/ripper.rs`). Where
+# answer what CRuby 4.0.9's do (`crates/byru-cli/tests/ripper.rs`). Where
 # they do not, measured: `lex` gives a different lexer state to some space
 # and comment tokens (after a command's argument, an endless `def`'s
 # parameters, an `in` pattern's keyword, a regexp literal) and to a

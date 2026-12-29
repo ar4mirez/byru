@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #
-# Run `rosicler-vm`'s tests under miri, or one shard of them.
+# Run `byru-vm`'s tests under miri, or one shard of them.
 #
 #   scripts/miri.sh          every test
 #   scripts/miri.sh 2 4      the second of four shards
 #
 # `cargo miri` starts a test program by running the compiler's front end over
-# the crate again, and for `rosicler-vm`'s own unit tests that is 40-80s on a CI
+# the crate again, and for `byru-vm`'s own unit tests that is 40-80s on a CI
 # runner before the first test begins. A process per test, which is what
 # nextest does, spent about 70% of the suite's time there. So the unit tests
 # are dealt out, round-robin, to one process per core, each running its share
@@ -33,25 +33,25 @@ logs="$(mktemp -d)"
 trap 'rm -rf "$logs"' EXIT
 
 # Built first, so that nothing below waits for another's build.
-cargo miri test -p rosicler-vm --lib --tests --no-run
+cargo miri test -p byru-vm --lib --tests --no-run
 
 names=("integration")
-cargo miri nextest run -p rosicler-vm --test '*' --partition "count:$shard/$shards" \
+cargo miri nextest run -p byru-vm --test '*' --partition "count:$shard/$shards" \
   > "$logs/integration" 2>&1 &
 pids=($!)
 counts=(0)
 if ((shard == 1)); then
-  cargo miri test -p rosicler-vm --doc > "$logs/doctests" 2>&1 &
+  cargo miri test -p byru-vm --doc > "$logs/doctests" 2>&1 &
   names+=("doctests") pids+=($!) counts+=(0)
 fi
 
-cargo miri test --quiet -p rosicler-vm --lib -- --list --format terse > "$logs/list"
+cargo miri test --quiet -p byru-vm --lib -- --list --format terse > "$logs/list"
 tests=()
 while IFS= read -r line; do
   [[ "$line" == *": test" ]] && tests+=("${line%: test}")
 done < "$logs/list"
 if ((${#tests[@]} == 0)); then
-  echo "miri.sh: rosicler-vm lists no unit tests" >&2
+  echo "miri.sh: byru-vm lists no unit tests" >&2
   exit 1
 fi
 
@@ -62,7 +62,7 @@ for ((job = 0; job < jobs; job++)); do
   done
   # No names would be no filter: every test.
   ((${#batch[@]} == 0)) && continue
-  cargo miri test -p rosicler-vm --lib -- --exact "${batch[@]}" > "$logs/unit-$job" 2>&1 &
+  cargo miri test -p byru-vm --lib -- --exact "${batch[@]}" > "$logs/unit-$job" 2>&1 &
   names+=("unit-$job") pids+=($!) counts+=("${#batch[@]}")
 done
 

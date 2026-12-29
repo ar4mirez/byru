@@ -13,7 +13,7 @@
 # private names at the end of this file, asks a class with `===`, and converts
 # with `String.__coerce__`, `try_convert` or `__as_string__`. What CRuby does
 # call is written as the plain send it is: `succ` in `upto`, `inspect` in a
-# FrozenError, `to_s` on a block's answer. `crates/rosicler-vm/tests/overrides.txt`
+# FrozenError, `to_s` on a block's answer. `crates/byru-vm/tests/overrides.txt`
 # holds the two apart, with the calls CRuby 4.0.9 makes.
 class String
   # A subclass's instance answers a plain String copy. Measured.

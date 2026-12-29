@@ -1,0 +1,17 @@
+[package]
+name = "byru-parse"
+description = "Parses Ruby into byru_ast. The only crate that may see a Prism node."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+ruby-prism = "1.9.0"
+ruby-prism-sys = "1.9.0"
+byru-ast.workspace = true
+byru-regex.workspace = true
+
+[lints]
+workspace = true

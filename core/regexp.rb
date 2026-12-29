@@ -1,7 +1,7 @@
 # Regexp.
 #
 # `=~`, `match`, `match?`, `===`, `source`, `options` and `to_s` are
-# primitives: they run the engine in `rosicler-regex` and read the compiled
+# primitives: they run the engine in `byru-regex` and read the compiled
 # pattern's table entry.
 #
 # `Regexp.new` is Ruby's own allocate-then-initialize (#33). `allocate` makes a

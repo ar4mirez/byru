@@ -14,7 +14,7 @@
 # code instead, function by function.
 #
 # Plain data is written by `__json_generate__` (#742), in
-# `crates/rosicler-vm/src/interp.rs`: an Array or a Hash of nil, booleans,
+# `crates/byru-vm/src/interp.rs`: an Array or a Hash of nil, booleans,
 # Integers, finite Floats, valid Strings and Arrays and Hashes of the same,
 # which `object` and `array` hand it first. Those are the values the C
 # generator writes without calling into Ruby, and walking them here cost an
@@ -22,7 +22,7 @@
 # up on anything else, appending nothing, and the methods below write that
 # value: they hold every warning, error and `to_json` call there is.
 #
-# Two primitives do byte work (`crates/rosicler-vm/src/json.rs`):
+# Two primitives do byte work (`crates/byru-vm/src/json.rs`):
 # `__json_float__` is the gem's vendored `fpconv_dtoa`, whose Grisu2 digits
 # are not always the shortest ones `Float#to_s` prints and whose arithmetic is
 # 64-bit and wraps, which in Ruby would make every step a Bignum; and

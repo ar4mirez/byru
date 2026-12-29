@@ -1,0 +1,16 @@
+[package]
+name = "byru-core"
+description = "Rust primitives under the Ruby core library in core/*.rb."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+byru-ast.workspace = true
+byru-parse.workspace = true
+byru-vm.workspace = true
+
+[lints]
+workspace = true

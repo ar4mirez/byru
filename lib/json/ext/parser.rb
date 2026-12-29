@@ -5,7 +5,7 @@
 #
 # The gem's Ruby half is upstream's, in `stdlib/json/`; `json/ext.rb` requires
 # this file where CRuby loads the C extension. The grammar is
-# `crates/rosicler-vm/src/json.rs`, reached through `__json_parse__`, which
+# `crates/byru-vm/src/json.rs`, reached through `__json_parse__`, which
 # reads the document in one pass and builds its objects. What is left here is
 # what the C code does around the grammar that Ruby can say: reading the
 # options, converting the source to UTF-8, and raising and warning from what

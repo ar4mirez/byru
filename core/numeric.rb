@@ -15,7 +15,7 @@
 #
 # The protocol has one asymmetry, and it is not a wart to be smoothed over:
 # `<=>` answers `nil` exactly where the arithmetic operators raise. Measured
-# into `crates/rosicler-vm/tests/coerce.txt`, along with what happens when
+# into `crates/byru-vm/tests/coerce.txt`, along with what happens when
 # `coerce` raises, answers the wrong shape, or answers a pair of the wrong type.
 class Numeric
   # `[Float(other), Float(self)]` — except between two of the same class, where

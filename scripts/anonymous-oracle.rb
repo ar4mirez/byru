@@ -1,14 +1,14 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# The oracle behind `crates/rosicler-vm/tests/anonymous.txt`.
+# The oracle behind `crates/byru-vm/tests/anonymous.txt`.
 #
 # `Class.new` and `Module.new` are four rules that read like one, and three of
 # them are counter-intuitive: the block moves `self` but not the lexical scope,
 # only the *first* constant assignment names a class, and `inherited` fires
 # before the block rather than after despite what ruby/spec's example is called.
 # Each line here is CRuby's answer, measured, so the expectations in
-# `crates/rosicler-vm/tests/anonymous.rs` are not one engineer's belief.
+# `crates/byru-vm/tests/anonymous.rs` are not one engineer's belief.
 #
 #   ruby scripts/anonymous-oracle.rb --check      # CI: agree, or fail
 #   ruby scripts/anonymous-oracle.rb --generate   # rewrite the `#=>` results
@@ -19,7 +19,7 @@
 # Addresses are normalised to `0xXX`: the shape of `#<Class:0x...>` is the rule,
 # the address is not.
 
-TABLE = File.expand_path("../crates/rosicler-vm/tests/anonymous.txt", __dir__)
+TABLE = File.expand_path("../crates/byru-vm/tests/anonymous.txt", __dir__)
 SEPARATOR = "  #=> "
 
 mode = ARGV[0] || "--check"

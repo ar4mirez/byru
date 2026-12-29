@@ -1,7 +1,7 @@
 //! The OpenSSL client Puma's `TestPumaServerSSLKeyUpdate` compiles from C
 //! with `RbConfig::CONFIG["CC"]` (`test/test_puma_server_ssl_key_update.rb`'s
 //! `PEER_SOURCE`), in Rust: Rosicler builds no C and names no `CC` (#867), so
-//! `crates/rosicler-cli/tests/fixtures/puma/key_update_peer.rb` hands the suite
+//! `crates/byru-cli/tests/fixtures/puma/key_update_peer.rb` hands the suite
 //! this one instead, on Rosicler and on the CRuby run that recorded
 //! `suite.txt` alike.
 //!

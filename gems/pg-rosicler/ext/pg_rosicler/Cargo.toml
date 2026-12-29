@@ -13,7 +13,7 @@
 # puts it in the gem.
 [package]
 name = "pg-rosicler"
-description = "The native half of the pg-rosicler gem: libpq through rosicler-ext."
+description = "The native half of the pg-rosicler gem: libpq through byru-ext."
 # The gem's version, 1.7.0.1, as SemVer: the upstream version and the
 # revision as build metadata.
 version = "1.7.0+1"
@@ -30,7 +30,7 @@ name = "pg_rosicler"
 crate-type = ["cdylib"]
 
 [dependencies]
-rosicler-ext.workspace = true
+byru-ext.workspace = true
 libc = "0.2.189"
 
 [lints]

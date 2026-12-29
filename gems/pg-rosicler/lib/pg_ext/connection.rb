@@ -907,7 +907,7 @@ module PG
       Rosicler.check_frozen(self)
       if block_given?
         raise NotImplementedError, "set_notice_receiver with a block is not in pg-rosicler yet: " \
-                                   "rosicler-ext cannot call into Ruby from libpq"
+                                   "byru-ext cannot call into Ruby from libpq"
       end
       old = @__pg_notice_receiver__
       @__pg_notice_receiver__ = nil
@@ -919,7 +919,7 @@ module PG
       Rosicler.check_frozen(self)
       if block_given?
         raise NotImplementedError, "set_notice_processor with a block is not in pg-rosicler yet: " \
-                                   "rosicler-ext cannot call into Ruby from libpq"
+                                   "byru-ext cannot call into Ruby from libpq"
       end
       old = @__pg_notice_processor__
       @__pg_notice_processor__ = nil

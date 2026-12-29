@@ -13,7 +13,7 @@
 use std::process::Command;
 use std::time::{Duration, Instant};
 
-use rosicler_vm::{Heap, Iseq, compile, interp};
+use byru_vm::{Heap, Iseq, compile, interp};
 
 /// Min of five runs: the time with nothing else interfering.
 fn time(mut body: impl FnMut()) -> Duration {
@@ -27,7 +27,7 @@ fn time(mut body: impl FnMut()) -> Duration {
 }
 
 fn compiled(source: &str) -> Iseq {
-    let parsed = rosicler_parse::parse(source.as_bytes());
+    let parsed = byru_parse::parse(source.as_bytes());
     assert!(parsed.errors.is_empty(), "the benchmark source parses");
     compile::program(&parsed.program).expect("the benchmark source compiles")
 }
@@ -39,7 +39,7 @@ fn run(iseq: &Iseq) -> Duration {
         let mut heap = Heap::new();
         let mut scope = heap.scope();
         scope.bootstrap();
-        rosicler_core::boot(&mut scope);
+        byru_core::boot(&mut scope);
         let mut frame = interp::Frame::new(iseq.locals.len());
         std::hint::black_box(interp::eval_in(&mut scope, &mut frame, iseq).expect("the loop runs"));
     })
@@ -76,7 +76,7 @@ fn main() {
     println!("fiber round trip (resume + yield), {ROUND_TRIPS} of them");
     println!(
         "  {:<12}{per_trip:>9.1?} per round trip, net of a block call",
-        rosicler_vm::ENGINE
+        byru_vm::ENGINE
     );
 
     // The same measurement on system Ruby with YJIT, as `CLAUDE.md` asks.

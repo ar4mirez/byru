@@ -11,7 +11,7 @@
 //!    serials buy precision on the read side by doing work on the write side,
 //!    and a benchmark that only reported the read would be selling half a
 //!    trade.
-//! 3. **Boot**, which is the write side at its worst: `rosicler_core::boot`
+//! 3. **Boot**, which is the write side at its worst: `byru_core::boot`
 //!    defines several hundred methods, many of them on `Object` and `Kernel`
 //!    where every class in the heap is downstream.
 //!
@@ -23,11 +23,11 @@
 
 use std::time::{Duration, Instant};
 
-use rosicler_vm::bytecode::{BlockRef, CallSite, Iseq};
-use rosicler_vm::callcache::CallCaches;
-use rosicler_vm::shared::symbols;
-use rosicler_vm::value::Value;
-use rosicler_vm::{Builtin, ClassId, Heap, SymbolId, compile, interp};
+use byru_vm::bytecode::{BlockRef, CallSite, Iseq};
+use byru_vm::callcache::CallCaches;
+use byru_vm::shared::symbols;
+use byru_vm::value::Value;
+use byru_vm::{Builtin, ClassId, Heap, SymbolId, compile, interp};
 
 /// Min of five runs of `iterations`, rather than a mean.
 ///
@@ -69,7 +69,7 @@ fn one_call_site() -> std::sync::Arc<Iseq> {
 /// Parse and compile once, outside the timed loop: this measures running Ruby,
 /// not compiling it.
 fn compiled(source: &str) -> Iseq {
-    let parsed = rosicler_parse::parse(source.as_bytes());
+    let parsed = byru_parse::parse(source.as_bytes());
     assert!(parsed.errors.is_empty(), "the benchmark source parses");
     compile::program(&parsed.program).expect("the benchmark source compiles")
 }
@@ -98,7 +98,7 @@ fn main() {
     {
         let mut scope = heap.scope();
         scope.bootstrap();
-        rosicler_core::boot(&mut scope);
+        byru_core::boot(&mut scope);
     }
 
     // A hierarchy deep enough to show the curve. Real Ruby is not usually 24
@@ -285,7 +285,7 @@ fn main() {
             let mut frame = interp::Frame::new(iseq.locals.len());
             let mut scope = heap.scope();
             scope.bootstrap();
-            rosicler_core::boot(&mut scope);
+            byru_core::boot(&mut scope);
             std::hint::black_box(
                 interp::eval_in(&mut scope, &mut frame, &iseq).expect("the loop runs"),
             );
@@ -302,7 +302,7 @@ fn main() {
         let mut heap = Heap::new();
         let mut scope = heap.scope();
         scope.bootstrap();
-        rosicler_core::boot(&mut scope);
+        byru_core::boot(&mut scope);
         std::hint::black_box(scope.classes().len());
     });
     println!("\nboot (bootstrap + core/*.rb)");

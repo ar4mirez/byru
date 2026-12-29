@@ -5,7 +5,7 @@
 # These time one program against a larger run of itself, and each is the only
 # test in its binary, so `cargo test` gives them the machine to themselves.
 [[profile.default.overrides]]
-filter = 'package(rosicler-cli) & binary(/_(linear|constant)$/)'
+filter = 'package(byru-cli) & binary(/_(linear|constant)$/)'
 threads-required = "num-test-threads"
 
 # The longest tests, started first so that none is left running alone at the

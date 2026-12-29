@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# The oracle behind `crates/rosicler-vm/src/codepage_table.rs` (#41): how CRuby
+# The oracle behind `crates/byru-vm/src/codepage_table.rs` (#41): how CRuby
 # maps its single-byte code pages to Unicode and back — ISO-8859-2 to -16,
 # KOI8-R and -U, the Windows and IBM code pages, the Mac ones, TIS-620 —
 # which CRuby's `enc/trans/single_byte.trans` builds its converters from. As
@@ -25,7 +25,7 @@
 # named by its name upcased, and which pages there are — is checked against
 # CRuby here too, so a Ruby that changes any of it fails CI.
 
-TABLE = File.expand_path("../crates/rosicler-vm/src/codepage_table.rs", __dir__)
+TABLE = File.expand_path("../crates/byru-vm/src/codepage_table.rs", __dir__)
 TRANSCODE_RB = File.expand_path("../core/transcode.rb", __dir__)
 ARITHMETIC = [Encoding::BINARY, Encoding::US_ASCII, Encoding::ISO_8859_1].freeze
 

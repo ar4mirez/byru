@@ -1,7 +1,7 @@
 # The sqlite3 gem for Rosicler (#113, docs/package-manager.md, section 6, step
 # 2): upstream sqlite3 2.10.2's Ruby API, its `lib/` unchanged, its C half
 # in Ruby (`lib/sqlite3/sqlite3_native.rb`) over a `.rosicler` extension built
-# with `rosicler-ext` (`ext/sqlite3_rosicler`), SQLite 3.54.1 compiled in.
+# with `byru-ext` (`ext/sqlite3_rosicler`), SQLite 3.54.1 compiled in.
 #
 # `rosicler install` installs it in place of a locked `sqlite3 2.10.2`; its
 # version is that version and a revision. Like a precompiled gem it ships its
@@ -11,7 +11,7 @@
 Gem::Specification.new do |s|
   s.name = "sqlite3-rosicler"
   s.version = "2.10.2.1"
-  s.summary = "The sqlite3 gem's Ruby API for Rosicler, on a rosicler-ext extension"
+  s.summary = "The sqlite3 gem's Ruby API for Rosicler, on a byru-ext extension"
   s.description = "Rosicler's substitute for sqlite3 2.10.2: `rosicler install` installs it in place " \
                   "of a locked sqlite3 2.10.2, and `require \"sqlite3\"` loads it. It runs only on Rosicler."
   s.authors = ["Rosicler"]

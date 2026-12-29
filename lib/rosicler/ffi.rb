@@ -7,7 +7,7 @@
 # floats converted as CRuby's `NUM2INT` and friends convert them, addresses as
 # Integers, and closures — C function pointers that call a Ruby block.
 #
-# The C half is `rosicler-vm/src/ffi.rs`, the `__ffi_*__` primitives. A value
+# The C half is `byru-vm/src/ffi.rs`, the `__ffi_*__` primitives. A value
 # crosses to it as an 8-byte slot: an integer's bits, sign- or zero-extended
 # from its C type, or a Float's. A C call that calls a closure comes back here
 # part-way through (`[1, call, closure, slots]`); the block runs as any other

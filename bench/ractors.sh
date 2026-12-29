@@ -30,7 +30,7 @@
 #
 # Numbers live in `bench/` (docs/roadmap.md, rule 7): results.tsv is written
 # here and the table is rendered from it, so neither is ever typed.
-# `crates/rosicler-cli/tests/ractor_bench.rs` runs `--check`.
+# `crates/byru-cli/tests/ractor_bench.rs` runs `--check`.
 
 set -euo pipefail
 
@@ -123,7 +123,7 @@ rosicler="$repo_root/target/release/rosicler"
 }
 command -v "$ruby" > /dev/null || { echo "bench/ractors.sh: no $ruby on PATH" >&2; exit 2; }
 
-(cd "$repo_root" && cargo build --release -p rosicler-cli --quiet)
+(cd "$repo_root" && cargo build --release -p byru-cli --quiet)
 
 load() { cut -d' ' -f1 /proc/loadavg 2> /dev/null || uptime | sed 's/.*average[s]*: *//; s/,.*//'; }
 cpus() { getconf _NPROCESSORS_ONLN 2> /dev/null || nproc; }

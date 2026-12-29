@@ -15,13 +15,13 @@
 #
 # nio4r's test suite is not in its gem, so `spec/` comes from the source
 # archive GitHub serves for the release's tag, checked against the SHA-256
-# below, into `crates/rosicler-cli/tests/fixtures/nio4r/app/spec/`, verbatim,
+# below, into `crates/byru-cli/tests/fixtures/nio4r/app/spec/`, verbatim,
 # where `tests/nio4r.rs` runs it.
 
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-specs="$here/../../crates/rosicler-cli/tests/fixtures/nio4r/app/spec"
+specs="$here/../../crates/byru-cli/tests/fixtures/nio4r/app/spec"
 version="2.7.5"
 gem_sha256="6c90168e48fb5f8e768419c93abb94ba2b892a1d0602cb06eef16d8b7df1dca1"
 source_sha256="6b17580f7a84903b5c76a97bb926098cfeb012fd6189a0481f417df6d944d93f"
@@ -66,7 +66,7 @@ if [[ "${1:-}" == "--check" ]]; then
     done <<<"$theirs"
   }
   compare "gems/nio4r-rosicler/lib" "$tmp/data/lib" "$here/lib" "${ours#lib/}"
-  compare "crates/rosicler-cli/tests/fixtures/nio4r/app/spec" "$tmp/source/spec" "$specs"
+  compare "crates/byru-cli/tests/fixtures/nio4r/app/spec" "$tmp/source/spec" "$specs"
   if ! cmp -s "$tmp/data/license.md" "$here/LICENSE-nio4r"; then
     echo "vendor.sh: LICENSE-nio4r differs from upstream nio4r $version's license.md" >&2
     status=1

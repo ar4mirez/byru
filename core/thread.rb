@@ -1,6 +1,6 @@
 # Thread, Mutex, ConditionVariable, Queue, SizedQueue and ThreadGroup (#45).
 #
-# The scheduler is the VM's, in `rosicler-vm/src/threads.rs`: a thread is a
+# The scheduler is the VM's, in `byru-vm/src/threads.rs`: a thread is a
 # saved set of the interpreter's vectors, and `__thread_block__` waits —
 # until a deadline, a descriptor, or another thread's `__thread_wakeup__` —
 # while another runs. Every rule above that is here: what `join` waits for,

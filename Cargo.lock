@@ -211,6 +211,102 @@ dependencies = [
 ]
 
 [[package]]
+name = "byru-ast"
+version = "0.1.0"
+
+[[package]]
+name = "byru-cli"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "byru-ast",
+ "byru-core",
+ "byru-ext",
+ "byru-jit",
+ "byru-parse",
+ "byru-vm",
+ "clap",
+ "flate2",
+ "ignore",
+ "libc",
+ "md-5",
+ "notify",
+ "reqwest",
+ "roxmltree",
+ "serde",
+ "serde_json",
+ "sha2",
+ "signal-hook",
+ "tar",
+ "tokio",
+ "yaml-rust2",
+ "zstd",
+]
+
+[[package]]
+name = "byru-core"
+version = "0.1.0"
+dependencies = [
+ "byru-ast",
+ "byru-parse",
+ "byru-vm",
+]
+
+[[package]]
+name = "byru-ext"
+version = "0.1.0"
+
+[[package]]
+name = "byru-jit"
+version = "0.1.0"
+dependencies = [
+ "byru-core",
+ "byru-parse",
+ "byru-vm",
+ "cranelift-codegen",
+ "cranelift-frontend",
+ "cranelift-jit",
+ "cranelift-module",
+ "cranelift-native",
+]
+
+[[package]]
+name = "byru-parse"
+version = "0.1.0"
+dependencies = [
+ "byru-ast",
+ "byru-regex",
+ "ruby-prism",
+ "ruby-prism-sys",
+]
+
+[[package]]
+name = "byru-regex"
+version = "0.1.0"
+
+[[package]]
+name = "byru-vm"
+version = "0.1.0"
+dependencies = [
+ "byru-ast",
+ "byru-core",
+ "byru-ext",
+ "byru-parse",
+ "byru-regex",
+ "corosensei",
+ "libc",
+ "libffi",
+ "md-5",
+ "num-bigint",
+ "num-traits",
+ "openssl-sys",
+ "ripemd",
+ "sha1",
+ "sha2",
+ "unsafe-libyaml-norway",
+]
+
+[[package]]
 name = "bytes"
 version = "1.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1367,8 +1463,8 @@ dependencies = [
 name = "nio4r-rosicler"
 version = "2.7.5+1"
 dependencies = [
+ "byru-ext",
  "libc",
- "rosicler-ext",
 ]
 
 [[package]]
@@ -1496,8 +1592,8 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 name = "pg-rosicler"
 version = "1.7.0+1"
 dependencies = [
+ "byru-ext",
  "libc",
- "rosicler-ext",
 ]
 
 [[package]]
@@ -1544,9 +1640,9 @@ dependencies = [
 name = "puma-rosicler"
 version = "8.1.2+1"
 dependencies = [
+ "byru-ext",
  "libc",
  "openssl-sys",
- "rosicler-ext",
 ]
 
 [[package]]
@@ -1759,102 +1855,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4dd4211456b4172d7e44261920c25acf07367c4f04bb5f5d54fc21b090d9b159"
 dependencies = [
  "digest",
-]
-
-[[package]]
-name = "rosicler-ast"
-version = "0.1.0"
-
-[[package]]
-name = "rosicler-cli"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "clap",
- "flate2",
- "ignore",
- "libc",
- "md-5",
- "notify",
- "reqwest",
- "rosicler-ast",
- "rosicler-core",
- "rosicler-ext",
- "rosicler-jit",
- "rosicler-parse",
- "rosicler-vm",
- "roxmltree",
- "serde",
- "serde_json",
- "sha2",
- "signal-hook",
- "tar",
- "tokio",
- "yaml-rust2",
- "zstd",
-]
-
-[[package]]
-name = "rosicler-core"
-version = "0.1.0"
-dependencies = [
- "rosicler-ast",
- "rosicler-parse",
- "rosicler-vm",
-]
-
-[[package]]
-name = "rosicler-ext"
-version = "0.1.0"
-
-[[package]]
-name = "rosicler-jit"
-version = "0.1.0"
-dependencies = [
- "cranelift-codegen",
- "cranelift-frontend",
- "cranelift-jit",
- "cranelift-module",
- "cranelift-native",
- "rosicler-core",
- "rosicler-parse",
- "rosicler-vm",
-]
-
-[[package]]
-name = "rosicler-parse"
-version = "0.1.0"
-dependencies = [
- "rosicler-ast",
- "rosicler-regex",
- "ruby-prism",
- "ruby-prism-sys",
-]
-
-[[package]]
-name = "rosicler-regex"
-version = "0.1.0"
-
-[[package]]
-name = "rosicler-vm"
-version = "0.1.0"
-dependencies = [
- "corosensei",
- "libc",
- "libffi",
- "md-5",
- "num-bigint",
- "num-traits",
- "openssl-sys",
- "ripemd",
- "rosicler-ast",
- "rosicler-core",
- "rosicler-ext",
- "rosicler-parse",
- "rosicler-regex",
- "sha1",
- "sha2",
- "unsafe-libyaml-norway",
 ]
 
 [[package]]
@@ -2181,8 +2181,8 @@ dependencies = [
 name = "sqlite3-rosicler"
 version = "2.10.2+1"
 dependencies = [
+ "byru-ext",
  "libsqlite3-sys",
- "rosicler-ext",
 ]
 
 [[package]]

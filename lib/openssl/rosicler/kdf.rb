@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # `ossl_kdf.c`: `OpenSSL::KDF` (#130), over `__openssl_cipher__`
-# (`rosicler-vm/src/openssl/cipher.rs`), which has OpenSSL derive every
+# (`byru-vm/src/openssl/cipher.rs`), which has OpenSSL derive every
 # byte. `stdlib/openssl/pkcs5.rb`, the gem's `OpenSSL::PKCS5`, is on top of
 # this.
 #

@@ -14,7 +14,7 @@
 # concurrent-ruby's test suite is not in its gem, so the specs of the patched
 # parts, and what they load, come from the source archive GitHub serves for
 # the release's tag, checked against the SHA-256 below, into
-# `crates/rosicler-cli/tests/fixtures/concurrent-ruby/app/spec/`, verbatim,
+# `crates/byru-cli/tests/fixtures/concurrent-ruby/app/spec/`, verbatim,
 # where `tests/concurrent_ruby.rs` runs them. The one spec there that is not
 # the release's is the first patch's own, `synchronized_map_backend_spec.rb`,
 # from the same pull request, checked against its SHA-256.
@@ -22,7 +22,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-specs="$here/../../crates/rosicler-cli/tests/fixtures/concurrent-ruby/app/spec"
+specs="$here/../../crates/byru-cli/tests/fixtures/concurrent-ruby/app/spec"
 version="1.3.8"
 gem_sha256="b2f1be836e968ccc78ccfce277ea79c72a88633f22306782c16ff23fb415d1e1"
 source_sha256="ebe39e7dc15793d24161a04283f2f3ed634a4b4c1fa57ea916adf4dc57de40e3"
@@ -89,7 +89,7 @@ if [[ "${1:-}" == "--check" ]]; then
     done <<<"$theirs"
   }
   compare "gems/concurrent-ruby-rosicler/lib, its patches aside," "$tmp/data/lib" "$here/lib"
-  compare "crates/rosicler-cli/tests/fixtures/concurrent-ruby/app/spec" "$tmp/spec" "$specs" "$patch_spec"
+  compare "crates/byru-cli/tests/fixtures/concurrent-ruby/app/spec" "$tmp/spec" "$specs" "$patch_spec"
   if [[ "$(sha256 "$specs/$patch_spec")" != "$patch_spec_sha256" ]]; then
     echo "vendor.sh: $patch_spec is not the one its checksum names" >&2
     status=1

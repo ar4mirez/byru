@@ -1,5 +1,5 @@
 # `String#encode`, `#encode!` and `#scrub` (#19), driving the transcoder in
-# `crates/rosicler-vm/src/transcode.rs` one step at a time. The VM converts
+# `crates/byru-vm/src/transcode.rs` one step at a time. The VM converts
 # between the encodings whose mapping is arithmetic — UTF-8, US-ASCII,
 # BINARY, ISO-8859-1, UTF-16 and UTF-32 — EUC-JP, Shift_JIS,
 # Windows-31J, CP51932, EUC-KR, the single-byte code pages and the CJK

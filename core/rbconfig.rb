@@ -11,7 +11,7 @@ module RbConfig
   # CRuby's `prefix` is where `make install` put Ruby, and the library
   # directories hang off it. Rosicler installs nothing beside its binary, so
   # its prefix is the home it keeps the extracted stdlib in, found as
-  # `crates/rosicler-cli/src/stdlib.rs` finds it: `$ROSICLER_HOME`, else
+  # `crates/byru-cli/src/stdlib.rs` finds it: `$ROSICLER_HOME`, else
   # `~/.rosicler`. When neither `ROSICLER_HOME` nor `HOME` is set, stdlib.rs has
   # no home, and RbConfig's own fallback is the directory above the binary's.
   # RubyGems derives its default gem directory from these (`Gem.default_dir`,
@@ -66,7 +66,7 @@ module RbConfig
     # with `--with-static-linked-ext` has them: `require "etc"` records
     # `etc.so` with no directory, and `resolve_feature_path` says so.
     "EXTSTATIC" => "static",
-    # The tables in `crates/rosicler-vm/src/encoding_table.rs` are generated
+    # The tables in `crates/byru-vm/src/encoding_table.rs` are generated
     # from ruby 4.0, which ships these.
     "UNICODE_VERSION" => "17.0.0",
     "UNICODE_EMOJI_VERSION" => "17.0",

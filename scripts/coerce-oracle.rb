@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# The oracle behind `crates/rosicler-vm/tests/coerce.txt`.
+# The oracle behind `crates/byru-vm/tests/coerce.txt`.
 #
 # Ruby's numeric operators do not fail on an operand they do not recognise: they
 # ask it to `coerce` itself, expect `[x, y]` back, and retry the operator on that
@@ -18,7 +18,7 @@
 #     `String#+`, and `4.2 < obj` retries `<` rather than `<=>`.
 #
 # Each line here is CRuby's answer, measured, so the expectations in
-# `crates/rosicler-vm/tests/coerce.rs` are not one engineer's belief.
+# `crates/byru-vm/tests/coerce.rs` are not one engineer's belief.
 #
 #   ruby scripts/coerce-oracle.rb --check      # CI: agree, or fail
 #   ruby scripts/coerce-oracle.rb --generate   # rewrite the `#=>` results
@@ -29,7 +29,7 @@
 # normalised to `0xXX`: the shape of `#<Class:0x...>` is the rule, the address
 # is not.
 
-TABLE = File.expand_path("../crates/rosicler-vm/tests/coerce.txt", __dir__)
+TABLE = File.expand_path("../crates/byru-vm/tests/coerce.txt", __dir__)
 SEPARATOR = "  #=> "
 
 mode = ARGV[0] || "--check"

@@ -19,18 +19,18 @@
 //! is undefined behavior, which the tag only catches when the address still
 //! holds a box. Only `puma_http11.rb` passes them, from instance variables a
 //! finalizer frees after. Upgrade: an object with native data and a free
-//! function in `rosicler-ext`, as CRuby's typed data.
+//! function in `byru-ext`, as CRuby's typed data.
 
 mod minissl;
 mod parser;
 
 use std::ptr;
 
-use rosicler_ext::{Context, Error, Result, Value};
+use byru_ext::{Context, Error, Result, Value};
 
 use parser::{Event, Parser};
 
-rosicler_ext::extension!(init);
+byru_ext::extension!(init);
 
 /// What a parser box starts with.
 const PARSER_TAG: u64 = 0x5350_494e_5055_4d50;
@@ -58,7 +58,7 @@ pub(crate) use methods;
 fn init(cx: &mut Context<'_>) -> Result<()> {
     let puma = cx.define_module("Puma")?;
     let rosicler = cx.define_module_under(puma, "Rosicler")?;
-    let table: &[(&str, i32, rosicler_ext::Method)] = &[
+    let table: &[(&str, i32, byru_ext::Method)] = &[
         ("parser_new", 0, parser_new),
         ("parser_free", 1, parser_free),
         ("parser_init", 1, parser_init),
