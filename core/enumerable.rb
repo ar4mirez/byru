@@ -265,7 +265,7 @@ module Enumerable
   # alone — CRuby's shortcut, which ruby/spec asserts.
   def grep(pattern)
     out = []
-    quiet = !block_given? && pattern.is_a?(Regexp)
+    quiet = !block_given? && Regexp.__quiet__?(pattern)
     each do |*a|
       item = __pack__(a)
       next unless quiet ? __grep_match__(pattern, item) : pattern === item
@@ -276,7 +276,7 @@ module Enumerable
 
   def grep_v(pattern)
     out = []
-    quiet = !block_given? && pattern.is_a?(Regexp)
+    quiet = !block_given? && Regexp.__quiet__?(pattern)
     each do |*a|
       item = __pack__(a)
       next if quiet ? __grep_match__(pattern, item) : pattern === item
@@ -986,9 +986,15 @@ module Enumerable
     matcher = pattern.empty? ? nil : pattern[0]
     Enumerator.new do |collector|
       run = []
+      quiet = Regexp.__quiet__?(matcher)
       each do |*a|
         item = __pack__(a)
-        starts = pattern.empty? ? yield(item) : (matcher === item)
+        starts =
+          if pattern.empty?
+            yield(item)
+          else
+            quiet ? __grep_match__(matcher, item) : matcher === item
+          end
         if starts && !run.empty?
           collector << run
           run = []
@@ -1008,10 +1014,16 @@ module Enumerable
     matcher = pattern.empty? ? nil : pattern[0]
     Enumerator.new do |collector|
       run = []
+      quiet = Regexp.__quiet__?(matcher)
       each do |*a|
         item = __pack__(a)
         run.push(item)
-        ends = pattern.empty? ? yield(item) : (matcher === item)
+        ends =
+          if pattern.empty?
+            yield(item)
+          else
+            quiet ? __grep_match__(matcher, item) : matcher === item
+          end
         if ends
           collector << run
           run = []

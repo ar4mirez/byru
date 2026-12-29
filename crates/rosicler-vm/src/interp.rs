@@ -18871,7 +18871,11 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
         (Builtin::Regexp, &["match"], Native::RegexpMatch),
         (Builtin::Regexp, &["match?"], Native::RegexpMatchP),
         (Builtin::Regexp, &["__case_eq__"], Native::RegexpCaseEq),
-        (Builtin::Regexp, &["source"], Native::RegexpSource),
+        (
+            Builtin::Regexp,
+            &["source", "__source__"],
+            Native::RegexpSource,
+        ),
         (Builtin::Regexp, &["options"], Native::RegexpOptions),
         (
             Builtin::Regexp,

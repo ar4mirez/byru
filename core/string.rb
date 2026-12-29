@@ -1051,7 +1051,10 @@ class String
     else
       start = Integer.__c_long__(rest[0])
       start += size if start < 0
-      return nil if start < 0
+      if start < 0
+        $~ = nil if Regexp === pattern
+        return nil
+      end
       start = size if start > size
     end
     if Regexp === pattern
@@ -1074,7 +1077,10 @@ class String
       start = Integer.__c_long__(start)
     end
     start += __bytesize__ if start < 0
-    return nil if start < 0 || start > __bytesize__
+    if start < 0 || start > __bytesize__
+      $~ = nil if Regexp === pattern
+      return nil
+    end
     __check_char_boundary__(start)
     if Regexp === pattern
       match = pattern.match(self, __byte_to_char__(start))
@@ -1092,7 +1098,10 @@ class String
     else
       start = Integer.__c_long__(rest[0])
       start += __bytesize__ if start < 0
-      return nil if start < 0
+      if start < 0
+        $~ = nil if Regexp === pattern
+        return nil
+      end
       start = __bytesize__ if start > __bytesize__
     end
     __check_char_boundary__(start)
@@ -1526,14 +1535,14 @@ class String
       raise ArgumentError, "invalid byte sequence in #{__encoding__.name}"
     end
     pieces =
-      if __empty__
-        []
-      elsif lim == 1
-        [__byteslice__(0, __bytesize__)]
-      elsif pattern.nil? || (String === pattern && pattern == " ")
-        __split_awk__(lim)
+      if lim == 1
+        __empty__ ? [] : [__byteslice__(0, __bytesize__)]
       elsif Regexp === pattern
-        __split_regexp__(pattern, lim)
+        __split_regexp__(pattern, lim, block)
+      elsif __empty__
+        []
+      elsif pattern.nil? || pattern == " "
+        __split_awk__(lim)
       elsif pattern.__empty__
         __split_chars__(lim)
       else
@@ -1629,15 +1638,20 @@ class String
   # current start is skipped once and then splits off one character.
   # The split, over matches already found. An empty match where the last
   # piece ended divides nothing and is passed over; any other ends a piece.
-  # `$~` is left as it was, as Ruby's `split` leaves it. The pieces are of the
-  # text the matches were found in.
-  def __split_matches__(all, lim)
+  # `$~` is the match the limit stopped at, or nil. The pieces are of the text
+  # the matches were found in.
+  def __split_matches__(all, lim, block)
     text = all.empty? ? self : all[0].string
     pieces = []
     size = text.__length__
     beg = 0
     count = 1
-    all.each do |match|
+    limited = false
+    at = 0
+    found = all.__size__
+    while at < found && !limited
+      match = all.__aref__(at)
+      at = at + 1
       first = match.begin(0)
       last = match.end(0)
       next if first == beg && last == first
@@ -1650,17 +1664,44 @@ class String
         index = index + 1
       end
       count = count + 1
-      break if lim > 0 && lim <= count
+      limited = lim > 0 && lim <= count
+      if block
+        $~ = match
+        __split_yield__(pieces, lim, block)
+      elsif limited
+        $~ = match
+      end
     end
+    $~ = nil unless limited
     if lim > 0 || size > beg || lim < 0
       pieces.push(beg >= size ? String.new(encoding: text.__encoding__) : text.__index__(beg, size - beg))
     end
     pieces
   end
 
-  def __split_regexp__(pattern, lim)
+  # A block is given each piece while `$~` is the match that ended it. Under no
+  # limit an empty piece waits for one that is not.
+  def __split_yield__(pieces, lim, block)
+    size = pieces.__size__
+    size -= 1 while lim == 0 && size > 0 && pieces.__aref__(size - 1).__empty__
+    size.times { block.call(pieces.shift) }
+  end
+
+  # `//` and `/ /`, whatever their options, are the Strings they spell, as in
+  # CRuby, and leave `$~` as it was.
+  def __split_regexp__(pattern, lim, block)
+    source = pattern.__source__
+    width = source.__bytesize__
+    if width == 0
+      return __empty__ ? [] : __split_chars__(lim)
+    elsif width == 1 ? source.__getbyte__(0) == 32 : source.__encoding_index__ > 2 && source.__length__ == 1 && source.__ord__ == 32
+      return __empty__ ? [] : __split_string__(source, lim)
+    elsif __empty__
+      $~ = nil
+      return []
+    end
     all = pattern.__match_all__(self)
-    return __split_matches__(all, lim) unless all.nil?
+    return __split_matches__(all, lim, block) unless all.nil?
     text = __copy__.freeze
     pieces = []
     size = text.__length__
@@ -1668,6 +1709,7 @@ class String
     start = 0
     last_null = false
     count = 1
+    limited = false
     while start <= size && !(match = pattern.match(text, start)).nil?
       first = match.begin(0)
       if start == first && match.begin(0) == match.end(0)
@@ -1686,8 +1728,11 @@ class String
       last_null = false
       (1...match.size).each { |group| pieces.push(match[group]) unless match.begin(group).nil? }
       count += 1
-      break if lim > 0 && lim <= count
+      limited = lim > 0 && lim <= count
+      __split_yield__(pieces, lim, block) unless block.nil?
+      break if limited
     end
+    $~ = nil unless limited
     if lim > 0 || size > beg || lim < 0
       pieces.push(beg >= size ? String.new(encoding: text.__encoding__) : text.__index__(beg, size - beg))
     end
@@ -1842,8 +1887,9 @@ class String
 
   def sub!(pattern, *replacement, &block)
     __modify__
-    result = __substitute__(pattern, replacement, block, false, true)
-    $~.nil? ? nil : __replace__(result)
+    matched = false
+    result = __substitute__(pattern, replacement, block, false, true) { matched = true }
+    matched ? __replace__(result) : nil
   end
 
   def gsub!(pattern, *replacement, &block)
@@ -1907,6 +1953,7 @@ class String
     unless all.nil?
       all.each do |match|
         on_match&.call
+        $~ = match unless template || quiet
         offsets = match.__offsets__
         first = offsets[0]
         last = offsets[1]
@@ -1917,7 +1964,6 @@ class String
           elsif template
             literal ? template : __expand_template__(template, match)
           else
-            $~ = match unless quiet
             answer = String.__as_string__(block.call(match[0]))
             raise RuntimeError, "string modified" if bang && self != source
             answer
@@ -1935,6 +1981,7 @@ class String
     last_match = nil
     while at <= size
       match = pattern.__match__(source, at)
+      $~ = match unless quiet
       break if match.nil?
       last_match = match
       on_match&.call
@@ -1945,7 +1992,6 @@ class String
         elsif template
           literal ? template : __expand_template__(template, match)
         else
-          $~ = match unless quiet
           answer = String.__as_string__(block.call(match[0]))
           raise RuntimeError, "string modified" if bang && self != source
           answer
@@ -1962,7 +2008,7 @@ class String
       break unless global
     end
     out << source[copied..] if copied <= size
-    $~ = last_match unless quiet
+    $~ = last_match if global && !quiet
     out
   end
 

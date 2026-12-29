@@ -103,6 +103,15 @@ class Regexp
     end
     __case_eq__(text)
   end
+  @__case__ = __reflect_method_lookup__(nil, self, :===, false)[6]
+
+  # Whether `pattern` is a Regexp whose `===` no program replaced, which the
+  # core library may match without its caller's `$~` changing.
+  def self.__quiet__?(pattern)
+    return false unless Regexp === pattern
+    found = __reflect_method_lookup__(pattern, nil, :===, false)
+    !found.nil? && found[6] == @__case__
+  end
 
   # A match that was asked to stop, made again: whatever asked goes first, and
   # may raise. `which` is the primitive that made it, and `spent` and `left`

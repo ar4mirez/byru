@@ -94,6 +94,12 @@ const LAST_MATCH: &str = "%~";
 
 /// The calls that may read or set the `$~` of the scope they are made in
 /// without naming it.
+///
+/// ponytail: found by the name written at the call, so a scope that reads its
+/// match only through `public_send(:last_match)`, `method(:last_match)` or a
+/// block's `binding` has no slot, and reads the thread's last match, which a
+/// method it called may have made. A slot in every scope that calls anything
+/// would lift it, at the cost of a local in each.
 const MATCH_READERS: [&str; 8] = [
     "last_match",
     "binding",

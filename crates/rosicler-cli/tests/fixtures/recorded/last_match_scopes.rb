@@ -124,3 +124,94 @@ def v2; "ab" =~ /(a)(b)/; clobber; global_variables.include?(:$2); end
 t(:global_variables) { v2 }
 def v3; "a" =~ /a/; "ab".then { it =~ /(a)(b)/ }; [Kernel.global_variables.include?(:$2), global_variables.include?(:$3)]; end
 t(:global_variables_block) { v3 }
+
+# Where the match a method leaves is not simply its first: out of range, none,
+# after a block that matched, and at each piece of a `split`.
+class OwnCase < Regexp; def ===(other) = other == "c"; end
+ONE_CASE = Regexp.new("q")
+def ONE_CASE.===(other) = other == "b"
+<<'CODE'.lines(chomp: true).each { |code| puts "#{code}: #{after("r = (#{code}); print r.inspect, ' '").inspect}" }
+%w[a b c].slice_before(/(b)/).to_a
+%w[a b c].slice_after(/(b)/).to_a
+%w[a b c].lazy.slice_before(/(b)/).to_a
+%w[a b c].slice_before { |x| x =~ /(b)/ }.to_a
+%w[a b c].slice_before(/(b)/).map { $1 }
+%w[a b c].slice_before(->(x) { x =~ /(b)/ }).to_a
+%w[a b c].slice_before("b").to_a
+%w[a b c].slice_before(OwnCase.new("b")).to_a
+%w[a b c].slice_after(OwnCase.new("b")).to_a
+%w[a b c].slice_before(ONE_CASE).to_a
+%w[a b c].grep(OwnCase.new("b"))
+%w[a b c].grep_v(ONE_CASE)
+%w[a b c].lazy.grep(/(b)/) { $1 }.to_a
+%w[a b c].lazy.grep(ONE_CASE).to_a
+"b2c3".rindex(/(\d)/, 2)
+"b2c3".rindex(/(\d)/, 99)
+"b2c3".rindex(/(\d)/, -9)
+"b2c3".rindex(/9/)
+"b2c3".rindex("2", -9)
+"".rindex(/(\d)/, -1)
+"b2".freeze.rindex(/(\d)/, -9)
+"b2c3".byteindex(/(\d)/)
+"b2c3".byteindex(/(\d)/, 9)
+"b2c3".byteindex(/(\d)/, -9)
+"b2c3".byteindex(/9/)
+"b2c3".byteindex("2", 9)
+"".byteindex(/(\d)/, 1)
+"b2c3".byterindex(/(\d)/)
+"b2c3".byterindex(/(\d)/, -9)
+"b2c3".byterindex(/9/)
+"b2c3".byterindex("2", -9)
+"".byterindex(/(\d)/, -1)
+"b2".sub(/(\d)/) { "7" =~ /(7)/; "z" }
+"b2".sub(/(\d)/) { "7" =~ /9/; "z" }
+"b2".sub(/(\d)/) { $1 + "!" }
+"b2".sub(/9/) { "z" }
+"".sub(/(\d)/) { "z" }
+"b2".freeze.sub("2") { "7" =~ /(7)/; "z" }
+"b2".sub(/(\d)/, Hash.new { "7" =~ /(7)/; "z" })
+"b2".dup.sub!(/(\d)/) { "7" =~ /(7)/; "z" }
+"b2".dup.sub!(/(\d)/) { "7" =~ /9/; "z" }
+"b2".dup.sub!(/9/) { "z" }
+"b2c3".gsub(/(\d)/) { "7" =~ /9/; "z" }
+"b2c3".gsub(/(\d)/, Hash.new { $1 + $~.pre_match })
+"a,b,c".split(/(,)/)
+"a,b,c".split(/(,)/, 2)
+"a,b,c".split(/(,)/, 3)
+"a,b,c".split(/(,)/, 9)
+"a,b,c".split(/(,)/, 1)
+"a,b,c,,".split(/(,)/, -1)
+"a,b,c".split(/9/)
+"a,b,c".split(/9/, 2)
+"".split(/,/)
+"".split(/x*/, 2)
+"".split(/,/, 1)
+"".split(//)
+"a,b".freeze.split(/(,)/)
+"a,b".freeze.split(/(,)/, 2)
+"é,b".split(/(,)/, 2)
+"abc".split(//)
+"abc".split(//i, 2)
+"abc".split(/(x*)/)
+"abc".split(/(x*)/, 2)
+"a  b".split(/ /)
+"a  b".split(/ /x, 2)
+"a b".split(/\s/)
+"a b".split(" ")
+"a,b,c".split(",", 2)
+"a,,b,,".split(/(,)/) { |x| puts "  #{[x, $1].inspect}" }
+"a,,b,,".split(/,()/) { |x| puts "  #{[x, $1].inspect}" }
+"a,b,c".split(/(,)/, 2) { |x| puts "  #{[x, $1].inspect}" }
+"abc".split(/(x*)/) { |x| puts "  #{[x, $1].inspect}" }
+"abc".split(//) { |x| puts "  #{[x, $1].inspect}" }
+"a,b,c".split(/,/) { |x| x =~ /(\w)/ }
+"a,b,c".split(/,/, 2) { |x| x =~ /(\w)/ }
+"a,b,c".split(/9/) { |x| puts "  #{[x, $1].inspect}" }
+"".split(/,/) { |x| puts "  #{[x, $1].inspect}" }
+"a,b,c".split(/(,)/) { break 4 }
+CODE
+$; = /(,)/
+t(:split_default) { "x1" =~ /(\d)/; ["a,b".split(nil, 2), $1] }
+$; = nil
+begin; system("true  #{"x"}"); end if "x1" =~ /(\d)/
+t(:system_words) { $1 }
