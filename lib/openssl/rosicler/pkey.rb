@@ -174,6 +174,15 @@ module OpenSSL
 
       def __export__(form, der) = __pkey__("pkey_export", __pkey_id__, form, der)
 
+      # `#export` of RSA, DSA and EC. A cipher is refused, never ignored: the
+      # caller asked for an encrypted key and must not get a plain one.
+      def __export_pem__(cipher)
+        unless cipher.nil?
+          raise NotImplementedError, "encrypted PEM export is not supported on Rosicler yet"
+        end
+        __export__(private? ? 0 : 2, false)
+      end
+
       # `GetPrivPKeyPtr`'s check.
       def __need_private__
         raise ArgumentError, "private key is needed" unless private?
@@ -226,12 +235,7 @@ module OpenSSL
       # Serializes a private or public key to a PEM-encoding: the
       # traditional RSAPrivateKey form for a private key, and
       # SubjectPublicKeyInfo for a public one.
-      def export(cipher = nil, pass = nil)
-        unless cipher.nil?
-          raise NotImplementedError, "encrypted PEM export is not supported on Rosicler yet"
-        end
-        __export__(private? ? 0 : 2, false)
-      end
+      def export(cipher = nil, pass = nil) = __export_pem__(cipher)
       alias to_pem export
       alias to_s export
 
@@ -269,7 +273,7 @@ module OpenSSL
 
       def private? = super
       def public? = true
-      def export(cipher = nil, pass = nil) = __export__(private? ? 0 : 2, false)
+      def export(cipher = nil, pass = nil) = __export_pem__(cipher)
       alias to_pem export
       alias to_s export
       def to_der = __export__(private? ? 0 : 2, true)
@@ -301,7 +305,7 @@ module OpenSSL
       alias private_key? private?
       def public? = true
       alias public_key? public?
-      def export(cipher = nil, pass = nil) = __export__(private? ? 0 : 2, false)
+      def export(cipher = nil, pass = nil) = __export_pem__(cipher)
       alias to_pem export
       def to_der = __export__(private? ? 0 : 2, true)
     end

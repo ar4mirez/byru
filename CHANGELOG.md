@@ -43,10 +43,9 @@ reads.
   (`pbkdf2_hmac`, `scrypt`, `hkdf`) and `OpenSSL::PKCS5`, on the system's
   OpenSSL 3. They answer as CRuby 4.0's do, except that calls CRuby lets read
   or write out of bounds, or answer from uninitialised memory, raise
-  `CipherError`; `docs/engine.md`, "Built-in gems", lists them. Exporting a
-  private key encrypted with a passphrase is not there yet: an RSA key raises
-  `NotImplementedError`, and a DSA or EC key ignores the cipher and is written
-  unencrypted.
+  `CipherError`; `docs/engine.md`, "Built-in gems", lists them. Exporting an
+  RSA, DSA or EC private key with a cipher raises `NotImplementedError`: a key
+  encrypted with a passphrase cannot be written yet.
 
 - **Unicode normalization and grapheme clusters**
   ([#130](https://github.com/ar4mirez/rosicler/issues/130)).

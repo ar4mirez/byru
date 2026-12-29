@@ -358,3 +358,47 @@ fn a_cipher_of_a_provider_that_is_not_loaded_is_refused() {
     );
     assert_eq!(out.lines().count(), 3);
 }
+
+/// Encrypted export is not written yet, so a key exported with a cipher is
+/// refused by every key type, and never comes back unencrypted.
+#[test]
+fn a_private_key_exported_with_a_cipher_is_never_written_unencrypted() {
+    let out = rosicler(
+        r##"
+        params = OpenSSL::PKey.generate_parameters("DSA",
+          { "dsa_paramgen_bits" => 1024, "dsa_paramgen_q_bits" => 160 })
+        keys = [OpenSSL::PKey::RSA.new(2048), OpenSSL::PKey::EC.generate("prime256v1"),
+          OpenSSL::PKey.generate_key(params)]
+        keys.each do |key|
+          names = %i[export to_pem]
+          names << :to_s unless OpenSSL::PKey::EC === key
+          names.each do |name|
+            answer = :nothing
+            begin
+              answer = key.public_send(name, OpenSSL::Cipher.new("aes-256-cbc"), "secret")
+            rescue NotImplementedError => e
+              puts "#{key.class}##{name} #{answer} #{e.message}"
+            end
+            pem = key.public_send(name)
+            puts pem.lines.first
+            p pem.lines[1..-2].join.unpack1("m") == key.to_der
+          end
+        end
+        "##,
+    );
+    let mut expected = String::new();
+    for (class, names) in [
+        ("RSA", &["export", "to_pem", "to_s"][..]),
+        ("EC", &["export", "to_pem"]),
+        ("DSA", &["export", "to_pem", "to_s"]),
+    ] {
+        for name in names {
+            expected.push_str(&format!(
+                "OpenSSL::PKey::{class}#{name} nothing \
+                 encrypted PEM export is not supported on Rosicler yet\n\
+                 -----BEGIN {class} PRIVATE KEY-----\ntrue\n"
+            ));
+        }
+    }
+    assert_eq!(out, expected);
+}
