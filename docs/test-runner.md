@@ -16,9 +16,9 @@ Rosicler schedules, parallelizes, and reports. Minitest and RSpec still define w
 
 ```
 rosicler test ──fork N workers──▶ each worker: Rosicler VM, -r shims/test_worker.rb
-                                    │ reads file paths from a pipe, one at a time
-                                    │ runs them, streams JSON events back
-                                ◀───┘
+                                      │ reads file paths from a pipe, one at a time
+                                      │ runs them, streams JSON events back
+                                  ◀───┘
               aggregates, prints, exits non-zero on failure
 ```
 

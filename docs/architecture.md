@@ -3,28 +3,28 @@
 ## Shape
 
 ```
-┌────────────────────────────────── rosicler (one static binary) ──────────────────────────────────┐
-│  CLI (clap): run · x · init · install · add · remove · update · test · build · parse · spec      │
-│                                                                                                │
-│  ┌── tooling (rosicler-cli) ───────────────────────────────────────────────────────────────────┐ │
-│  │ gems: index · resolver · lockfile · store · ext loader   test: pool · report   build: pack │ │
-│  └───────────────────────────────────────────────────────────────────────────────────────────┘ │
-│  ┌── engine ─────────────────────────────────────────────────────────────────────────────────┐ │
-│  │ rosicler-parse   Prism → rosicler_ast                                                          │ │
-│  │ rosicler-ast     Rosicler's own tree (the only AST anyone sees)                                │ │
+┌────────────────────────────────── rosicler (one static binary) ────────────────────────────────────┐
+│  CLI (clap): run · x · init · install · add · remove · update · test · build · parse · spec        │
+│                                                                                                    │
+│  ┌── tooling (rosicler-cli) ─────────────────────────────────────────────────────────────────────┐ │
+│  │ gems: index · resolver · lockfile · store · ext loader   test: pool · report   build: pack    │ │
+│  └───────────────────────────────────────────────────────────────────────────────────────────────┘ │
+│  ┌── engine ─────────────────────────────────────────────────────────────────────────────────────┐ │
+│  │ rosicler-parse   Prism → rosicler_ast                                                         │ │
+│  │ rosicler-ast     Rosicler's own tree (the only AST anyone sees)                               │ │
 │  │ rosicler-vm      values · heap · GC · shapes · bytecode compiler · interpreter · Ractors      │ │
 │  │ rosicler-core    Rust primitives + core/*.rb (String, Array, Hash, ...) precompiled at build  │ │
-│  │ rosicler-jit     Cranelift backend (phase 6)                                                 │ │
-│  │ rosicler-ext     public API for native extensions (separate crate, versioned ABI)            │ │
-│  └───────────────────────────────────────────────────────────────────────────────────────────┘ │
-│  embedded assets: core bytecode image · vendored pure-Ruby stdlib (zstd) · Ruby shims          │
-└────────────────────────────────────────────────────────────────────────────────────────────────┘
+│  │ rosicler-jit     Cranelift backend (phase 6)                                                  │ │
+│  │ rosicler-ext     public API for native extensions (separate crate, versioned ABI)             │ │
+│  └───────────────────────────────────────────────────────────────────────────────────────────────┘ │
+│  embedded assets: core bytecode image · vendored pure-Ruby stdlib (zstd) · Ruby shims              │
+└────────────────────────────────────────────────────────────────────────────────────────────────────┘
                      │ writes                                       │ reads
                      ▼                                              ▼
-   ~/.rosicler/                                        project/
+   ~/.rosicler/                                      project/
      stdlib/<ver>-<digest>/        extracted once      Gemfile, Gemfile.lock      (Bundler-compatible)
-     store/gems/<name>-<ver>-<platform>-<sha256>/      .rosicler/gem_home/          (standard RubyGems layout)
-     store/ext/<name>-<ver>-<abi>/                     .rosicler/bytecode/          (compiled .rb cache)
+     store/gems/<name>-<ver>-<platform>-<sha256>/      .rosicler/gem_home/        (standard RubyGems layout)
+     store/ext/<name>-<ver>-<abi>/                     .rosicler/bytecode/        (compiled .rb cache)
      index/<host>/
 ```
 
@@ -44,8 +44,8 @@ A Cargo workspace. More than one crate because the engine and the tooling have d
 
 Rule from `CLAUDE.md` restated: nothing outside `rosicler-parse` sees Prism. That is what keeps "write our own parser later" a contained project.
 
-`rosicler parse <dir>` sweeps a corpus through that lowering and fails only on a
-node it does not handle, never on invalid Ruby. The `sweep` CI job runs it
+`rosicler parse <dir>` sweeps a corpus through that lowering and fails only on
+a node it does not handle, never on invalid Ruby. The `sweep` CI job runs it
 against ruby/spec and ruby/ruby's `lib/`, which is how the boundary is kept
 honest as Ruby grows syntax.
 
@@ -77,25 +77,25 @@ Target size: under 30 MB. No libruby. OpenSSL is the system's, linked for the `o
 ## Repo layout
 
 ```
-Cargo.toml                 workspace
-crates/                    one dir per crate above
-core/                      Ruby source for core classes, compiled into core.image
-stdlib/                    vendored pure-Ruby stdlib: ruby/ruby `lib/` at a pinned tag, flattened so stdlib/ is a $LOAD_PATH root, with the `lib/` of the gems UPSTREAM names laid over it at pinned releases, UPSTREAM and the LICENSE/ files
-shims/                     setup.rb, test_worker.rb, gemfile_eval.rb
+Cargo.toml                  workspace
+crates/                     one dir per crate above
+core/                       Ruby source for core classes, compiled into core.image
+stdlib/                     vendored pure-Ruby stdlib: ruby/ruby `lib/` at a pinned tag, flattened so stdlib/ is a $LOAD_PATH root, with the `lib/` of the gems UPSTREAM names laid over it at pinned releases, UPSTREAM and the LICENSE/ files
+shims/                      setup.rb, test_worker.rb, gemfile_eval.rb
 spec/
-  ruby/                    git submodule: ruby/spec
-  mspec/                   git submodule: ruby/mspec, the runner, which runs on Rosicler
-  rosicler.mspec, rosicler/    mspec's configuration and formatter for Rosicler; verify.mspec is the same corpus on a real Ruby
-  tags/                    skipped specs with reasons
-scripts/                   spec.sh, spec-report.sh, spec-status.sh, verify-passes.rb, bench.sh, release.sh, vendor-stdlib.sh
-crates/rosicler-cli/tests/   tooling integration tests + fixtures/
-bench/                     engine benchmarks, spec-status.md (the CI-generated progress bar), yjit-bench/ (the vendored ruby-bench subset and its results.tsv) and README.md, which explains them
+  ruby/                     git submodule: ruby/spec
+  mspec/                    git submodule: ruby/mspec, the runner, which runs on Rosicler
+  rosicler.mspec, rosicler/ mspec's configuration and formatter for Rosicler; verify.mspec is the same corpus on a real Ruby
+  tags/                     skipped specs with reasons
+scripts/                    spec.sh, spec-report.sh, spec-status.sh, verify-passes.rb, bench.sh, release.sh, vendor-stdlib.sh
+crates/rosicler-cli/tests/  tooling integration tests + fixtures/
+bench/                      engine benchmarks, spec-status.md (the CI-generated progress bar), yjit-bench/ (the vendored ruby-bench subset and its results.tsv) and README.md, which explains them
 docs/
 ```
 
 Tooling integration tests live inside `rosicler-cli` rather than a top-level `tests/`
 package. Cargo only sets `CARGO_BIN_EXE_rosicler`, and only guarantees the binary is
 rebuilt before the test runs, for tests in the binary's own package; a separate
-package has no dependency edge to `rosicler-cli`, so `cargo test` will happily run the
-suite against a stale binary from an earlier build. `rosicler-cli` is where the tooling
-lives anyway, so this is also where its tests belong.
+package has no dependency edge to `rosicler-cli`, so `cargo test` will happily run
+the suite against a stale binary from an earlier build. `rosicler-cli` is where the
+tooling lives anyway, so this is also where its tests belong.

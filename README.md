@@ -6,7 +6,7 @@ Rosicler runs Ruby programs on its own virtual machine and does the work you wou
 
 ## Status
 
-**Early and experimental. v0.1.0 is the first release.** It is not ready for production use.
+**Early and experimental.** It is not ready for production use. The project was renamed from Spinel to Rosicler, and the first release under the new name is not published yet ([Install](#install)).
 
 - **What works.** Ordinary Ruby programs run, and most of ruby/spec passes. The pass counts for each directory are in [`bench/spec-status.md`](bench/spec-status.md), which CI regenerates; nothing is marked as an expected failure. Sinatra apps install from rubygems.org and serve requests.
 - **Performance.** The JIT has only started: behind `ROSICLER_JIT=force` it compiles a few instructions and makes nothing faster yet ([#120](https://github.com/ar4mirez/rosicler/issues/120)), so Rosicler is an interpreter, and it is slower than CRuby's own interpreter on most of the benchmarks measured. See [`bench/README.md`](bench/README.md) for the numbers.
@@ -16,34 +16,16 @@ Planned work is in [`docs/roadmap.md`](docs/roadmap.md) and the [milestones](htt
 
 ## Install
 
-Each [GitHub release](https://github.com/ar4mirez/rosicler/releases) has a prebuilt binary for four platforms: `rosicler-x86_64-linux`, `rosicler-aarch64-linux`, `rosicler-x86_64-macos` and `rosicler-aarch64-macos`.
-
-### With mise
+**No release has been published under the name Rosicler yet.** The only release, [v0.1.0](https://github.com/ar4mirez/rosicler/releases/tag/v0.1.0), predates the rename: it installs the command `spinel`, not `rosicler`, and this page does not describe it. For `rosicler`, [build from source](#building-from-source), then put the binary on your `PATH`:
 
 ```sh
-mise use -g github:ar4mirez/rosicler          # latest release
-mise use -g github:ar4mirez/rosicler@0.1.0    # a pinned version
-rosicler --version                            # rosicler 0.1.0 (ruby 4.0.0) [x86_64-linux]
+export PATH="$PWD/target/release:$PATH"    # in the clone, after cargo build --release
+rosicler --version                         # rosicler 0.1.0 (ruby 4.0.0) [x86_64-linux]
 ```
 
-mise does not install a release younger than its `minimum_release_age` setting (24 hours by default: mise 2026.11.12 applies it with the setting unset), so for the first day after a release the first line gets the release before it, or, while there is none, fails with `no versions found ... matching minimum_release_age`. Name the version instead, as in the second line. A project pins its own copy in its `mise.toml` with `mise use github:ar4mirez/rosicler@0.1.0` (no `-g`).
+The version number has not changed with the name, and the part in brackets names your platform. The binary links the system's OpenSSL 3, so the machine that runs it needs the OpenSSL 3 shared libraries (on macOS, Homebrew's `openssl@3`).
 
-### Download a binary
-
-Each release asset is the bare executable, with no archive around it, at `https://github.com/ar4mirez/rosicler/releases/download/v<version>/rosicler-<triple>`:
-
-```sh
-curl -fsSL -o rosicler https://github.com/ar4mirez/rosicler/releases/download/v0.1.0/rosicler-x86_64-linux
-chmod +x rosicler
-sudo mv rosicler /usr/local/bin/    # or any directory on your PATH
-```
-
-The binary links the system's OpenSSL 3, so it needs:
-
-- **Linux:** glibc 2.39 or newer (the binaries are built on Ubuntu 24.04) and the OpenSSL 3 shared libraries (`libssl.so.3`, for example from the `libssl3` package).
-- **macOS:** Homebrew's `openssl@3` (`brew install openssl@3`). The binary loads it from Homebrew's default prefix: `/opt/homebrew` on Apple silicon, `/usr/local` on Intel. The binaries are signed ad hoc, not notarized. A file downloaded with `curl` runs as it is. If you downloaded it with a browser, remove the quarantine flag first: `xattr -d com.apple.quarantine rosicler`.
-
-To build from source instead, see [Building from source](#building-from-source).
+Releases are built for four platforms: x86_64 and arm64, on Linux and macOS.
 
 ## Quick start
 
@@ -87,7 +69,7 @@ rosicler -e 'puts RUBY_VERSION'     # ruby's own command-line flags work too
 
 A gem's executables are installed in `.rosicler/gem_home/bin/`. Run one in the project with `rosicler run .rosicler/gem_home/bin/<name>` (for example `rosicler run .rosicler/gem_home/bin/puma`). `rosicler x` runs a gem outside the project instead.
 
-[spinel-demo](https://github.com/ar4mirez/spinel-demo) is an example Rosicler project: this quick start, a command-line tool and a Rack app on Puma, with run steps and a smoke test.
+[spinel-demo](https://github.com/ar4mirez/spinel-demo) has examples: this quick start, a command-line tool and a Rack app on Puma, with run steps and a smoke test. It still uses v0.1.0 and the old name, so its commands are `spinel`'s.
 
 ## What works today
 
@@ -100,7 +82,7 @@ Each item below is covered by tests in this repository: ruby/spec under `spec/`,
 | Gems | `rosicler install`, `add`, `remove` and `update` read and write `Gemfile.lock` as Bundler 4 does, keep a global content-addressed gem store, and set gems up in a standard `GEM_HOME` (`.rosicler/gem_home/`), so `require "bundler/setup"` and CRuby's `bundle exec` work in the same project. |
 | `rosicler test` | Minitest and RSpec suites, run on forked parallel workers with the slowest files handed out first. It can re-run a single `FILE:LINE`, re-run tests on file changes with `--watch`, and report as `json` or `junit` for CI. |
 | `rosicler x` | Runs a gem's executable from a cached environment of its own, like `gem exec` or `uvx`. Gems that need a C extension do not work here yet. |
-| `rosicler build` | `--compile` packs the project, its gems and a warmed bytecode cache into one executable. `--target <triple>` builds for another of the four release platforms ([docs/build.md](docs/build.md)). |
+| `rosicler build` | `--compile` packs the project, its gems and a warmed bytecode cache into one executable. `--target <triple>` builds for another of the four release platforms from that platform's release binary, so it has nothing to download until a release under the new name is published ([docs/build.md](docs/build.md#cross-compiling)). |
 | Native code | `rosicler-ext`, a Rust API with a versioned ABI for extensions loaded by `require`, and `Rosicler::FFI` on libffi, which `fiddle` is built on. |
 
 ## Compatibility
@@ -110,13 +92,13 @@ Each item below is covered by tests in this repository: ruby/spec under `spec/`,
 - **C extensions.** CRuby C extensions do not load, and Rosicler has no CRuby C API. `rosicler install` does not compile gems' C extensions. The default gems that are C in CRuby are built in (see above). Other gems with C extensions need a Rosicler-native replacement: `rosicler install` fails, naming the gem, on one that has none.
 - **Sinatra** works. It installs from rubygems.org and serves on WEBrick (`crates/rosicler-cli/tests/install.rs`).
 - **Puma** runs through `puma-rosicler` (with `nio4r-rosicler`). On Linux, Puma's own test suite gets the same result as on CRuby 4.0.9, test for test, apart from tests that neither runtime can run (`tests/puma.rs`). Like the other Rosicler-native gems in [`gems/`](gems/) (`sqlite3-rosicler`, which a Sinatra app reads and writes SQLite through in `tests/sqlite3.rs`, and `pg-rosicler`), it is **not published to rubygems.org yet**. Until it is, you build both gems yourself and serve them from a gem source of your own ([docs/package-manager.md](docs/package-manager.md), section 6):
-  1. Clone Rosicler at the tag of the `rosicler` you run (`git clone --branch v0.1.0 https://github.com/ar4mirez/rosicler`). Building needs what [Building from source](#building-from-source) needs.
+  1. Use the clone you built `rosicler` from, at the same commit, so that the gems match the binary ([Building from source](#building-from-source)).
   2. In that clone, build both gems: `rosicler run gems/nio4r-rosicler/build.rb --out DIR` and `rosicler run gems/puma-rosicler/build.rb --out DIR`. They write `nio4r-rosicler-2.7.5.1-<platform>.gem` and `puma-rosicler-8.1.2.1-<platform>.gem`.
   3. Serve a compact index, the format rubygems.org serves, with rubygems.org's `/info` lines for `puma` 8.1.2 and `nio4r` 2.7.5 (the versions the substitutes stand in for), lines for the two substitutes, and their `.gem` files. Rosicler reads a substitute only from the source the locked gem comes from, so pin both gems to that source in the Gemfile: `source "http://127.0.0.1:9293" do gem "puma", "8.1.2"; gem "nio4r", "2.7.5" end`.
   4. Install with `ROSICLER_SUBSTITUTES=puma,nio4r rosicler install`. `.rosicler/substitutions.json` lists what was substituted, and the lockfile still names upstream's `puma` and `nio4r`. The gem source is needed whenever `rosicler install` runs, not when the app does.
   5. Start Puma with `rosicler run .rosicler/gem_home/bin/puma`.
 
-  [spinel-demo](https://github.com/ar4mirez/spinel-demo) is a worked example of these steps.
+  [spinel-demo](https://github.com/ar4mirez/spinel-demo) works through these steps with v0.1.0, under the old names (`spinel`, `puma-spinel`).
 
   Until [#894](https://github.com/ar4mirez/rosicler/issues/894) is fixed, `rosicler install --frozen` rejects a lockfile whose gems come from a `source` block.
 - **Rails** does not boot yet. `rosicler install` can install a `rails new` lockfile, and `zeitwerk`'s own test suite passes, but loading Rails waits on `activesupport`'s passing too ([#130](https://github.com/ar4mirez/rosicler/issues/130)) and on a first boot ([#131](https://github.com/ar4mirez/rosicler/issues/131)).

@@ -8,9 +8,9 @@ The VM that runs Ruby. Every choice below is either a **decision** (settled with
 
 ```
 source ──Prism──▶ rosicler_ast ──resolve──▶ bytecode ──▶ interpreter (+ inline caches)
-                              (locals,                       │
-                               scopes,                       ▼ phase 6
-                               constants)              Cranelift JIT
+                                (locals,                       │
+                                 scopes,                       ▼ phase 6
+                                 constants)              Cranelift JIT
 ```
 
 - **Parse.** `rosicler-parse` lowers Prism's tree into `rosicler_ast`. Error-tolerant: syntax errors become nodes with diagnostics, so tooling can still format or lint a broken file.
@@ -134,8 +134,8 @@ candidates not built, with their numbers.
 
 ## Values
 
-Landed in [#6](https://github.com/ar4mirez/rosicler/issues/6). A 64-bit tagged word,
-CRuby's proven scheme:
+Landed in [#6](https://github.com/ar4mirez/rosicler/issues/6). A 64-bit tagged
+word, CRuby's proven scheme:
 
 | low bits | the rest of the word | kind |
 |---|---|---|
@@ -433,17 +433,17 @@ A callback is C asking for Ruby in the middle of a primitive, and the interprete
 
 ## Regex
 
-**Decision:** Rosicler's own engine, `crates/rosicler-regex`: a parser for Ruby's
-dialect and a backtracking matcher, in Rust, with no dependencies.
+**Decision:** Rosicler's own engine, `crates/rosicler-regex`: a parser for
+Ruby's dialect and a backtracking matcher, in Rust, with no dependencies.
 
 Ruby's regexes are Onigmo's, which is neither PCRE nor Rust's `regex`. The
 decision was measured rather than argued. `scripts/regexp-oracle.rb` takes every
 regexp literal `ruby/spec`'s `language/regexp/` actually uses, runs each against
 a thirty-subject probe corpus on a real CRuby, and writes the answers to
-`crates/rosicler-regex/tests/oracle.txt`. `crates/rosicler-regex/tests/oracle.rs`
-replays the table through the engine on every `cargo test`, so the dialect is
-checked against Ruby continuously rather than at the moment somebody read a
-reference page.
+`crates/rosicler-regex/tests/oracle.txt`.
+`crates/rosicler-regex/tests/oracle.rs` replays the table through the engine on
+every `cargo test`, so the dialect is checked against Ruby continuously rather
+than at the moment somebody read a reference page.
 
 **Rejected: `fancy-regex`.** The obvious lazy answer, and the measurement is
 what ruled it out. Of 338 patterns CRuby accepts, replayed through `fancy-regex`
