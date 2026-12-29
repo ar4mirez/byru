@@ -1,0 +1,303 @@
+== AES CBC and CTR (NIST SP 800-38A, F.2 and F.5)
+ok aes-128-cbc encrypt
+ok aes-128-cbc decrypt
+ok aes-128-cbc by bytes
+ok aes-192-cbc encrypt
+ok aes-192-cbc decrypt
+ok aes-192-cbc by bytes
+ok aes-256-cbc encrypt
+ok aes-256-cbc decrypt
+ok aes-256-cbc by bytes
+ok aes-128-ctr encrypt
+ok aes-128-ctr decrypt
+ok aes-128-ctr by bytes
+ok aes-192-ctr encrypt
+ok aes-192-ctr decrypt
+ok aes-192-ctr by bytes
+ok aes-256-ctr encrypt
+ok aes-256-ctr decrypt
+ok aes-256-ctr by bytes
+== AES GCM (NIST's gcm-spec, Appendix B)
+ok case 1 encrypt
+ok case 1 tag
+ok case 1 decrypt
+ok case 2 encrypt
+ok case 2 tag
+ok case 2 decrypt
+ok case 4 encrypt
+ok case 4 tag
+ok case 4 decrypt
+ok case 5 encrypt
+ok case 5 tag
+ok case 5 decrypt
+ok case 13 encrypt
+ok case 13 tag
+ok case 13 decrypt
+ok case 16 encrypt
+ok case 16 tag
+ok case 16 decrypt
+== ChaCha20-Poly1305 (RFC 8439, 2.8.2)
+ok encrypt
+ok tag
+ok decrypt
+== AES CCM (NIST SP 800-38C, example 1)
+ok encrypt
+ok tag
+ok decrypt
+altered tag: OpenSSL::Cipher::CipherError: EVP_CipherUpdate
+== AES key wrap (RFC 3394, 4.1; RFC 5649, 6)
+ok wrap
+ok unwrap
+ok wrap with padding
+ok unwrap with padding
+wrap 1 bytes: 16, true
+wrap 7 bytes: 16, true
+wrap 8 bytes: 16, true
+wrap 9 bytes: 24, true
+wrap 15 bytes: 24, true
+wrap 16 bytes: 24, true
+wrap 17 bytes: 32, true
+wrap 100 bytes: 112, true
+altered wrap: OpenSSL::Cipher::CipherError: EVP_CipherUpdate
+== PBKDF2 (RFC 6070; RFC 7914, 11)
+ok "password" 1 sha1
+ok "password" 2 sha1
+ok "password" 4096 sha1
+ok "passwordPASSWORDpassword" 4096 sha1
+ok "pass\u0000word" 4096 sha1
+ok "passwd" 1 sha256
+ok PKCS5.pbkdf2_hmac_sha1
+ok PKCS5.pbkdf2_hmac
+== scrypt (RFC 7914, 12)
+ok N=16
+ok N=1024
+ok N=16384
+== HKDF (RFC 5869, A.1 and A.3)
+ok case 1
+ok case 3
+== the classes
+[OpenSSL::Cipher::CipherError, OpenSSL::OpenSSLError]
+[OpenSSL::Cipher::AuthTagError, OpenSSL::Cipher::CipherError, OpenSSL::OpenSSLError]
+[OpenSSL::KDF::KDFError, OpenSSL::OpenSSLError]
+[:auth_data=, :auth_tag, :auth_tag=, :auth_tag_len=, :authenticated?, :block_size, :ccm_data_len=, :decrypt, :encrypt, :final, :iv=, :iv_len, :iv_len=, :key=, :key_len, :key_len=, :name, :padding=, :pkcs5_keyivgen, :random_iv, :random_key, :reset, :update]
+[:hkdf, :pbkdf2_hmac, :scrypt]
+[:pbkdf2_hmac, :pbkdf2_hmac_sha1]
+[-1, 0]
+[-1, -1, -1, 1, 0]
+[-1, -1, -1]
+[true, true, true, true]
+true
+[#<Encoding:BINARY (ASCII-8BIT)>]
+"AES-128-CBC"
+"AES-256-GCM"
+"AES-192-CBC"
+"DES-EDE3-CBC"
+["AES-128-CBC", #<Encoding:BINARY (ASCII-8BIT)>, 16, 16, 16, false]
+["AES-256-CTR", #<Encoding:BINARY (ASCII-8BIT)>, 32, 16, 1, false]
+["AES-256-GCM", #<Encoding:BINARY (ASCII-8BIT)>, 32, 12, 1, true]
+["AES-256-ECB", #<Encoding:BINARY (ASCII-8BIT)>, 32, 0, 16, false]
+["ChaCha20", #<Encoding:BINARY (ASCII-8BIT)>, 32, 16, 1, false]
+["AES-128-WRAP", #<Encoding:BINARY (ASCII-8BIT)>, 16, 8, 8, false]
+["AES-256-XTS", #<Encoding:BINARY (ASCII-8BIT)>, 64, 16, 1, false]
+"AES-128-CBC"
+== padding and buffers
+[0, [0, 16], [#<Encoding:BINARY (ASCII-8BIT)>], true]
+[1, [0, 16], [#<Encoding:BINARY (ASCII-8BIT)>], true]
+[15, [0, 16], [#<Encoding:BINARY (ASCII-8BIT)>], true]
+[16, [16, 16], [#<Encoding:BINARY (ASCII-8BIT)>], true]
+[17, [16, 16], [#<Encoding:BINARY (ASCII-8BIT)>], true]
+[100, [96, 16], [#<Encoding:BINARY (ASCII-8BIT)>], true]
+no padding: OpenSSL::Cipher::CipherError: cipher final failed
+bad padding: OpenSSL::Cipher::CipherError: cipher final failed
+part of a block: OpenSSL::Cipher::CipherError: cipher final failed
+nothing: OpenSSL::Cipher::CipherError: cipher final failed
+true
+"874d6191b620e3261bef6864990db6ce9806f66b7970fdff8617187bb9fffdff5ae4df3edbd5d35e5b4f09020db03eab1e031dda2fbe03d1792170a0f3009cee"
+#<Encoding:UTF-8>
+0
+""
+true
+"874d6191b620e3261bef6864990db6ce9806f66b7970fdff8617187bb9fffdff5ae4df3edbd5d35e5b4f09020db03eab1e031dda2fbe03d1792170a0f3009cee"
+"literal"
+3
+true
+frozen buffer: FrozenError: can't modify frozen String: "frozen"
+buffer 1: TypeError: no implicit conversion of Integer into String
+data 1: TypeError: no implicit conversion of Integer into String
+no data: ArgumentError: wrong number of arguments (given 0, expected 1..2)
+three: ArgumentError: wrong number of arguments (given 3, expected 1..2)
+1048576
+"b1f7f38f59a1366bcffa56e41f438b0d13133d2bd3e4955e08d94b8a626fccad"
+"e0e6fbcabadf03ef843e84ae1068dd22"
+true
+== what authentication refuses
+aes-256-gcm intact: #<Encoding:BINARY (ASCII-8BIT)>
+aes-256-gcm altered data: OpenSSL::Cipher::AuthTagError: AEAD authentication tag verification failed
+aes-256-gcm altered tag: OpenSSL::Cipher::AuthTagError: AEAD authentication tag verification failed
+aes-256-gcm altered key: OpenSSL::Cipher::AuthTagError: AEAD authentication tag verification failed
+aes-256-gcm altered iv: OpenSSL::Cipher::AuthTagError: AEAD authentication tag verification failed
+aes-256-gcm altered associated data: OpenSSL::Cipher::AuthTagError: AEAD authentication tag verification failed
+aes-256-gcm no associated data: OpenSSL::Cipher::AuthTagError: AEAD authentication tag verification failed
+aes-256-gcm data cut short: OpenSSL::Cipher::AuthTagError: AEAD authentication tag verification failed
+aes-256-gcm empty tag: OpenSSL::Cipher::CipherError: unable to set AEAD tag
+aes-256-gcm tag of 17 bytes: OpenSSL::Cipher::CipherError: unable to set AEAD tag
+chacha20-poly1305 intact: #<Encoding:BINARY (ASCII-8BIT)>
+chacha20-poly1305 altered data: OpenSSL::Cipher::AuthTagError: AEAD authentication tag verification failed
+chacha20-poly1305 altered tag: OpenSSL::Cipher::AuthTagError: AEAD authentication tag verification failed
+chacha20-poly1305 altered key: OpenSSL::Cipher::AuthTagError: AEAD authentication tag verification failed
+chacha20-poly1305 altered iv: OpenSSL::Cipher::AuthTagError: AEAD authentication tag verification failed
+chacha20-poly1305 altered associated data: OpenSSL::Cipher::AuthTagError: AEAD authentication tag verification failed
+chacha20-poly1305 no associated data: OpenSSL::Cipher::AuthTagError: AEAD authentication tag verification failed
+chacha20-poly1305 data cut short: OpenSSL::Cipher::AuthTagError: AEAD authentication tag verification failed
+chacha20-poly1305 empty tag: OpenSSL::Cipher::CipherError: unable to set AEAD tag
+chacha20-poly1305 tag of 17 bytes: OpenSSL::Cipher::CipherError: unable to set AEAD tag
+aes-256-ocb intact: #<Encoding:BINARY (ASCII-8BIT)>
+aes-256-ocb altered data: OpenSSL::Cipher::AuthTagError: AEAD authentication tag verification failed
+aes-256-ocb altered tag: OpenSSL::Cipher::AuthTagError: AEAD authentication tag verification failed
+aes-256-ocb altered key: OpenSSL::Cipher::AuthTagError: AEAD authentication tag verification failed
+aes-256-ocb altered iv: OpenSSL::Cipher::AuthTagError: AEAD authentication tag verification failed
+aes-256-ocb altered associated data: OpenSSL::Cipher::AuthTagError: AEAD authentication tag verification failed
+aes-256-ocb no associated data: OpenSSL::Cipher::AuthTagError: AEAD authentication tag verification failed
+aes-256-ocb data cut short: OpenSSL::Cipher::AuthTagError: AEAD authentication tag verification failed
+aes-256-ocb empty tag: OpenSSL::Cipher::CipherError: unable to set AEAD tag
+aes-256-ocb tag of 17 bytes: OpenSSL::Cipher::CipherError: unable to set AEAD tag
+no tag at all: OpenSSL::Cipher::AuthTagError: AEAD authentication tag verification failed
+[OpenSSL::Cipher::CipherError, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, OpenSSL::Cipher::CipherError]
+[OpenSSL::Cipher::CipherError, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, OpenSSL::Cipher::CipherError]
+a prefix of the tag: "attack at dawn"
+a negative tag: ArgumentError: negative string size (or size too big)
+cbc auth_tag: OpenSSL::Cipher::CipherError: authentication tag not supported by this cipher
+cbc authenticated?: false
+cbc auth_tag=: OpenSSL::Cipher::CipherError: authentication tag not supported by this cipher
+cbc auth_data=: OpenSSL::Cipher::CipherError: AEAD not supported by this cipher
+cbc auth_tag_len=: OpenSSL::Cipher::CipherError: AEAD not supported by this cipher
+cbc iv_len=: OpenSSL::Cipher::CipherError: cipher does not support AEAD
+== lengths
+key 0: ArgumentError: key must be 32 bytes
+key 1: ArgumentError: key must be 32 bytes
+key 31: ArgumentError: key must be 32 bytes
+key 33: ArgumentError: key must be 32 bytes
+key 64: ArgumentError: key must be 32 bytes
+iv 0: ArgumentError: iv must be 12 bytes
+iv 11: ArgumentError: iv must be 12 bytes
+iv 13: ArgumentError: iv must be 12 bytes
+iv_len -1: OpenSSL::Cipher::CipherError: unable to set IV length
+iv_len 0: OpenSSL::Cipher::CipherError: unable to set IV length
+iv_len 1: 1
+iv_len 16: 16
+iv_len 129: OpenSSL::Cipher::CipherError: unable to set IV length
+iv_len 2147483648: RangeError: integer 2147483648 too big to convert to 'int'
+iv_len 18446744073709551616: RangeError: bignum too big to convert into 'long'
+iv_len nil: TypeError: no implicit conversion from nil to integer
+iv_len "1": TypeError: no implicit conversion of String into Integer
+iv_len 1.9: 1
+iv after iv_len: ArgumentError: iv must be 1 bytes
+key_len 16: OpenSSL::Cipher::CipherError: invalid key length
+key_len 32: 32
+key_len -1: OpenSSL::Cipher::CipherError: invalid key length
+ccm_data_len -1: OpenSSL::Cipher::CipherError: invalid length
+ccm_data_len 2147483648: RangeError: integer 2147483648 too big to convert to 'int'
+random_key: 32
+random_iv: 12
+== order
+update before a key: OpenSSL::Cipher::CipherError: key not set
+update before a key, of no String: OpenSSL::Cipher::CipherError: key not set
+final before a key: OpenSSL::Cipher::AuthTagError: AEAD authentication tag verification failed
+encrypt forgets the key: OpenSSL::Cipher::CipherError: key not set
+reset keeps it: "30d5bb1c798c929dc1a86576e5e214bd"
+gcm update after final: OpenSSL::Cipher::CipherError: EVP_CipherUpdate
+gcm final after final: OpenSSL::Cipher::AuthTagError: AEAD authentication tag verification failed
+gcm final after a failure: OpenSSL::Cipher::AuthTagError: AEAD authentication tag verification failed
+gcm final after a failure: OpenSSL::Cipher::AuthTagError: AEAD authentication tag verification failed
+gcm update after a failure: "\x8A"
+again with an iv: "30d5bb1c798c929dc1a86576e5e214bd"
+initialize twice: RuntimeError: Cipher already initialized!
+allocate.final: RuntimeError: Cipher not initialized!
+allocate.name: RuntimeError: Cipher not initialized!
+allocate.reset: RuntimeError: Cipher not initialized!
+allocate.encrypt: RuntimeError: Cipher not initialized!
+allocate.key_len: RuntimeError: Cipher not initialized!
+allocate.dup: RuntimeError: Cipher not initialized!
+allocate.update: OpenSSL::Cipher::CipherError: key not set
+allocate.key=: RuntimeError: Cipher not initialized!
+new of an allocate: RuntimeError: Cipher not initialized!
+== copies
+"98ec502a293d"
+"eed4c0d5dd007926530d5ecfb005ca1a"
+"98ec502a293d"
+true
+false
+20
+20
+false
+true
+16
+frozen encrypt: FrozenError: can't modify frozen OpenSSL::Cipher: #<OpenSSL::Cipher>
+frozen key=: FrozenError: can't modify frozen OpenSSL::Cipher: #<OpenSSL::Cipher>
+frozen iv=: "\x00\x01\x02\x03\x04\x05\x06\a\b\t\n\v\f\r\x0E\x0F"
+frozen pkcs5_keyivgen: FrozenError: can't modify frozen OpenSSL::Cipher: #<OpenSSL::Cipher>
+Marshal: TypeError: no _dump_data is defined for class OpenSSL::Cipher
+== a cipher that is not there
+no such name: OpenSSL::Cipher::CipherError: unsupported cipher algorithm
+a NUL: ArgumentError: string contains null byte
+not a name: TypeError: no implicit conversion of Integer into String
+no name: ArgumentError: wrong number of arguments (given 0, expected 1)
+== pkcs5_keyivgen
+password: "537ecd8e63698d55326235e396e14d3e"
+salt: "ef5f4832d5b09bd7b302a535d20af990"
+iterations: "5e9b3f0fd5ec13a451222da7044e3567"
+digest: "0d9eb0928c150e865372b4ed94fddce4"
+Digest: "0d9eb0928c150e865372b4ed94fddce4"
+short salt: OpenSSL::Cipher::CipherError: salt must be an 8-octet string
+no iterations: ArgumentError: iterations must be a positive integer
+no such digest: OpenSSL::Digest::DigestError: unsupported digest algorithm
+no password: ArgumentError: wrong number of arguments (given 0, expected 1..4)
+no String: TypeError: no implicit conversion of Integer into String
+== KDF arguments
+nothing: ArgumentError: wrong number of arguments (given 0, expected 1)
+keywords alone: ArgumentError: wrong number of arguments (given 0, expected 1)
+a Hash: ArgumentError: wrong number of arguments (given 2, expected 1)
+no keywords: ArgumentError: missing keywords: :salt, :iterations, :length, :hash
+one missing: ArgumentError: missing keyword: :salt
+one unknown: ArgumentError: unknown keyword: :x
+two unknown: ArgumentError: unknown keywords: :x, "y"
+missing and unknown: ArgumentError: missing keywords: :N, :r, :p, :length
+pbkdf2 length -1: ArgumentError: negative string size (or size too big)
+pbkdf2 length 0: 0
+pbkdf2 length 2147483648: RangeError: integer 2147483648 too big to convert to 'int'
+pbkdf2 length nil: TypeError: no implicit conversion from nil to integer
+pbkdf2 length 4.7: 4
+pbkdf2 iterations -1: OpenSSL::KDF::KDFError: PKCS5_PBKDF2_HMAC
+pbkdf2 iterations 0: OpenSSL::KDF::KDFError: PKCS5_PBKDF2_HMAC
+pbkdf2 iterations 2.9: 4
+pbkdf2 hash: OpenSSL::Digest::DigestError: unsupported digest algorithm
+pbkdf2 hash Symbol: TypeError: no implicit conversion of Symbol into String
+pbkdf2 salt nil: TypeError: no implicit conversion of nil into String
+scrypt N -1: OpenSSL::KDF::KDFError: EVP_PBE_scrypt
+scrypt N 0: OpenSSL::KDF::KDFError: EVP_PBE_scrypt
+scrypt N 1: OpenSSL::KDF::KDFError: EVP_PBE_scrypt
+scrypt N 3: OpenSSL::KDF::KDFError: EVP_PBE_scrypt
+scrypt N 2.5: "5bc2277e"
+scrypt N -1.5: OpenSSL::KDF::KDFError: EVP_PBE_scrypt
+scrypt N nil: TypeError: no implicit conversion of nil into Integer
+scrypt N "2": TypeError: no implicit conversion of String into Integer
+scrypt N 18446744073709551616: RangeError: bignum too big to convert into 'unsigned long'
+scrypt N -9223372036854775809: RangeError: bignum out of range of unsigned long
+scrypt N NaN: RangeError: float NaN out of range of integer
+scrypt r -1: OpenSSL::KDF::KDFError: EVP_PBE_scrypt
+scrypt r 0: OpenSSL::KDF::KDFError: EVP_PBE_scrypt
+scrypt p -1: OpenSSL::KDF::KDFError: EVP_PBE_scrypt
+scrypt p 0: OpenSSL::KDF::KDFError: EVP_PBE_scrypt
+scrypt length -1: ArgumentError: negative string size (or size too big)
+scrypt length 0: ""
+scrypt length 9223372036854775808: RangeError: bignum too big to convert into 'long'
+scrypt past memory: NoMemoryError: failed to allocate memory
+hkdf length -1: ArgumentError: length must be non-negative
+hkdf length 5100: 5100
+hkdf length 5101: OpenSSL::KDF::KDFError: EVP_PKEY_derive
+hkdf length 9223372036854775808: RangeError: bignum too big to convert into 'long'
+hkdf past memory: NoMemoryError: failed to allocate memory
+#<Encoding:BINARY (ASCII-8BIT)>
+== nothing secret is shown
+true
+[]

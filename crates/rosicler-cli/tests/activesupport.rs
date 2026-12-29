@@ -3,10 +3,10 @@
 //! (`fixtures/activesupport/vendor.sh`), every one of its 170 files. Each test
 //! ends as it ended on CRuby 4.0.9, which `fixtures/activesupport/build.rb`
 //! recorded in `cruby/`, but the ones `differs/` names, each under the reason:
-//! a gem with a C extension Rosicler has no build of, `OpenSSL::Cipher`, what
-//! only CRuby has, and one the garbage collector decides. A test that stops
-//! ending as recorded fails here, and so does one in `differs/` that no longer
-//! differs: take it out.
+//! a gem with a C extension Rosicler has no build of, what only CRuby has, and
+//! one the garbage collector decides. A test that stops ending as recorded
+//! fails here, and so does one in `differs/` that no longer differs: take it
+//! out.
 //!
 //! The suite runs in four groups of files, which `suite.rb` names, a process
 //! and a test here for each. The gems it runs on are unpacked from

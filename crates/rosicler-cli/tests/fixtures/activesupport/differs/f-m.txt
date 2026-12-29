@@ -2,7 +2,7 @@
 # file does not load), and its name, for each that differs.
 
 # `msgpack` has no Rosicler build yet. The metadata tests load it before they
-# define anything, and the encryptor's need `OpenSSL::Cipher` as well.
+# define anything.
 . - MessageEncryptorMetadataTest#test_:expires_at_overrides_:expires_in
 . - MessageEncryptorMetadataTest#test_:purpose_can_be_a_symbol
 . - MessageEncryptorMetadataTest#test_expiration_works_with_ActiveSupport.use_standard_json_time_format_=_false
@@ -92,72 +92,3 @@
 - L test/message_pack/serializer_test.rb
 - L test/messages/message_encryptor_metadata_test.rb
 - L test/messages/message_verifier_metadata_test.rb
-
-# `OpenSSL::Cipher` and `OpenSSL::PKCS5`, which the message encryptor and the key
-# generator are written on, are not in Rosicler yet.
-. - CachingKeyGeneratorTest#test_Does_not_cache_key_for_different_length
-. - CachingKeyGeneratorTest#test_Does_not_cache_key_for_different_salt
-. - CachingKeyGeneratorTest#test_Does_not_cache_key_for_different_salts_and_lengths_that_are_different_but_are_equal_when_concatenated
-. - CachingKeyGeneratorTest#test_Generating_a_cached_key_for_same_salt_and_key_size
-. - KeyGeneratorTest#test_Expected_results
-. - KeyGeneratorTest#test_Generating_a_key_of_an_alternative_length
-. - KeyGeneratorTest#test_Generating_a_key_of_the_default_length
-. - KeyGeneratorTest#test_Raises_if_given_a_non_digest_instance
-. - KeyGeneratorTest#test_With_custom_hash_digest_class
-. - KeyGeneratorTest#test_inspect_does_not_show_secrets
-. E MessageEncryptorRotatorTest#test_dup_isolates_rotations
-. E MessageEncryptorRotatorTest#test_on_rotation_is_called_on_successful_rotation
-. E MessageEncryptorRotatorTest#test_on_rotation_is_not_called_when_no_rotation_is_necessary
-. E MessageEncryptorRotatorTest#test_on_rotation_is_not_called_when_no_rotation_is_successful
-. E MessageEncryptorRotatorTest#test_on_rotation_method_option_takes_precedence_over_constructor_option
-. E MessageEncryptorRotatorTest#test_rotate().on_rotation_is_called_on_successful_rotation
-. E MessageEncryptorRotatorTest#test_rotate_cipher
-. E MessageEncryptorRotatorTest#test_rotate_secret
-. E MessageEncryptorRotatorTest#test_rotate_secret_and_options
-. E MessageEncryptorRotatorTest#test_rotate_secret_when_message_has_purpose
-. E MessageEncryptorRotatorTest#test_rotate_serializer
-. E MessageEncryptorRotatorTest#test_rotate_serializer_that_raises_a_custom_deserialization_error
-. E MessageEncryptorRotatorTest#test_rotate_serializer_when_message_has_purpose
-. E MessageEncryptorRotatorTest#test_rotate_url_safe
-. E MessageEncryptorRotatorTest#test_rotate_verifier_digest_when_using_non-authenticated_encryption
-. E MessageEncryptorRotatorTest#test_rotate_verifier_secret_when_using_non-authenticated_encryption
-. E MessageEncryptorTest#test_::default_serializer_determines_the_default_serializer
-. E MessageEncryptorTest#test_:serializer_option_resolves_symbols_via_SerializerWithFallback
-. E MessageEncryptorTest#test_aead_mode_encryption
-. E MessageEncryptorTest#test_aead_mode_with_hmac_cbc_cipher_text
-. E MessageEncryptorTest#test_alternative_serialization_method
-. E MessageEncryptorTest#test_backwards_compat_for_64_bytes_key
-. E MessageEncryptorTest#test_backwards_compatibility_decrypt_previously_encrypted_messages_without_metadata
-. E MessageEncryptorTest#test_encrypting_twice_yields_differing_cipher_text
-. E MessageEncryptorTest#test_inspect_does_not_show_secrets
-. E MessageEncryptorTest#test_invalid_base64_argument
-. E MessageEncryptorTest#test_message_obeys_strict_encoding
-. E MessageEncryptorTest#test_messing_with_aead_values_causes_failures
-. E MessageEncryptorTest#test_messing_with_either_encrypted_values_causes_failure
-. E MessageEncryptorTest#test_messing_with_verified_values_causes_failures
-. E MessageEncryptorTest#test_signed_round_tripping
-. E MessageEncryptorTest#test_supports_URL-safe_encoding_when_using_authenticated_encryption
-. E MessageEncryptorTest#test_supports_URL-safe_encoding_when_using_unauthenticated_encryption
-. E MessageEncryptorsTest#test_#rotate_block_can_return_nil_to_skip_a_rotation_for_specific_salts
-. E MessageEncryptorsTest#test_#rotate_block_receives_salt_in_its_original_form
-. E MessageEncryptorsTest#test_#rotate_supports_a_block
-. E MessageEncryptorsTest#test_#transitional_swaps_the_first_rotation_with_the_next_non-nil_rotation
-. E MessageEncryptorsTest#test_#transitional_swaps_the_first_two_rotations_when_enabled
-. E MessageEncryptorsTest#test_#transitional_treats_a_nil_first_rotation_as_a_new_rotation
-. E MessageEncryptorsTest#test_#transitional_works_with_a_single_rotation
-. E MessageEncryptorsTest#test_builds_working_codecs
-. E MessageEncryptorsTest#test_can_clear_rotations
-. E MessageEncryptorsTest#test_can_override_codecs
-. E MessageEncryptorsTest#test_can_override_secret_generator
-. E MessageEncryptorsTest#test_configures_codecs_with_on_rotation
-. E MessageEncryptorsTest#test_configures_codecs_with_rotations
-. E MessageEncryptorsTest#test_memoizes_codecs
-. E MessageEncryptorsTest#test_prevents_adding_a_rotation_after_rotations_have_been_applied
-. E MessageEncryptorsTest#test_prevents_changing_on_rotation_after_on_rotation_has_been_applied
-. E MessageEncryptorsTest#test_prevents_clearing_rotations_after_rotations_have_been_applied
-. E MessageEncryptorsTest#test_prioritizes_prepended_rotations
-. E MessageEncryptorsTest#test_raises_when_building_a_codec_and_no_rotations_are_configured_for_a_specific_salt
-. E MessageEncryptorsTest#test_rotation_options_are_deduped
-. E MessageEncryptorsTest#test_supports_arbitrary_secret_generator_kwargs
-. E MessageEncryptorsTest#test_supports_arbitrary_secret_generator_kwargs_when_using_#rotate_block
-. E MessageEncryptorsTest#test_supports_separate_secrets_for_encryption_and_signing

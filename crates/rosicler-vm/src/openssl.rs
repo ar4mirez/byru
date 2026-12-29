@@ -1,6 +1,7 @@
 //! `openssl` (#106), phase 1: digests, HMAC and random bytes, on the
 //! system's OpenSSL 3. Phase 2 (#107), keys, certificates and TLS, is
-//! [`tls`], whose objects live in the same [`Contexts`].
+//! [`tls`], whose objects live in the same [`Contexts`]. Ciphers and key
+//! derivation (#130) are [`cipher`].
 //!
 //! What Ruby cannot say for the `openssl` gem's C half: an `EVP_MD_CTX`, the
 //! context OpenSSL hashes and MACs in, and the calls on it. Everything above
@@ -17,8 +18,11 @@
 //! implemented here; OpenSSL computes every byte.
 //!
 //! A context lives in its heap's [`Contexts`], under an id that is never
-//! handed out twice, so a finalizer that runs late can only miss. Ruby holds
-//! the id and frees it when the object holding it is collected. Nothing here
+//! handed out twice in a program, so a finalizer that runs late can only
+//! miss, and so does an object copied to another Ractor, whose heap has no
+//! context of that id: using one raises what an uninitialised object does,
+//! where CRuby refuses to send it (`Ractor::Error`). Ruby holds the id and
+//! frees it when the object holding it is collected. Nothing here
 //! is process-global but OpenSSL's own library state, which CRuby shares the
 //! same way.
 //!
@@ -28,9 +32,12 @@
 use std::collections::HashMap;
 use std::ffi::{CStr, CString, c_char, c_int, c_long, c_void};
 use std::ptr::{self, NonNull};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use openssl_sys as sys;
 
+pub mod cipher;
 mod ffi;
 pub mod tls;
 
@@ -84,6 +91,8 @@ struct ObjName {
 
 /// `OBJ_NAME_TYPE_MD_METH`: the digests' names.
 const OBJ_NAME_TYPE_MD_METH: c_int = 1;
+/// `OBJ_NAME_TYPE_CIPHER_METH`: the ciphers' names.
+const OBJ_NAME_TYPE_CIPHER_METH: c_int = 2;
 
 /// `EVP_MAX_MD_SIZE`: the most an `EVP_DigestSignFinal` writes for a MAC.
 const EVP_MAX_MD_SIZE: usize = 64;
@@ -125,6 +134,14 @@ pub enum Class {
     Type,
     /// `OpenSSL::BNError`.
     Bn,
+    /// `OpenSSL::Cipher::CipherError`.
+    Cipher,
+    /// `OpenSSL::Cipher::AuthTagError`.
+    AuthTag,
+    /// `OpenSSL::KDF::KDFError`.
+    Kdf,
+    /// `NoMemoryError`, for a length the machine cannot give.
+    Memory,
 }
 
 impl Class {
@@ -148,6 +165,10 @@ impl Class {
             Class::Session => 14,
             Class::Type => 15,
             Class::Bn => 16,
+            Class::Cipher => 17,
+            Class::AuthTag => 18,
+            Class::Kdf => 19,
+            Class::Memory => 20,
         }
     }
 }
@@ -324,17 +345,31 @@ pub struct Contexts {
     /// Phase 2's keys, certificates, stores and connections ([`tls`]),
     /// numbered from the same counter.
     objects: HashMap<u64, tls::Object>,
-    next: u64,
+    /// `OpenSSL::Cipher`'s contexts ([`cipher`]), likewise.
+    ciphers: HashMap<u64, cipher::Cipher>,
+    /// The next id, counted for every heap of the program.
+    next: Arc<AtomicU64>,
 }
 
 impl Contexts {
+    /// No contexts, for the heap of a new Ractor of this one's program.
+    pub(crate) fn for_ractor(&self) -> Contexts {
+        Contexts {
+            next: Arc::clone(&self.next),
+            ..Contexts::default()
+        }
+    }
+
+    fn next_id(&self) -> u64 {
+        self.next.fetch_add(1, Ordering::Relaxed)
+    }
+
     fn get(&self, id: u64, kind: Kind) -> Option<&Context> {
         self.live.get(&id).filter(|context| context.kind == kind)
     }
 
     fn insert(&mut self, context: Context) -> u64 {
-        let id = self.next;
-        self.next += 1;
+        let id = self.next_id();
         self.live.insert(id, context);
         id
     }
@@ -355,6 +390,7 @@ impl Contexts {
     pub fn free(&mut self, id: u64) {
         self.live.remove(&id);
         self.objects.remove(&id);
+        self.ciphers.remove(&id);
     }
 
     /// `ossl_evp_md_fetch`: the algorithm a name or a digest names.
@@ -580,13 +616,21 @@ impl Contexts {
     fn live_ctx(&self, id: u64, kind: Kind) -> Result<*mut sys::EVP_MD_CTX, Failure> {
         self.get(id, kind)
             .map(Context::ptr)
-            .ok_or_else(uninitialized)
+            .ok_or_else(|| match kind {
+                Kind::Digest => uninitialized(),
+                Kind::Hmac => plain(Class::Runtime, "HMAC wasn't initialized"),
+            })
     }
 }
 
 /// `OpenSSL::Digest.digests`: every digest name OpenSSL knows, sorted.
 #[must_use]
 pub fn digest_names() -> Vec<Vec<u8>> {
+    object_names(OBJ_NAME_TYPE_MD_METH)
+}
+
+/// The names of one of OpenSSL's `OBJ_NAME_TYPE_*` kinds, sorted.
+fn object_names(kind: c_int) -> Vec<Vec<u8>> {
     unsafe extern "C" fn each(name: *const ObjName, arg: *mut c_void) {
         // SAFETY: `arg` is the `Vec` below, and `name` an entry OpenSSL
         // holds for the length of the walk.
@@ -599,11 +643,7 @@ pub fn digest_names() -> Vec<Vec<u8>> {
     let mut names: Vec<Vec<u8>> = Vec::new();
     // SAFETY: the callback only pushes to `names`, which outlives the walk.
     unsafe {
-        OBJ_NAME_do_all_sorted(
-            OBJ_NAME_TYPE_MD_METH,
-            each,
-            (&raw mut names).cast::<c_void>(),
-        );
+        OBJ_NAME_do_all_sorted(kind, each, (&raw mut names).cast::<c_void>());
     }
     names
 }

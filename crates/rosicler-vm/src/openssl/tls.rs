@@ -259,18 +259,18 @@ fn bad(what: &str) -> Failure {
     plain(Class::Type, &format!("__openssl_tls__: {what}"))
 }
 
-fn int(args: &[Arg], i: usize) -> Result<i64, Failure> {
+pub(super) fn int(args: &[Arg], i: usize) -> Result<i64, Failure> {
     match args.get(i) {
         Some(Arg::Int(n)) => Ok(*n),
         _ => Err(bad("an argument that is not an Integer")),
     }
 }
 
-fn c_int_at(args: &[Arg], i: usize) -> Result<c_int, Failure> {
+pub(super) fn c_int_at(args: &[Arg], i: usize) -> Result<c_int, Failure> {
     c_int::try_from(int(args, i)?).map_err(|_| bad("an Integer past a C int"))
 }
 
-fn id(args: &[Arg], i: usize) -> Result<u64, Failure> {
+pub(super) fn id(args: &[Arg], i: usize) -> Result<u64, Failure> {
     u64::try_from(int(args, i)?).map_err(|_| bad("an id that is negative"))
 }
 
@@ -281,21 +281,21 @@ fn opt_id(args: &[Arg], i: usize) -> Result<Option<u64>, Failure> {
     }
 }
 
-fn bytes(args: &[Arg], i: usize) -> Result<&[u8], Failure> {
+pub(super) fn bytes(args: &[Arg], i: usize) -> Result<&[u8], Failure> {
     match args.get(i) {
         Some(Arg::Bytes(b)) => Ok(b),
         _ => Err(bad("an argument that is not a String")),
     }
 }
 
-fn opt_bytes(args: &[Arg], i: usize) -> Result<Option<&[u8]>, Failure> {
+pub(super) fn opt_bytes(args: &[Arg], i: usize) -> Result<Option<&[u8]>, Failure> {
     match args.get(i) {
         None | Some(Arg::Nil) => Ok(None),
         _ => bytes(args, i).map(Some),
     }
 }
 
-fn cstring(args: &[Arg], i: usize) -> Result<CString, Failure> {
+pub(super) fn cstring(args: &[Arg], i: usize) -> Result<CString, Failure> {
     CString::new(bytes(args, i)?).map_err(|_| plain(Class::Argument, "string contains null byte"))
 }
 
@@ -510,8 +510,7 @@ fn bn_from_hex(hex: &[u8]) -> Result<*mut sys::BIGNUM, Failure> {
 
 impl Contexts {
     fn add(&mut self, object: Object) -> u64 {
-        let id = self.next;
-        self.next += 1;
+        let id = self.next_id();
         self.objects.insert(id, object);
         id
     }
