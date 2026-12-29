@@ -145,6 +145,11 @@ def ONE_CASE.===(other) = other == "b"
 %w[a b c].grep_v(ONE_CASE)
 %w[a b c].lazy.grep(/(b)/) { $1 }.to_a
 %w[a b c].lazy.grep(ONE_CASE).to_a
+%w[a b c].lazy.grep(/(b)/).map { $1 }.to_a
+%w[a b c].lazy.grep(/(b)/).map { $1 }.first(1)
+%w[a b c].lazy.grep_v(/(b)/).map { $1 }.to_a
+[proc { }, %w[a b].lazy.grep(/(b)/).to_a].last
+[proc { }, %w[a b].lazy.grep(/(b)/).first(1)].last
 "b2c3".rindex(/(\d)/, 2)
 "b2c3".rindex(/(\d)/, 99)
 "b2c3".rindex(/(\d)/, -9)
