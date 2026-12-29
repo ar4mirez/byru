@@ -1,0 +1,7 @@
+# How a test ends on CRuby 4.0.9, how on Rosicler (`-`: it does not run; `L`: the
+# file does not load), and its name, for each that differs.
+
+# What only CRuby has: these ask for `RubyVM`, or for `RUBY_ENGINE` to be "ruby".
+# The assertions that name the lambda they were given find its source with
+# `RubyVM::InstructionSequence`.
+. S EnumerableTests#test_doesnt_bust_constant_cache
