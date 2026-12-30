@@ -358,7 +358,7 @@ fn the_payload_holds_the_documented_directories_and_nothing_else() {
     ));
 
     // `alpha` is in the default group and `gamma` is its dependency; `beta`
-    // is only in `development`. `gems/` held symlinks to the path gems'
+    // is only in `development`. `gems/` has symlinks to the path gems'
     // directories: the payload holds their files.
     assert_eq!(
         files_under(&entries, "gem_home"),

@@ -276,14 +276,19 @@ fn the_lock_installs_the_built_ins_and_skips_ext() {
     let gem_home = sandbox.project().join(".byru/gem_home");
     assert_eq!(
         sandbox.tree(&gem_home.join("gems")),
-        ["json-2.18.0", "stringio-3.2.0"]
+        [
+            "json-2.18.0",
+            "json-2.18.0/.byru-gem",
+            "json-2.18.0/lib",
+            "stringio-3.2.0",
+            "stringio-3.2.0/.byru-gem",
+            "stringio-3.2.0/lib",
+        ]
     );
     // Nothing compiled anywhere, and nothing for RubyGems to build.
     assert_eq!(sandbox.tree(&gem_home.join("extensions")), [""; 0]);
     for gem in ["json-2.18.0", "stringio-3.2.0"] {
-        let dir = fs::canonicalize(gem_home.join("gems").join(gem)).unwrap();
-        assert!(dir.starts_with(fs::canonicalize(sandbox.home()).unwrap().join("builtin")));
-        assert_eq!(sandbox.tree(&dir), ["lib"], "{gem}");
+        assert!(!gem_home.join("gems").join(gem).is_symlink());
         let spec =
             fs::read_to_string(gem_home.join(format!("specifications/{gem}.gemspec"))).unwrap();
         assert!(!spec.contains("extensions"), "{spec}");

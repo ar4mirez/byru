@@ -12,6 +12,7 @@ mod builtin_gem;
 mod compact_index;
 mod credentials;
 mod did_you_mean;
+mod gem_dir;
 mod gem_home;
 #[cfg_attr(
     not(test),
@@ -1035,7 +1036,7 @@ fn fetch_command(source: &str, gem_home: Option<&Path>, specs: &[String]) -> Exi
 /// Link stored gems into `gem_home` and print it, then one line per gem
 /// (`linked` or `current`) and per gem removed.
 fn link_gem_home(gem_home: &Path, stored: &[(gem_store::GemId, PathBuf)]) -> bool {
-    // Symlinks name the store by an absolute path, whatever BYRU_HOME is.
+    // A gem's marker names the store by an absolute path, whatever BYRU_HOME is.
     let absolute = |p: &Path| std::path::absolute(p).unwrap_or_else(|_| p.to_owned());
     let stored: Vec<_> = stored
         .iter()

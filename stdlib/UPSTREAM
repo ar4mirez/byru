@@ -7,8 +7,10 @@ Ruby's pure-Ruby standard library, vendored verbatim but for the patches below.
               libexec/bundle (to libexec/, Bundler's executable,
               extracted beside the library rather than in it)
 
-One file of it is patched: rubygems.rb takes CRuby's branch when RUBY_ENGINE
-is "byru", which leaves Kernel#warn as the engine has it.
+Two files of it are patched: rubygems.rb takes CRuby's branch when RUBY_ENGINE
+is "byru", which leaves Kernel#warn as the engine has it, and
+bundler/settings.rb reads a GEM_HOME `byru install` made as it is, not through
+its symlinks for Bundler.
 
 Laid over it, also verbatim, the lib/ of three gems that are not in Ruby's
 lib/: webrick, which left the standard library, and json and io-console,

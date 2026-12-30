@@ -1,17 +1,17 @@
 //! A project's GEM_HOME linked from the global store (#82,
 //! docs/package-manager.md, "Global store"): `byru fetch --gem-home`
-//! fetches the gem-store fixtures from a local source and links them into
+//! fetches the gem-store fixtures from a local source and copies them into
 //! `.byru/gem_home/`, which must be laid out as `gem install` lays one out
 //! (`tests/fixtures/gem_home/`, made by RubyGems itself), and which RubyGems
 //! and Bundler running on Byru must read unchanged: `require`, a bin stub,
 //! `Bundler.setup` and `bundle exec`. Nothing touches the network beyond
 //! 127.0.0.1.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
-use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _};
+use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _, symlink};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::{Arc, Mutex};
@@ -129,6 +129,38 @@ impl Sandbox {
         self.home().join("store/gems")
     }
 
+    /// The `gem/` of `full_name`'s store entry.
+    fn entry(&self, full_name: &str) -> PathBuf {
+        let mut entries = fs::read_dir(self.store_gems()).unwrap().flatten();
+        entries
+            .find(|e| e.file_name().to_string_lossy().starts_with(full_name))
+            .unwrap_or_else(|| panic!("{full_name} is not in the store"))
+            .path()
+            .join("gem")
+    }
+
+    /// The names in the GEM_HOME's `gems/`, sorted.
+    fn gems(&self) -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(self.gem_home().join("gems"))
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    }
+
+    /// The GEM_HOME as Byru left it before gems were copied: each of
+    /// `gems` a symlink into the store, and no record of its own.
+    fn as_symlinks(&self, gems: &[&str]) {
+        for gem in gems {
+            let dir = self.gem_home().join("gems").join(gem);
+            fs::remove_dir_all(&dir).unwrap();
+            symlink(self.entry(gem), dir).unwrap();
+        }
+        fs::remove_file(self.gem_home().join(".byru-links")).unwrap();
+        fs::remove_file(self.gem_home().join(".byru-lock")).unwrap();
+    }
+
     /// `byru` with this sandbox's home, run in the project, with the
     /// binary's directory on `PATH` so a bin stub's `#!/usr/bin/env byru`
     /// finds it.
@@ -236,10 +268,44 @@ fn ok(out: &Output, what: &str) -> String {
     stdout
 }
 
+/// The file that marks a directory Byru made (`gem_dir.rs`).
+const MARKER: &str = ".byru-gem";
+
+/// The directory `dir` is a copy of, by its marker.
+fn copied_from(dir: &Path) -> PathBuf {
+    let marker = fs::read_to_string(dir.join(MARKER))
+        .unwrap_or_else(|e| panic!("{}: {e}", dir.join(MARKER).display()));
+    let from = marker.lines().find_map(|line| line.strip_prefix("from "));
+    PathBuf::from(from.expect("the marker names what was copied"))
+}
+
+/// Every file and symlink under `dir`, with what it holds or its text.
+fn files(dir: &Path) -> BTreeMap<String, Vec<u8>> {
+    fn walk(root: &Path, dir: &Path, out: &mut BTreeMap<String, Vec<u8>>) {
+        for entry in fs::read_dir(dir).unwrap().flatten() {
+            let path = entry.path();
+            let rel = path.strip_prefix(root).unwrap().display().to_string();
+            let kind = entry.file_type().unwrap();
+            if kind.is_dir() {
+                walk(root, &path, out);
+            } else if kind.is_symlink() {
+                let text = fs::read_link(&path).unwrap();
+                out.insert(rel, format!("-> {}", text.display()).into_bytes());
+            } else {
+                out.insert(rel, fs::read(&path).unwrap());
+            }
+        }
+    }
+    let mut out = BTreeMap::new();
+    walk(dir, dir, &mut out);
+    out
+}
+
 const ALL: [&str; 3] = ["alpha@1.0.0", "beta@2.1.0", "gamma@0.3.0-x86_64-linux"];
 
 /// Every path under `dir`, as `build.sh` lists a GEM_HOME: directories with
-/// a trailing `/`, through `gems/`' symlinks but not into them.
+/// a trailing `/`, not going into `gems/`, and without the two files Byru
+/// keeps its own record in.
 fn tree(dir: &Path) -> Vec<String> {
     fn walk(root: &Path, dir: &Path, out: &mut Vec<String>) {
         for entry in fs::read_dir(dir).unwrap() {
@@ -249,7 +315,9 @@ fn tree(dir: &Path) -> Vec<String> {
                 .unwrap()
                 .to_string_lossy()
                 .into_owned();
-            if path.is_dir() {
+            if [".byru-links", ".byru-lock"].contains(&rel.as_str()) {
+                assert!(path.is_file());
+            } else if path.is_dir() {
                 out.push(format!("{rel}/"));
                 if !rel.starts_with("gems/") {
                     walk(root, &path, out);
@@ -305,20 +373,22 @@ fn the_gem_home_is_laid_out_as_gem_install_lays_it_out() {
         }
     }
 
-    // Each gem's directory is its store entry's files, shared.
-    let entries: Vec<PathBuf> = fs::read_dir(sandbox.store_gems())
-        .unwrap()
-        .map(|e| e.unwrap().path())
-        .collect();
+    // Each gem's directory is a real one: its store entry's files, copied,
+    // and the marker that says so.
     for gem in ["alpha-1.0.0", "beta-2.1.0", "gamma-0.3.0-x86_64-linux"] {
-        let link = gem_home.join("gems").join(gem);
-        let target = fs::read_link(&link).unwrap();
-        assert!(
-            entries.iter().any(|e| e.join("gem") == target),
-            "{gem} -> {}",
-            target.display()
-        );
+        let dir = gem_home.join("gems").join(gem);
+        assert!(fs::symlink_metadata(&dir).unwrap().is_dir(), "{gem}");
+        let from = sandbox.entry(gem);
+        assert_eq!(copied_from(&dir), from);
+        let mut want = files(&from);
+        want.insert(MARKER.to_owned(), files(&dir)[MARKER].clone());
+        assert_eq!(files(&dir), want, "{gem}");
     }
+    assert_eq!(
+        fs::read_link(gem_home.join("gems/beta-2.1.0/lib/beta/current.rb")).unwrap(),
+        Path::new("version.rb"),
+        "a symlink inside a gem stays one"
+    );
     assert_eq!(
         mode(&gem_home.join("gems/alpha-1.0.0/exe/alpha")),
         0o755,
@@ -396,8 +466,9 @@ fn linking_again_writes_nothing_and_a_smaller_set_removes_the_rest() {
     );
     assert!(gem_home.join("bin/alpha").is_file());
 
-    // Under another Byru home, its store's entries take the links' place,
-    // and a gem no longer named goes, though it was linked from the first.
+    // Under another Byru home, whose store has the same gems by their
+    // checksums, a copy is still right, and a gem no longer named goes,
+    // though it was copied from the first.
     let other = sandbox.0.join("other-home");
     let out = sandbox
         .byru()
@@ -415,15 +486,13 @@ fn linking_again_writes_nothing_and_a_smaller_set_removes_the_rest() {
     let stdout = ok(&out, "byru fetch under another home");
     assert!(
         stdout.ends_with(
-            "alpha-1.0.0: linked\nbeta-2.1.0: linked\ngamma-0.3.0-x86_64-linux: removed\n"
+            "alpha-1.0.0: current\nbeta-2.1.0: current\ngamma-0.3.0-x86_64-linux: removed\n"
         ),
         "{stdout}"
     );
-    let target = fs::read_link(gem_home.join("gems/alpha-1.0.0")).unwrap();
-    assert!(
-        target.starts_with(other.join("store/gems")),
-        "{}",
-        target.display()
+    assert_eq!(
+        copied_from(&gem_home.join("gems/alpha-1.0.0")),
+        sandbox.entry("alpha-1.0.0")
     );
 }
 
@@ -579,4 +648,223 @@ puts Alpha::VERSION
     // An executable of the bundle, found on PATH through the GEM_HOME's
     // `bin/`.
     assert_eq!(sandbox.run(bundle, &["exec", "alpha"]), "1.0.0\n");
+}
+
+#[test]
+fn an_edited_gem_never_changes_the_store_and_is_kept_until_it_goes() {
+    let server = Server::start();
+    let sandbox = Sandbox::new("edited");
+    sandbox.link(&server, &ALL);
+    let gem_home = sandbox.gem_home();
+    let stored = files(&sandbox.entry("beta-2.1.0"));
+    let edited = gem_home.join("gems/beta-2.1.0/lib/beta/version.rb");
+
+    // In place, as an editor may write it, or `File.write` in a console.
+    let text = "module Beta\n  VERSION = \"mine\"\nend\n";
+    fs::write(&edited, text).unwrap();
+    assert_eq!(files(&sandbox.entry("beta-2.1.0")), stored);
+
+    // Bundler asks only whether an installed gem is there, and keeps it.
+    let current = ["alpha-1.0.0: current", "beta-2.1.0: current"];
+    assert_eq!(sandbox.link(&server, &ALL)[..2], current);
+    assert_eq!(fs::read_to_string(&edited).unwrap(), text);
+
+    // Gone from the lockfile, the edited one is moved away with a warning
+    // and the other removed.
+    let out = sandbox.fetch(&server, &["gamma@0.3.0-x86_64-linux"]);
+    ok(&out, "byru fetch without alpha and beta");
+    let kept = gem_home.join("edited/beta-2.1.0");
+    assert_eq!(
+        String::from_utf8_lossy(&out.stderr),
+        format!(
+            "byru: fetch: warning: beta-2.1.0 was changed after it was installed: kept in {}\n",
+            kept.display()
+        )
+    );
+    assert_eq!(sandbox.gems(), ["gamma-0.3.0-x86_64-linux"]);
+    assert_eq!(
+        fs::read_to_string(kept.join("lib/beta/version.rb")).unwrap(),
+        text
+    );
+    let names: Vec<_> = fs::read_dir(gem_home.join("edited"))
+        .unwrap()
+        .map(|e| e.unwrap().file_name())
+        .collect();
+    assert_eq!(names, ["beta-2.1.0"], "alpha was not edited");
+
+    // Installed again it is the store's, and a second edit is kept beside
+    // the first.
+    sandbox.link(&server, &ALL);
+    assert_ne!(fs::read_to_string(&edited).unwrap(), text);
+    fs::write(gem_home.join("gems/beta-2.1.0/notes"), "added\n").unwrap();
+    sandbox.link(&server, &["alpha@1.0.0"]);
+    assert!(gem_home.join("edited/beta-2.1.0-2/notes").is_file());
+    assert!(kept.join("lib/beta/version.rb").is_file());
+}
+
+#[test]
+fn a_gem_home_of_symlinks_is_converted_and_works_until_then() {
+    let server = Server::start();
+    let sandbox = Sandbox::new("convert");
+    sandbox.link(&server, &ALL);
+    sandbox.as_symlinks(&["alpha-1.0.0", "beta-2.1.0", "gamma-0.3.0-x86_64-linux"]);
+    let stored = files(&sandbox.store_gems());
+    sandbox.write("app.rb", "require \"beta\"\nputs Beta::VERSION\n");
+    assert_eq!(sandbox.run("app.rb", &[]), "2.1.0\n");
+
+    // Someone's own symlink, which does not lead into a store.
+    let own = sandbox.0.join("own");
+    fs::create_dir_all(own.join("lib")).unwrap();
+    symlink(&own, sandbox.gem_home().join("gems/own-1.0")).unwrap();
+
+    assert_eq!(
+        sandbox.link(&server, &["alpha@1.0.0", "beta@2.1.0"]),
+        [
+            "alpha-1.0.0: linked",
+            "beta-2.1.0: linked",
+            "gamma-0.3.0-x86_64-linux: removed",
+        ]
+    );
+    assert_eq!(sandbox.gems(), ["alpha-1.0.0", "beta-2.1.0", "own-1.0"]);
+    for gem in ["alpha-1.0.0", "beta-2.1.0"] {
+        let dir = sandbox.gem_home().join("gems").join(gem);
+        assert_eq!(copied_from(&dir), sandbox.entry(gem));
+    }
+    assert_eq!(
+        fs::read_link(sandbox.gem_home().join("gems/own-1.0")).unwrap(),
+        own
+    );
+    assert_eq!(
+        files(&sandbox.store_gems()),
+        stored,
+        "the store is as it was"
+    );
+    assert_eq!(sandbox.run("app.rb", &[]), "2.1.0\n");
+}
+
+#[test]
+fn a_directory_byru_did_not_make_is_never_replaced() {
+    let server = Server::start();
+    let sandbox = Sandbox::new("foreign");
+    // What `gem install beta` leaves there, or a symlink of someone's own.
+    let theirs = sandbox.gem_home().join("gems/beta-2.1.0");
+    fs::create_dir_all(theirs.join("lib")).unwrap();
+    fs::write(theirs.join("lib/beta.rb"), "# theirs\n").unwrap();
+    let refused = || {
+        let out = sandbox.fetch(&server, &ALL);
+        assert!(!out.status.success());
+        assert_eq!(
+            String::from_utf8_lossy(&out.stderr),
+            format!(
+                "byru: fetch: {}: already there, and Byru did not make it, so it is not \
+                 replaced; move it away to install\n",
+                theirs.display()
+            )
+        );
+        assert_eq!(sandbox.gems(), ["beta-2.1.0"], "nothing else was put there");
+    };
+    refused();
+    assert_eq!(files(&theirs)["lib/beta.rb"], b"# theirs\n");
+
+    let own = sandbox.0.join("own");
+    fs::rename(&theirs, &own).unwrap();
+    symlink(&own, &theirs).unwrap();
+    refused();
+    assert_eq!(fs::read_link(&theirs).unwrap(), own);
+
+    // Moved away, as the message says to.
+    fs::remove_file(&theirs).unwrap();
+    sandbox.link(&server, &ALL);
+    // `gem install` over Byru's own: it removes the directory and unpacks
+    // anew, so the marker is gone and the directory is no longer Byru's.
+    fs::remove_dir_all(&theirs).unwrap();
+    fs::create_dir_all(theirs.join("lib")).unwrap();
+    assert!(!sandbox.fetch(&server, &ALL).status.success());
+    // One that is not asked for is left, with its gemspec.
+    sandbox.link(&server, &["alpha@1.0.0"]);
+    assert_eq!(sandbox.gems(), ["alpha-1.0.0", "beta-2.1.0"]);
+    assert!(
+        sandbox
+            .gem_home()
+            .join("specifications/beta-2.1.0.gemspec")
+            .is_file()
+    );
+}
+
+/// Every gem in `gems/` under its own name is whole, and is `sandbox`'s.
+fn whole(sandbox: &Sandbox) {
+    let gems = sandbox.gem_home().join("gems");
+    for entry in fs::read_dir(gems).into_iter().flatten().flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.starts_with(".byru-tmp-") {
+            continue;
+        }
+        let mut got = files(&entry.path());
+        assert!(got.remove(MARKER).is_some(), "{name} has no marker");
+        assert_eq!(got, files(&sandbox.entry(&name)), "{name}");
+    }
+}
+
+#[test]
+fn a_killed_install_leaves_no_half_gem() {
+    let server = Server::start();
+    let sandbox = Sandbox::new("killed");
+    // In the store already, so that the time is spent in the GEM_HOME.
+    sandbox.link(&server, &ALL);
+    for micros in (0..40).map(|n| n * 500) {
+        let _ = fs::remove_dir_all(sandbox.gem_home());
+        let mut child = sandbox
+            .byru()
+            .args(["fetch", "--source", &server.url])
+            .args(["--gem-home", ".byru/gem_home"])
+            .args(ALL)
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+        std::thread::sleep(std::time::Duration::from_micros(micros));
+        let _ = child.kill();
+        child.wait().unwrap();
+        whole(&sandbox);
+    }
+    // What one left half made, under a name no gem has, goes with the next.
+    let dead = {
+        let mut child = Command::new("true").spawn().unwrap();
+        child.wait().unwrap();
+        child.id()
+    };
+    let half = sandbox
+        .gem_home()
+        .join(format!("gems/.byru-tmp-{dead}-0-alpha-1.0.0"));
+    fs::create_dir_all(half.join("lib")).unwrap();
+    fs::write(half.join("lib/alpha.rb"), "").unwrap();
+    sandbox.link(&server, &ALL);
+    whole(&sandbox);
+    assert_eq!(
+        sandbox.gems(),
+        ["alpha-1.0.0", "beta-2.1.0", "gamma-0.3.0-x86_64-linux"]
+    );
+}
+
+#[test]
+fn installs_at_once_leave_one_whole_gem_home() {
+    let server = Server::start();
+    let sandbox = Sandbox::new("at-once");
+    for _ in 0..5 {
+        let _ = fs::remove_dir_all(sandbox.gem_home());
+        std::thread::scope(|scope| {
+            let runs: Vec<_> = (0..4)
+                .map(|_| scope.spawn(|| sandbox.fetch(&server, &ALL)))
+                .collect();
+            for run in runs {
+                ok(&run.join().unwrap(), "byru fetch beside others");
+            }
+        });
+        whole(&sandbox);
+        assert_eq!(
+            sandbox.gems(),
+            ["alpha-1.0.0", "beta-2.1.0", "gamma-0.3.0-x86_64-linux"]
+        );
+    }
+    assert!(!sandbox.gem_home().join("edited").exists());
 }

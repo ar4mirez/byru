@@ -269,7 +269,8 @@ impl Sandbox {
         self.write("Gemfile", &self.bundlers("Gemfile"));
     }
 
-    /// The GEM_HOME's `gems/`, each entry with where its symlink leads.
+    /// The GEM_HOME's `gems/`, each entry with its symlink's text, empty for
+    /// a directory.
     fn linked(&self) -> Vec<(String, PathBuf)> {
         let mut names: Vec<(String, PathBuf)> =
             fs::read_dir(self.project().join(".byru/gem_home/gems"))
@@ -357,20 +358,30 @@ fn a_git_and_a_path_source_install_and_lock() {
     let linked = sandbox.linked();
     let names: Vec<&str> = linked.iter().map(|(n, _)| n.as_str()).collect();
     assert_eq!(names, ["gadget-0.1.0", "shared-2.0.0", "widget-1.0.0"]);
-    assert_eq!(linked[2].1, checkout);
+    let copy = sandbox.project().join(format!(
+        ".byru/gem_home/bundler/gems/repo-{}",
+        &revision[..12]
+    ));
+    assert_eq!(
+        linked[2].1,
+        Path::new("../bundler/gems").join(copy.file_name().unwrap())
+    );
     let gemspec = fs::read_to_string(checkout.join("widget.gemspec")).unwrap();
     assert!(
         gemspec.starts_with("# -*- encoding: utf-8 -*-\n# stub: widget 1.0.0 ruby lib\n"),
         "{gemspec}"
     );
     assert!(gemspec.contains("s.files = [\"lib/widget.rb\".freeze, \"lib/widget/version.rb\".freeze, \"widget.gemspec\".freeze]"), "{gemspec}");
+    // A copy of it, a real directory as Bundler's own is, with its `.git`.
+    assert!(!copy.is_symlink() && copy.join(".git").is_dir());
+    let marker = fs::read_to_string(copy.join(".byru-gem")).unwrap();
+    assert!(
+        marker.ends_with(&format!("\nfrom {}\n", checkout.display())),
+        "{marker}"
+    );
     assert_eq!(
-        fs::read_link(sandbox.project().join(format!(
-            ".byru/gem_home/bundler/gems/repo-{}",
-            &revision[..12]
-        )))
-        .unwrap(),
-        checkout
+        fs::read_to_string(copy.join("widget.gemspec")).unwrap(),
+        gemspec
     );
     // The path gem is read where it is: linked to its directory, and
     // nothing of it in the store.

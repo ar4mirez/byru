@@ -1,0 +1,13 @@
+# What Active Support 8.1.4.1, vendored in ../activesupport, needs for its
+# own backtrace_cleaner_test.rb, which `crates/byru-cli/tests/bundler_setup.rs`
+# runs with these gems installed by `byru install`.
+source "https://rubygems.org"
+
+gem "base64"
+gem "concurrent-ruby"
+gem "connection_pool"
+gem "drb"
+gem "i18n"
+gem "logger"
+gem "minitest"
+gem "tzinfo"

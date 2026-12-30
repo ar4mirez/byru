@@ -30,6 +30,19 @@ reads.
   `build --target` needs a release under the name Byru, and none is published
   yet.
 
+- **`byru install` makes each gem a real directory**
+  ([#130](https://github.com/ar4mirez/byru/issues/130)).
+  `.byru/gem_home/gems/<name>-<version>` was a symlink into the store and is a
+  copy, so a gem's `__FILE__`, `caller` and backtraces are under `Gem.path`, as
+  with `bundle install`, and Rails' backtrace cleaner leaves gems out. The copy
+  takes no space for the files on btrfs, XFS and APFS, and as much as the gems
+  do elsewhere. The next `byru install` converts a project. Editing an
+  installed gem no longer changes it for every project; when such a gem is
+  removed or replaced, the edited one is kept in `.byru/gem_home/edited/`. A
+  directory Byru did not make is never replaced: the install stops and names it.
+  Under Bundler on Byru, `Bundler.bundle_path` is `.byru/gem_home`, where it was
+  `.byru/gem_home/byru/4.0.0`.
+
 ### Added
 
 - **Regexps in UTF-16 and UTF-32, and matches with no step limit**

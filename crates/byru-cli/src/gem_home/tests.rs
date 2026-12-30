@@ -148,3 +148,40 @@ fn a_scope_view_links_each_subdirectory_and_keeps_what_is_not_byrus() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_symlink_is_byrus_when_it_leads_where_byru_made_them_lead() {
+    let links: Links = [("path-1.0".to_owned(), "/src/path".to_owned())].into();
+    let byrus = |name: &str, text: &str| byrus(&Found::Link(text.into()), name, &links);
+    for (name, text) in [
+        ("rack-3.2.8", "/h/.byru/store/gems/rack-3.2.8-ruby-ab/gem"),
+        (
+            "pg-1.5.0",
+            "/h/.byru/store/gems/pg-byru-1.5.0.1-ruby-ab/gem",
+        ),
+        ("widget-1.0", "/h/.byru/store/git/repo-ab/checkout"),
+        (
+            "widget-1.0",
+            "/h/.byru/store/git/repo-ab/checkout/gems/widget",
+        ),
+        ("repo-ab", "/h/.byru/store/git/repo-ab-submodules/checkout"),
+        // The built-in's own version, which need not be the lockfile's.
+        ("json-2.18.5", "/h/.byru/builtin/json-2.18.0"),
+        ("io-console-0.8.1", "/h/.byru/builtin/io-console-0.8.2"),
+        ("widget-1.0", "../bundler/gems/repo-ab"),
+        ("path-1.0", "/src/path"),
+    ] {
+        assert!(byrus(name, text), "{name} -> {text}");
+    }
+    for (name, text) in [
+        ("rack-3.2.8", "/src/rack"),
+        ("rack-3.2.8", "/srv/store/gems/rack"),
+        ("rack-3.2.8", "../../../rack"),
+        ("rack-3.2.8", "/h/.byru/builtin/json-2.18.0"),
+        ("jsonx-1.0", "/h/.byru/builtin/json-2.18.0"),
+        ("path-1.0", "/src/other"),
+        ("other-1.0", "/src/path"),
+    ] {
+        assert!(!byrus(name, text), "{name} -> {text}");
+    }
+}

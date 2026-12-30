@@ -35,6 +35,14 @@ install's time is mostly the network's, so it moves with the connection from
 one run to the next; compare it with the `curl` row of the same run. `cargo
 test` runs the check.
 
+A warm install copies every gem into the project, so its time depends on the
+filesystem: btrfs, XFS and APFS share the store's blocks, others write them
+again. The table below is older than that: `byru install` made symlinks then.
+It also installed gems with C extensions that Byru does not build, which it
+refuses now (#898), and twelve gems of `install/rails/` are such. Until they
+have Byru builds the script stops on that lockfile; give it another
+(`bench/install.sh path/Gemfile.lock`) to measure.
+
 <!-- install table: written by bench/install.sh; do not edit -->
 Byru at `0fcb55d`, `bench/install/rails/Gemfile.lock`: 121 gems installed, 118 of them fetched (131 MB unpacked); the median and the fastest of 5 runs each.
 Bundler: `4.0.20, ruby 4.0.9 (2026-10-23 revision 3e93b23afc) +PRISM [x86_64-linux]`.

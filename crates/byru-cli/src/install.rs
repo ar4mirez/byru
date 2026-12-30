@@ -1232,6 +1232,7 @@ impl Session {
             full_name: upstream.full_name(),
             name: upstream.name.clone(),
             gem_dir,
+            copied: true,
             gemspec,
             require_paths,
             bindir: Some(bindir),
@@ -1278,6 +1279,7 @@ impl Session {
                 full_name: gem.full_name(),
                 name: gem.spec.name.clone(),
                 gem_dir: gem.gem_dir.clone(),
+                copied: false,
                 gemspec: gem.gemspec.clone(),
                 require_paths: gem.require_paths.clone(),
                 bindir: gem.bindir.clone(),
@@ -1368,6 +1370,7 @@ impl Session {
                 full_name: spec.full_name(),
                 name: spec.name.clone(),
                 gem_dir,
+                copied: true,
                 gemspec,
                 require_paths: vec!["lib".to_owned()],
                 bindir: None,
@@ -1590,9 +1593,8 @@ impl Session {
             .into_iter()
             .map(|(gem, entry)| (gem, absolute(&entry)))
             .collect();
-        let report = gem_home::link_all(&gem_home_dir, &stored, &local_links)
+        let report = gem_home::link_all(&gem_home_dir, &stored, &local_links, &checkouts)
             .map_err(|err| self.fail(err))?;
-        gem_home::link_checkouts(&gem_home_dir, &checkouts).map_err(|err| self.fail(err))?;
         for warning in &report.warnings {
             eprintln!("byru: {}: warning: {warning}", self.command);
         }
