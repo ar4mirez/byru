@@ -269,13 +269,13 @@ class Module
     # Another thread still loading it: to this one, it is the autoload yet.
     owners.each do |owner|
       next unless owner.__autoloading_elsewhere__(symbol)
-      return owner.instance_variable_get(:@__autoload_locations__)[symbol]
+      return owner.__autoload_location__(symbol)
     end
     found = __reflect_const_source__(self, symbol, inherit)
     return found unless found.nil?
     owners.each do |owner|
       next if owner.__autoload_entry__(symbol).nil?
-      return owner.instance_variable_get(:@__autoload_locations__)[symbol]
+      return owner.__autoload_location__(symbol)
     end
     nil
   end
@@ -318,34 +318,27 @@ class Module
     path = path.respond_to?(:to_path) && !(String === path) ? path.to_path : IO.__str__(path)
     raise ArgumentError, "empty feature name" if path.empty?
     return nil unless __reflect_const_lookup__(self, symbol, false).nil?
-    # A file already required, or being required now, is not autoloaded:
-    # CRuby treats the constant as loaded.
-    feature = begin
-      Kernel.__find_feature__(path)
-    rescue LoadError
-      nil
+    entries = (@__autoloads__ ||= {})
+    # Made here, so that a look at a frozen module has nothing to set.
+    @__autoload_spent__ ||= {}
+    known = entries[symbol]
+    if known.nil?
+      __mark_autoloads__(symbol, true)
+    else
+      Kernel.__unfile_autoload__(self, symbol, known[1])
+      @__autoload_held__&.delete(symbol)
     end
-    if feature
-      return nil if Kernel.__feature_recorded__?(feature)
-      return nil if Kernel.instance_variable_get(:@__loaders__)&.key?(feature)
-    end
-    entries = instance_variable_get(:@__autoloads__) || instance_variable_set(:@__autoloads__, {})
-    __mark_autoloads__(symbol, true) unless entries.key?(symbol)
-    entries[symbol] = path.dup.freeze
-    instance_variable_get(:@__autoload_spent__)&.delete(symbol)
-    instance_variable_get(:@__autoload_held__)&.delete(symbol)
-    # By feature too, so a plain `require` of the same file is this autoload
-    # running (`Kernel.__autoload_feature__`).
-    unless feature.nil?
-      features = Kernel.instance_variable_get(:@__autoload_features__) ||
-                 Kernel.instance_variable_set(:@__autoload_features__, {})
-      (features[feature] ||= []) << [self, symbol]
-    end
-    # The program's position, which is where CRuby says the constant is until
-    # the file defines it.
-    locations = instance_variable_get(:@__autoload_locations__) || instance_variable_set(:@__autoload_locations__, {})
+    path = path.__dup__.freeze
+    # By file name too, so a plain `require` of the same file is this autoload
+    # running (`Kernel.__autoload_feature__`). Nothing is searched for: as in
+    # CRuby, which file it is gets asked when one of that name loads.
+    key = Kernel.__autoload_key__(path)
+    # And the program's position, which is where CRuby says the constant is
+    # until the file defines it.
     here = __backtrace_here__.first
-    locations[symbol] = here.nil? ? [] : [here[0], here[1]]
+    entries[symbol] = entry = [path, key, here.nil? ? [] : [here[0], here[1]]]
+    Kernel.__file_autoload__(self, symbol, key)
+    __autoload_provided__(symbol, entry)
     __send__(:const_added, symbol)
     nil
   end
@@ -360,24 +353,53 @@ class Module
     nil
   end
 
+  # What `autoload` keeps for `symbol`: the path, what its file is called
+  # (`Kernel.__autoload_key__`), and where the program registered it.
   def __autoload_entry__(symbol)
     entries = @__autoloads__
     entries && entries[symbol]
   end
 
+  def __autoload_location__(symbol)
+    entry = __autoload_entry__(symbol)
+    entry && entry[2]
+  end
+
   # The path of an autoload for `symbol` that this thread is not the one
   # loading, or nil: the loading thread sees the name as not yet defined.
-  def __autoload_pending__(symbol)
-    path = __autoload_entry__(symbol)
-    return nil if path.nil?
-    spent = @__autoload_spent__
-    return nil if spent&.key?(symbol) && Kernel.__feature_recorded__?(spent[symbol])
+  # Nor is it pending once `$LOADED_FEATURES` provides its file, or a load
+  # under way will. With `reference`, a load in another thread leaves it
+  # pending, and the `require` it leads to waits for that load.
+  def __autoload_pending__(symbol, reference = false)
+    entry = __autoload_entry__(symbol)
+    return nil if entry.nil?
+    path = entry[0]
     loading = @__autoloading__
     unless loading.nil? || !loading.key?(symbol)
       return loading[symbol] == __thread_current__ ? nil : path
     end
+    provided = __autoload_provided__(symbol, entry)
+    return nil unless provided.nil? || (reference && Kernel.__loading_elsewhere__?(provided[1]))
     # Assigned since, by something other than its file: a constant now.
     __reflect_const_lookup__(self, symbol, false).nil? ? path : nil
+  end
+
+  # Whether the file an autoload names is loaded or loading: CRuby's
+  # `rb_feature_provided`, asked afresh each time, since `$LOADED_FEATURES`
+  # and `$LOAD_PATH` may have changed. The answer is left in
+  # `@__autoload_spent__`, where the VM reads it.
+  def __autoload_provided__(symbol, entry)
+    spent = @__autoload_spent__
+    # A Ractor other than the main one has no list to ask, and these tables
+    # are not its own to change.
+    return spent.key?(symbol) ? [nil, nil] : nil if $LOADED_FEATURES.nil?
+    provided = Kernel.__feature_provided__(entry[0], entry[1])
+    if provided
+      spent[symbol] = true
+    elsif !spent.empty?
+      spent.delete(symbol)
+    end
+    provided
   end
 
   # --- An autoload's value, until its file has loaded ---
@@ -425,30 +447,21 @@ class Module
 
   # Require what an autoload names, and answer the constant it defined.
   # CRuby sends `require` to `main`, so a program's own `require` is the one
-  # that runs; a file this thread is part-way through loading is not required
-  # again, and so draws no circular-require warning.
+  # that runs. A file this thread is part-way through loading does not get
+  # here (`__autoload_pending__`), and so draws no circular-require warning.
   def __autoload__(symbol, path)
-    feature = begin
-      Kernel.__find_feature__(path)
-    rescue LoadError
-      nil
-    end
-    loaders = Kernel.instance_variable_get(:@__loaders__)
-    me = __thread_current__
-    unless feature && loaders && loaders[feature] == me
-      # While it loads, this thread sees the name as not yet defined.
-      loading = (@__autoloading__ ||= {})
-      loading[symbol] = me
-      Module.instance_variable_set(:@__autoloaded__, true)
-      __autoload_resume__(symbol)
-      loaded = false
-      begin
-        TOPLEVEL_BINDING.receiver.__send__(:require, path)
-        loaded = true
-      ensure
-        __autoload_failed__(symbol) unless loaded
-        Kernel.__autoload_ended__(self, symbol)
-      end
+    # While it loads, this thread sees the name as not yet defined.
+    loading = (@__autoloading__ ||= {})
+    loading[symbol] = __thread_current__
+    Module.instance_variable_set(:@__autoloaded__, true)
+    __autoload_resume__(symbol)
+    loaded = false
+    begin
+      TOPLEVEL_BINDING.receiver.__send__(:require, path)
+      loaded = true
+    ensure
+      __autoload_failed__(symbol) unless loaded
+      Kernel.__autoload_ended__(self, symbol)
     end
     __autoload_forget__(symbol)
     found = __reflect_const_lookup__(self, symbol, false)
@@ -460,9 +473,8 @@ class Module
   # this, then runs the definition again. The entry goes whether or not the
   # file defined the name, so that second run opens a class of its own.
   def __autoload_definee__(symbol)
-    path = __autoload_entry__(symbol)
-    return nil if path.nil?
-    __autoload__(symbol, path)
+    path = __autoload_pending__(symbol, true)
+    __autoload__(symbol, path) unless path.nil?
     __autoload_forget__(symbol)
     nil
   end
@@ -473,7 +485,8 @@ class Module
     instance_variable_get(:@__autoload_held__)&.delete(symbol)
     entries = instance_variable_get(:@__autoloads__)
     return if entries.nil? || !entries.key?(symbol)
-    entries.delete(symbol)
+    Kernel.__unfile_autoload__(self, symbol, entries.delete(symbol)[1])
+    @__autoload_spent__.delete(symbol) unless @__autoload_spent__.empty?
     __mark_autoloads__(symbol, false)
   end
 
@@ -485,6 +498,7 @@ class Module
   # `const_get(:B)` does, as `const_defined?` has it; `const_get(:B, false)`
   # looks only here.
   def __const_missing__(name, how, nesting)
+    settled = false
     __const_owners__(how, nesting).each do |owner|
       # Another thread is loading it: wait for that load, then look again.
       if owner.__autoloading_elsewhere__(name)
@@ -492,8 +506,13 @@ class Module
         found = __const_again__(name, how, nesting)
         return found[0] unless found.nil?
       end
-      path = owner.__autoload_pending__(name)
-      next if path.nil?
+      path = owner.__autoload_pending__(name, true)
+      if path.nil?
+        # Its file is loaded, which the VM may not have known when it sent the
+        # reference here: a constant further out answers.
+        settled ||= !owner.__autoload_entry__(name).nil?
+        next
+      end
       if owner.__autoload__(name, path).nil? && __reflect_const_lookup__(owner, name, false).nil?
         full = Object.equal?(owner) ? name.to_s : "#{owner.inspect}::#{name}"
         __warning__("Expected #{path} to define #{full} but it didn't", true)
@@ -502,6 +521,10 @@ class Module
       # would have looked, an outer scope as well as the one it was declared
       # in — and in a module the file included or prepended, so the
       # ancestors are read afresh.
+      found = __const_again__(name, how, nesting)
+      return found[0] unless found.nil?
+    end
+    if settled
       found = __const_again__(name, how, nesting)
       return found[0] unless found.nil?
     end
@@ -562,8 +585,6 @@ class Module
     # loading its file, and answers nil, as CRuby's does.
     if @__autoloads__&.key?(symbol)
       __autoload_forget__(symbol)
-      @__autoload_spent__&.delete(symbol)
-      @__autoload_locations__&.delete(symbol)
       return nil if removed.nil?
     end
     if removed.nil?
