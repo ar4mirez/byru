@@ -105,3 +105,19 @@ Top.prepend Asks
 t("method_missing") { Under.new.nothing }
 t("respond_to?") { [Under.new.respond_to?(:yes), Under.new.respond_to?(:no)] }
 t("to_s") { "#{Under.new}" }
+
+# An entry of a class between the two places that stands in for the module's
+# method goes on from the place after that class.
+def hier(visibility)
+  m = Module.new { def m(s = []) = (enough!; defined?(super) ? super(s + [:M]) : s + [:M, :end]) }
+  base = Class.new; c = Class.new(base); d = Class.new(c) { include m }
+  base.include(m)
+  visibility.call(c)
+  d
+end
+t("public") { hier(->(c) { c.send(:public, :m) }).new.m }
+t("private") { hier(->(c) { c.send(:private, :m) }).new.m }
+t("alias foo") { hier(->(c) { c.send(:alias_method, :foo, :m) }).new.foo }
+t("alias m of m") { hier(->(c) { c.send(:alias_method, :m, :m) }).new.m }
+t("plain") { hier(->(c) {}).new.m }
+t("super_method of alias foo") { hier(->(c) { c.send(:alias_method, :foo, :m) }).new.method(:foo).super_method }

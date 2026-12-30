@@ -1856,6 +1856,33 @@ impl Classes {
         None
     }
 
+    /// Which of the places `class` has in `id`'s ancestor chain is the first
+    /// after `owner`'s `place`th, and its first where none is: where `super`
+    /// goes on from when `owner`'s entry stands in for a definition of
+    /// `class`, another than itself (#131).
+    #[must_use]
+    pub(crate) fn place_after(
+        &self,
+        id: ClassId,
+        owner: ClassId,
+        place: NonZero<u16>,
+        class: ClassId,
+    ) -> NonZero<u16> {
+        let mut left = place.get();
+        let mut at = NonZero::<u16>::MIN;
+        for next in self.chain(id) {
+            if next == owner {
+                left = left.saturating_sub(1);
+            } else if next == class {
+                if left == 0 {
+                    return at;
+                }
+                at = at.saturating_add(1);
+            }
+        }
+        NonZero::<u16>::MIN
+    }
+
     /// Where `super` from the method `owner` holds under `name` continues:
     /// the definition that entry stands in for, if it stands in for one (#27).
     /// An alias of a module's body copied into a class that does not include

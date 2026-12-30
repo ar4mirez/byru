@@ -504,14 +504,19 @@ impl From<ClassId> for Owner {
 }
 
 impl Owner {
-    /// Where `super` goes on from when the definition this method stands in
-    /// for is `class`'s: from the same place, unless it is another's.
-    fn resumed_at(self, class: ClassId) -> Owner {
+    /// Where `super` on `receiver` goes on from when the definition this
+    /// method stands in for is `class`'s: from the same place, unless it is
+    /// another's, whose next place after this one it is then.
+    fn resumed_at(self, scope: &mut HandleScope<'_>, receiver: Value, class: ClassId) -> Owner {
         if class == self.class {
-            self
-        } else {
-            class.into()
+            return self;
         }
+        class_of(scope, receiver).map_or(class.into(), |id| Owner {
+            class,
+            place: scope
+                .classes()
+                .place_after(id, self.class, self.place, class),
+        })
     }
 }
 
@@ -1999,14 +2004,20 @@ fn reflect_native(
                     _ => class_of(scope, object),
                 };
                 start.and_then(|class| {
-                    // ponytail: from the module's first place in the chain,
+                    // ponytail: from the owner's first place in the chain,
                     // since a `Method` does not keep which it was found at;
                     // `super_method` of a method of a module that is there
                     // twice answers the second one over and over. A slot for
                     // the place in `core/method.rb`'s `Method` is the way out.
-                    scope
-                        .classes()
-                        .lookup_super(class, origin.owner, NonZero::<u16>::MIN, origin.name)
+                    let classes = scope.classes();
+                    let first = NonZero::<u16>::MIN;
+                    let place = if origin.owner == owner {
+                        first
+                    } else {
+                        classes.place_after(class, owner, first, origin.owner)
+                    };
+                    classes
+                        .lookup_super(class, origin.owner, place, origin.name)
                         .map(|(method, _)| method)
                 })
             } else if arg(1) == Value::NIL {
@@ -4958,8 +4969,9 @@ fn run<'h>(
                         let found = match (frames[top].owner, frames[top].defined_as) {
                             (Some(owner), Some(name)) => {
                                 let origin = scope.classes().super_origin(owner.class, name);
-                                let from = owner.resumed_at(origin.owner);
-                                class_of(scope, frames[top].receiver).is_some_and(|class| {
+                                let receiver = frames[top].receiver;
+                                let from = owner.resumed_at(scope, receiver, origin.owner);
+                                class_of(scope, receiver).is_some_and(|class| {
                                     scope
                                         .classes()
                                         .lookup_super(class, from.class, from.place, origin.name)
@@ -5087,7 +5099,7 @@ fn run<'h>(
                         let origin = scope.classes().super_origin(owner.class, name);
                         call.name = origin.name;
                         call.target = Target::Super {
-                            owner: owner.resumed_at(origin.owner),
+                            owner: owner.resumed_at(scope, call.receiver, origin.owner),
                         };
                         // `super` reaches a private method the way a receiverless
                         // call does.

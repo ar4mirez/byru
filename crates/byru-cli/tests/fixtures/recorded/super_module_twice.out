@@ -37,3 +37,9 @@ class methods: ["N(made1)", "made1", "made1"]
 method_missing: [:asks, :asks, :nothing]
 respond_to?: [true, false]
 to_s: "asks asks top"
+public: [:M, :M, :end]
+private: [:M, :M, :end]
+alias foo: [:M, :end]
+alias m of m: [:M, :M, :end]
+plain: [:M, :M, :end]
+super_method of alias foo: nil

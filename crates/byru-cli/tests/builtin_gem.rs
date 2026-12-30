@@ -401,6 +401,23 @@ fn a_major_version_apart_fails_before_anything_is_written() {
     assert!(!sandbox.home().join("builtin").exists());
 }
 
+/// A lock below every json Byru ships is told the oldest, the nearest to it.
+#[test]
+fn a_lock_with_json_1_is_told_json_2() {
+    let server = Server::start();
+    let sandbox = Sandbox::new("json-1", &server, &[("json (2.18.0)", "json (1.8.6)")]);
+    let out = sandbox.install();
+    assert_eq!(out.status.code(), Some(1), "{}", stderr(&out));
+    assert_eq!(
+        stderr(&out),
+        "byru: install: Gemfile.lock pins json 1.8.6, and Byru's built-in json is 2.18.0 or \
+         3.3.2: a different major version, whose Ruby half may expect other primitives than \
+         Byru's; `gem \"json\", \"~> 2.18.0\"` in the Gemfile keeps it to the built-in's version\n"
+    );
+    assert_eq!(server.requests(), 0);
+    assert!(!sandbox.project().join(".byru").exists());
+}
+
 /// A lock that names json 3 gets json 3: the packaged gem's Ruby half, in the
 /// GEM_HOME under the locked name, with nothing fetched or built.
 #[test]

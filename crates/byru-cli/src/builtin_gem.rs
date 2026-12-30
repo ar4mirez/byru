@@ -111,11 +111,12 @@ pub fn versions(name: &str) -> impl Iterator<Item = Builtin> {
 }
 
 /// The built-in that stands in for `locked` of the gem named `name`, if Byru
-/// ships that gem: the one of its major version, or the newest when there is
-/// none, which [`skew`] then refuses.
+/// ships that gem: the one of its major version, or the nearest when there is
+/// none, which [`skew`] then refuses: the next one up, or the newest.
 pub fn closest(name: &str, locked: &Version) -> Option<Builtin> {
     versions(name)
         .find(|b| skew(locked, &b.version()) != Skew::Major)
+        .or_else(|| versions(name).find(|b| b.version() > *locked))
         .or_else(|| versions(name).last())
 }
 
@@ -323,9 +324,9 @@ mod tests {
         assert_eq!(json("3.0.0.rc1").version, "3.3.2");
         assert_eq!(json("3.3.2").version, "3.3.2");
         assert!(json("3.3.2").packaged && !json("2.18.0").packaged);
-        for neither in ["1.8.6", "4.0.0"] {
-            let locked = v(neither);
-            assert_eq!(skew(&locked, &json(neither).version()), Skew::Major);
+        for (neither, nearest) in [("1.8.6", "2.18.0"), ("4.0.0", "3.3.2")] {
+            assert_eq!(json(neither).version, nearest);
+            assert_eq!(skew(&v(neither), &json(neither).version()), Skew::Major);
         }
     }
 
