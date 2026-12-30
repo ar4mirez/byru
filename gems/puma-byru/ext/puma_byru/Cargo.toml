@@ -10,9 +10,9 @@
 [package]
 name = "puma-byru"
 description = "The native half of the puma-byru gem: Puma's HTTP parser and MiniSSL through byru-ext."
-# The gem's version, 8.1.2.1, as SemVer: the upstream version and the
+# The gem's version, 8.2.1.1, as SemVer: the upstream version and the
 # revision as build metadata.
-version = "8.1.2+1"
+version = "8.2.1+1"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

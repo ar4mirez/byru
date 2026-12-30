@@ -75,7 +75,7 @@ class TestRackServer < PumaTest
 
   def header_hash(socket)
     t = socket.readline("\r\n\r\n").split("\r\n")
-    t.shift; t.map! { |line| line.split(/:\s?/) }
+    t.shift; t.map! { |line| line.split(/:\s?/, 2) }
     t.to_h
   end
 
@@ -307,11 +307,7 @@ class TestRackServer < PumaTest
 
     stop
 
-    if Rack.release.start_with? "1."
-      assert_equal "chunked", headers["transfer-encoding"]
-    else
-      assert_equal str_ary_bytes, headers["content-length"].to_i
-    end
+    assert_equal str_ary_bytes, headers["content-length"].to_i
   end
 
   def test_common_logger

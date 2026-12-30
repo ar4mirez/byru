@@ -3,7 +3,7 @@
 #   byru run gems/nio4r-byru/build.rb [options]
 #   ruby gems/nio4r-byru/build.rb [options]
 #
-# writes `nio4r-byru-2.7.5.1-<platform>.gem`: cargo builds the
+# writes `nio4r-byru-2.8.1.1-<platform>.gem`: cargo builds the
 # extension (`ext/nio4r_byru`, a workspace member), and a copy of this
 # directory with the library at `lib/nio/nio4r_byru.byru` is
 # packaged by RubyGems' own `Gem::Package.build`, from

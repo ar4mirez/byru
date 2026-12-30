@@ -1,6 +1,6 @@
 # What a program sees of the nio4r gem's Ruby API: each line one call's
 # answer or the exception it raised, class and message. `surface.txt` is what
-# CRuby 4.0 printed with upstream nio4r 2.7.5, its C extension compiled
+# CRuby 4.0 printed with upstream nio4r 2.8.1, its C extension compiled
 # (`build.rb` records it); `crates/byru-cli/tests/nio4r.rs` runs this on
 # Byru with nio4r-byru installed in nio4r's place and compares, line for
 # line.
@@ -107,9 +107,29 @@ NIO::Selector.backends.first(3).each.with_index(1) do |backend, i|
   show("#{label} closed register") { s.register(IO.pipe[0], :r) }
   show("#{label} closed select") { s.select(0) }
   show("#{label} closed wakeup") { s.wakeup }
+  show("#{label} closed interests=") { m3.interests = :rw }
   show("#{label} closed deregister") { [s.deregister(r).nil?, s.registered?(r3), s.empty?] }
   show("#{label} monitor close after selector") { [m3.close, m3.closed?, s.registered?(r3)] }
   w2.close
+
+  s = NIO::Selector.new(backend)
+  r4, w4 = IO.pipe
+  m4 = NIO::Monitor.new(r4, :r, s)
+  w4 << "x"
+  show("#{label} Monitor.new registers") { [s.registered?(r4), s.select(0).map { |x| x.equal?(m4) }] }
+  show("#{label} Monitor.new again") { NIO::Monitor.new(r4, :r, s) }
+  show("#{label} monitor initialize again") { m4.send(:initialize, r4, :r, s) }
+  r5, w5 = IO.pipe
+  s.register(r5, :r)
+  w5 << "x"
+  show("#{label} close in the block") { n = 0; [s.select(1) { s.close; n += 1 }, n, s.closed?] }
+  show("#{label} closed in the block, select") { s.select(0) }
+  s = NIO::Selector.new(backend)
+  s.register(r4, :r)
+  s.register(r5, :r)
+  show("#{label} select in the block") { inner = nil; [s.select(1) { inner ||= s.select(0) { } }, inner] }
+  show("#{label} raise in the block, then select") { [(s.select(1) { raise "boom" } rescue $!.message), s.select(1) { }, s.select(1) { }] }
+  s.close
 end
 
 s = NIO::Selector.new
@@ -144,6 +164,7 @@ show("ByteBuffer.new nil") { NIO::ByteBuffer.new(nil) }
 show("ByteBuffer.new string") { NIO::ByteBuffer.new("3") }
 show("ByteBuffer.new float") { NIO::ByteBuffer.new(2.7).capacity }
 show("ByteBuffer.new big") { NIO::ByteBuffer.new(2**40) }
+show("ByteBuffer.new negative") { NIO::ByteBuffer.new(-1) }
 show("ByteBuffer.new no args") { NIO::ByteBuffer.new }
 b = NIO::ByteBuffer.new(16)
 show("inspect") { b.inspect }
@@ -205,6 +226,7 @@ show("read_from") { [b.read_from(r), b.position, b.full?] }
 show("read_from full") { b.read_from(r) }
 show("read_from 42") { b.read_from(42) }
 show("read_from closed") { x, = IO.pipe; x.close; NIO::ByteBuffer.new(1).read_from(x) }
+show("read_from write end") { NIO::ByteBuffer.new(1).read_from(w) }
 show("write_to") { b.flip; [b.write_to(w), b.position, r.read_nonblock(100)] }
 show("write_to empty") { b.write_to(w) }
 show("write_to 42") { b.flip; b.write_to(42) }

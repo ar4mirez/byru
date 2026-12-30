@@ -1,7 +1,7 @@
 # The order `select` hands ready monitors over in, on the `:poll` and
 # `:select` backends (#871), and on `:epoll`, which `order.txt` records
-# only where the platform has it. `order.txt` is what CRuby 4.0.9 printed
-# with upstream nio4r 2.7.5, its C extension compiled, on x86-64 Linux;
+# only where the platform has it. `order.txt` is what CRuby 4.0.10 printed
+# with upstream nio4r 2.8.1, its C extension compiled, on x86-64 Linux;
 # `crates/byru-cli/tests/nio4r.rs` runs this on Byru with nio4r-byru
 # installed in nio4r's place and compares, byte for byte.
 #

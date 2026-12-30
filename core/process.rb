@@ -100,9 +100,15 @@ module Kernel
   # so when one meets an error no `rescue` here sees — the engine's own —
   # `byru_core::exit_status` reports it and calls this again for the rest,
   # with the status such an error leaves, as an exception does: 1.
+  #
+  # What an `at_exit` block raises, an `exit` too, is `$!` in the blocks
+  # after it, as in CRuby (#131): they run inside its `rescue`.
+  # ponytail: so each block that raises nests the rest one call deeper, and
+  # thousands of them would run out of stack. A way to set `$!` from here
+  # would make it a loop.
   def self.__exit_rest__(status)
     state = __exit_state__
-    while (handler = state[:first].shift || state[:blocks].pop)
+    while (handler = state[:first].shift)
       state[:taken] += 1
       begin
         handler.call
@@ -113,7 +119,18 @@ module Kernel
         __report_at_exit__(e)
       end
     end
-    status
+    begin
+      while (handler = state[:blocks].pop)
+        state[:taken] += 1
+        handler.call
+      end
+      status
+    rescue SystemExit => e
+      __exit_rest__(e.status)
+    rescue Exception => e
+      __report_at_exit__(e)
+      __exit_rest__(1)
+    end
   end
 
   # A report `$stderr` does not take is dropped, and the handlers left run.

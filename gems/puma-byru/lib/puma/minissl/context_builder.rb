@@ -51,8 +51,6 @@ module Puma
             unless params['ca']
               log_writer.error "Please specify the SSL ca via 'ca='"
             end
-            # needed for Puma::MiniSSL::Socket#peercert, env['puma.peercert']
-            require 'openssl'
           end
 
           ctx.ca = params['ca'] if params['ca']
@@ -77,6 +75,9 @@ module Puma
                               log_writer.error "Please specify a valid verify_mode="
                               MiniSSL::VERIFY_NONE
                             end
+
+          # needed for Puma::MiniSSL::Socket#peercert, env['puma.peercert']
+          require 'openssl' if ctx.verify_mode != MiniSSL::VERIFY_NONE
         end
 
         if params['verification_flags']

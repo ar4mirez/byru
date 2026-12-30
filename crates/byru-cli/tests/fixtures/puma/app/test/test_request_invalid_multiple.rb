@@ -54,6 +54,7 @@ class TestRequestInvalidMultiple < PumaTest
     options[:log_writer]  = Puma::LogWriter.strings
     options[:min_threads] = 1
     options[:max_threads] = 1
+    options[:date_header] = false
     @server = Puma::Server.new app, nil, options
     @bind_port = (@server.add_tcp_listener @host, 0).addr[1]
     @server.run
@@ -73,6 +74,7 @@ class TestRequestInvalidMultiple < PumaTest
     options[:log_writer]  ||= Puma::LogWriter.strings
     options[:min_threads] = 1
     options[:max_threads] = 1
+    options[:date_header] = false
     @server = Puma::Server.new block || @app, nil, options
     @bind_port = (@server.add_tcp_listener @host, 0).addr[1]
     @server.run
@@ -112,8 +114,16 @@ class TestRequestInvalidMultiple < PumaTest
     assert_status "GET / HTTP/1.1\r\n\r\n", 400
   end
 
+  # An empty Host is valid when the target URI has no authority (RFC 9112 §3.2),
+  # e.g. requests over a unix socket
   def test_empty_host_http11
-    assert_status "GET / HTTP/1.1\r\nHost:\r\n\r\n", 400
+    assert_status "GET / HTTP/1.1\r\nHost:\r\n\r\n", 200
+    assert_includes @response, "HTTP_HOST = \n"
+  end
+
+  def test_whitespace_host_http11
+    assert_status "GET / HTTP/1.1\r\nHost: \r\n\r\n", 200
+    assert_includes @response, "HTTP_HOST = \n"
   end
 
   # ──────────────────────────────────── below are invalid unescaped path characters
@@ -154,10 +164,6 @@ class TestRequestInvalidMultiple < PumaTest
 
   # ──────────────────────────────────── below have http_content_length_limit set
 
-  # Sets the server to have a http_content_length_limit of 190 kB, then sends a
-  # 200 kB body with Content-Length set to the same.
-  # Verifies that the connection is closed properly.
-  # @todo Why doesn't this work on Windows?
   def test_http_11_req_oversize_content_length
     lleh_err = nil
 
@@ -165,23 +171,15 @@ class TestRequestInvalidMultiple < PumaTest
       lleh_err = err
       [500, {'Content-Type' => 'text/plain'}, ['error']]
     }
-    long_string = 'a' * 200_000
     server_run(http_content_length_limit: 190_000, lowlevel_error_handler: lleh) { [200, {}, ['Hello World']] }
 
-    socket = send_http "GET / HTTP/1.1\r\nHost: test.com\r\nConnection: Keep-Alive\r\nContent-Length: 200000\r\n\r\n" \
-      "#{long_string}"
+    socket = send_http "GET / HTTP/1.1\r\nHost: test.com\r\nConnection: Keep-Alive\r\nContent-Length: 200000\r\n\r\n"
+    response = socket.read_response
 
-    unless Puma::IS_WINDOWS
-      response = socket.read_response
-
-      # Content Too Large
-      assert_equal "HTTP/1.1 413 #{STATUS_CODES[413]}", response.status
-      assert_equal HEADERS_413, response.headers
-    end
-
+    assert_equal "HTTP/1.1 413 #{STATUS_CODES[413]}", response.status
+    assert_equal HEADERS_413, response.headers
+    assert_raises(*ERROR_ON_CLOSED) { socket.read_response }
     refute lleh_err
-    sleep 0.1 if Puma::IS_JRUBY || Puma::IS_WINDOWS
-    assert_raises(*ERROR_ON_CLOSED) { socket << GET_11 }
   end
 
   # Sets the server to have a http_content_length_limit of 100 kB, then sends a
@@ -219,6 +217,13 @@ class TestRequestInvalidMultiple < PumaTest
 
     refute lleh_err
     sleep 0.1
-    assert_raises(*ERROR_ON_CLOSED) { socket << GET_11 }
+    # Linux raises on the first write to the closed socket. BSD buffers that
+    # write and only reports the error on a later one, so write again after a
+    # short pause; back-to-back writes both land in the buffer first.
+    assert_raises(*ERROR_ON_CLOSED) do
+      socket << GET_11
+      sleep 0.05
+      socket << GET_11
+    end
   end
 end

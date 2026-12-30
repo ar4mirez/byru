@@ -1,11 +1,11 @@
 //! The puma-byru gem (#116, docs/package-manager.md, section 6, step 2),
 //! end to end: `gems/puma-byru/build.rb` and `gems/nio4r-byru/build.rb`,
 //! run by `byru`, build their extensions with cargo and package
-//! `puma-byru-8.1.2.1-<platform>.gem` and
-//! `nio4r-byru-2.7.5.1-<platform>.gem`; a source on 127.0.0.1 serves them
+//! `puma-byru-8.2.1.1-<platform>.gem` and
+//! `nio4r-byru-2.8.1.1-<platform>.gem`; a source on 127.0.0.1 serves them
 //! beside rubygems.org's own index lines and `.gem`s for two apps whose
 //! `Gemfile.lock`s are the ones Bundler 4.0.20 wrote, locking upstream
-//! `puma 8.1.2` and `nio4r 2.7.5` (source gems, `ruby`). `byru install
+//! `puma 8.2.1` and `nio4r 2.8.1` (source gems, `ruby`). `byru install
 //! --frozen`, with `puma` and `nio4r` on the list of substitutes
 //! (`BYRU_SUBSTITUTES`, as Byru's own list holds no name until the
 //! project owns it on rubygems.org), installs the gems in their place,
@@ -13,13 +13,13 @@
 //! wrote it.
 //!
 //! `fixtures/puma/sinatra`, `../sinatra-lock`'s Sinatra app on Puma in
-//! WEBrick's place, serves a request on Puma, answering what CRuby 4.0.9
+//! WEBrick's place, serves a request on Puma, answering what CRuby 4.0.10
 //! with upstream Puma answered (`sinatra.txt`). `fixtures/puma/surface.rb`
 //! prints what CRuby with upstream Puma printed of the C extension's API
-//! (`surface.txt`). And Puma's own test suite, upstream's `test/` at 8.1.2
+//! (`surface.txt`). And Puma's own test suite, upstream's `test/` at 8.2.1
 //! vendored in `fixtures/puma/app/test` (`gems/puma-byru/vendor.sh`), runs
 //! on the installed gem as Puma's `test/runner` runs it, offline, and every
-//! test ends as it ended on CRuby 4.0.9 with upstream Puma on the machine
+//! test ends as it ended on CRuby 4.0.10 with upstream Puma on the machine
 //! that recorded `suite.txt`, but those [`EXCLUDED`] names, which neither run
 //! runs.
 //!
@@ -75,6 +75,12 @@ const EXCLUDED: &str = "/\\A(?:TestWorkerGemIndependence|TestIntegrationSSLSessi
                         |TestIntegrationPumactl#test_control_gc_stats_(?:tcp|unix)\
                         |TestRackUp::RackUp#test_(?:bin|rackup1)\
                         |TestThreadPool#test_thread_name_linux)\\z/";
+
+/// The one file of Puma's suite neither run loads: it tests the scripts
+/// Puma's own GitHub workflows run on pull requests, from `.github/scripts/`,
+/// which are not Puma's and not vendored.
+#[cfg(target_os = "linux")]
+const LEFT_OUT: &str = "test/test_pr_gate.rb";
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
@@ -418,11 +424,11 @@ fn builtin(name: &str, version: &str, builtin: &str) -> String {
 /// `lib/` and `bin/`.
 fn installed(name: &str, app: &str, listed: &str, checkout: bool) -> Installed {
     let sandbox = Sandbox::new(name);
-    let puma = build_gem(&sandbox.root, "puma-byru", "8.1.2.1");
-    let nio4r = build_gem(&sandbox.root, "nio4r-byru", "2.7.5.1");
+    let puma = build_gem(&sandbox.root, "puma-byru", "8.2.1.1");
+    let nio4r = build_gem(&sandbox.root, "nio4r-byru", "2.8.1.1");
     let source = Source::start(vec![
-        Built::new(&puma, "puma-byru", "8.1.2.1", ">= 3.0", "nio4r:~> 2.0"),
-        Built::new(&nio4r, "nio4r-byru", "2.7.5.1", ">= 2.6", ""),
+        Built::new(&puma, "puma-byru", "8.2.1.1", ">= 3.0", "nio4r:~> 2.0"),
+        Built::new(&nio4r, "nio4r-byru", "2.8.1.1", ">= 2.6", ""),
     ]);
     sandbox.copy_app(app, &source);
     if checkout {
@@ -434,13 +440,13 @@ fn installed(name: &str, app: &str, listed: &str, checkout: bool) -> Installed {
     // Byru's.
     if checkout {
         assert!(
-            lock.starts_with("PATH\n  remote: .\n  specs:\n    puma (8.1.2)\n"),
+            lock.starts_with("PATH\n  remote: .\n  specs:\n    puma (8.2.1)\n"),
             "{lock}"
         );
     } else {
-        assert!(lock.contains("    puma (8.1.2)\n"), "{lock}");
+        assert!(lock.contains("    puma (8.2.1)\n"), "{lock}");
     }
-    assert!(lock.contains("    nio4r (2.7.5)\n"), "{lock}");
+    assert!(lock.contains("    nio4r (2.8.1)\n"), "{lock}");
     assert!(!lock.contains("byru"), "{lock}");
 
     let out = sandbox.install();
@@ -450,17 +456,17 @@ fn installed(name: &str, app: &str, listed: &str, checkout: bool) -> Installed {
     // The suite's lockfile also pins two of Byru's built-ins.
     let mut substituted = if checkout {
         vec![
-            builtin("bigdecimal", "4.1.3", "4.0.1"),
-            builtin("json", "2.18.3", "2.18.0"),
+            builtin("bigdecimal", "4.1.4", "4.0.1"),
+            builtin("json", "2.18.5", "2.18.0"),
         ]
     } else {
         Vec::new()
     };
-    substituted.push(substitution("nio4r", "2.7.5", "2.7.5.1"));
-    let mut fetched = vec![format!("/gems/nio4r-byru-2.7.5.1-{platform}.gem")];
+    substituted.push(substitution("nio4r", "2.8.1", "2.8.1.1"));
+    let mut fetched = vec![format!("/gems/nio4r-byru-2.8.1.1-{platform}.gem")];
     if !checkout {
-        substituted.push(substitution("puma", "8.1.2", "8.1.2.1"));
-        fetched.push(format!("/gems/puma-byru-8.1.2.1-{platform}.gem"));
+        substituted.push(substitution("puma", "8.2.1", "8.2.1.1"));
+        fetched.push(format!("/gems/puma-byru-8.2.1.1-{platform}.gem"));
     }
     assert_eq!(
         sandbox.read(".byru/substitutions.json"),
@@ -505,22 +511,22 @@ fn unpack(gem: &Path, into: &Path) {
 /// and json are Byru's built-ins; the lock's bigdecimal is a minor
 /// version past the built-in's, which the install says on stderr.
 #[cfg(target_os = "linux")]
-const APP_INSTALLED: &str = "+ bake 0.25.0\n+ bigdecimal 4.1.3\n+ concurrent-ruby 1.3.8\n\
+const APP_INSTALLED: &str = "+ bake 0.25.0\n+ bigdecimal 4.1.4\n+ concurrent-ruby 1.3.8\n\
                              + console 1.38.0\n+ fiber-annotation 0.2.0\n+ fiber-local 1.1.0\n\
-                             + fiber-storage 1.0.1\n+ json 2.18.3\n+ localhost 1.8.0\n\
+                             + fiber-storage 1.0.1\n+ json 2.18.5\n+ localhost 1.8.0\n\
                              + logger 1.7.0\n+ minitest 5.27.0\n+ minitest-mock 5.27.0\n\
                              + minitest-proveit 1.0.1\n+ minitest-retry 0.3.1\n\
-                             + minitest-stub-const 0.6\n+ nio4r 2.7.5\n+ puma 8.1.2\n\
+                             + minitest-stub-const 0.6\n+ nio4r 2.8.1\n+ puma 8.2.1\n\
                              + rack 3.2.8\n+ rackup 2.3.1\n+ samovar 2.5.1\n";
 
 /// What `byru install` prints for the Sinatra app's lockfile.
-const SINATRA_INSTALLED: &str = "+ base64 0.3.0\n+ logger 1.7.0\n+ mustermann 3.1.1\n+ nio4r 2.7.5\n\
-                                 + puma 8.1.2\n+ rack 3.2.8\n+ rack-protection 4.2.1\n\
+const SINATRA_INSTALLED: &str = "+ base64 0.3.0\n+ logger 1.7.0\n+ mustermann 3.1.1\n+ nio4r 2.8.1\n\
+                                 + puma 8.2.1\n+ rack 3.2.8\n+ rack-protection 4.2.1\n\
                                  + rack-session 2.1.2\n+ rackup 2.3.1\n+ sinatra 4.2.1\n\
                                  + tilt 2.9.0\n";
 
-/// The `/` the Sinatra app on Puma answers, as CRuby 4.0.9 with upstream
-/// Puma 8.1.2 answered it, `Connection: close` asked.
+/// The `/` the Sinatra app on Puma answers, as CRuby 4.0.10 with upstream
+/// Puma 8.2.1 answered it, `Connection: close` asked.
 #[test]
 fn sinatra_serves_a_request_on_puma_byru() {
     let Installed { sandbox, lock, .. } = installed("sinatra", "sinatra", SINATRA_INSTALLED, false);
@@ -571,14 +577,20 @@ fn sinatra_serves_a_request_on_puma_byru() {
     let _ = server.kill();
     let _ = server.wait();
     let expected = fs::read(fixture().join("sinatra.txt")).unwrap();
-    assert_eq!(
-        String::from_utf8_lossy(&response),
-        String::from_utf8_lossy(&expected)
+    // Puma's `date` header is today's, which `sinatra.txt` leaves out.
+    let response = String::from_utf8_lossy(&response);
+    let (dates, rest): (Vec<&str>, Vec<&str>) = response
+        .split_inclusive("\r\n")
+        .partition(|line| line.starts_with("date: "));
+    assert!(
+        dates.len() == 1 && dates[0].ends_with(" GMT\r\n"),
+        "{response}"
     );
+    assert_eq!(rest.concat(), String::from_utf8_lossy(&expected));
     assert_eq!(sandbox.read("Gemfile.lock"), lock);
 }
 
-/// The C extension's API as CRuby's Puma 8.1.2 answers it, call for call,
+/// The C extension's API as CRuby's Puma 8.2.1 answers it, call for call,
 /// from Puma's own `require`.
 #[test]
 fn puma_byru_answers_as_pumas_c_extension() {
@@ -601,7 +613,7 @@ p Puma::HAS_SSL, Puma::Const::PUMA_VERSION"#,
         .unwrap();
     assert_eq!(
         ok(&out, "byru run -e"),
-        "puma-8.1.2\npuma_byru.byru\ntrue\n\"8.1.2\"\n"
+        "puma-8.2.1\npuma_byru.byru\ntrue\n\"8.2.1\"\n"
     );
 
     let out = sandbox
@@ -679,6 +691,7 @@ fn pumas_own_suite_passes_as_on_cruby() {
         return;
     }
     let Installed { sandbox, .. } = installed("suite", "app", APP_INSTALLED, true);
+    fs::remove_file(sandbox.project().join(LEFT_OUT)).unwrap();
     let peer = key_update_peer(&sandbox.root);
 
     let written = sandbox.root.join("results.txt");
@@ -819,7 +832,7 @@ fn stock_rubygems_and_bundler_never_pick_the_byru_gem() {
     assert!(
         asked
             .iter()
-            .any(|p| p == "/gems/puma-8.1.2.gem" || p == "/gems/nio4r-2.7.5.gem"),
+            .any(|p| p == "/gems/puma-8.2.1.gem" || p == "/gems/nio4r-2.8.1.gem"),
         "{asked:?}"
     );
     assert!(!asked.iter().any(|p| p.contains("byru")), "{asked:?}");
@@ -835,7 +848,7 @@ fn stock_rubygems_and_bundler_never_pick_the_byru_gem() {
             "install",
             "puma",
             "--version",
-            "8.1.2",
+            "8.2.1",
             "--ignore-dependencies",
             "--clear-sources",
             "--no-document",
@@ -851,7 +864,7 @@ fn stock_rubygems_and_bundler_never_pick_the_byru_gem() {
     assert!(
         asked
             .iter()
-            .any(|p| p.starts_with("/quick/Marshal.4.8/puma-8.1.2")),
+            .any(|p| p.starts_with("/quick/Marshal.4.8/puma-8.2.1")),
         "{asked:?}"
     );
     assert!(!asked.iter().any(|p| p.contains("byru")), "{asked:?}");

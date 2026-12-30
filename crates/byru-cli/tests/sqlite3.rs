@@ -1,17 +1,17 @@
 //! The sqlite3-byru gem (#113, docs/package-manager.md, section 6, step
 //! 2), end to end: `gems/sqlite3-byru/build.rb`, run by `byru`, builds
 //! its extension with cargo and packages
-//! `sqlite3-byru-2.10.2.1-<platform>.gem`; a source on 127.0.0.1 serves it
+//! `sqlite3-byru-2.12.0.1-<platform>.gem`; a source on 127.0.0.1 serves it
 //! beside rubygems.org's own index lines and `.gem`s for
 //! `fixtures/sqlite3/app`, a Sinatra app over SQLite whose `Gemfile.lock` is
-//! the one Bundler 4.0.20 wrote, locking upstream `sqlite3 2.10.2` for this
+//! the one Bundler 4.0.20 wrote, locking upstream `sqlite3 2.12.0` for this
 //! platform. `byru install --frozen`, with `sqlite3` on the list of
 //! substitutes (`BYRU_SUBSTITUTES`, as Byru's own list holds no name
 //! until the project owns it on rubygems.org), installs the gem in
 //! sqlite3's place, upstream's never fetched and the lockfile left byte for
 //! byte as Bundler wrote it; the app then serves a request that writes to
 //! the database and reads it back. `fixtures/sqlite3/surface.rb` prints the
-//! same as CRuby with upstream sqlite3 2.10.2 printed (`surface.txt`).
+//! same as CRuby with upstream sqlite3 2.12.0 printed (`surface.txt`).
 //!
 //! And stock RubyGems and Bundler against the same source, when
 //! `BYRU_CRUBY_BUNDLER` says CRuby 4.0's are on `PATH` (CI's Linux leg):
@@ -117,7 +117,7 @@ fn build_gem(root: &Path) -> PathBuf {
     let gem = PathBuf::from(printed.lines().last().expect("build.rb names the gem"));
     assert_eq!(
         gem,
-        out.join(format!("sqlite3-byru-2.10.2.1-{}.gem", host_platform())),
+        out.join(format!("sqlite3-byru-2.12.0.1-{}.gem", host_platform())),
         "{printed}"
     );
     gem
@@ -137,11 +137,11 @@ impl Source {
         let bytes = fs::read(gem).unwrap();
         let platform = host_platform();
         let info = format!(
-            "---\n2.10.2.1-{platform} |checksum:{},ruby:>= 3.2\n",
+            "---\n2.12.0.1-{platform} |checksum:{},ruby:>= 3.3\n",
             hex(&Sha256::digest(&bytes))
         );
         let versions = format!(
-            "{}sqlite3-byru 2.10.2.1-{platform} {}\n",
+            "{}sqlite3-byru 2.12.0.1-{platform} {}\n",
             fs::read_to_string(fixture().join("index/versions")).unwrap(),
             hex(&Md5::digest(info.as_bytes()))
         );
@@ -326,7 +326,7 @@ fn a_sinatra_app_on_sqlite_installs_with_the_byru_gem_and_serves() {
     // Bundler's lockfile: upstream sqlite3's build for each platform,
     // nothing of Byru's.
     assert!(
-        lock.contains(&format!("    sqlite3 (2.10.2-{platform})\n")),
+        lock.contains(&format!("    sqlite3 (2.12.0-{platform})\n")),
         "{lock}"
     );
     assert!(!lock.contains("byru"), "{lock}");
@@ -338,7 +338,7 @@ fn a_sinatra_app_on_sqlite_installs_with_the_byru_gem_and_serves() {
         format!(
             "+ base64 0.3.0\n+ logger 1.7.0\n+ mustermann 3.1.1\n+ rack 3.2.8\n\
              + rack-protection 4.2.1\n+ rack-session 2.1.2\n+ rackup 2.3.1\n\
-             + sinatra 4.2.1\n+ sqlite3 2.10.2-{platform}\n+ tilt 2.9.0\n+ webrick 1.9.2\n"
+             + sinatra 4.2.1\n+ sqlite3 2.12.0-{platform}\n+ tilt 2.9.0\n+ webrick 1.9.2\n"
         )
     );
     assert_eq!(String::from_utf8_lossy(&out.stderr), "");
@@ -354,8 +354,8 @@ fn a_sinatra_app_on_sqlite_installs_with_the_byru_gem_and_serves() {
       "platform": "{platform}",
       "substitute": "sqlite3-byru",
       "substitute_platform": "{platform}",
-      "substitute_version": "2.10.2.1",
-      "version": "2.10.2"
+      "substitute_version": "2.12.0.1",
+      "version": "2.12.0"
     }}
   ]
 }}
@@ -370,7 +370,7 @@ fn a_sinatra_app_on_sqlite_installs_with_the_byru_gem_and_serves() {
         .collect();
     assert_eq!(
         gems,
-        [format!("/gems/sqlite3-byru-2.10.2.1-{platform}.gem")],
+        [format!("/gems/sqlite3-byru-2.12.0.1-{platform}.gem")],
         "{:?}",
         source.asked()
     );
@@ -392,7 +392,7 @@ puts SQLite3::VERSION, SQLite3::SQLITE_VERSION"#,
         .unwrap();
     assert_eq!(
         ok(&out, "byru run -e"),
-        format!("sqlite3-2.10.2-{platform}\nsqlite3_byru.byru\n2.10.2\n3.54.1\n")
+        format!("sqlite3-2.12.0-{platform}\nsqlite3_byru.byru\n2.12.0\n3.55.0\n")
     );
 
     // A statement outlives its closed Database on SQLite's zombie
@@ -421,7 +421,7 @@ begin; stmt.step; rescue => e; p [e.class, e.message, e.code]; end"#,
          [SQLite3::ConstraintException, \"bad parameter or other API misuse\", 19]\n"
     );
 
-    // The API as CRuby's sqlite3 2.10.2 answers it.
+    // The API as CRuby's sqlite3 2.12.0 answers it.
     sandbox.write(
         "surface.rb",
         &fs::read_to_string(fixture().join("surface.rb")).unwrap(),
@@ -479,7 +479,7 @@ begin; stmt.step; rescue => e; p [e.class, e.message, e.code]; end"#,
     );
     assert_eq!(
         body(&response),
-        "created 1\n1: hello from Byru (sqlite3 2.10.2, SQLite 3.54.1)\n",
+        "created 1\n1: hello from Byru (sqlite3 2.12.0, SQLite 3.55.0)\n",
         "{response}"
     );
     let response = request(
@@ -500,6 +500,90 @@ begin; stmt.step; rescue => e; p [e.class, e.message, e.code]; end"#,
         .output()
         .unwrap();
     assert_eq!(ok(&out, "byru run -e"), "[[1, \"hello from Byru\"]]\n");
+
+    // Two processes write to it at once, each holding the lock a moment, and
+    // each waits for the other in its busy handler, as Active Record's do.
+    let out = sandbox
+        .byru()
+        .args(["run", "-e"])
+        .arg(
+            r##"require "sqlite3"
+children = 2.times.map do |i|
+  IO.popen("-") || begin
+    db = SQLite3::Database.new(ARGV[0])
+    waited = 0
+    db.busy_handler { |n| waited += 1; sleep 0.001; n < 10_000 }
+    25.times do |n|
+      db.transaction(:immediate) do
+        db.execute("INSERT INTO notes (body, created_by) VALUES (?, 'two')", ["#{i} #{n}"])
+        sleep 0.002
+      end
+    end
+    print waited
+    $stdout.flush
+    exit!(true)
+  end
+end
+waits = children.map { |c| [c.read.to_i, c.close, $?.success?] }
+p waits.sum(&:first) > 0, waits.all?(&:last), SQLite3::Database.new(ARGV[0]).execute("SELECT count(*), count(DISTINCT body) FROM notes WHERE id > 1")"##,
+        )
+        .arg(&database)
+        .output()
+        .unwrap();
+    assert_eq!(
+        ok(&out, "byru run -e"),
+        "true\ntrue\n[[50, 50]]\n",
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+
+    // While one thread's call waits in its busy handler, holding SQLite's
+    // mutex, another's `errmsg` and `errcode` are refused as its other uses
+    // of the connection are, and the first call goes on to its end.
+    let mut child = Child(
+        sandbox
+            .byru()
+            .args(["run", "-e"])
+            .arg(
+                r##"require "sqlite3"
+holder = SQLite3::Database.new(ARGV[0])
+holder.transaction(:immediate)
+db = SQLite3::Database.new(ARGV[0])
+waiting = Queue.new
+db.busy_handler { waiting << true; sleep 0.01; true }
+writer = Thread.new { db.execute("INSERT INTO notes (body, created_by) VALUES ('waited', 'one')"); db.changes }
+waiting.pop
+[:errmsg, :errcode].each do |name|
+  db.public_send(name)
+  puts "#{name} answered"
+rescue SQLite3::BusyException
+  puts "#{name} refused"
+end
+holder.rollback
+p writer.value, db.errcode, db.errmsg"##,
+            )
+            .arg(&database)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("byru runs"),
+    );
+    let deadline = Instant::now() + Duration::from_secs(60);
+    while child.0.try_wait().unwrap().is_none() {
+        assert!(
+            Instant::now() < deadline,
+            "errmsg or errcode hung while another thread's call waited"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let (mut printed, mut said) = (String::new(), String::new());
+    let (stdout, stderr) = (child.0.stdout.take(), child.0.stderr.take());
+    stdout.unwrap().read_to_string(&mut printed).unwrap();
+    stderr.unwrap().read_to_string(&mut said).unwrap();
+    assert_eq!(
+        printed, "errmsg refused\nerrcode refused\n1\n0\n\"not an error\"\n",
+        "{said}"
+    );
     assert_eq!(sandbox.read("Gemfile.lock"), lock);
 }
 
@@ -561,9 +645,9 @@ fn stock_rubygems_and_bundler_never_pick_the_byru_gem() {
         String::from_utf8_lossy(&out.stderr)
     );
     assert!(!out.status.success(), "{said}");
-    assert!(said.contains("sqlite3-2.10.2-"), "{said}");
+    assert!(said.contains("sqlite3-2.12.0-"), "{said}");
     assert!(
-        asked.iter().any(|p| p.starts_with("/gems/sqlite3-2.10.2-")),
+        asked.iter().any(|p| p.starts_with("/gems/sqlite3-2.12.0-")),
         "{asked:?}"
     );
     assert!(!asked.iter().any(|p| p.contains("byru")), "{asked:?}");
@@ -579,7 +663,7 @@ fn stock_rubygems_and_bundler_never_pick_the_byru_gem() {
             "install",
             "sqlite3",
             "--version",
-            "2.10.2",
+            "2.12.0",
             "--clear-sources",
             "--no-document",
         ])
@@ -594,7 +678,7 @@ fn stock_rubygems_and_bundler_never_pick_the_byru_gem() {
     assert!(
         asked
             .iter()
-            .any(|p| p.starts_with("/quick/Marshal.4.8/sqlite3-2.10.2-")),
+            .any(|p| p.starts_with("/quick/Marshal.4.8/sqlite3-2.12.0-")),
         "{asked:?}"
     );
     assert!(!asked.iter().any(|p| p.contains("byru")), "{asked:?}");

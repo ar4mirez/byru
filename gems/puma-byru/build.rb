@@ -3,7 +3,7 @@
 #   byru run gems/puma-byru/build.rb [options]
 #   ruby gems/puma-byru/build.rb [options]
 #
-# writes `puma-byru-8.1.2.1-<platform>.gem`: cargo builds the
+# writes `puma-byru-8.2.1.1-<platform>.gem`: cargo builds the
 # extension (`ext/puma_byru`, a workspace member), and a copy of this
 # directory with the library at `lib/puma/puma_byru.byru` is
 # packaged by RubyGems' own `Gem::Package.build`, from

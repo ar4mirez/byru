@@ -1,12 +1,10 @@
-//! What `mini_ssl.c` takes from the OpenSSL headers it is compiled against:
-//! the version text (`OPENSSL_VERSION_TEXT`) and which protocols the build
-//! left out (`OPENSSL_NO_SSL3`, `OPENSSL_NO_TLS1`, `OPENSSL_NO_TLS1_1` and
-//! their `_METHOD`s), read from the headers openssl-sys found
-//! (`DEP_OPENSSL_INCLUDE`) as the C preprocessor reads them, for
-//! `src/minissl.rs`'s constants. Like the preprocessor on Debian and Ubuntu,
-//! it looks in the target's multiarch directory first
-//! (`/usr/include/x86_64-linux-gnu/openssl/configuration.h`), then in the
-//! include directory itself.
+//! What `mini_ssl.c` takes from the OpenSSL headers it is compiled against,
+//! the version text (`OPENSSL_VERSION_TEXT`), read from the headers
+//! openssl-sys found (`DEP_OPENSSL_INCLUDE`), for `src/minissl.rs`'s
+//! constant. Like the preprocessor on Debian and Ubuntu, it looks in the
+//! target's multiarch directory first
+//! (`/usr/include/x86_64-linux-gnu/openssl/opensslv.h`), then in the include
+//! directory itself.
 
 use std::path::PathBuf;
 
@@ -43,24 +41,6 @@ fn main() {
         })
         .expect("opensslv.h defines OPENSSL_VERSION_TEXT as a string");
     println!("cargo:rustc-env=PUMA_BYRU_OPENSSL_VERSION_TEXT={text}");
-
-    let configuration = header("configuration.h");
-    let defined = |name: &str| {
-        configuration
-            .lines()
-            .any(|line| define(line, name).is_some())
-    };
-    for (env, names) in [
-        ("SSL3", ["OPENSSL_NO_SSL3", "OPENSSL_NO_SSL3_METHOD"]),
-        ("TLS1", ["OPENSSL_NO_TLS1", "OPENSSL_NO_TLS1_METHOD"]),
-        ("TLS1_1", ["OPENSSL_NO_TLS1_1", "OPENSSL_NO_TLS1_1_METHOD"]),
-    ] {
-        let off = names.iter().any(|name| defined(name));
-        println!(
-            "cargo:rustc-env=PUMA_BYRU_OPENSSL_NO_{env}={}",
-            u8::from(off)
-        );
-    }
     println!("cargo:rerun-if-env-changed=DEP_OPENSSL_INCLUDE");
 }
 

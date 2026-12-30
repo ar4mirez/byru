@@ -1,6 +1,6 @@
 # What a program sees of the sqlite3 gem's Ruby API: each line one call's
 # answer or the exception it raised, class, message and code. `surface.txt`
-# is what CRuby 4.0 printed with upstream sqlite3 2.10.2 (`build.rb` records
+# is what CRuby 4.0 printed with upstream sqlite3 2.12.0 (`build.rb` records
 # it); `crates/byru-cli/tests/sqlite3.rs` runs this on Byru with
 # sqlite3-byru installed in sqlite3's place and compares, line for line.
 # `Module#constants` lists C-defined constants in hash order on CRuby, so
@@ -17,6 +17,8 @@ end
 
 show("VERSION") { SQLite3::VERSION }
 show("SQLITE_VERSION") { [SQLite3::SQLITE_VERSION, SQLite3::SQLITE_VERSION_NUMBER, SQLite3.libversion, SQLite3.threadsafe?, SQLite3.sqlcipher?] }
+show("versions frozen") { [SQLite3::SQLITE_VERSION.frozen?, SQLite3::SQLITE_LOADED_VERSION.frozen?] }
+show("ractor_safe?") { SQLite3.ractor_safe? }
 show("Open") { SQLite3::Constants::Open.constants.sort.map { |c| [c, SQLite3::Constants::Open.const_get(c)] } }
 show("ancestors") { SQLite3::SQLException.ancestors.take(3) }
 
@@ -96,9 +98,45 @@ Dir.mktmpdir do |dir|
   show("pragmas") { [db.foreign_keys, db.journal_mode, db.encoding, db.user_version] }
   show("busy_timeout") { db.busy_timeout = 100; db.busy_timeout(50); true }
   show("busy_handler nil") { db.busy_handler.equal?(db) }
+  # Another connection holds the lock each of these waits for, but where the
+  # handler lets it go.
+  show("busy_handler") do
+    other = SQLite3::Database.new(path)
+    waiting = lambda do |&handler|
+      other.execute("BEGIN IMMEDIATE")
+      set = db.busy_handler(&handler)
+      result = begin
+        db.execute("INSERT INTO notes (body) VALUES ('waited') RETURNING body")
+      rescue => e
+        [e.class, e.message]
+      end
+      [set.equal?(db), result]
+    ensure
+      other.execute("ROLLBACK") if other.transaction_active?
+      db.busy_handler(nil)
+    end
+    counts = []
+    out = [waiting.call { |n| counts << n; n < 3 }, counts]
+    out << waiting.call { |n| other.execute("ROLLBACK") if n == 2; true }
+    out << waiting.call { |n| n < 2 ? nil : false }
+    out << waiting.call { |n| raise ArgumentError, "from the handler" }
+    out << catch(:out) { waiting.call { |n| throw :out, n } }
+    out << db.get_first_value("SELECT count(*) FROM notes WHERE body = 'waited'")
+    calls = 0
+    db.busy_handler { calls += 1; false }
+    db.busy_timeout = 1
+    other.execute("BEGIN IMMEDIATE")
+    out << (db.execute("DELETE FROM notes WHERE body = 'waited'") rescue $!.class) << calls
+    other.execute("ROLLBACK")
+    db.execute("DELETE FROM notes WHERE body = 'waited'")
+    other.close
+    out
+  end
+  show("busy_handler both") { [db.busy_handler(proc { true }) { false }, db.busy_handler(nil)].all?(db) }
   show("errmsg") { [db.errmsg, db.errmsg.encoding, db.errcode] }
   show("complete?") { [db.complete?("SELECT 1;"), db.complete?("SELECT 1")] }
   show("stat") { s = db.prepare("SELECT * FROM notes"); s.execute.to_a; [s.stat.keys, s.stat(:vm_steps) > 0] }
+  show("statement to_a") { db.prepare("SELECT id, body FROM notes WHERE id < 3") { |s| [s.to_a, s.to_a, s.done?] } }
   show("stat bad") { db.prepare("SELECT 1").stat(:nope) }
   show("float") { db.execute("SELECT 0.1 + 0.2, 1e300 * 10, -0.0, 3.0") }
   show("int64") { db.execute("SELECT 9223372036854775807, -9223372036854775808, ?", [-2**63]) }

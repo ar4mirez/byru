@@ -15,7 +15,7 @@
 #   against that index, for x86_64-linux, aarch64-linux, arm64-darwin and
 #   x86_64-darwin, its remote put back to rubygems.org's, as the test puts
 #   its server's in.
-# - `surface.txt` is `surface.rb`'s output on this Ruby with nio4r 2.7.5
+# - `surface.txt` is `surface.rb`'s output on this Ruby with nio4r 2.8.1
 #   installed from rubygems.org into a scratch directory, its C extension
 #   compiled, on Linux.
 #
@@ -32,7 +32,7 @@ require "tmpdir"
 here = __dir__
 locked = {
   "diff-lcs" => "1.6.2",
-  "nio4r" => "2.7.5",
+  "nio4r" => "2.8.1",
   "rspec-core" => "3.13.7",
   "rspec-expectations" => "3.13.6",
   "rspec-mocks" => "3.13.9",
@@ -41,7 +41,7 @@ locked = {
 
 FileUtils.rm_rf(File.join(here, "index"))
 FileUtils.mkdir_p(File.join(here, "index/info"))
-versions = +"created_at: 2026-11-18T00:00:00Z\n---\n"
+versions = +"created_at: 2026-12-30T00:00:00Z\n---\n"
 locked.sort.each do |name, version|
   body = Net::HTTP.get(URI("https://rubygems.org/info/#{name}"))
   lines = body.lines.select { |line| line.start_with?("#{version} ", "#{version}-") }

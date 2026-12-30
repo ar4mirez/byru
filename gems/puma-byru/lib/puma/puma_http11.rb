@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # The puma gem's C extension (`ext/puma_http11/puma_http11.c` and
-# `mini_ssl.c` at 8.1.2), in Ruby, over `Puma::Byru`, the gem's `.byru`
+# `mini_ssl.c` at 8.2.1), in Ruby, over `Puma::Byru`, the gem's `.byru`
 # extension (`ext/puma_byru`). Upstream's `lib/puma.rb` and
 # `lib/puma/minissl.rb` require this file where CRuby loads
 # `puma_http11.so`; the rest of `lib/` is upstream's, unchanged.
@@ -199,7 +199,8 @@ module Puma
         raise HttpParserError, "Requested start is after data buffer end."
       end
       @__request__ = req_hash
-      packed = Byru.parser_execute(__handle__, data, from)
+      host = req_hash[Byru::COMMON_FIELDS["HOST"]]
+      packed = Byru.parser_execute(__handle__, data, from, !host.nil?)
       Byru.records(packed).each do |kind, fields|
         case kind
         when 0x4d # M
@@ -218,10 +219,14 @@ module Puma
           http_field(req_hash, fields[0], fields[1])
         when 0x42 # B
           @__body__ = fields[0]
-        when 0x58 # X
-          upcased(data, Integer(fields[0]), fields[1])
         when 0x45 # E
           too_long(fields[0], Integer(fields[2]))
+        when 0x41 # A
+          raise HttpParserError, "Invalid HTTP format, non-ASCII byte in request URI"
+        when 0x4f # O
+          raise HttpParserError, "Invalid Host header"
+        when 0x4e # N
+          raise ArgumentError, "negative string size (or size too big)"
         end
       end
 
@@ -279,25 +284,9 @@ module Puma
       end
     end
 
-    # `snake_upcase_char`'s writes, which the C makes in the String it
-    # parses: `bytes` in place from byte `at`.
-    #
-    # ponytail: the C writes into a frozen String too, which Ruby cannot,
-    # so a frozen one is left as it was, and a header name `execute` reads
-    # in two calls on it keeps the first call's part as sent. Puma parses
-    # its own unfrozen buffer. Upgrade: `byru-ext` writing a String's
-    # bytes.
-    def upcased(data, at, bytes)
-      return if data.frozen?
-      tail = at + bytes.bytesize
-      patched = data.byteslice(0, at) << bytes.force_encoding(data.encoding) <<
-        data.byteslice(tail, data.bytesize - tail)
-      data.replace(patched)
-    end
-
     # `VALIDATE_MAX_LENGTH`'s raise, the length printed with `%d`.
     def too_long(name, len)
-      len = [len].pack("q").unpack1("l")
+      len = [len].pack("Q").unpack1("l")
       raise HttpParserError, "HTTP element #{name} is longer than the " \
                              "#{Byru::MAX_LENGTH_TEXT.fetch(name)} allowed length (was #{len})"
     end
@@ -312,12 +301,6 @@ module Puma
     OPENSSL_VERSION = constants[0]
     # Version of OpenSSL that Puma loaded with
     OPENSSL_LIBRARY_VERSION = constants[1]
-    # True if SSL3 is not available
-    OPENSSL_NO_SSL3 = constants[2] == "1"
-    # True if TLS1 is not available
-    OPENSSL_NO_TLS1 = constants[3] == "1"
-    # True if TLS1_1 is not available
-    OPENSSL_NO_TLS1_1 = constants[4] == "1"
 
     def self.check
       nil
@@ -441,12 +424,12 @@ module Puma
 
       # `engine_read`: decrypted bytes, nil when there are none yet.
       def read
-        kind, fields = Byru.records(Byru.engine_read(@__engine__)).first
-        case kind
-        when 0x44 then fields[0] # D
+        answer = Byru.engine_read(@__engine__).force_encoding(Encoding::BINARY)
+        case answer.getbyte(0)
+        when 0x44 then answer.byteslice(1, answer.bytesize) # D
         when 0x4e then nil # N
         when 0x4f then raise EOFError, "end of file reached" # O
-        else raise SSLError, fields[0]
+        else raise SSLError, answer.byteslice(1, answer.bytesize)
         end
       end
 
@@ -471,11 +454,11 @@ module Puma
       # `engine_extract`: encrypted bytes for the peer, nil when there are
       # none.
       def extract
-        kind, fields = Byru.records(Byru.engine_extract(@__engine__)).first
-        case kind
-        when 0x44 then fields[0] # D
+        answer = Byru.engine_extract(@__engine__).force_encoding(Encoding::BINARY)
+        case answer.getbyte(0)
+        when 0x44 then answer.byteslice(1, answer.bytesize) # D
         when 0x4e then nil # N
-        else raise SSLError, fields[0]
+        else raise SSLError, answer.byteslice(1, answer.bytesize)
         end
       end
 

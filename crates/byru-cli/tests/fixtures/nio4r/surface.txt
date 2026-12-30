@@ -1,4 +1,4 @@
-VERSION: ["2.7.5", "libev", false, true]
+VERSION: ["2.8.1", "libev", false, true]
 classes: [Object, Object, [NIO::ByteBuffer, Enumerable, Object]]
 errors: [IOError, IOError, IOError]
 backends: [Array, true]
@@ -48,8 +48,16 @@ backend 1 closed backend: IOError: "selector is closed"
 backend 1 closed register: IOError: "selector is closed"
 backend 1 closed select: IOError: "selector is closed"
 backend 1 closed wakeup: IOError: "selector is closed"
+backend 1 closed interests=: IOError: "selector is closed"
 backend 1 closed deregister: [true, true, false]
 backend 1 monitor close after selector: [nil, true, false]
+backend 1 Monitor.new registers: [true, [true]]
+backend 1 Monitor.new again: ArgumentError: "this IO is already registered with selector"
+backend 1 monitor initialize again: RuntimeError: "monitor is already initialized"
+backend 1 close in the block: [1, 1, true]
+backend 1 closed in the block, select: IOError: "selector is closed"
+backend 1 select in the block: [nil, 4]
+backend 1 raise in the block, then select: ["boom", 4, 2]
 backend 2 backend: true
 backend 2 empty: [true, false, false]
 backend 2 register: [NIO::Monitor, true, true, :r, false, false, true]
@@ -87,8 +95,16 @@ backend 2 closed backend: IOError: "selector is closed"
 backend 2 closed register: IOError: "selector is closed"
 backend 2 closed select: IOError: "selector is closed"
 backend 2 closed wakeup: IOError: "selector is closed"
+backend 2 closed interests=: IOError: "selector is closed"
 backend 2 closed deregister: [true, true, false]
 backend 2 monitor close after selector: [nil, true, false]
+backend 2 Monitor.new registers: [true, [true]]
+backend 2 Monitor.new again: ArgumentError: "this IO is already registered with selector"
+backend 2 monitor initialize again: RuntimeError: "monitor is already initialized"
+backend 2 close in the block: [1, 1, true]
+backend 2 closed in the block, select: IOError: "selector is closed"
+backend 2 select in the block: [nil, 4]
+backend 2 raise in the block, then select: ["boom", 4, 2]
 backend 3 backend: true
 backend 3 empty: [true, false, false]
 backend 3 register: [NIO::Monitor, true, true, :r, false, false, true]
@@ -126,8 +142,16 @@ backend 3 closed backend: IOError: "selector is closed"
 backend 3 closed register: IOError: "selector is closed"
 backend 3 closed select: IOError: "selector is closed"
 backend 3 closed wakeup: IOError: "selector is closed"
+backend 3 closed interests=: IOError: "selector is closed"
 backend 3 closed deregister: [true, true, false]
 backend 3 monitor close after selector: [nil, true, false]
+backend 3 Monitor.new registers: [true, [true]]
+backend 3 Monitor.new again: ArgumentError: "this IO is already registered with selector"
+backend 3 monitor initialize again: RuntimeError: "monitor is already initialized"
+backend 3 close in the block: [1, 1, true]
+backend 3 closed in the block, select: IOError: "selector is closed"
+backend 3 select in the block: [nil, 4]
+backend 3 raise in the block, then select: ["boom", 4, 2]
 register 42: TypeError: "no implicit conversion of Integer into IO"
 register nil: TypeError: "no implicit conversion of nil into IO"
 register string interest: TypeError: "wrong argument type String (expected Symbol)"
@@ -152,6 +176,7 @@ ByteBuffer.new nil: TypeError: "no implicit conversion from nil to integer"
 ByteBuffer.new string: TypeError: "no implicit conversion of String into Integer"
 ByteBuffer.new float: 2
 ByteBuffer.new big: RangeError: "integer 1099511627776 too big to convert to 'int'"
+ByteBuffer.new negative: ArgumentError: "negative capacity given"
 ByteBuffer.new no args: ArgumentError: "wrong number of arguments (given 0, expected 1)"
 inspect: "#<NIO::ByteBuffer:0x @position=0 @limit=16 @capacity=16>"
 <<: true
@@ -202,6 +227,7 @@ read_from: [8, 8, true]
 read_from full: NIO::ByteBuffer::OverflowError: "buffer is full"
 read_from 42: TypeError: "no implicit conversion of Integer into IO"
 read_from closed: IOError: "closed stream"
+read_from write end: Errno::EBADF: "Bad file descriptor - read"
 write_to: [8, 8, "ijabcdefgh"]
 write_to empty: NIO::ByteBuffer::UnderflowError: "no data remaining in buffer"
 write_to 42: TypeError: "no implicit conversion of Integer into IO"

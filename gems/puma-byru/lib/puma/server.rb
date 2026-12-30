@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require 'stringio'
-
 require_relative 'thread_pool'
 require_relative 'const'
 require_relative 'log_writer'
@@ -85,6 +83,7 @@ module Puma
       @reactor = nil
 
       @env_set_http_version = nil
+      @empty_rack_input = nil
 
       @options = if options.is_a?(UserFileDefaultOptions)
         options
@@ -107,8 +106,10 @@ module Puma
       @max_keep_alive            = @options[:max_keep_alive]
       @enable_keep_alives        = @options[:enable_keep_alives]
       @enable_keep_alives      &&= @queue_requests
+      @date_header               = @options[:date_header]
       @io_selector_backend       = @options[:io_selector_backend]
       @http_content_length_limit = @options[:http_content_length_limit]
+      @http_parser               = @options[:http_parser] || Puma.default_http_parser
       @continue_callback         = @options[:continue_callback]
       @allow_underscore_headers  = @options.fetch(:allow_underscore_headers, true)
       @cluster_accept_loop_delay = ClusterAcceptLoopDelay.new(
@@ -138,8 +139,6 @@ module Puma
       @binder = Binder.new(log_writer, @options)
 
       ENV['RACK_ENV'] ||= "development"
-
-      @mode = :http
 
       @precheck_closing = true
 
@@ -331,10 +330,10 @@ module Puma
       read = client.bytes_read
       if client.try_to_finish { shutdown_body_limit } || (shutdown && !client.can_close?)
         hand_to_thread_pool client
-      elsif shutdown || client.timeout == 0
+      elsif shutdown || (client.timeout == 0 && !(@first_data_timeout == 0 && client.in_data_phase && client.bytes_read > read))
         client.timeout!
       else
-        client.set_timeout(@first_data_timeout) if client.bytes_read > read
+        client.set_read_timeout(@first_data_timeout) if client.bytes_read > read
         false
       end
     rescue ConnectionError, EOFError
@@ -360,6 +359,7 @@ module Puma
     def handle_servers
       @env_set_http_version = Object.const_defined?(:Rack) && ::Rack.respond_to?(:release) &&
         Gem::Version.new(::Rack.release) < Gem::Version.new('3.1.0')
+      @empty_rack_input = @options[:nil_rack_input_on_empty_body] && !@env_set_http_version ? nil : Client::EmptyBody
 
       begin
         check = @check
@@ -491,9 +491,10 @@ module Puma
 
     # :nodoc:
     def new_client(io, sock)
-      client = Client.new(io, @binder.env(sock))
+      client = Client.new(io, @binder.env(sock), http_parser: @http_parser)
       client.listener = sock
       client.env_set_http_version = @env_set_http_version
+      client.empty_rack_input = @empty_rack_input
       client.http_content_length_limit = @http_content_length_limit
       client.supported_http_methods = @supported_http_methods
       client.allow_underscore_headers = @allow_underscore_headers
@@ -542,7 +543,7 @@ module Puma
 
         if @queue_requests && !client.eagerly_finish { shutdown_body_limit }
 
-          client.set_timeout(@first_data_timeout)
+          client.set_read_timeout(@first_data_timeout)
           if @reactor.add client
             close_socket = false
             return false
@@ -587,10 +588,17 @@ module Puma
                   end
                 end
               end
-            elsif @queue_requests
-              client.set_timeout @persistent_timeout
-              if @reactor.add client
+            else
+              if client.can_close?
+                client.set_timeout @persistent_timeout
+              else
+                client.set_read_timeout @first_data_timeout
+              end
+              if @queue_requests && @reactor.add(client)
                 close_socket = false
+              elsif shutting_down? && !client.can_close?
+                with_force_shutdown(client) { client.finish(@first_data_timeout) { shutdown_body_limit } }
+                can_loop = true
               end
             end
           end
@@ -644,8 +652,6 @@ module Puma
     rescue ThreadPool::ForceShutdown
       client.timeout!
     end
-
-    # :nocov:
 
     # Handle various error types thrown by Client I/O operations.
     def client_error(e, client, requests = 1)
@@ -802,9 +808,6 @@ module Puma
     end
 
     # below are 'delegations' to binder
-    # remove in Puma 7?
-
-
     def add_tcp_listener(host, port, optimize_for_latency = true, backlog = 1024)
       @binder.add_tcp_listener host, port, optimize_for_latency, backlog
     end
@@ -856,7 +859,7 @@ module Puma
       end
 
       @thread_pool&.with_mutex do
-        @thread_pool.min, @thread_pool.max = min, max
+        @thread_pool.update_min_max(min, max)
         @min_threads, @max_threads = min, max
       end
     end

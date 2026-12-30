@@ -1,6 +1,6 @@
 # Take what `crates/byru-cli/tests/puma.rs` serves on 127.0.0.1 in place of
 # rubygems.org (#116), lock `app/Gemfile` and `sinatra/Gemfile` against it
-# with Bundler, and record what CRuby with upstream Puma 8.1.2 answers:
+# with Bundler, and record what CRuby with upstream Puma 8.2.1 answers:
 #
 #   ruby crates/byru-cli/tests/fixtures/puma/build.rb [--suite]
 #
@@ -19,7 +19,7 @@
 #   from `../sinatra-lock`'s lockfile, so it keeps that fixture's versions and
 #   adds Puma in WEBrick's place.
 # - `surface.txt` is `surface.rb`'s output, and `sinatra.txt` the response
-#   `sinatra/app.rb` serves on Puma, on this Ruby with the locked gems
+#   `sinatra/app.rb` serves on Puma, less its `date` header, on this Ruby with the locked gems
 #   installed from rubygems.org into a scratch directory, Puma's C extension
 #   compiled, on Linux.
 # - With `--suite`, `suite.txt`: each test of Puma's own suite (`app/test/`,
@@ -31,7 +31,7 @@
 #   `gems/puma-byru/ext/puma_byru/examples/key_update_peer.rs`
 #   (`key_update_peer.rb`) in place of the C one it compiles, as on Byru.
 #
-# Opt-in, never run by CI: it needs the network, Ruby 4.0.9, Bundler, cargo
+# Opt-in, never run by CI: it needs the network, Ruby 4.0.10, Bundler, cargo
 # and a C compiler. The files it writes are committed.
 
 require "digest"
@@ -59,6 +59,8 @@ EXCLUDED = "/\\A(?:TestWorkerGemIndependence|TestIntegrationSSLSession)#" \
   "|TestIntegrationPumactl#test_control_gc_stats_(?:tcp|unix)" \
   "|TestRackUp::RackUp#test_(?:bin|rackup1)" \
   "|TestThreadPool#test_thread_name_linux)\\z/"
+# And a file neither loads, as `tests/puma.rs` says (its `LEFT_OUT`).
+LEFT_OUT = "test/test_pr_gate.rb"
 builtin = %w[bigdecimal json]
 
 # A first lock straight from rubygems.org, for the versions; then the index
@@ -73,11 +75,14 @@ def bundle_lock(dir, source, env_dir)
     "x86_64-darwin", exception: true, out: File::NULL)
 end
 
-# The app's Gemfile names Puma by its gemspec, which loads `lib/puma/const`:
-# a checkout's root for Bundler, upstream's `lib/` (puma-byru's) beside it.
+# The app's Gemfile names Puma by its gemspec, which loads `lib/puma/const`
+# and `test/gem_manifest`: a checkout's root for Bundler, upstream's `lib/`
+# (puma-byru's) beside it.
 def checkout(here, dir)
   FileUtils.cp(File.join(here, "app/puma.gemspec"), dir)
   FileUtils.cp_r(File.join(here, "../../../../../gems/puma-byru/lib"), dir)
+  FileUtils.mkdir_p(File.join(dir, "test"))
+  FileUtils.cp(File.join(here, "app/test/gem_manifest.rb"), File.join(dir, "test"))
 end
 
 locked = {}
@@ -96,7 +101,7 @@ end
 
 FileUtils.rm_rf(File.join(here, "index"))
 FileUtils.mkdir_p(File.join(here, "index/info"))
-versions = +"created_at: 2026-11-18T00:00:00Z\n---\n"
+versions = +"created_at: 2026-12-30T00:00:00Z\n---\n"
 locked.sort.each do |name, version|
   body = Net::HTTP.get(URI("https://rubygems.org/info/#{name}"))
   lines = body.lines.select { |line| line.start_with?("#{version} ", "#{version}-") }
@@ -187,7 +192,7 @@ Dir.mktmpdir do |dir|
     rescue Errno::ECONNREFUSED
       sleep 0.1
     end
-    File.binwrite(File.join(here, "sinatra.txt"), response)
+    File.binwrite(File.join(here, "sinatra.txt"), response.sub(/^date: .*\r\n/, ""))
   ensure
     Process.kill(:TERM, pid)
     Process.wait(pid)
@@ -200,6 +205,7 @@ Dir.mktmpdir do |dir|
     project = File.join(dir, "project")
     FileUtils.mkdir_p(project)
     FileUtils.cp_r(File.join(here, "app/test"), project)
+    FileUtils.rm(File.join(project, LEFT_OUT))
     FileUtils.cp(File.join(here, "app/puma.gemspec"), project)
     FileUtils.cp(File.join(here, "app/Gemfile"), project)
     FileUtils.cp(File.join(here, "app/Gemfile.lock"), project)

@@ -11,9 +11,9 @@
 [package]
 name = "nio4r-byru"
 description = "The native half of the nio4r-byru gem: epoll and kqueue through byru-ext."
-# The gem's version, 2.7.5.1, as SemVer: the upstream version and the
+# The gem's version, 2.8.1.1, as SemVer: the upstream version and the
 # revision as build metadata.
-version = "2.7.5+1"
+version = "2.8.1+1"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

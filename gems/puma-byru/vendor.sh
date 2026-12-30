@@ -31,9 +31,9 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 app="$here/../../crates/byru-cli/tests/fixtures/puma/app"
 tests="$app/test"
 ragel="$here/ext/puma_byru/ragel"
-version="8.1.2"
-gem_sha256="3a6d9a34c9a4d0175eabd11b703939b5d43ebe08bc2534ac7dfd4df33a6ceedc"
-source_sha256="ed3c9667092b5cefea2615342c355786feaac71805858d82e4dfb9f1ca5dad8a"
+version="8.2.1"
+gem_sha256="cc7dd32aa23331099407b3337600bc6e51612e6f7a0cc7d413f0e1e1fafed7b0"
+source_sha256="5a641d4979e4e238474577bf1fa68ea9b5bfaf858a15d47e3e6ddd95bb0612c1"
 ours="lib/puma/puma_http11.rb"
 grammar=(http11_parser.rl http11_parser_common.rl http11_parser.c)
 
@@ -93,6 +93,8 @@ if [[ "${1:-}" == "--check" ]]; then
   exit $status
 fi
 
+# All of `test/` is upstream's: start it empty, for the files upstream removed.
+rm -rf "$tests"
 cp -R "$tmp/data/lib/." "$here/lib/"
 mkdir -p "$here/bin" "$ragel" "$tests"
 cp -R "$tmp/data/bin/." "$here/bin/"

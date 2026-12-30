@@ -64,6 +64,25 @@ reads.
 
 ### Added
 
+- **Active Record runs on SQLite, and the sqlite3, puma and nio4r builds match
+  today's `rails new`** ([#131](https://github.com/ar4mirez/byru/issues/131)).
+  `SQLite3::Database#busy_handler` takes a block or a callable in
+  `sqlite3-byru`, where it raised `NotImplementedError`; Active Record sets one
+  on every connection. Other threads run while a handler sleeps, and a handler
+  may raise, throw, break or close its database. `sqlite3-byru` is 2.12.0.1,
+  for `sqlite3 2.12.0`, with SQLite 3.55.0; `puma-byru` is 8.2.1.1, for
+  `puma 8.2.1`, with its fixes to how requests are parsed; `nio4r-byru` is
+  2.8.1.1, for `nio4r 2.8.1`. A build stands in for that one version only: an
+  app that locks an older one is told there is no substitute, so update the
+  lockfile. None is on rubygems.org yet.
+
+- **An operator called with a dot takes `...`, and `at_exit` blocks see what the
+  one before raised** ([#131](https://github.com/ar4mirez/byru/issues/131)).
+  `def +(...) = records.+(...)`, as Active Record's relations define it, was
+  refused with "argument forwarding is not compiled yet". What an `at_exit`
+  block raises, an `exit` included, is `$!` in the blocks that run after it, as
+  in CRuby, where it stayed what ended the program.
+
 - **An app whose lockfile names json 3 installs and runs**
   ([#131](https://github.com/ar4mirez/byru/issues/131)). `rails new` locks
   json 3, and `byru install` stopped there, the built-in json being 2.18.0. Byru

@@ -41,7 +41,7 @@ tables = [
   ["indicies", "u8"], ["trans_targs", "u8"], ["trans_actions", "u8"]
 ]
 rust = +<<~HEAD
-  //! Written by `tables.sh` from upstream Puma 8.1.2's
+  //! Written by `tables.sh` from upstream Puma 8.2.1's
   //! `ext/puma_http11/http11_parser.rl`: Ragel 6.10's `-T0` tables for the
   //! `puma_parser` machine, the same machine as upstream's `-G2`
   //! `http11_parser.c`. Do not edit; run `tables.sh` again.

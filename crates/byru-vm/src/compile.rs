@@ -4529,7 +4529,7 @@ impl Compiler {
     }
 
     /// The operators #10 emits as instructions, when the shape is exactly one
-    /// of them. A `+` with a block or a splat is a send like any other.
+    /// of them. A `+` with a block, a splat or `...` is a send like any other.
     fn try_operator(&mut self, call: &byru_ast::Call) -> Result<bool, Unsupported> {
         let Some(receiver) = &call.receiver else {
             return Ok(false);
@@ -4556,7 +4556,10 @@ impl Compiler {
                     None if name == "__equal__" && self.is_core() => Insn::Equal,
                     None => return Ok(false),
                 };
-                if matches!(call.args[0].kind, ExprKind::Splat(_) | ExprKind::Hash(_)) {
+                if matches!(
+                    call.args[0].kind,
+                    ExprKind::Splat(_) | ExprKind::Hash(_) | ExprKind::ForwardingArgs
+                ) {
                     return Ok(false);
                 }
                 self.expr(receiver)?;

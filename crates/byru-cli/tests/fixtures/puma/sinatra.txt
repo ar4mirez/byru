@@ -6,4 +6,4 @@ x-frame-options: SAMEORIGIN
 connection: close
 content-length: 38
 
-Hello from Sinatra 4.2.1 on Puma 8.1.2
+Hello from Sinatra 4.2.1 on Puma 8.2.1

@@ -498,16 +498,16 @@ jobs:
       - uses: actions/checkout@v5
       - run: ./scripts/vendor-stdlib.sh --check
       # The same for the Ruby half of the sqlite3-byru gem (#113): upstream
-      # sqlite3 2.10.2's `lib/`, from its packaged gem.
+      # sqlite3 2.12.0's `lib/`, from its packaged gem.
       - run: ./gems/sqlite3-byru/vendor.sh --check
       # And for the pg-byru gem (#114): upstream pg 1.7.0's `lib/`, and the
       # SQLSTATE table generated from its `ext/errorcodes.def`.
       - run: ./gems/pg-byru/vendor.sh --check
-      # And for the nio4r-byru gem (#115): upstream nio4r 2.7.5's `lib/`,
+      # And for the nio4r-byru gem (#115): upstream nio4r 2.8.1's `lib/`,
       # from its packaged gem, and its `spec/`, from the release tag's source
       # archive, which `tests/nio4r.rs` runs.
       - run: ./gems/nio4r-byru/vendor.sh --check
-      # And for the puma-byru gem (#116): upstream Puma 8.1.2's `lib/` and
+      # And for the puma-byru gem (#116): upstream Puma 8.2.1's `lib/` and
       # `bin/`, from its packaged gem, and its HTTP parser's grammar, `test/`
       # and `puma.gemspec`, from the release tag's source archive, which
       # `tests/puma.rs` runs.

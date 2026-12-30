@@ -6,8 +6,8 @@ both are here, unchanged, from their upstream releases.
 ## nio4r's suite: `app/spec/`
 
 The `spec/` directory of [nio4r](https://github.com/socketry/nio4r) at the
-`v2.7.5` tag, verbatim: the source archive GitHub serves for that tag,
-SHA-256 `6b17580f7a84903b5c76a97bb926098cfeb012fd6189a0481f417df6d944d93f`,
+`v2.8.1` tag, verbatim: the source archive GitHub serves for that tag,
+SHA-256 `205417f025dcaf727245e13552461baa39fe65bd0faaa02b7d8e3d58ffbe2b70`,
 unpacked. nio4r's packaged gem does not carry its suite.
 `gems/nio4r-byru/vendor.sh` vendors it, and `vendor.sh --check`, which
 CI's drift job runs, fails when any file differs from upstream's.

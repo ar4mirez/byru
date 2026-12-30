@@ -91,10 +91,10 @@ Each item below is covered by tests in this repository: ruby/spec under `spec/`,
 - **Platforms.** Linux x86_64 and aarch64, macOS x86_64 and arm64. CI builds Byru and runs `cargo test` on Linux x86_64 and macOS arm64, and generates the ruby/spec table on Linux. There is no Windows support.
 - **C extensions.** CRuby C extensions do not load, and Byru has no CRuby C API. `byru install` does not compile gems' C extensions. The default gems that are C in CRuby are built in (see above). Other gems with C extensions need a Byru-native replacement: `byru install` fails, naming the gem, on one that has none.
 - **Sinatra** works. It installs from rubygems.org and serves on WEBrick (`crates/byru-cli/tests/install.rs`).
-- **Puma** runs through `puma-byru` (with `nio4r-byru`). On Linux, Puma's own test suite gets the same result as on CRuby 4.0.9, test for test, apart from tests that neither runtime can run (`tests/puma.rs`). Like the other Byru-native gems in [`gems/`](gems/) (`sqlite3-byru`, which a Sinatra app reads and writes SQLite through in `tests/sqlite3.rs`, and `pg-byru`), it is **not published to rubygems.org yet**. Until it is, you build both gems yourself and serve them from a gem source of your own ([docs/package-manager.md](docs/package-manager.md), section 6):
+- **Puma** runs through `puma-byru` (with `nio4r-byru`). On Linux, Puma's own test suite gets the same result as on CRuby 4.0.10, test for test, apart from tests that neither runtime can run (`tests/puma.rs`). Like the other Byru-native gems in [`gems/`](gems/) (`sqlite3-byru`, which a Sinatra app reads and writes SQLite through in `tests/sqlite3.rs`, and `pg-byru`), it is **not published to rubygems.org yet**. Until it is, you build both gems yourself and serve them from a gem source of your own ([docs/package-manager.md](docs/package-manager.md), section 6):
   1. Use the clone you built `byru` from, at the same commit, so that the gems match the binary ([Building from source](#building-from-source)).
-  2. In that clone, build both gems: `byru run gems/nio4r-byru/build.rb --out DIR` and `byru run gems/puma-byru/build.rb --out DIR`. They write `nio4r-byru-2.7.5.1-<platform>.gem` and `puma-byru-8.1.2.1-<platform>.gem`.
-  3. Serve a compact index, the format rubygems.org serves, with rubygems.org's `/info` lines for `puma` 8.1.2 and `nio4r` 2.7.5 (the versions the substitutes stand in for), lines for the two substitutes, and their `.gem` files. Byru reads a substitute only from the source the locked gem comes from, so pin both gems to that source in the Gemfile: `source "http://127.0.0.1:9293" do gem "puma", "8.1.2"; gem "nio4r", "2.7.5" end`.
+  2. In that clone, build both gems: `byru run gems/nio4r-byru/build.rb --out DIR` and `byru run gems/puma-byru/build.rb --out DIR`. They write `nio4r-byru-2.8.1.1-<platform>.gem` and `puma-byru-8.2.1.1-<platform>.gem`.
+  3. Serve a compact index, the format rubygems.org serves, with rubygems.org's `/info` lines for `puma` 8.2.1 and `nio4r` 2.8.1 (the versions the substitutes stand in for), lines for the two substitutes, and their `.gem` files. Byru reads a substitute only from the source the locked gem comes from, so pin both gems to that source in the Gemfile: `source "http://127.0.0.1:9293" do gem "puma", "8.2.1"; gem "nio4r", "2.8.1" end`.
   4. Install with `BYRU_SUBSTITUTES=puma,nio4r byru install`. `.byru/substitutions.json` lists what was substituted, and the lockfile still names upstream's `puma` and `nio4r`. The gem source is needed whenever `byru install` runs, not when the app does.
   5. Start Puma with `byru run .byru/gem_home/bin/puma`.
 
@@ -105,7 +105,7 @@ Each item below is covered by tests in this repository: ruby/spec under `spec/`,
 
 ## Building from source
 
-You need Rust 1.85 or newer, a C compiler, `pkg-config`, and OpenSSL 3 with its headers. The build refuses older OpenSSL versions and LibreSSL.
+You need Rust 1.88 or newer, a C compiler, `pkg-config`, and OpenSSL 3 with its headers. The build refuses older OpenSSL versions and LibreSSL.
 
 ```sh
 # Debian/Ubuntu: sudo apt-get install build-essential pkg-config libssl-dev

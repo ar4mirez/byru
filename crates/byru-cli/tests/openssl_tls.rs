@@ -8,7 +8,7 @@
 //! servers on 127.0.0.1 in threads: a handshake and a round trip, a
 //! certificate no store trusts, a host name the certificate does not name,
 //! `verify_callback` seeing, accepting and rejecting, `connect_nonblock`,
-//! what nio4r 2.7.5's SSLSocket spec does on TLS 1.2 and 1.3, and
+//! what nio4r 2.8.1's SSLSocket spec does on TLS 1.2 and 1.3, and
 //! `net/https` against the CA file and without it. Its output must be what
 //! ruby 4.0.9 prints, `fixtures/openssl_tls/tls.out` (regenerate it with
 //! `ruby fixtures/openssl_tls/tls.rb > fixtures/openssl_tls/tls.out`).

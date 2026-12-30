@@ -77,6 +77,48 @@ class TestPluginSystemd < TestIntegration
     assert_message "STOPPING=1"
   end
 
+  def test_systemd_extend_timeout_until_ready
+    boot_gated_server({"PUMA_EXTEND_TIMEOUT_SEC" => "0.2"})
+
+    3.times { assert_equal "EXTEND_TIMEOUT_USEC=200000", next_message }
+    open_boot_gate
+
+    assert_equal "READY=1", next_message_except_extend
+    refute_message_within 0.5, /\AEXTEND_TIMEOUT_USEC=/
+
+    stop_server
+    assert_message "STOPPING=1"
+  end
+
+  def test_systemd_extend_timeout_max
+    boot_gated_server({"PUMA_EXTEND_TIMEOUT_SEC" => "0.2", "PUMA_EXTEND_TIMEOUT_MAX_SEC" => "0.5"})
+
+    extensions = []
+    while (msg = next_message(1))
+      extensions << Integer(msg.delete_prefix("EXTEND_TIMEOUT_USEC="))
+    end
+
+    assert_equal 200_000, extensions.first
+    assert_operator extensions.last, :<, 200_000
+    assert_operator extensions.size, :<=, 6
+    extensions.each { |usec| assert_includes 1..200_000, usec }
+
+    open_boot_gate
+    assert_message "READY=1"
+  end
+
+  def test_systemd_extend_timeout_stops_when_stopped
+    boot_gated_server({"PUMA_EXTEND_TIMEOUT_SEC" => "0.2"}, config: "raise_exception_on_sigterm false")
+
+    assert_equal "EXTEND_TIMEOUT_USEC=200000", next_message
+    Process.kill :TERM, @pid
+    assert_equal "STOPPING=1", next_message_except_extend
+    refute_message_within 0.5, /\AEXTEND_TIMEOUT_USEC=/
+
+    open_boot_gate
+    assert_message "READY=1"
+  end
+
   def test_systemd_cluster_notify
     skip_unless :fork
     cli_server "-w2 test/rackup/hello.ru", env: @env
@@ -90,6 +132,32 @@ class TestPluginSystemd < TestIntegration
   end
 
   private
+
+  def boot_gated_server(env, config: nil)
+    @boot_gate = "#{tmp_path}.gate"
+    cli_server "test/rackup/boot_gate.ru", config: config, no_wait: true,
+      env: @env.merge("BOOT_GATE" => @boot_gate, **env)
+    wait_for_server_to_include 'Puma starting in single mode'
+  end
+
+  def open_boot_gate
+    File.write @boot_gate, ""
+  end
+
+  def next_message_except_extend
+    loop do
+      msg = next_message or flunk("no notification received")
+      return msg unless msg.start_with?("EXTEND_TIMEOUT_USEC=")
+    end
+  end
+
+  def refute_message_within(seconds, pattern)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + seconds
+    while (wait = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)) > 0
+      msg = next_message(wait)
+      refute_match pattern, msg if msg
+    end
+  end
 
   def assert_restarts_with_systemd(signal, workers: 2)
     skip_unless(:fork) unless workers.zero?
@@ -119,11 +187,10 @@ class TestPluginSystemd < TestIntegration
   # Read whole datagrams, since a single datagram may carry several
   # newline-separated messages, eg "READY=1\nWATCHDOG=1". Reading fewer bytes
   # than the datagram holds discards the remainder.
-  def assert_message(msg)
-    drop_status = !msg.start_with?('STATUS=')
-    # a hot restart execs the process, so allow it the same time to report as
-    # the wait_for_server_to_* helpers allow a boot
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + LOG_TIMEOUT
+  # A hot restart execs the process, so the default timeout allows it the same
+  # time to report as the wait_for_server_to_* helpers allow a boot.
+  def next_message(timeout = LOG_TIMEOUT, drop_status: true)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
 
     loop do
       # the plugin's status loop interleaves STATUS= messages every second
@@ -135,6 +202,98 @@ class TestPluginSystemd < TestIntegration
       @messages.concat @socket.sysread(512).split("\n")
     end
 
-    assert_equal msg, @messages.shift
+    @messages.shift
+  end
+
+  def assert_message(msg)
+    assert_equal msg, next_message(drop_status: !msg.start_with?('STATUS='))
+  end
+end
+
+class TestPluginSystemdUnit < PumaTest
+  def setup
+    require "puma/plugin"
+    require "puma/events"
+    require "puma/sd_notify"
+    @had_systemd_plugin = Puma::Plugins.instance_variable_get(:@plugins).key?("systemd")
+    @plugin = Puma::Plugins.find("systemd").new
+    @plugin.define_singleton_method(:in_background){}
+    @events = Puma::Events.new
+    @logs = []
+    @log_threads = []
+    log_writer = Object.new
+    logs = @logs
+    log_threads = @log_threads
+    log_writer.define_singleton_method(:log) do |msg|
+      logs << msg
+      log_threads << Thread.current
+    end
+    @launcher = Struct.new(:log_writer, :events).new(log_writer, @events)
+  end
+
+  def teardown
+    @plugin.send(:stop_extending)
+    unless @had_systemd_plugin
+      Puma::Plugins.instance_variable_get(:@plugins).delete("systemd")
+      $LOADED_FEATURES.delete_if { |f| f.end_with?("/puma/plugin/systemd.rb") }
+    end
+    super
+  end
+
+  def test_extend_timeout_notify_error_does_not_prevent_ready
+    ready_called = false
+    extend_called = Queue.new
+
+    with_temp_env("PUMA_EXTEND_TIMEOUT_SEC" => "10") do
+      Puma::SdNotify.stub(:extend_timeout, ->(_usec) {
+        extend_called << true
+        raise Puma::SdNotify::NotifyError, "socket error"
+      }) do
+        Puma::SdNotify.stub(:ready, -> { ready_called = true }) do
+          @plugin.start(@launcher)
+          extend_called.pop
+          @events.fire_after_booted!
+        end
+      end
+    end
+
+    assert ready_called, "expected Puma::SdNotify.ready to be called even after NotifyError"
+  end
+
+  def test_stop_extending_wakes_sleeping_thread_promptly
+    extend_called = Queue.new
+    ready_called = false
+
+    with_temp_env("PUMA_EXTEND_TIMEOUT_SEC" => "60") do
+      Puma::SdNotify.stub(:extend_timeout, ->(_usec) { extend_called << true }) do
+        Puma::SdNotify.stub(:ready, -> { ready_called = true }) do
+          @plugin.start(@launcher)
+          extend_called.pop
+
+          start_time = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          @events.fire_after_booted!
+          elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time
+
+          assert_operator elapsed, :<, 2.0, "expected stop_extending to wake sleeping thread immediately"
+        end
+      end
+    end
+
+    assert ready_called
+  end
+
+  def test_extend_timeout_logs_on_caller_thread_before_spawning
+    caller_thread = Thread.current
+
+    with_temp_env("PUMA_EXTEND_TIMEOUT_SEC" => "60") do
+      Puma::SdNotify.stub(:extend_timeout, ->(_usec){}) do
+        @plugin.start(@launcher)
+      end
+    end
+
+    idx = @logs.index { |m| m.include?("Extending systemd startup timeout") }
+    assert idx, "expected startup timeout extension log message"
+    assert_equal caller_thread, @log_threads[idx],
+      "expected startup timeout log to run on caller thread before spawning background thread"
   end
 end

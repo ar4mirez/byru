@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The sqlite3 gem's C extension (`ext/sqlite3/*.c` at 2.10.2), in Ruby, over
+# The sqlite3 gem's C extension (`ext/sqlite3/*.c` at 2.12.0), in Ruby, over
 # the SQLite calls of `SQLite3::Byru`, the gem's `.byru` extension
 # (`ext/sqlite3_byru`). `require "sqlite3"` loads this file where CRuby
 # loads `sqlite3_native.so`; the rest of `lib/` is upstream's, unchanged.
@@ -12,14 +12,24 @@
 # instance variables spelled `@__name__`, which `instance_variables` leaves
 # out as it leaves out a typed data struct, and freed by a finalizer.
 #
-# ponytail: what calls back into Ruby from inside SQLite is not here, because
-# `byru-ext` cannot call a Ruby method: `create_function`,
-# `create_aggregate`, `define_aggregator`, `collation`, `trace`, a block
-# given to `busy_handler` (so `busy_handler_timeout=`), `authorizer=` with
-# an authorizer, and `statement_timeout=`, each a NotImplementedError that
-# says so; nor `SQLite3::Backup`, `serialize` and `deserialize`. Upgrade: a
-# call-a-method entry in `byru-ext`'s API, then each in the C extension's
-# shape.
+# A busy handler is Ruby that SQLite asks for in the middle of a call. The
+# extension suspends the call there and answers `Byru::WAITING`, and
+# `Byru.busy` calls the handler and hands SQLite its answer until the call
+# ends. The handler runs in no SQLite frame, so it may sleep, switch threads
+# or fibers, raise or throw; what leaves it goes on once SQLite has been told
+# to stop waiting and has returned, as the C extension's `rb_protect` and
+# `rb_jump_tag` have it. Where the C extension crashes or hangs, this does
+# not: a statement cannot be used from its own busy handler, a connection
+# waiting on one thread is a BusyException on another, and once the handler
+# has closed the connection it is not called again.
+#
+# ponytail: the rest of what calls back into Ruby from inside SQLite is not
+# here, because `byru-ext` cannot call a Ruby method: `create_function`,
+# `create_aggregate`, `define_aggregator`, `collation`, `trace`, `authorizer=`
+# with an authorizer, and `statement_timeout=`, each a NotImplementedError
+# that says so; nor `SQLite3::Backup`, `serialize` and `deserialize`.
+# Upgrade: suspend the call in each callback as the busy handler does, then
+# each in the C extension's shape.
 
 unless RUBY_ENGINE == "byru"
   raise LoadError, "sqlite3-byru is the sqlite3 gem for Byru and loads only there; " \
@@ -61,9 +71,9 @@ module SQLite3
 
   # The library is the amalgamation compiled into the extension, so the
   # version it was compiled with is the one loaded.
-  SQLITE_VERSION = Byru.libversion
+  SQLITE_VERSION = Byru.libversion.freeze
   SQLITE_VERSION_NUMBER = Byru.libversion_number
-  SQLITE_LOADED_VERSION = Byru.libversion
+  SQLITE_LOADED_VERSION = Byru.libversion.freeze
   SQLITE_PACKAGED_LIBRARIES = true
   SQLITE_PRECOMPILED_LIBRARIES = true
 
@@ -74,6 +84,12 @@ module SQLite3
 
     def libversion
       Byru.libversion_number
+    end
+
+    # Each Ractor opens its own connections: the extension keeps nothing
+    # between them, and SQLite is compiled threadsafe.
+    def ractor_safe?
+      Byru.threadsafe != 0
     end
 
     def threadsafe
@@ -102,6 +118,10 @@ module SQLite3
 
     ROW = 100
     DONE = 101
+
+    # What a call answers in place of a result code when SQLite asks for the
+    # busy handler.
+    WAITING = -1
 
     INT64 = (-2**63)..(2**63 - 1)
 
@@ -153,17 +173,59 @@ module SQLite3
         raise exception
       end
 
+      # What the block, one extension call made after a failed one, answers;
+      # `refused` if another thread's call has started waiting in its busy
+      # handler since, so that the first failure is still the one raised.
+      def after_failure(refused)
+        yield
+      rescue BusyException
+        refused
+      end
+
       # exception.c's rb_sqlite3_raise: `errmsg` is the message, read as the
       # C string `rb_exc_new2` copies.
       def check(db, status)
         return if status & 0xff == 0
-        raise_status(status, db_errmsg(db))
+        raise_status(status, after_failure(errstr(status)) { db_errmsg(db) })
       end
 
       # statement.c's CHECK(sqlite3_db_handle(ctx->st), value).
       def check_stmt(stmt, status)
         return if status & 0xff == 0
-        raise_status(status, stmt_errmsg(stmt))
+        raise_status(status, after_failure(errstr(status)) { stmt_errmsg(stmt) })
+      end
+
+      # The result code of the SQLite call the block makes for `statement`, a
+      # statement's handle, `database`'s busy handler called for as long as
+      # SQLite asks. The call always ends before this does, however the
+      # handler leaves.
+      def busy(database, statement)
+        asked = false
+        status = yield
+        while status == WAITING
+          asked = true
+          handler = database.instance_variable_get(:@__sqlite3_busy_handler__)
+          count = stmt_waits(statement)
+          again = !handler.nil? && handler.__send__(:call, count) != false
+          status = nil
+          status = stmt_resume(statement, again)
+        end
+        status
+      ensure
+        stmt_give_up(statement, asked) if status.nil? || status == WAITING
+      end
+
+      # The same for a call whose failure the C extension does not look at,
+      # `sqlite3_reset` or `sqlite3_finalize`: whatever the handler left by,
+      # an exception, a `throw` or a `break`, is dropped, as there.
+      def busy_quietly(database, statement)
+        status = yield
+        return status unless status == WAITING
+        begin
+          busy(database, statement) { status }
+        ensure
+          return
+        end
       end
 
       def db_finalizer(state)
@@ -176,7 +238,7 @@ module SQLite3
 
       # database.c's close_or_discard_db: a connection carried across a
       # fork that can write is discarded rather than closed. `state` is
-      # `[handle, owner pid, readonly]`.
+      # `[handle, owner pid, readonly, what stops a copy]`.
       # Answers whether it discarded.
       def close_or_discard(state)
         handle, owner, readonly = state
@@ -208,6 +270,7 @@ module SQLite3
 
   class Database
     def collation(name, comparator)
+      open_db
       not_on_byru("SQLite3::Database#collation")
     end
 
@@ -228,6 +291,7 @@ module SQLite3
     end
 
     def trace(*)
+      open_db
       not_on_byru("SQLite3::Database#trace")
     end
 
@@ -236,10 +300,12 @@ module SQLite3
     end
 
     def define_function(name)
+      open_db
       not_on_byru("SQLite3::Database#define_function")
     end
 
     def define_function_with_flags(name, flags)
+      open_db
       not_on_byru("SQLite3::Database#define_function_with_flags")
     end
 
@@ -276,10 +342,8 @@ module SQLite3
       raise ArgumentError, "wrong number of arguments (given #{args.size}, expected 0..1)" if args.size > 1
       handler = args.first
       handler = block if handler.nil? && block
-      not_on_byru("SQLite3::Database#busy_handler with a handler") unless handler.nil?
-      # No handler is SQLite's own default, which a zero busy timeout puts
-      # back: both are the one busy handler slot.
-      Byru.check(db, Byru.db_busy_timeout(db, 0))
+      Byru.check(db, Byru.db_busy_handler(db, !handler.nil?))
+      @__sqlite3_busy_handler__ = handler
       self
     end
 
@@ -290,6 +354,7 @@ module SQLite3
     end
 
     def statement_timeout=(timeout)
+      open_db
       not_on_byru("SQLite3::Database#statement_timeout=")
     end
 
@@ -356,6 +421,7 @@ module SQLite3
 
     def run_pragma_utf16
       statement = Byru.stmt_new
+      # No busy handler is set on a connection this new.
       status = Byru.stmt_prepare(statement, open_db, "PRAGMA encoding = 'UTF-16'")
       status = Byru.stmt_step(statement) if status == 0
       status == Byru::DONE ? 0 : status
@@ -371,6 +437,7 @@ module SQLite3
     end
 
     def define_aggregator2(aggregator, name)
+      open_db
       not_on_byru("SQLite3::Database#create_aggregate")
     end
 
@@ -390,14 +457,15 @@ module SQLite3
       statement = Byru.stmt_new
       begin
         until rest.empty?
-          status = Byru.stmt_prepare(statement, db, rest)
+          status = Byru.busy(self, statement) { Byru.stmt_prepare(statement, open_db, rest) }
           if status != 0
-            Byru.raise_status(status, Byru.c_bytes(Byru.db_errmsg(db)))
+            message = Byru.after_failure(Byru.errstr(status)) { Byru.db_errmsg(open_db) }
+            Byru.raise_status(status, Byru.c_bytes(message))
           end
           rest = rest.byteslice(Byru.stmt_tail(statement)..)
           next unless Byru.stmt_open?(statement)
           names = nil
-          while (status = Byru.stmt_step(statement)) == Byru::ROW
+          while (status = Byru.busy(self, statement) { Byru.stmt_step(statement) }) == Byru::ROW
             count = Byru.stmt_column_count(statement)
             names ||= Array.new(count) { |i| Byru.c_bytes(Byru.stmt_column_name(statement, i)) }
             values = Array.new(count) do |i|
@@ -406,11 +474,11 @@ module SQLite3
             rows << (results_as_hash == true ? names.zip(values).to_h : values)
           end
           if status != Byru::DONE
-            message = Byru.c_bytes(Byru.db_errmsg(db))
-            Byru.stmt_finalize(statement)
-            Byru.raise_status(status, message)
+            message = Byru.after_failure(Byru.errstr(status)) { Byru.stmt_errmsg(statement) }
+            Byru.busy(self, statement) { Byru.stmt_finalize(statement) }
+            Byru.raise_status(status, Byru.c_bytes(message))
           end
-          Byru.stmt_finalize(statement)
+          Byru.busy(self, statement) { Byru.stmt_finalize(statement) }
         end
       ensure
         Byru.stmt_free(statement)
@@ -425,8 +493,14 @@ module SQLite3
 
     def load_extension_internal(file)
       db = open_db
-      status = Byru.db_load_extension(db, Byru.c_bytes(Byru.string_value(file)))
-      message = Byru.db_message(db)
+      file = Byru.c_bytes(Byru.string_value(file))
+      statement = Byru.stmt_new
+      begin
+        status = Byru.busy(self, statement) { Byru.db_load_extension(statement, db, file) }
+        message = Byru.stmt_message(statement)
+      ensure
+        Byru.stmt_free(statement)
+      end
       Byru.raise_status(status, message) if status & 0xff != 0
       self
     end
@@ -435,7 +509,11 @@ module SQLite3
     # first open with the finalizer that frees it.
     def connection_state
       @__sqlite3_state__ ||= begin
-        state = [Byru.db_new, Process.pid, false]
+        # ponytail: the Enumerator is what keeps the connection in its Ractor:
+        # a copy of one is a `Ractor::Error`, as a copy of a typed data struct
+        # is on CRuby, though the message names Enumerator. Upgrade: an object
+        # with native data in `byru-ext`, which a copy refuses by its class.
+        state = [Byru.db_new, Process.pid, false, [].each]
         ObjectSpace.define_finalizer(self, Byru.db_finalizer(state))
         state
       end
@@ -472,7 +550,7 @@ module SQLite3
 
     def close
       handle = open_stmt
-      Byru.stmt_finalize(handle)
+      Byru.busy_quietly(@__sqlite3_database__, handle) { Byru.stmt_finalize(handle) }
       self
     end
 
@@ -499,7 +577,10 @@ module SQLite3
                  elsif value.encoding == ::Encoding::UTF_16LE || value.encoding == ::Encoding::UTF_16BE
                    Byru.stmt_bind_text16(handle, index, value)
                  else
-                   Byru.stmt_bind_text(handle, index, value.encode(::Encoding::UTF_8))
+                   unless value.encoding == ::Encoding::UTF_8 || value.ascii_only?
+                     value = value.encode(::Encoding::UTF_8)
+                   end
+                   Byru.stmt_bind_text(handle, index, value)
                  end
                when Integer
                  if Byru::INT64.cover?(value)
@@ -519,7 +600,8 @@ module SQLite3
     end
 
     def reset!
-      Byru.stmt_reset(live_stmt)
+      handle = live_stmt
+      Byru.busy_quietly(@__sqlite3_database__, handle) { Byru.stmt_reset(handle) }
       @__sqlite3_done__ = false
       self
     end
@@ -535,16 +617,15 @@ module SQLite3
       return nil if @__sqlite3_done__
 
       internal = ::Encoding.default_internal
-      value = Byru.stmt_step(handle)
+      value = Byru.busy(@__sqlite3_database__, handle) { Byru.stmt_step(handle) }
       if value == Byru::DONE
         @__sqlite3_done__ = true
         return nil
       end
 
-      length = Byru.stmt_column_count(handle)
       list = []
       if value == Byru::ROW
-        length.times do |i|
+        Byru.stmt_column_count(handle).times do |i|
           list << case Byru.stmt_column_type(handle, i)
                   when 1 then Byru.stmt_column_int64(handle, i)
                   when 2 then Byru.stmt_column_double(handle, i).unpack1("E")
@@ -558,11 +639,19 @@ module SQLite3
                   end
         end
       else
-        Byru.stmt_reset(handle)
+        Byru.busy_quietly(@__sqlite3_database__, handle) { Byru.after_failure(value) { Byru.stmt_reset(handle) } }
         @__sqlite3_done__ = false
         Byru.check_stmt(handle, value)
       end
       list.freeze
+    end
+
+    def to_a
+      rows = []
+      while (row = step)
+        rows << row
+      end
+      rows
     end
 
     def done?
@@ -614,6 +703,21 @@ module SQLite3
 
     private
 
+    # `to_a`, each row a Hash by column name. The columns are asked for after
+    # the first step, which recompiles the statement if the schema changed.
+    def to_a_hash
+      rows = []
+      names = nil
+      while (row = step)
+        names ||= columns
+        raise TypeError, "wrong argument type #{names.class} (expected Array)" unless Array === names
+        hash = {}
+        names.each_with_index { |name, i| hash[name] = row[i] }
+        rows << hash
+      end
+      rows
+    end
+
     def column_decltype_downcased(index)
       name = Byru.stmt_column_decltype(live_stmt, Byru.num2int(index))
       name && -name.downcase(:ascii)
@@ -629,10 +733,14 @@ module SQLite3
       unless database && Byru.db_open?(database)
         raise SQLite3::Exception, "cannot use a closed database"
       end
-      status = Byru.stmt_prepare(handle, database, sql)
+      # SQLite reads a copy, which a busy handler that changes `sql` leaves alone.
+      sql = sql.dup.freeze unless sql.frozen?
+      status = Byru.busy(db, handle) { Byru.stmt_prepare(handle, database, sql) }
+      raise SQLite3::Exception, "cannot use a closed database" unless Byru.db_open?(database)
       if status & 0xff != 0
-        Byru.raise_status(status, Byru.c_bytes(Byru.db_errmsg(database)),
-          sql: Byru.c_bytes(sql), offset: Byru.db_error_offset(database))
+        message = Byru.after_failure(Byru.errstr(status)) { Byru.db_errmsg(database) }
+        offset = Byru.after_failure(-1) { Byru.db_error_offset(database) }
+        Byru.raise_status(status, Byru.c_bytes(message), sql: Byru.c_bytes(sql), offset: offset)
       end
       tail = sql.byteslice(Byru.stmt_tail(handle)..)
       Byru.c_bytes(tail).force_encoding(::Encoding::UTF_8)

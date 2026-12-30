@@ -7,8 +7,8 @@ upstream releases.
 ## Puma's suite: `app/test/` and `app/puma.gemspec`
 
 The `test/` directory and `puma.gemspec` of [Puma](https://github.com/puma/puma)
-at the `v8.1.2` tag, verbatim: the source archive GitHub serves for that tag,
-SHA-256 `ed3c9667092b5cefea2615342c355786feaac71805858d82e4dfb9f1ca5dad8a`,
+at the `v8.2.1` tag, verbatim: the source archive GitHub serves for that tag,
+SHA-256 `5a641d4979e4e238474577bf1fa68ea9b5bfaf858a15d47e3e6ddd95bb0612c1`,
 unpacked. Puma's packaged gem does not carry its suite, and the suite's
 Bundler fixtures name Puma by its path (`gem "puma", path:`), which needs
 the gemspec. `gems/puma-byru/vendor.sh` vendors them, and

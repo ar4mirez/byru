@@ -16,8 +16,8 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-version="2.10.2"
-sha256="f1ea68cd3287f8a49f39a088ac9e4bd0ef4e7f394c3d4a60dd4c7e44b0566964"
+version="2.12.0"
+sha256="7ab9cba9abd35ad1348d0c7f873041f2a7867c1f46dda295218556e75063207c"
 ours="lib/sqlite3/sqlite3_native.rb"
 
 tmp="$(mktemp -d)"
