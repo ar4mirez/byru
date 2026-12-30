@@ -6,6 +6,7 @@ require "tmpdir"
 $stderr = $stdout
 $stdout.sync = true
 D = File.realpath(Dir.mktmpdir)
+at_exit { FileUtils.rm_rf(D) }
 ENV["HOME"] = "#{D}/b"
 def show(l)
   a = begin; yield.inspect; rescue Exception => e; "#{e.class}: #{e.message.lines.first&.chomp}"; end

@@ -11609,7 +11609,7 @@ fn const_owners(
 }
 
 /// Whether another thread is part-way through the autoload of `name` on
-/// `owner` (`@__autoloading__`, kept by `Module#__autoload__`).
+/// `owner` (`@__autoloading__`, kept by `Module#__autoload_take__`).
 #[cold]
 #[inline(never)]
 fn autoloading_elsewhere(
@@ -11730,7 +11730,10 @@ fn autoload_definee<'h>(
         scope.classes().cref_base(frames[top].cref)
     };
     let name = frames[top].iseq.symbol_ids()[def.name as usize];
-    if scope.const_get_here(cbase, name).is_some() {
+    // One another thread's autoload has assigned is that autoload yet (#709).
+    if scope.const_get_here(cbase, name).is_some()
+        && !(scope.autoloads(name) && autoloading_elsewhere(scope, cbase, name)?)
+    {
         return Ok(None);
     }
     // Not `autoload_pending`: a file another thread is loading is waited for,

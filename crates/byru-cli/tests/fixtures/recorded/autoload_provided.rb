@@ -4,6 +4,7 @@
 require "tmpdir"
 $stderr = $stdout
 D = File.realpath(Dir.mktmpdir)
+at_exit { FileUtils.rm_rf(D) }
 def show(l)
   a = begin; yield.inspect; rescue Exception => e; "#{e.class}: #{e.message.lines.first&.chomp}"; end
   puts "#{l}: #{a.gsub(D, "DIR")}"

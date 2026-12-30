@@ -163,9 +163,7 @@ module Kernel
       # since a load that raised leaves the file to load here.
       owner = loaders[path]
       break unless owner && owner != me && __thread_status__(owner) != :dead
-      __await_load__(@__barriers__ ||= {}, path) do
-        loaders[path] == owner && __thread_status__(owner) != :dead
-      end
+      __await_feature__(path, owner)
     end
     if loaders.key?(path)
       # Still running in this thread: the file, or one it required, asked for
@@ -200,6 +198,11 @@ module Kernel
       loaded = true
     ensure
       loaders.delete(path)
+      handed = @__autoload_handed__&.delete(path)
+      unless handed.nil?
+        handed = handed.reject { |owner, name| owner.__autoload_referred__?(name, me) }
+        autoloads = autoloads.nil? ? handed : autoloads + handed
+      end
       begin
         # An autoload registered while the file ran may name it too.
         if autoloads || !registered.equal?(@__autoload_count__)
@@ -207,7 +210,7 @@ module Kernel
         end
       ensure
         __load_ended__(@__barriers__, path)
-        autoloads&.each { |owner, name| __autoload_ended__(owner, name) }
+        autoloads&.each { |owner, name| __autoload_ended__(owner, name, !loaded) }
       end
     end
     true
@@ -229,38 +232,73 @@ module Kernel
   # (#39's D3), by one hook at the top of `__require__`.
 
   # Wait on the barrier `barriers[key]` while the block answers true, or until
-  # the load it was made for ends: the next load of `key` has its own.
+  # the load it was made for ends: the next load of `key` has its own. Answers
+  # the barrier, whose last item is whether that load failed.
   def self.__await_load__(barriers, key)
-    barrier = (barriers[key] ||= [Thread::Mutex.new, Thread::ConditionVariable.new])
+    barrier = (barriers[key] ||= [Thread::Mutex.new, Thread::ConditionVariable.new, false])
     mutex, cond = barrier
     mutex.synchronize { cond.wait(mutex) while barrier.equal?(barriers[key]) && yield }
+    barrier
+  end
+
+  # Wait for the thread `owner` to load the file `path`. It is the one loading
+  # the autoloads of that file, so any this thread refers to are handed to it,
+  # or its `class C` would wait for this thread in turn. They end with the file.
+  def self.__await_feature__(path, owner)
+    me = __thread_current__
+    filed = @__autoload_features__ && @__autoload_features__[__feature_key__(path)]
+    referred = filed&.select do |module_, name|
+      next false unless module_.__autoload_referred__?(name, me)
+      entry = module_.__autoload_entry__(name)
+      found = entry && __search_required__(entry[0])
+      found && found[1] == path
+    end
+    begin
+      unless referred.nil? || referred.empty? || @__loaders__[path] != owner
+        runs = filed.any? { |module_, name| module_.__autoload_referred__?(name, owner) }
+        handed = ((@__autoload_handed__ ||= {})[path] ||= [])
+        referred.each { |pair| handed << pair if pair[0].__autoload_hand__(pair[1], owner, runs) }
+      end
+      __await_load__(@__barriers__ ||= {}, path) do
+        @__loaders__[path] == owner && __thread_status__(owner) != :dead
+      end
+    ensure
+      referred&.each { |module_, name| module_.__autoload_claim__(name) }
+    end
   end
 
   # The load `key` names has ended: wake every thread waiting on it.
-  def self.__load_ended__(barriers, key)
+  def self.__load_ended__(barriers, key, failed = false)
     barrier = barriers&.delete(key)
     return if barrier.nil?
+    barrier[2] = failed
     mutex, cond = barrier
     mutex.synchronize { cond.broadcast }
   end
 
   # Wait while another thread is part-way through the autoload of `name` on
-  # `owner`, whichever thread that comes to be.
+  # `owner`, whichever thread that comes to be. Answers whether that failed.
   def self.__await_autoload__(owner, name)
+    failed = false
     while owner.__autoloading_elsewhere__(name)
       table = (@__autoload_barriers__ ||= {}.compare_by_identity)
-      __await_load__(table[owner] ||= {}, name) { owner.__autoloading_elsewhere__(name) }
+      failed = __await_load__(table[owner] ||= {}, name) { owner.__autoloading_elsewhere__(name) }[2]
     end
+    failed
   end
 
   # The autoload of `name` on `owner` has ended, whether it defined the name
   # or not: the threads waiting on it look again.
-  def self.__autoload_ended__(owner, name)
+  def self.__autoload_ended__(owner, name, failed)
     owner.instance_variable_get(:@__autoloading__)&.delete(name)
+    __autoload_wake__(owner, name, failed)
+  end
+
+  def self.__autoload_wake__(owner, name, failed = false)
     table = @__autoload_barriers__
     barriers = table && table[owner]
     return if barriers.nil?
-    __load_ended__(barriers, name)
+    __load_ended__(barriers, name, failed)
     table.delete(owner) if barriers.empty?
   end
 
@@ -330,25 +368,23 @@ module Kernel
 
   # A file an autoload names is that autoload running, however it came to be
   # required: while it loads, the loading thread sees the names it registered
-  # as not yet defined. Answers the `[module, name]` pairs still waiting on it.
-  # A reference to one of them runs them all, and it is here, once its `require`
-  # runs a file of that name, that the thread is recorded as loading them: what
-  # the autoload calls its file may be spelled unlike what `require` finds.
+  # as not yet defined, and is recorded as loading them. Answers the
+  # `[module, name]` pairs that end with the file. A reference to one of them
+  # runs them all, and the one it is to ends with its `require`
+  # (`Module#__autoload__`), however the autoload spells its file.
   def self.__autoload_feature__(path, key, me)
     autoloads = __autoloads_naming__(path, key, me)
     return nil if autoloads.nil?
-    # One the program has assigned since is a constant already.
-    autoloads = autoloads.select { |owner, name| __reflect_const_lookup__(owner, name, false).nil? }
     referred = autoloads.any? { |owner, name| owner.__autoload_referred__?(name, me) }
+    # One the program has assigned since is a constant already.
+    autoloads = autoloads.select do |owner, name|
+      __reflect_const_lookup__(owner, name, false).nil? || owner.__autoload_resumed__?(name)
+    end
     autoloads.each do |owner, name|
       owner.instance_variable_get(:@__autoload_spent__).delete(name)
-      loading = owner.instance_variable_get(:@__autoloading__) ||
-                owner.instance_variable_set(:@__autoloading__, {})
-      loading[name] = me
-      owner.__autoload_resume__(name) if referred
+      owner.__autoload_take__(name, referred)
     end
-    Module.instance_variable_set(:@__autoloaded__, true) unless autoloads.empty?
-    autoloads
+    autoloads.reject { |owner, name| owner.__autoload_referred__?(name, me) }
   end
 
   # The file's load has ended. Loaded, its autoloads are spent: a name it

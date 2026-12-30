@@ -8,6 +8,7 @@ require "timeout"
 $stdout.sync = true
 Thread.report_on_exception = false
 D = File.realpath(Dir.mktmpdir)
+at_exit { FileUtils.rm_rf(D) }
 Dir.mkdir("#{D}/lib"); Dir.mkdir("#{D}/sub"); File.symlink("#{D}/lib", "#{D}/link")
 ENV["HOME"] = "#{D}/lib"
 $:.unshift("#{D}/link")
@@ -87,10 +88,6 @@ SPELL.each do |l, spell|
     WAIT.each_key { |k| try("#{w}, #{k} waits", [k], before: before, spell: spell) }
     try("#{w}, const_get read", ["M::X"], before: before, spell: spell, after: "M.const_get(:NAME).name", live: true)
     try("#{w}, const_source_location read", ["M::X"], before: before, spell: spell, after: "M.const_source_location(:NAME).last", live: true)
-    # A known difference, whatever the spelling: where Byru sees that the file
-    # a plain `require` loads is the autoload's, what the file assigned before
-    # it raised answers the waiting thread, and CRuby runs the file again.
-    next if before && l == "its real path"
     try("#{w}, raises", ["M::X"], before: before, spell: spell, raises: 1, live: true)
     try("#{w}, raises twice", ["M::X"], before: before, spell: spell, raises: 2)
     try("#{w}, three wait, raises", WAIT.keys, before: before, spell: spell, raises: 1, live: true)

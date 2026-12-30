@@ -182,6 +182,21 @@ fn a_thread_waiting_for_an_autoload_does_not_hold_up_its_load() {
     prints_what_ruby_does_compiled("autoload_waiting");
 }
 
+/// An autoload whose `require` is the program's own, and defines the constant
+/// without loading a file, is waited for until that `require` returns (#131).
+#[test]
+fn an_autoload_is_loading_until_the_programs_own_require_returns() {
+    prints_what_ruby_does("autoload_program_require");
+    prints_what_ruby_does_compiled("autoload_program_require");
+}
+
+/// The same for a namespace Zeitwerk makes of a directory (#131).
+#[test]
+fn a_namespace_zeitwerk_makes_of_a_directory_is_waited_for() {
+    prints_what_ruby_does("autoload_namespace");
+    prints_what_ruby_does_compiled("autoload_namespace");
+}
+
 /// `format` and `String#%` over what the engine writes in one pass and the
 /// forms on every side of that (#131).
 #[test]

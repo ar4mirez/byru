@@ -371,21 +371,38 @@ class Module
   # Nor is it pending once `$LOADED_FEATURES` provides its file, or a load
   # under way will, unless a reference in another thread waits for that load.
   # With `reference`, a load in another thread leaves it pending, and the
-  # `require` it leads to waits for that load.
-  def __autoload_pending__(symbol, reference = false)
+  # `require` it leads to waits for that load; and one that has `waited` for
+  # another thread's autoload, which failed, runs it whatever that loaded.
+  def __autoload_pending__(symbol, reference = false, waited = false)
     entry = __autoload_entry__(symbol)
     return nil if entry.nil? || __autoload_referred__?(symbol, __thread_current__)
     path = entry[0]
     loading = @__autoloading__
     unless loading.nil? || !loading.key?(symbol)
-      return loading[symbol] == __thread_current__ ? nil : path
+      return path unless loading[symbol] == __thread_current__
+      return nil if reference || !__autoload_referred_elsewhere__?(symbol)
+      return __reflect_const_lookup__(self, symbol, false).nil? ? path : nil
     end
     provided = __autoload_provided__(symbol, entry)
     unless provided.nil?
-      return nil unless reference ? Kernel.__loading_elsewhere__?(provided[1]) : __autoload_referred_elsewhere__?(symbol)
+      return nil unless reference ? (waited && provided[1].nil?) || Kernel.__loading_elsewhere__?(provided[1]) : __autoload_referred_elsewhere__?(symbol)
     end
     # Assigned since, by something other than its file: a constant now.
     __reflect_const_lookup__(self, symbol, false).nil? ? path : nil
+  end
+
+  # The path a reference to `symbol` is to require, once no other thread is
+  # loading it, or nil. One that waited for a load that failed requires it
+  # itself, as in CRuby, though a plain `require` left the constant assigned.
+  def __autoload_due__(symbol)
+    while true
+      waited = __autoloading_elsewhere__(symbol)
+      entry = __autoload_entry__(symbol)
+      failed = waited && Kernel.__await_autoload__(self, symbol)
+      path = __autoload_pending__(symbol, true, waited)
+      path = entry[0] if path.nil? && failed && !entry.nil? && !__autoload_referred__?(symbol, __thread_current__)
+      return path unless __autoloading_elsewhere__(symbol)
+    end
   end
 
   # Whether the file an autoload names is loaded or loading: CRuby's
@@ -425,8 +442,66 @@ class Module
   def __autoload_resume__(symbol)
     held = (@__autoload_held__ ||= {})
     kept = held[symbol]
+    return if true.equal?(kept)
     held[symbol] = true
-    __reflect_const_set__(self, symbol, kept[0], kept[1]) if Array === kept
+    (@__autoload_kept__ ||= {})[symbol] = kept
+    __reflect_const_set__(self, symbol, kept[0], kept[1]) unless kept.nil?
+  end
+
+  # Whether `symbol` is no more than what `__autoload_resume__` put back.
+  def __autoload_resumed__?(symbol)
+    kept = __autoload_kept__(symbol)
+    found = kept && __reflect_const_lookup__(self, symbol, false)
+    !found.nil? && found[0].equal?(kept[0])
+  end
+
+  # What the load of `symbol` under way started from, if one before it failed.
+  def __autoload_kept__(symbol)
+    held = @__autoload_held__
+    @__autoload_kept__[symbol] if !held.nil? && true.equal?(held[symbol])
+  end
+
+  # The opposite of `__autoload_resume__`, for a load that ran nothing.
+  def __autoload_suspend__(symbol)
+    held = @__autoload_held__
+    return if held.nil? || !true.equal?(held[symbol])
+    kept = __autoload_kept__(symbol)
+    resumed = __autoload_resumed__?(symbol)
+    held.delete(symbol)
+    return unless resumed
+    __reflect_const_remove__(self, symbol, true)
+    held[symbol] = kept
+  end
+
+  # Record this thread as the one loading `symbol`, in place of any other.
+  # With `referred`, what it assigns is the autoload's until that has ended.
+  def __autoload_take__(symbol, referred)
+    __autoload_suspend__(symbol) if __autoloading_elsewhere__(symbol)
+    (@__autoloading__ ||= {})[symbol] = __thread_current__
+    Module.instance_variable_set(:@__autoloaded__, true)
+    __autoload_resume__(symbol) if referred
+  end
+
+  # The same for a reference to `symbol`, unless another thread is loading it
+  # or it is a constant by now.
+  def __autoload_claim__(symbol)
+    return if __autoload_entry__(symbol).nil? || __autoloading_elsewhere__(symbol)
+    __autoload_take__(symbol, true) if __reflect_const_lookup__(self, symbol, false).nil?
+  end
+
+  # Record `thread`, which is running its file, as the one loading `symbol` in
+  # place of this one, before waiting for that. Answers whether it now is.
+  def __autoload_hand__(symbol, thread, referred)
+    if __autoloading_here__(symbol)
+      __autoload_suspend__(symbol)
+    elsif __autoloading_elsewhere__(symbol) || !__reflect_const_lookup__(self, symbol, false).nil?
+      return false
+    end
+    (@__autoloading__ ||= {})[symbol] = thread
+    Module.instance_variable_set(:@__autoloaded__, true)
+    __autoload_resume__(symbol) if referred
+    Kernel.__autoload_wake__(self, symbol)
+    true
   end
 
   # A load of `symbol` did not finish. One a plain `require` made defined an
@@ -449,10 +524,15 @@ class Module
     !loading.nil? && loading.key?(symbol) && loading[symbol] != __thread_current__
   end
 
+  def __autoloading_here__(symbol)
+    loading = @__autoloading__
+    !loading.nil? && loading[symbol] == __thread_current__
+  end
+
   # Whether `thread` is in a reference to `symbol`, in the `require` that
-  # makes. It is not the one loading the autoload, which `@__autoloading__`
-  # names, until that `require` runs the file (`Kernel.__autoload_feature__`):
-  # it may first wait for another thread's load of it.
+  # makes. It is the one loading the autoload too, which `@__autoloading__`
+  # names, but for while it waits for another thread's load of the file
+  # (`Kernel.__await_feature__`).
   def __autoload_referred__?(symbol, thread)
     threads = @__autoload_referred__ && @__autoload_referred__[symbol]
     !threads.nil? && threads.include?(thread)
@@ -471,14 +551,24 @@ class Module
     me = __thread_current__
     referred = (@__autoload_referred__ ||= {})
     (referred[symbol] ||= []) << me
+    loaded = false
     begin
+      __autoload_claim__(symbol)
       TOPLEVEL_BINDING.receiver.__send__(:require, path)
+      loaded = true
     ensure
       threads = referred[symbol]
       threads.delete(me)
       referred.delete(symbol) if threads.empty?
+      if __autoloading_here__(symbol)
+        begin
+          loaded ? __autoload_forget__(symbol) : __autoload_failed__(symbol)
+        ensure
+          Kernel.__autoload_ended__(self, symbol, !loaded)
+        end
+      end
     end
-    __autoload_forget__(symbol)
+    __autoload_forget__(symbol) unless __autoloading_elsewhere__(symbol)
     found = __reflect_const_lookup__(self, symbol, false)
     return found[0] unless found.nil?
     nil
@@ -488,8 +578,7 @@ class Module
   # this, then runs the definition again. The entry goes whether or not the
   # file defined the name, so that second run opens a class of its own.
   def __autoload_definee__(symbol)
-    Kernel.__await_autoload__(self, symbol)
-    path = __autoload_pending__(symbol, true)
+    path = __autoload_due__(symbol)
     __autoload__(symbol, path) unless path.nil?
     __autoload_forget__(symbol)
     nil
@@ -516,14 +605,12 @@ class Module
   def __const_missing__(name, how, nesting)
     settled = false
     __const_owners__(how, nesting).each do |owner|
-      # Another thread is loading it: wait for that load, then look again.
-      if owner.__autoloading_elsewhere__(name)
-        Kernel.__await_autoload__(owner, name)
-        found = __const_again__(name, how, nesting)
-        return found[0] unless found.nil?
-      end
-      path = owner.__autoload_pending__(name, true)
+      waited = owner.__autoloading_elsewhere__(name)
+      path = owner.__autoload_due__(name)
       if path.nil?
+        # Another thread was loading it, and that load may have defined it.
+        found = waited ? __const_again__(name, how, nesting) : nil
+        return found[0] unless found.nil?
         # Its file is loaded, which the VM may not have known when it sent the
         # reference here: a constant further out answers.
         settled ||= !owner.__autoload_entry__(name).nil?
