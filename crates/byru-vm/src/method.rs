@@ -559,6 +559,10 @@ pub enum Native {
     /// the map says it has the file; nil when the map says none of them
     /// does. Without a map, `from` itself while it is in range.
     RequireMapScan,
+    /// `Kernel#__format_plain__(format, args)`: the String `format % args` is
+    /// when nothing about it is out of the ordinary, or nil. See
+    /// [`crate::format`].
+    FormatPlain,
     /// `Kernel#__refusal_boundary__(limit) { ... }`: run the block with a
     /// budget of `limit` instructions. A refusal inside it — something this
     /// VM cannot run yet, or running past the budget — ends the block and

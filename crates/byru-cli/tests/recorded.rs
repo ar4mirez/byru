@@ -155,3 +155,10 @@ fn an_autoload_that_raises_leaves_the_constant_an_autoload() {
     prints_what_ruby_does("autoload_raise");
     prints_what_ruby_does_compiled("autoload_raise");
 }
+
+/// `format` and `String#%` over what the engine writes in one pass and the
+/// forms on every side of that (#131).
+#[test]
+fn format_answers_as_ruby_does() {
+    prints_what_ruby_does("format_plain");
+}

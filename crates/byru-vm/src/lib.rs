@@ -89,6 +89,7 @@ pub mod euckr;
 pub mod euckr_table;
 pub mod ffi;
 pub mod float;
+pub mod format;
 pub mod heap;
 pub mod interp;
 pub mod iobuf;

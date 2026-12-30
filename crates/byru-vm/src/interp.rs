@@ -17235,6 +17235,11 @@ fn native_call<'h>(
             stack.push(value);
             Ok(None)
         }
+        Native::FormatPlain => {
+            let value = format_plain(scope, &call);
+            stack.push(value);
+            Ok(None)
+        }
         Native::RefusalBoundary => {
             let limit = call.args.first().and_then(|v| v.as_fixnum()).unwrap_or(0);
             if call.block == Value::NIL || limit <= 0 {
@@ -20402,6 +20407,7 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
             &["__require_map_scan__"],
             Native::RequireMapScan,
         ),
+        (Builtin::Kernel, &["__format_plain__"], Native::FormatPlain),
         (
             Builtin::Kernel,
             &["__refusal_boundary__"],
@@ -28699,6 +28705,49 @@ fn binding_eval(
 // ---------------------------------------------------------------------------
 // Loading files and the file system (#39)
 // ---------------------------------------------------------------------------
+
+/// `__format_plain__(format, args)`: see [`Native::FormatPlain`].
+fn format_plain(scope: &mut HandleScope<'_>, call: &Pending) -> Value {
+    use crate::format::Arg;
+    use crate::strings::{US_ASCII, ascii_compatible, valid};
+    let &[format, args] = call.args.as_slice() else {
+        return Value::NIL;
+    };
+    let Some(encoding) = string_encoding(scope, format).filter(|&encoding| encoding <= US_ASCII)
+    else {
+        return Value::NIL;
+    };
+    let format = string_bytes(scope, format).expect("it has an encoding");
+    if valid(encoding, &format) != Some(true) || heap_kind(scope, args) != Some(HeapKind::Array) {
+        return Value::NIL;
+    }
+    let args = array_elements_of(scope, args).unwrap_or_default().to_vec();
+    // Each String with its bytes copied out; an Integer beside none.
+    let mut read = Vec::with_capacity(args.len());
+    for arg in args {
+        if let Some(n) = arg.as_fixnum() {
+            read.push((n, None));
+            continue;
+        }
+        let Some(own) = string_encoding(scope, arg) else {
+            return Value::NIL;
+        };
+        let text = string_bytes(scope, arg).expect("it has an encoding");
+        // Appended, it leaves the result in the format's encoding.
+        if own != encoding && !(ascii_compatible(own) && text.is_ascii()) {
+            return Value::NIL;
+        }
+        read.push((0, Some(text)));
+    }
+    let args: Vec<Arg<'_>> = read
+        .iter()
+        .map(|(n, text)| text.as_deref().map_or(Arg::Int(*n), Arg::Str))
+        .collect();
+    match crate::format::plain(&format, &args) {
+        Some(out) => string_bytes_in(scope, Builtin::String.id(), &out, encoding),
+        None => Value::NIL,
+    }
+}
 
 /// `__require_map_scan__(dirs, file, from)`: see [`Native::RequireMapScan`].
 fn require_map_scan(scope: &mut HandleScope<'_>, call: &Pending) -> Result<Value, Error> {

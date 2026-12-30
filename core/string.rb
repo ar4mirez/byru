@@ -2847,8 +2847,11 @@ class String
     end
   end
 
+  # The plain formats, over Integers and Strings, are the primitive's
+  # (`crates/byru-vm/src/format.rs`); it answers nil for any other, having
+  # called nothing.
   def self.__format__(format, args)
-    Formatter.new(format, args).run
+    __format_plain__(format, args) || Formatter.new(format, args).run
   end
 end
 
