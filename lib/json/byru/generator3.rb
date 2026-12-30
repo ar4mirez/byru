@@ -333,7 +333,7 @@ module JSON
         def sort_keys_config(value)
           if ::Proc === value
             value
-          elsif value.equal?(true)
+          elsif true.equal?(value)
             State.__procs__[0]
           elsif value
             raise TypeError, "The `sort_keys` argument must be a boolean or a Proc"
@@ -443,13 +443,13 @@ module JSON
             elsif klass.equal?(::Integer)
               @buffer << (@rfc8785 ? formatted(obj) : obj.to_s)
               return
-            elsif obj.nil?
+            elsif klass.equal?(::NilClass)
               @buffer << "null"
               return
-            elsif obj.equal?(false)
+            elsif klass.equal?(::FalseClass)
               @buffer << "false"
               return
-            elsif obj.equal?(true)
+            elsif klass.equal?(::TrueClass)
               @buffer << "true"
               return
             elsif klass.equal?(::Hash)
@@ -486,7 +486,8 @@ module JSON
 
         # `generate_call_to_json`.
         def call_to_json(obj, depth)
-          return false unless obj.respond_to?(:to_json)
+          responds = defined?(obj.respond_to?) ? obj.respond_to?(:to_json) : ::Hash.__responds__(obj, :to_json)
+          return false unless responds
           unless @spilled
             @spilled = true
             @state = State.allocate.__restore__(@state.__config__)
@@ -542,14 +543,15 @@ module JSON
             hash = sorted(@sort_keys, hash)
           end
           depth = increase(depth)
-          if hash.empty?
+          pairs = hash.__pairs__
+          if pairs.empty?
             @buffer << "{}"
             return
           end
           @buffer << "{"
           first_type = nil
           mixed = false
-          hash.each_pair do |key, val|
+          pairs.each do |key, val|
             type = key_type(key)
             if first_type
               @buffer << ","
@@ -627,22 +629,23 @@ module JSON
           text = key.to_s
           refresh
           return text if ::String === text
-          raise TypeError, "can't convert #{key.class} to String (#{key.class}#to_s gives #{text.class})"
+          klass = ::Kernel.__class_of__(key)
+          raise TypeError, "can't convert #{klass} to String (#{klass}#to_s gives #{::Kernel.__class_of__(text)})"
         end
 
         # `generate_json_array`.
         def array(array, depth)
           return if @native && __json_generate__(array, @buffer, depth, @native)
           depth = increase(depth)
-          if array.empty?
+          if array.__size__ == 0
             @buffer << "[]"
             return
           end
           @buffer << "["
           @buffer << @array_nl if @array_nl
           index = 0
-          while index < array.size
-            element = array[index]
+          while index < array.__size__
+            element = array.__aref__(index)
             if index > 0
               @buffer << ","
               @buffer << @array_nl if @array_nl
@@ -665,7 +668,7 @@ module JSON
           else
             if @strict && @as_json
               casted = call_as_json(obj, false)
-              unless casted.equal?(obj)
+              unless obj.__identical__(casted)
                 value(casted, increase(depth))
                 return
               end
@@ -702,7 +705,7 @@ module JSON
         def convert(text, as_json_called, key)
           if !as_json_called && @strict && @as_json
             coerced = call_as_json(text, false)
-            unless coerced.equal?(text)
+            unless text.__identical__(coerced)
               if ::String === coerced
                 raise GeneratorError.new(INVALID, text) unless valid?(coerced)
               elsif key

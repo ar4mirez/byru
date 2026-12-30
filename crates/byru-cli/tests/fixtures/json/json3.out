@@ -227,6 +227,25 @@ bad indent: TypeError: "wrong argument type Integer (expected String)"
 bad depth: ArgumentError: "depth must be >= 0 (got -1)"
 frozen state: FrozenError: "can't modify frozen JSON::Ext::Generator::State: #<JSON::Ext::Generator::State:0x...>"
 dup: ["x", "y"]
+== a value's own methods
+nil? true: "[{\"guest\":true},1]"
+nil? true, as_json: "[7]"
+nil? true, strict: JSON::GeneratorError: "Null not allowed in JSON"
+equal? true: "[\"same\",{\"k\":\"same\"}]"
+equal? true from as_json: "[\"called\"]"
+equal? true as sort_keys: TypeError: "The `sort_keys` argument must be a boolean or a Proc"
+no nil?: "[\"no nil?\"]"
+no respond_to?: "[\"no respond_to?\"]"
+respond_to? false: "[\"says no\"]"
+BasicObject with to_json: "[\"proxy\"]"
+BasicObject: NoMethodError: "undefined method 'to_s' for an instance of BasicObject"
+BasicObject key: TypeError: "can't convert ProxyKey to String (ProxyKey#to_s gives Integer)"
+Array subclass: ["[1,2]", "[\n [\n  1,\n  2\n ]\n]"]
+Array subclass of objects: "[{\"guest\":true},2]"
+Hash subclass: ["{\"a\":\"Object\"}", "[{\"a\": \"Object\"}]"]
+Hash subclass of objects: "{\"a\":{\"guest\":true},\"b\":2}"
+String subclass: "[\"abc\",{\"k\":1}]"
+nil, true, false: "[null,true,false,{\"\":null}]"
 == a library's to_json
 generate: "{\"a\":\"at noon\",\"b\":[1.5,\"x\",null,\"s\",\"1..2\"]}"
 pretty: "[\n  \"at noon\",\n  {\n    \"a\": 1\n  }\n]"

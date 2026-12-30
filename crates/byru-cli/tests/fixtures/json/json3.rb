@@ -135,6 +135,40 @@ show("bad depth") { JSON::State.new.depth = -1 }
 show("frozen state") { JSON::State.new.freeze.indent = "x" }
 show("dup") { s = JSON::State.new(indent: "x"); d = s.dup; d.indent = "y"; [s.indent, d.indent] }
 
+puts "== a value's own methods"
+# The generator reads the value itself: what these say of themselves is not
+# asked, `respond_to?` and `to_json` apart.
+class Null; def nil? = true; def to_json(*) = '{"guest":true}'; end
+class Same; def equal?(o) = true; def to_json(*) = '"same"'; end
+class NoNil; undef_method :nil?; def to_json(*) = '"no nil?"'; end
+class NoRespondTo; undef_method :respond_to?; def to_json(*) = '"no respond_to?"'; end
+class SaysNo; def respond_to?(*) = false; def to_json(*) = '"unasked"'; def to_s = "says no"; end
+class Proxy < BasicObject; def to_json(*) = '"proxy"'; end
+class ProxyKey < BasicObject; def to_s = 5; end
+class Page < Array; def size = 0; def empty? = true; def [](i) = raise("[]"); def each = raise("each"); end
+class Opts < Hash; def size = 0; def empty? = true; def each_pair = raise("each_pair"); def each = raise("each"); end
+class Text < String; def nil? = true; end
+opts = Opts.new
+opts["a"] = Object.name
+show("nil? true") { JSON.generate([Null.new, 1]) }
+show("nil? true, as_json") { JSON::Coder.new { |o, *| 7 }.dump([Null.new]) }
+show("nil? true, strict") { JSON.generate([Null.new], strict: true) }
+show("equal? true") { JSON.generate([Same.new, {"k" => Same.new}]) }
+show("equal? true from as_json") { JSON.generate([Float::NAN], strict: true, as_json: ->(o, *) { Float === o ? Same.new : "called" }) }
+show("equal? true as sort_keys") { JSON::State.new(sort_keys: Same.new) }
+show("no nil?") { JSON.generate([NoNil.new]) }
+show("no respond_to?") { JSON.generate([NoRespondTo.new]) }
+show("respond_to? false") { JSON.generate([SaysNo.new]) }
+show("BasicObject with to_json") { JSON.generate([Proxy.new]) }
+show("BasicObject") { JSON.generate([BasicObject.new]) }
+show("BasicObject key") { JSON.generate({}.compare_by_identity.tap { |h| h[ProxyKey.new] = 1 }) }
+show("Array subclass") { [JSON.generate(Page.new([1, 2])), JSON.generate([Page.new([1, 2])], indent: " ", array_nl: "\n")] }
+show("Array subclass of objects") { JSON.generate(Page.new([Null.new, 2])) }
+show("Hash subclass") { [JSON.generate(opts), JSON.generate([opts], space: " ")] }
+show("Hash subclass of objects") { JSON.generate(Opts.new.merge!("a" => Null.new, "b" => 2)) }
+show("String subclass") { JSON.generate([Text.new("abc"), {Text.new("k") => 1}]) }
+show("nil, true, false") { JSON.generate([nil, true, false, {nil => nil}]) }
+
 puts "== a library's to_json"
 # Active Support includes one module in Object and in these classes, whose
 # `to_json` hands the generator's State on with `super`. json 3 has a `to_json`

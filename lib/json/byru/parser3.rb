@@ -411,7 +411,7 @@ module JSON
 
       def string_value(value) # :nodoc:
         return value if String === value
-        unless value.respond_to?(:to_str)
+        unless ::Hash.__responds__(value, :to_str)
           raise TypeError, "no implicit conversion of #{type_name(value)} into String"
         end
         converted = value.to_str
@@ -425,7 +425,7 @@ module JSON
         when nil then "nil"
         when true then "true"
         when false then "false"
-        else value.class.to_s
+        else ::Kernel.__class_of__(value).to_s
         end
       end
 
