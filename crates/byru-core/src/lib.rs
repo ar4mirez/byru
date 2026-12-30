@@ -224,6 +224,14 @@ const LIBRARIES: &[(&str, &str)] = &[
         include_str!("../../../lib/json/ext/parser.rb"),
     ),
     (
+        "json/byru/parser3",
+        include_str!("../../../lib/json/byru/parser3.rb"),
+    ),
+    (
+        "json/byru/generator3",
+        include_str!("../../../lib/json/byru/generator3.rb"),
+    ),
+    (
         "json/ext/generator",
         include_str!("../../../lib/json/ext/generator.rb"),
     ),

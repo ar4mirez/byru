@@ -35,6 +35,7 @@
 
 use std::collections::HashMap;
 use std::fmt;
+use std::num::NonZero;
 use std::sync::Arc;
 
 use crate::bytecode::BinOp;
@@ -1311,6 +1312,12 @@ impl Classes {
         out
     }
 
+    /// [`Classes::ancestors`] one at a time, without collecting them.
+    fn chain(&self, id: ClassId) -> impl Iterator<Item = ClassId> + '_ {
+        std::iter::successors(Some(id), |&class| self.entry(class).superclass)
+            .flat_map(|class| self.entry(class).own.iter().copied())
+    }
+
     /// Whether `module` is in [`Classes::ancestors`] of `id`, the class itself
     /// included: `Kernel#is_a?` and [`Classes::includes`]. Walks the chain in place
     /// rather than collecting it, since `is_a?` is asked constantly.
@@ -1772,46 +1779,78 @@ impl Classes {
     /// class the module has never heard of. Starting at `M`'s superclass, or at
     /// `B`'s, gets a different answer.
     ///
+    /// A module can be on one chain more than once, included in a class and,
+    /// later, in its superclass, and its `super` then reaches its own method
+    /// again from the next place (#131). So the caller says which of the
+    /// `owner`'s places the running method was found at, counted from 1, and
+    /// is told the same of the method found.
+    ///
     /// Uncached: the answer depends on the pair, not on the receiver's class
     /// alone, and `super` is rare next to an ordinary send. The inline caches
     /// key off a call site's class and serial, which cannot express this.
     #[must_use]
-    pub fn lookup_super(&self, id: ClassId, owner: ClassId, name: SymbolId) -> Option<Method> {
-        let chain = self.ancestors(id);
-        // `position` rather than an assumption that `owner` is on the chain at
-        // all: a method reached through a singleton class, or one whose owner
-        // was since removed from the chain, has no next step and `super` is a
+    pub fn lookup_super(
+        &self,
+        id: ClassId,
+        owner: ClassId,
+        place: NonZero<u16>,
+        name: SymbolId,
+    ) -> Option<(Method, NonZero<u16>)> {
+        // The last of them where the chain has fewer than it had.
+        let mut running = None;
+        let mut left = place.get();
+        for (at, class) in self.chain(id).enumerate() {
+            if class == owner {
+                running = Some(at);
+                left -= 1;
+                if left == 0 {
+                    break;
+                }
+            }
+        }
+        // Looked for rather than assumed to be on the chain at all: a method
+        // reached through a singleton class, or one whose owner was since
+        // removed from the chain, has no next step and `super` is a
         // `NoMethodError` rather than a wrong answer. A module's method bound
         // to an object whose class never included it is the exception: CRuby
         // runs it from an iclass in front of that class, so `super` searches
         // the whole chain (#27).
         let refined = self.refined_target(owner);
-        let at = match (chain.iter().position(|&c| c == owner), refined) {
+        let at = match (running, refined) {
             (Some(at), _) => at + 1,
             // A refinement's method goes on to the class it refines, and only
             // there: not to another refinement active where it was called
             // (#352). The class's own run, its prepended modules included.
             (None, Some(target)) => {
                 let first = self.entry(target).own.first().copied().unwrap_or(target);
-                chain.iter().position(|&c| c == first).unwrap_or(0)
+                self.chain(id).position(|class| class == first).unwrap_or(0)
             }
             (None, None) if self.kind(owner) == Kind::Module => 0,
             (None, None) => return None,
         };
-        for &next in &chain[at..] {
+        for (at, next) in self.chain(id).enumerate().skip(at) {
             if let Some(&(body, cref, visibility, origin)) = self.entry(next).methods.get(&name) {
                 // `super` past an `undef` finds nothing, measured: the chain
                 // stops here rather than continuing to the next definition.
                 if body == Value::UNDEF {
                     return None;
                 }
-                return Some(Method {
+                // Only a module can be there twice.
+                let before = if self.kind(next) == Kind::Module {
+                    let before = self.chain(id).take(at);
+                    before.filter(|&class| class == next).count()
+                } else {
+                    0
+                };
+                let place = u16::try_from(before + 1).unwrap_or(u16::MAX);
+                let method = Method {
                     owner: next,
                     body,
                     cref,
                     visibility,
                     origin,
-                });
+                };
+                return Some((method, NonZero::new(place)?));
             }
         }
         None

@@ -1,0 +1,234 @@
+== version
+VERSION: "3.3.2"
+classes: [JSON::Ext::Parser, JSON::Ext::Generator::State, JSON::Ext::Generator, JSON::Ext::ParserConfig, JSON::ResumableParser]
+removed: [nil, false, true, false]
+== values
+scalars: [nil, true, false, 0, 0, 1, -1, 3.25, -0.0, 100000.0, 100.0, 0.01, 0.1, Infinity, 0.0]
+big: [123456789012345678, -123456789012345678901234567890, 9.007199254740992e+15]
+strings: ["", "a", "é😀/\b\f\n\r\t\"\\", "\u0000", "é€😀"]
+keys order: {"b" => 1, "a" => {"c" => [1, {}]}}
+== errors
+error 0 "": JSON::ParserError: "unexpected end of input at line 1 column 1" 1/1 "$"
+error 1 " ": JSON::ParserError: "unexpected end of input at line 1 column 2" 1/2 "$"
+error 2 "\n": JSON::ParserError: "unexpected end of input at line 2 column 1" 2/1 "$"
+error 3 "[1,]": JSON::ParserError: "unexpected character: ']' at line 1 column 4" 1/4 "$[1]"
+error 4 "[1 2]": JSON::ParserError: "expected ',' or ']' after array value at line 1 column 4" 1/4 "$[0]"
+error 5 "{\"a\" 1}": JSON::ParserError: "expected ':' after object key at line 1 column 6" 1/6 "$.a"
+error 6 "{\"a\":1,}": JSON::ParserError: "expected object key, got: '}' at line 1 column 8" 1/8 "$"
+error 7 "{\"a\":1 \"b\"}": JSON::ParserError: "expected ',' or '}' after object value, got: '\"b\"}' at line 1 column 8" 1/8 "$.a"
+error 8 "{1:2}": JSON::ParserError: "expected object key, got '1:2}' at line 1 column 2" 1/2 "$"
+error 9 "{,}": JSON::ParserError: "expected object key, got ',}' at line 1 column 2" 1/2 "$"
+error 10 "{": JSON::ParserError: "expected object key, got EOF at line 1 column 2" 1/2 "$"
+error 11 "[": JSON::ParserError: "unexpected end of input at line 1 column 2" 1/2 "$[0]"
+error 12 "[\"a\tb\"]": JSON::ParserError: "invalid ASCII control character in string: \tb\"] at line 1 column 4" 1/4 "$[0]"
+error 13 "[\"a\nb\"]": JSON::ParserError: "invalid ASCII control character in string: \nb\"] at line 1 column 4" 1/4 "$[0]"
+error 14 "[\"a\\qb\"]": JSON::ParserError: "invalid escape character in string: '\\qb\"]' at line 1 column 4" 1/4 "$[0]"
+error 15 "[\"\\u12\"]": JSON::ParserError: "incomplete unicode character escape sequence at '\\u12\"]' at line 1 column 3" 1/3 "$[0]"
+error 16 "[\"ab\\u12zz\"]": JSON::ParserError: "incomplete unicode character escape sequence at '\\u12zz\"]' at line 1 column 5" 1/5 "$[0]"
+error 17 "[\"\\ud800\"]": JSON::ParserError: "incomplete surrogate pair at '\\ud800\"]' at line 1 column 3" 1/3 "$[0]"
+error 18 "[\"ab\\ud800\"]": JSON::ParserError: "incomplete surrogate pair at 'ab\\ud800\"]' at line 1 column 3" 1/3 "$[0]"
+error 19 "[\"\\ud800\\u0041\"]": JSON::ParserError: "invalid surrogate pair at '\\ud800\\u0041\"]' at line 1 column 3" 1/3 "$[0]"
+error 20 "[\"\\udc00\"]": JSON::ParserError: "unpaired trailing surrogate at '\\udc00\"]' at line 1 column 3" 1/3 "$[0]"
+error 21 "[\"abc": JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 6" 1/6 "$[0]"
+error 22 "[\"\\": JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 4" 1/4 "$[0]"
+error 23 "[01]": JSON::ParserError: "invalid number: '01]' at line 1 column 2" 1/2 "$[0]"
+error 24 "[-]": JSON::ParserError: "invalid number: '-]' at line 1 column 2" 1/2 "$[0]"
+error 25 "[1.]": JSON::ParserError: "invalid number: '1.]' at line 1 column 2" 1/2 "$[0]"
+error 26 "[1e]": JSON::ParserError: "invalid number: '1e]' at line 1 column 2" 1/2 "$[0]"
+error 27 "[.5]": JSON::ParserError: "unexpected character: '.5]' at line 1 column 2" 1/2 "$[0]"
+error 28 "[-Inf]": JSON::ParserError: "invalid number: '-Inf]' at line 1 column 2" 1/2 "$[0]"
+error 29 "[-Infinity]": JSON::ParserError: "invalid number: '-Infinity]' at line 1 column 2" 1/2 "$[0]"
+error 30 "[NaN]": JSON::ParserError: "unexpected token 'NaN]' at line 1 column 2" 1/2 "$[0]"
+error 31 "nul": JSON::ParserError: "unexpected token 'nul' at line 1 column 1" 1/1 "$"
+error 32 "truex": JSON::ParserError: "unexpected token at end of stream 'x' at line 1 column 5" 1/5 "$"
+error 33 "[1] x": JSON::ParserError: "unexpected token at end of stream 'x' at line 1 column 5" 1/5 "$"
+error 34 "[1x]": JSON::ParserError: "expected ',' or ']' after array value at line 1 column 3" 1/3 "$[0]"
+error 35 "/* c */ [1]": JSON::ParserError: "unexpected token '/*' at line 1 column 1" 1/1 "$"
+error 36 "[1] // c": JSON::ParserError: "unexpected token '//' at line 1 column 5" 1/5 "$"
+error 37 "/x": JSON::ParserError: "unexpected token '/x' at line 1 column 1" 1/1 "$"
+error 38 "\n\n  [1,\n   x]": JSON::ParserError: "unexpected character: 'x]' at line 4 column 4" 4/4 "$[1]"
+error 39 "[1,\r\n2,\n x]": JSON::ParserError: "unexpected character: 'x]' at line 3 column 2" 3/2 "$[2]"
+error 40 "[\u0000]": JSON::ParserError: "unexpected NULL byte:  at line 1 column 2" 1/2 "$[0]"
+error 41 "[\"\\\n\"]": JSON::ParserError: "Invalid unescaped newline character (\\n) in string: '\\' at line 1 column 3" 1/3 "$[0]"
+error 42 "[\"%s %d\"x]": JSON::ParserError: "expected ',' or ']' after array value at line 1 column 9" 1/9 "$[0]"
+error 43 "[xxéééééééééééééééé]": JSON::ParserError: "unexpected character: 'xxééééééééééééééé' at line 1 column 2" 1/2 "$[0]"
+error 44 "{\"a\":1,\"a\":2}": JSON::ParserError: "duplicate key \"a\" at line 1 column 1" 1/1 "$.a"
+error 45 "[1,\n{\"b\":[{\"x\":1,\"x\":2}]}]": JSON::ParserError: "duplicate key \"x\" at line 2 column 7" 2/7 "$[1].b[0].x"
+error 46 "{\"a\":[1,{\"b\":nope}]}": JSON::ParserError: "unexpected token 'nope}]}' at line 1 column 14" 1/14 "$.a[1].b"
+error 47 "{\"%s\":1,\"%s\":2}": JSON::ParserError: "duplicate key \"%s\" at line 1 column 1" 1/1 "$[\"%s\"]"
+cut 0: JSON::ParserError: "unexpected end of input at line 1 column 1" 1/1 "$"
+cut 1: JSON::ParserError: "expected object key, got EOF at line 1 column 2" 1/2 "$"
+cut 2: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 3" 1/3 "$"
+cut 3: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 4" 1/4 "$"
+cut 4: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 5" 1/5 "$"
+cut 5: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 6" 1/6 "$"
+cut 6: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 7" 1/7 "$"
+cut 7: JSON::ParserError: "expected ':' after object key at line 1 column 8" 1/8 "$.name"
+cut 8: JSON::ParserError: "unexpected end of input at line 1 column 9" 1/9 "$.name"
+cut 9: JSON::ParserError: "unexpected end of input at line 1 column 10" 1/10 "$.name"
+cut 10: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 11" 1/11 "$.name"
+cut 11: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 12" 1/12 "$.name"
+cut 12: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 12" 1/12 "$.name"
+cut 13: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 13" 1/13 "$.name"
+cut 14: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 14" 1/14 "$.name"
+cut 15: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 14" 1/14 "$.name"
+cut 16: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 15" 1/15 "$.name"
+cut 17: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 16" 1/16 "$.name"
+cut 18: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 17" 1/17 "$.name"
+cut 19: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 18" 1/18 "$.name"
+cut 20: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 19" 1/19 "$.name"
+cut 21: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 20" 1/20 "$.name"
+cut 22: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 21" 1/21 "$.name"
+cut 23: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 22" 1/22 "$.name"
+cut 24: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 23" 1/23 "$.name"
+cut 25: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 24" 1/24 "$.name"
+cut 26: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 25" 1/25 "$.name"
+cut 27: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 26" 1/26 "$.name"
+cut 28: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 27" 1/27 "$.name"
+cut 29: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 28" 1/28 "$.name"
+cut 30: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 29" 1/29 "$.name"
+cut 31: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 30" 1/30 "$.name"
+cut 32: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 31" 1/31 "$.name"
+cut 33: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 32" 1/32 "$.name"
+cut 34: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 33" 1/33 "$.name"
+cut 35: JSON::ParserError: "expected ',' or '}' after object value, got: EOF at line 1 column 34" 1/34 "$.name"
+cut 36: JSON::ParserError: "expected object key, got: EOF at line 1 column 35" 1/35 "$"
+cut 37: JSON::ParserError: "expected object key, got: EOF at line 1 column 36" 1/36 "$"
+cut 38: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 37" 1/37 "$"
+cut 39: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 38" 1/38 "$"
+cut 40: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 39" 1/39 "$"
+cut 41: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 40" 1/40 "$"
+cut 42: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 41" 1/41 "$"
+cut 43: JSON::ParserError: "expected ':' after object key, got: EOF at line 1 column 42" 1/42 "$.list"
+cut 44: JSON::ParserError: "unexpected end of input at line 1 column 43" 1/43 "$.list"
+cut 45: JSON::ParserError: "unexpected end of input at line 1 column 44" 1/44 "$.list"
+cut 46: JSON::ParserError: "unexpected end of input at line 1 column 45" 1/45 "$.list[0]"
+cut 47: JSON::ParserError: "expected ',' or ']' after array value at line 1 column 46" 1/46 "$.list[0]"
+cut 48: JSON::ParserError: "unexpected end of input at line 1 column 47" 1/47 "$.list[1]"
+cut 49: JSON::ParserError: "unexpected end of input at line 1 column 48" 1/48 "$.list[1]"
+cut 50: JSON::ParserError: "invalid number: '-' at line 1 column 48" 1/48 "$.list[1]"
+cut 51: JSON::ParserError: "expected ',' or ']' after array value at line 1 column 50" 1/50 "$.list[1]"
+cut 52: JSON::ParserError: "invalid number: '-2.' at line 1 column 48" 1/48 "$.list[1]"
+cut 53: JSON::ParserError: "expected ',' or ']' after array value at line 1 column 52" 1/52 "$.list[1]"
+cut 54: JSON::ParserError: "invalid number: '-2.5e' at line 1 column 48" 1/48 "$.list[1]"
+cut 55: JSON::ParserError: "expected ',' or ']' after array value at line 1 column 54" 1/54 "$.list[1]"
+cut 56: JSON::ParserError: "unexpected end of input at line 1 column 55" 1/55 "$.list[2]"
+cut 57: JSON::ParserError: "unexpected end of input at line 1 column 56" 1/56 "$.list[2]"
+cut 58: JSON::ParserError: "unexpected token 't' at line 1 column 56" 1/56 "$.list[2]"
+cut 59: JSON::ParserError: "unexpected token 'tr' at line 1 column 56" 1/56 "$.list[2]"
+cut 60: JSON::ParserError: "unexpected token 'tru' at line 1 column 56" 1/56 "$.list[2]"
+cut 61: JSON::ParserError: "expected ',' or ']' after array value at line 1 column 60" 1/60 "$.list[2]"
+cut 62: JSON::ParserError: "unexpected end of input at line 1 column 61" 1/61 "$.list[3]"
+cut 63: JSON::ParserError: "unexpected end of input at line 1 column 62" 1/62 "$.list[3]"
+cut 64: JSON::ParserError: "unexpected token 'n' at line 1 column 62" 1/62 "$.list[3]"
+cut 65: JSON::ParserError: "unexpected token 'nu' at line 1 column 62" 1/62 "$.list[3]"
+cut 66: JSON::ParserError: "unexpected token 'nul' at line 1 column 62" 1/62 "$.list[3]"
+cut 67: JSON::ParserError: "expected ',' or ']' after array value at line 1 column 66" 1/66 "$.list[3]"
+cut 68: JSON::ParserError: "unexpected end of input at line 1 column 67" 1/67 "$.list[4]"
+cut 69: JSON::ParserError: "unexpected end of input at line 1 column 68" 1/68 "$.list[4]"
+cut 70: JSON::ParserError: "expected object key, got EOF at line 1 column 69" 1/69 "$.list[4]"
+cut 71: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 70" 1/70 "$.list[4]"
+cut 72: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 71" 1/71 "$.list[4]"
+cut 73: JSON::ParserError: "expected ':' after object key at line 1 column 72" 1/72 "$.list[4].k"
+cut 74: JSON::ParserError: "unexpected end of input at line 1 column 73" 1/73 "$.list[4].k"
+cut 75: JSON::ParserError: "unexpected end of input at line 1 column 74" 1/74 "$.list[4].k"
+cut 76: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 75" 1/75 "$.list[4].k"
+cut 77: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 76" 1/76 "$.list[4].k"
+cut 78: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 77" 1/77 "$.list[4].k"
+cut 79: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 78" 1/78 "$.list[4].k"
+cut 80: JSON::ParserError: "expected ',' or '}' after object value, got: EOF at line 1 column 79" 1/79 "$.list[4].k"
+cut 81: JSON::ParserError: "expected ',' or ']' after array value at line 1 column 80" 1/80 "$.list[4]"
+cut 82: JSON::ParserError: "expected ',' or '}' after object value, got: EOF at line 1 column 81" 1/81 "$.list"
+cut 83: JSON::ParserError: "expected object key, got: EOF at line 1 column 82" 1/82 "$"
+cut 84: JSON::ParserError: "expected object key, got: EOF at line 1 column 83" 1/83 "$"
+cut 85: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 84" 1/84 "$"
+cut 86: JSON::ParserError: "unexpected end of input, expected closing \" at line 1 column 85" 1/85 "$"
+cut 87: JSON::ParserError: "expected ':' after object key, got: EOF at line 1 column 86" 1/86 "$.n"
+cut 88: JSON::ParserError: "unexpected end of input at line 1 column 87" 1/87 "$.n"
+cut 89: JSON::ParserError: "unexpected end of input at line 1 column 88" 1/88 "$.n"
+cut 90: JSON::ParserError: "expected ',' or '}' after object value, got: EOF at line 1 column 89" 1/89 "$.n"
+cut 91: JSON::ParserError: "invalid number: '0.' at line 1 column 88" 1/88 "$.n"
+cut 92: JSON::ParserError: "expected ',' or '}' after object value, got: EOF at line 1 column 91" 1/91 "$.n"
+== options
+allow_comments: [1, 2]
+unterminated comment: JSON::ParserError: "unterminated comment, expected closing '*/' at line 1 column 4" 1/4 "$[0]"
+allow_invalid_escape: ["q\n"]
+allow_control_characters: ["a\tb"]
+allow_trailing_comma: [1, {"a" => 1}]
+allow_nan: [NaN, Infinity, -Infinity]
+allow_duplicate_key: {"b" => 2, "a" => 1}
+symbolize_names: {a: {é: 1}}
+symbolize_names invalid: EncodingError: "invalid symbol in encoding UTF-8 :\"\\xFF\""
+freeze: [true, true, true]
+max_nesting: JSON::NestingError: "nesting of 3 is too deep" nil/nil nil
+max_nesting off: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+max_nesting default: [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+max_nesting negative: ArgumentError: "max_nesting must be >= 0 (got -1)"
+max_nesting string: TypeError: "no implicit conversion of String into Integer"
+unknown option: ArgumentError: "unknown keyword: create_additions"
+unknown options: ArgumentError: "unknown keyword: nope"
+decimal_class: [0.15e1, 2, 0.1e3]
+on_load bad: TypeError: "on_load must be a Proc"
+on_load: [{"a" => [10, {"b" => 2.5}]}, ["a", 1, "b", 2.5, {"b" => 2.5}, [10, {"b" => 2.5}], {"a" => [10, {"b" => 2.5}]}]]
+on_load before an error: [1, 2, "unexpected character: 'x]' at line 1 column 6"]
+binary source: ["é"]
+utf-16 source: ["é", 1]
+parse nil: TypeError: "no implicit conversion of nil into String"
+load: [nil, nil, [1], [1, [2]]]
+Coder: ["[\"Class\",{\"1\":\"Range\"}]", [1, 2.5]]
+== resumable
+pieces of 1: [[{"a" => [1, 2.5, "éé"], "b" => nil}, [true, -12], "x", 17], nil, "", true, 0]
+pieces of 2: [[{"a" => [1, 2.5, "éé"], "b" => nil}, [true, -12], "x", 17], nil, "", true, 0]
+pieces of 3: [[{"a" => [1, 2.5, "éé"], "b" => nil}, [true, -12], "x", 17], nil, "", true, 0]
+pieces of 7: [[{"a" => [1, 2.5, "éé"], "b" => nil}, [true, -12], "x", 17], nil, "", true, 0]
+pieces of 1000: [[{"a" => [1, 2.5, "éé"], "b" => nil}, [true, -12], "x", 17], nil, "", true, 0]
+unfinished: [[], {"a" => [1, {"b" => nil}]}, "\"cd", false, 19]
+comments: [[[1, 2]], nil, "", true, 0]
+error: JSON::ParserError: "unexpected token 'nope]'" 0/0 "$[1]"
+duplicate: JSON::ParserError: "duplicate key \"a\"" 0/0 "$.a"
+no value: ArgumentError: "no ready value"
+clear: [true, [2]]
+== generate
+types: "[1,2.5,\"x\",null,true,false,{\"a\":[]},\"sym\",1180591620717411303424,-0.0,1e+20,0.00000015]"
+escapes: "\"é\u2028/\\u0001\\u001f\\\"\\\\\\b\\f\\n\\r\\t😀\u007F\""
+script_safe: "\"é\u2028/\\u003c/script>\\u003cSCRIPT>\\u003c!--<b>\""
+ascii_only: "\"\\u00e9\\ud83d\\ude00\\u2028/\""
+ascii_only script_safe: "\"\\u00e9\\u003c/script>\""
+pretty: "{\n  \"b\": [\n    1,\n    {\n      \"d\": null,\n      \"c\": []\n    }\n  ],\n  \"a\": {}\n}"
+indent alone: "{\"b\":[1,{\"d\":null,\"c\":[]}],\"a\":{}}"
+indent and array_nl: "{\"b\":[\n    1,\n    {\"d\":null,\"c\":[]}\n  ],\"a\":{}}"
+indent and object_nl: "{\n  \"b\" : [1,{\n      \"d\" : null,\n      \"c\" : []\n    }],\n  \"a\" : {}\n}"
+sort_keys: ["{\"a\":{},\"b\":[1,{\"c\":[],\"d\":null}]}", "{\"a\":{},\"b\":[1,{\"c\":[],\"d\":null}]}"]
+sort_keys bad: TypeError: "The `sort_keys` argument must be a boolean or a Proc"
+rfc8785: "{\"a\":1000000000000000,\"b\":[1,1e+21,1e-7,0,333333333.3333333],\"é\":\"\u2028/\",\"😀\":1,\"דּ\":2}"
+rfc8785 big: "[1152921504606847000]"
+rfc8785 nan: JSON::GeneratorError: "NaN not allowed in JSON"
+rfc8785 with indent: ArgumentError: "indent cannot be used with rfc8785"
+unknown option: ArgumentError: "unknown keyword: escape_slash"
+nan: JSON::GeneratorError: "NaN not allowed in JSON"
+allow_nan: "[NaN,-Infinity]"
+mixed keys: JSON::GeneratorError: "detected duplicate key \"a\" in {a: 1, \"a\" => 2}"
+mixed keys allowed: "{\"a\":1,\"a\":2,\"1\":3,\"\":4}"
+invalid utf-8: JSON::GeneratorError: "source sequence is illegal/malformed utf-8"
+binary: JSON::GeneratorError: "\"\\xC3\" from ASCII-8BIT to UTF-8"
+latin-1: "\"é\""
+circular: JSON::NestingError: "nesting of 101 is too deep. Did you try to serialize objects with circular references?" nil/nil nil
+strict: JSON::GeneratorError: "#<Class:Object> not allowed in JSON"
+strict key: JSON::GeneratorError: "Integer not allowed as object key in JSON"
+as_json: "[\"1..2\",{\"k1\":\"Object\"},\"NaN\"]"
+Fragment: "{\"a\":[1, 2]}"
+to_json: "{\"x\":[[JSON::Ext::Generator::State,2]]}"
+to_json methods: ["[1,{\"a\":2}]", "1.5", "\"x\"", "null", "\"s\"", "\"Object\""]
+to IO: "[1,\"x\"]"
+== state
+defaults: {indent: "", space: "", space_before: "", object_nl: "", array_nl: "", as_json: false, allow_nan: false, ascii_only: false, max_nesting: 100, script_safe: false, strict: false, depth: 0, buffer_initial_length: 1024, sort_keys: false, rfc8785: false, allow_duplicate_key: false}
+configured: {indent: "  ", space: "", space_before: "", object_nl: "", array_nl: "", as_json: false, allow_nan: false, ascii_only: false, max_nesting: 5, script_safe: true, strict: false, depth: 1, buffer_initial_length: 1024, rfc8785: false, allow_duplicate_key: false}
+bad indent: TypeError: "wrong argument type Integer (expected String)"
+bad depth: ArgumentError: "depth must be >= 0 (got -1)"
+frozen state: FrozenError: "can't modify frozen JSON::Ext::Generator::State: #<JSON::Ext::Generator::State:0x...>"
+dup: ["x", "y"]
+== a library's to_json
+generate: "{\"a\":\"at noon\",\"b\":[1.5,\"x\",null,\"s\",\"1..2\"]}"
+pretty: "[\n  \"at noon\",\n  {\n    \"a\": 1\n  }\n]"
+with a State: ["[1,\"x\"]", "{\"a\":2}", "\"s\"", "1.5", "null", "true", "3", "\"1..2\""]
+without: ["library [1]", "library \"s\""]

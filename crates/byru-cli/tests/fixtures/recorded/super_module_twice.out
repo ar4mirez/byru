@@ -1,0 +1,39 @@
+[Low, M, Mid, M, Base]
+new: #<Low:XX @seen=[7, :M, :M]>
+plain: "M(M(Base1))"
+plain of the superclass: "M(Base1)"
+in_block: "M(M(Base1))"
+in_block of the superclass: "M(Base1)"
+in_nested: "M(M(Base1))"
+in_nested of the superclass: "M(Base1)"
+in_lambda: "M(M(Base1))"
+in_lambda of the superclass: "M(Base1)"
+in_ensure: "M(M(Base1))"
+in_ensure of the superclass: "M(Base1)"
+in_eval: "M(M(Base1))"
+in_eval of the superclass: "M(Base1)"
+fiber: "M(M(Base1))"
+fiber of the superclass: "M(Base1)"
+thread: "M(M(Base1))"
+thread of the superclass: "M(Base1)"
+defined: "M(M(Base1))"
+defined of the superclass: "M(Base1)"
+defined_block: "M(M(Base1))"
+defined_block of the superclass: "M(Base1)"
+aliased: "M(M(Base1))"
+aliased of the superclass: "M(Base1)"
+other: "M(M(Base1))"
+other of the superclass: "M(Base1)"
+again: "M(M(Base1M(M(Base0)))M(M(Base0)))"
+again of the superclass: "M(Base1M(Base0))"
+bare: "M(M(Base123))"
+later: ["Base1", "Base1", "Base1", "Base1"]
+asked: ["super", nil]
+missing: NoMethodError: super: no superclass method 'missing' for an instance of Low
+plain again: ["M(M(Base0))", "M(M(Base1))", "M(M(Base2))"]
+three places: [[M, Lowest, Low, M, Mid, M], "M(Lowest(M(M(Base1))))", #<Lowest:XX @seen=[2, :M, :M, :M]>]
+singleton: ["M(M(Base1))", "M(M(Base1))", "M(M(Base1))"]
+class methods: ["N(made1)", "made1", "made1"]
+method_missing: [:asks, :asks, :nothing]
+respond_to?: [true, false]
+to_s: "asks asks top"

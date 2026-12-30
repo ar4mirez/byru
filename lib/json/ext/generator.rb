@@ -33,6 +33,14 @@
 # Byru does not list in `instance_variables` or `inspect`, as a C struct is
 # not: upstream's `State#to_h` adds every listed instance variable to what it
 # answers.
+#
+# An app that locks json 3 has its own, as `json/ext/parser.rb` says.
+require "json/common"
+if JSON::VERSION.start_with?("3.")
+  require "json/byru/generator3"
+  return
+end
+
 module JSON
   module Ext
     module Generator

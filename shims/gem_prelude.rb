@@ -19,6 +19,21 @@ rescue LoadError => e
   warn "`RubyGems' were not loaded."
 else
   require "bundled_gems"
+
+  # In an app whose lock names json 3, `require "json"` is that json from the
+  # first line, before `Bundler.setup` too: json is a default gem, and
+  # `Kernel#require` activates the newest one installed. The other built-in
+  # gems have one version, which the load path ends with, and no need to be
+  # registered. The gemspec `byru install` writes for a built-in says that it
+  # is one; it is in a compiled app too, where the directory has no
+  # `.byru-gem`. A json 3 that a `gem install` left in a GEM_HOME is not Byru's.
+  if (home = ENV["GEM_HOME"]) &&
+      (path = Dir.glob("specifications/json-3{,.*}.gemspec", base: home).max) &&
+      File.read(File.join(home, path)).include?("Byru's built-in json 3")
+    spec = Gem::Specification.load(File.join(home, path))
+    spec.files = Dir.glob("lib/**/*.rb", base: spec.full_gem_path)
+    Gem.register_default_spec(spec)
+  end
 end if defined?(Gem)
 
 begin

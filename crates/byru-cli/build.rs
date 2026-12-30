@@ -8,9 +8,10 @@
 //! `stdlib/` never reads another's copy.
 //!
 //! The paths are laid out as ruby/ruby lays its tree out: `stdlib/libexec/`,
-//! Bundler's executable, stays `libexec/`, and the rest, the library, goes
-//! under `lib/`. `Bundler.setup` looks for its executable at `libexec/bundle`
-//! beside the `lib/` it was loaded from (#71).
+//! Bundler's executable, stays `libexec/`, and the library goes under `lib/`.
+//! `Bundler.setup` looks for its executable at `libexec/bundle` beside the
+//! `lib/` it was loaded from (#71). `stdlib/gems/`, the gems that are not on
+//! the load path of a program that does not lock them, stays `gems/`.
 
 use std::path::{Path, PathBuf};
 
@@ -27,7 +28,7 @@ fn main() {
     for relative in &files {
         let bytes = std::fs::read(stdlib.join(relative)).expect("a file under stdlib/ is readable");
         let path = relative.to_string_lossy().replace('\\', "/");
-        let name = if path.starts_with("libexec/") {
+        let name = if path.starts_with("libexec/") || path.starts_with("gems/") {
             path
         } else {
             format!("lib/{path}")

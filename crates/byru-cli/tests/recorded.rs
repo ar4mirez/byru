@@ -141,6 +141,14 @@ fn super_with_nothing_above_it_calls_method_missing() {
     prints_what_ruby_does_compiled("super_method_missing");
 }
 
+/// `super` from a module an object's ancestors have more than once, which is
+/// what `Object` and its subclasses including one module makes (#131).
+#[test]
+fn super_from_a_module_met_twice_goes_on_from_each_place() {
+    prints_what_ruby_does("super_module_twice");
+    prints_what_ruby_does_compiled("super_module_twice");
+}
+
 /// A constant whose autoload raised is an autoload still (#131).
 #[test]
 fn an_autoload_that_raises_leaves_the_constant_an_autoload() {

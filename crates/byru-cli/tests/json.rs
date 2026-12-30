@@ -5,6 +5,12 @@
 //! documents under every parser option, generates under every generator
 //! option, and prints 2,000 random doubles, and its output must be what ruby
 //! 4.0.9 prints, which is `fixtures/json/json.out`.
+//!
+//! json 3, which an app that locks it gets in place of that one, is the
+//! packaged gem's Ruby half, in `stdlib/gems/`, over `lib/json/byru/` and
+//! `crates/byru-vm/src/json3.rs`. `fixtures/json/json3.rb` is its check, run
+//! with that Ruby half on the load path; `builtin_gem.rs` checks that a lock
+//! puts it there.
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -17,17 +23,35 @@ fn fixtures() -> PathBuf {
 
 #[test]
 fn json_parses_and_generates_as_ruby_does() {
-    let output = Command::new(BYRU)
-        .arg("run")
-        .arg(fixtures().join("json.rb"))
-        .output()
-        .expect("byru runs");
+    let mut byru = Command::new(BYRU);
+    byru.arg("run").arg(fixtures().join("json.rb"));
+    prints(byru, "json.out");
+}
+
+/// Byru with json 3's Ruby half first on the load path.
+fn byru3() -> Command {
+    let lib = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../stdlib/gems/json-3.3.2/lib");
+    let mut byru = Command::new(BYRU);
+    byru.arg("-I").arg(lib);
+    byru
+}
+
+#[test]
+fn json_3_parses_and_generates_as_ruby_does() {
+    let mut byru = byru3();
+    byru.arg(fixtures().join("json3.rb"));
+    prints(byru, "json3.out");
+}
+
+/// `byru` succeeds and prints what CRuby printed to `fixtures/json/<expected>`.
+fn prints(mut byru: Command, expected: &str) {
+    let output = byru.output().expect("byru runs");
     assert!(
         output.status.success(),
         "byru failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
-    let expected = std::fs::read(fixtures().join("json.out")).expect("json.out is readable");
+    let expected = std::fs::read(fixtures().join(expected)).expect("the output is readable");
     let actual = output.stdout;
     if actual != expected {
         let expected = String::from_utf8_lossy(&expected);
@@ -38,7 +62,7 @@ fn json_parses_and_generates_as_ruby_does() {
             .position(|(e, a)| e != a)
             .unwrap_or_else(|| expected.lines().count().min(actual.lines().count()));
         panic!(
-            "output differs from ruby 4.0.9's at line {}:\n  ruby: {:?}\n  byru: {:?}",
+            "output differs from ruby's at line {}:\n  ruby: {:?}\n  byru: {:?}",
             first + 1,
             expected.lines().nth(first),
             actual.lines().nth(first)
@@ -82,6 +106,39 @@ fn a_million_levels_deep_parses_without_recursing() {
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
         "1000000\n[100000, 1]\n\"nesting of 101 is too deep\"\n"
+    );
+}
+
+/// The same of json 3's parser: with nesting unchecked no depth runs out of
+/// stack, nor in a parser called back at every value or fed in pieces.
+#[test]
+fn json_3_parses_a_million_levels_deep_without_recursing() {
+    let script = r#"
+        require "json"
+        depth = ->(x) { n = 0; x, n = x[0], n + 1 while Array === x; [n, x] }
+        n = 1_000_000
+        p depth[JSON.parse("[" * n + "1" + "]" * n, max_nesting: 0)]
+        m = 100_000
+        p depth[JSON.parse("[" * m + "1" + "]" * m, max_nesting: 0, on_load: ->(v) { v })]
+        parser = JSON::ResumableParser.new(max_nesting: 0)
+        ("[" * m).scan(/.{1,1000}/) { |piece| parser << piece; parser.parse }
+        parser << "1" + "]" * m
+        p parser.parse, depth[parser.value]
+        begin
+          JSON.parse("[" * n + "1" + "]" * n)
+        rescue JSON::NestingError => e
+          p e.message
+        end
+    "#;
+    let output = byru3().args(["-e", script]).output().expect("byru runs");
+    assert!(
+        output.status.success(),
+        "byru failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "[1000000, 1]\n[100000, 1]\ntrue\n[100000, 1]\n\"nesting of 101 is too deep\"\n"
     );
 }
 

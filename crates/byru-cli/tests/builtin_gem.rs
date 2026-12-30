@@ -8,7 +8,8 @@
 //! activates the locked specs and `require` loads Byru's built-ins. And the
 //! skew between the locked version and the built-in's: a different patch
 //! version is silent, a different minor warns, a different major fails before
-//! anything is written.
+//! anything is written. json is shipped at two majors, and the lock says which
+//! one an app gets.
 //!
 //! The fixture's rubygems.org is a server on 127.0.0.1 that has nothing and
 //! counts what it is asked, so nothing touches the network and a gem fetched
@@ -375,7 +376,7 @@ fn a_major_version_apart_fails_before_anything_is_written() {
         "major",
         &server,
         &[
-            ("json (2.18.0)", "json (3.0.0)"),
+            ("json (2.18.0)", "json (4.0.0)"),
             ("stringio (3.2.0)", "stringio (4.1.0)"),
         ],
     );
@@ -386,9 +387,9 @@ fn a_major_version_apart_fails_before_anything_is_written() {
     // Each gem a major version apart is named, not only the first.
     assert_eq!(
         stderr(&out),
-        "byru: install: Gemfile.lock pins json 3.0.0, and Byru's built-in json is 2.18.0: \
-         a different major version, whose Ruby half may expect other primitives than Byru's; \
-         `gem \"json\", \"~> 2.18.0\"` in the Gemfile keeps it to the built-in's version\n\
+        "byru: install: Gemfile.lock pins json 4.0.0, and Byru's built-in json is 2.18.0 or \
+         3.3.2: a different major version, whose Ruby half may expect other primitives than \
+         Byru's; `gem \"json\", \"~> 3.3.2\"` in the Gemfile keeps it to the built-in's version\n\
          byru: install: Gemfile.lock pins stringio 4.1.0, and Byru's built-in stringio is \
          3.2.0: a different major version, whose Ruby half may expect other primitives than \
          Byru's; `gem \"stringio\", \"~> 3.2.0\"` in the Gemfile keeps it to the built-in's version\n"
@@ -398,6 +399,172 @@ fn a_major_version_apart_fails_before_anything_is_written() {
     assert!(!sandbox.project().join(".byru").exists());
     assert!(!sandbox.project().join(".bundle").exists());
     assert!(!sandbox.home().join("builtin").exists());
+}
+
+/// A lock that names json 3 gets json 3: the packaged gem's Ruby half, in the
+/// GEM_HOME under the locked name, with nothing fetched or built.
+#[test]
+fn a_lock_with_json_3_installs_and_runs_json_3() {
+    let server = Server::start();
+    let sandbox = Sandbox::new("json-3", &server, &[("json (2.18.0)", "json (3.3.2)")]);
+    let lock = sandbox.read("Gemfile.lock");
+    let out = sandbox.install();
+    assert_eq!(
+        ok(&out, "byru install --frozen"),
+        "+ json 3.3.2\n+ stringio 3.2.0\n"
+    );
+    assert_eq!(stderr(&out), "");
+    assert_eq!(server.requests(), 0);
+    assert_eq!(sandbox.read("Gemfile.lock"), lock);
+    let gem = sandbox.project().join(".byru/gem_home/gems/json-3.3.2");
+    let tree = sandbox.tree(&gem);
+    for file in ["lib/json.rb", "lib/json/ext.rb", "COPYING", "LEGAL"] {
+        assert!(tree.iter().any(|f| f == file), "{file}: {tree:?}");
+    }
+    assert!(!tree.iter().any(|f| f.starts_with("ext")), "{tree:?}");
+    let recorded = sandbox.read(".byru/substitutions.json");
+    assert!(
+        recorded.contains(
+            r#""name": "json",
+      "platform": "ruby",
+      "substitute_version": "3.3.2",
+      "version": "3.3.2""#
+        ),
+        "{recorded}"
+    );
+    // Whether `Bundler.setup` runs first, last or not at all, as json is a
+    // default gem and `require` activates the installed one.
+    let from = format!("{}\n", gem.join("lib/json.rb").display());
+    for (before, after) in [
+        (r#"require "bundler/setup""#, ""),
+        ("", r#"require "bundler/setup""#),
+        ("", ""),
+    ] {
+        let script = format!(
+            r#"{before}
+require "json"
+{after}
+puts JSON::VERSION, Gem.loaded_specs["json"].full_name
+puts $LOADED_FEATURES.grep(/\/json\.rb\z/)
+puts JSON.generate({{"a" => "</script>/"}}, script_safe: true)
+begin
+  JSON.parse('{{"a":[{{"b":1,"b":2}}]}}')
+rescue JSON::ParserError => e
+  puts e.message, e.json_path
+end"#
+        );
+        let out = sandbox
+            .byru()
+            .args(["run", "-e", &script])
+            .output()
+            .unwrap();
+        assert_eq!(
+            ok(&out, "byru run -e"),
+            format!(
+                "3.3.2\njson-3.3.2\n{from}{{\"a\":\"\\u003c/script>/\"}}\n\
+                 duplicate key \"b\" at line 1 column 7\n$.a[0].b\n"
+            )
+        );
+        assert_eq!(stderr(&out), "");
+    }
+}
+
+/// A json 3 the lock pins at another minor version runs the one Byru has, with
+/// the warning any built-in gives.
+#[test]
+fn a_lock_with_another_json_3_warns_and_runs_the_built_in() {
+    let server = Server::start();
+    let sandbox = Sandbox::new(
+        "json-3-minor",
+        &server,
+        &[("json (2.18.0)", "json (3.0.2)")],
+    );
+    let out = sandbox.install();
+    ok(&out, "byru install --frozen");
+    assert_eq!(
+        stderr(&out),
+        "byru: install: warning: Gemfile.lock pins json 3.0.2, and Byru runs its built-in \
+         json 3.3.2 in its place\n"
+    );
+    let out = sandbox
+        .byru()
+        .args([
+            "run",
+            "-e",
+            r#"require "bundler/setup"
+require "json"
+puts JSON::VERSION, Gem.loaded_specs["json"].version"#,
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(ok(&out, "byru run -e"), "3.3.2\n3.0.2\n");
+}
+
+/// An app whose lock goes from json 3 to json 2 and back gets the json its
+/// lock names after each install.
+#[test]
+fn a_lock_that_changes_major_changes_the_json_that_runs() {
+    let server = Server::start();
+    let sandbox = Sandbox::new("json-switch", &server, &[]);
+    let (json_2, json_3) = ("json (2.18.0)", "json (3.3.2)");
+    for (from, to, version) in [
+        (json_2, json_3, "3.3.2"),
+        (json_3, json_2, "2.18.0"),
+        (json_2, json_3, "3.3.2"),
+    ] {
+        let lock = sandbox.read("Gemfile.lock").replace(from, to);
+        fs::write(sandbox.project().join("Gemfile.lock"), lock).unwrap();
+        ok(&sandbox.install(), "byru install --frozen");
+        for setup in ["", "require 'bundler/setup'; "] {
+            let script = format!("{setup}require 'json'; print JSON::VERSION");
+            let out = sandbox
+                .byru()
+                .args(["run", "-e", &script])
+                .output()
+                .unwrap();
+            assert_eq!(ok(&out, "byru run -e"), version);
+        }
+    }
+    assert_eq!(server.requests(), 0);
+}
+
+/// An app compiled into one file runs the json its lock names, as the project
+/// does: its payload has the gem and not the project's `.byru`.
+#[test]
+fn a_compiled_app_runs_the_json_its_lock_names() {
+    let server = Server::start();
+    for (name, version, escaped) in [
+        ("json-app-2", "2.18.0", "<\\/script>"),
+        ("json-app-3", "3.3.2", "\\u003c/script>"),
+    ] {
+        let locked = format!("json ({version})");
+        let sandbox = Sandbox::new(name, &server, &[("json (2.18.0)", &locked)]);
+        ok(&sandbox.install(), "byru install --frozen");
+        let main = sandbox.project().join("main.rb");
+        fs::write(
+            &main,
+            "require 'json'\nputs JSON::VERSION, JSON.generate('</script>', script_safe: true)\n",
+        )
+        .unwrap();
+        let app = sandbox.root.join("app");
+        let out = sandbox
+            .byru()
+            .args(["build", "--compile", "main.rb", "-o"])
+            .arg(&app)
+            .output()
+            .unwrap();
+        ok(&out, "byru build --compile");
+        let out = Command::new(&app)
+            .current_dir(&sandbox.root)
+            .env("HOME", sandbox.root.join("home"))
+            .env_remove("XDG_CACHE_HOME")
+            .env_remove("GEM_HOME")
+            .env_remove("GEM_PATH")
+            .output()
+            .unwrap();
+        assert_eq!(ok(&out, name), format!("{version}\n\"{escaped}\"\n"));
+    }
+    assert_eq!(server.requests(), 0);
 }
 
 /// A lock that pins the prism gem at 2.1.0, as a new Rails app's does through

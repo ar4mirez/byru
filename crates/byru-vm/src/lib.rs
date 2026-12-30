@@ -97,6 +97,7 @@ pub mod jis;
 pub mod jis_table;
 pub mod jit;
 pub mod json;
+pub mod json3;
 pub mod method;
 pub mod mt;
 pub mod openssl;
