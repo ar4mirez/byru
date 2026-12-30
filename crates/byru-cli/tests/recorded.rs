@@ -156,6 +156,23 @@ fn an_autoload_that_raises_leaves_the_constant_an_autoload() {
     prints_what_ruby_does_compiled("autoload_raise");
 }
 
+/// What an autoload is while its file is loaded, loading or neither, however
+/// each was named, with `$LOAD_PATH` changed in between (#131).
+#[test]
+fn an_autoload_asks_whether_its_file_is_loaded_when_it_is_read() {
+    prints_what_ruby_does("autoload_provided");
+    prints_what_ruby_does_compiled("autoload_provided");
+}
+
+/// The same with `$LOADED_FEATURES` edited, files that are missing or raise,
+/// several constants on one file, a program's own `require`, and from other
+/// threads and a Ractor (#131).
+#[test]
+fn an_autoload_follows_what_changes_after_it_is_registered() {
+    prints_what_ruby_does("autoload_changes");
+    prints_what_ruby_does_compiled("autoload_changes");
+}
+
 /// `format` and `String#%` over what the engine writes in one pass and the
 /// forms on every side of that (#131).
 #[test]

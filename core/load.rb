@@ -292,8 +292,9 @@ module Kernel
     ext == ".rb" || __so_exts__.include?(ext) ? base.__byteslice__(0, dot) : base
   end
 
-  # The live autoloads that name the file `path`, which is called `key`, by the load path as it is
-  # now, or nil: CRuby's `rb_feature_p` for each against this one file.
+  # The live autoloads that name the file `path`, which is called `key`, by
+  # the load path as it is now, or nil: CRuby's `rb_feature_p` for each
+  # against this one file.
   def self.__autoloads_naming__(path, key)
     filed = @__autoload_features__[key]
     return nil if filed.nil? || filed.empty?

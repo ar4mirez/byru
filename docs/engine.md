@@ -228,6 +228,8 @@ These rules are documented nowhere and read wrong from `variable.c`, so like the
 
 What an autoloaded file assigns to its constant is the autoload's until the file has loaded, as CRuby keeps it on the autoload entry (#131). A load that raises takes the value out of the table and holds it beside the entry (`Module#__autoload_failed__`), so the name is an autoload still, and `remove_const` drops both; the next reference puts the value back before it runs the file again, whose `class C` then reopens the same class. A plain `require` of the file is not such a load: what it assigned before it raised stays, and the entry goes.
 
+Registering an autoload looks for nothing on disk (#131). Whether its file is loaded or loading is asked each time the entry is read, of `$LOADED_FEATURES` and the loads under way and by the load path of that moment, as CRuby's `rb_feature_provided` does (`Kernel.__feature_provided__`). So an entry is kept for a file already loaded too: it is listed in `constants`, does not autoload, and does once the file leaves `$LOADED_FEATURES` or its directory leaves `$LOAD_PATH`. A load finds the autoloads that name its file under the file's base name (`Kernel.__autoloads_naming__`).
+
 `defined?` reads the same tables and answers a table of Ruby's own strings. Where it *misses* it answers Ruby's `nil`, since `require` landed (#39) and a program can load what it needs — except in a heap marked partial, where a file meant to run did not finish: `spec/byru/runner.rb` marks one whose fixture stopped part way, and there a miss is `Error::Unknowable`, because `nil` would pass a spec the VM had no right to.
 
 ## Shapes and inline caches

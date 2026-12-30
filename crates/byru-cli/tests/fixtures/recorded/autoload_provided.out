@@ -1,0 +1,285 @@
+loaded by name, autoload name: [nil, false, true, 2, [:K1], ["b"]]
+  ref: NameError: uninitialized constant M::K1
+autoload name, require name: [true, [[nil, false, true, 2, [:K2], [1]], NameError, [nil, true, true, 2, [:K2, :K2], [1]]], [nil, true, true, 2, [:K2, :K2], [1]]]
+autoload name while loading by name: [true, [[nil, false, true, 2, [:K3], [1]], NameError, [nil, true, true, 2, [:K3, :K3], [1]]], [nil, true, true, 2, [:K3, :K3], [1]]]
+autoload name, require name, defines nothing: [true, [nil, false, true, 2, [:K4], [1]], NameError, [nil, false, true, 2, [:K4], [1]]]
+autoload name, require name, raises: ["x", [nil, true, true, 2, [:K5, :K5], [1]], M::K5, [nil, true, true, 2, [:K5, :K5], [1]]]
+loaded by abs, autoload name: [nil, false, true, 2, [:K6], ["b"]]
+  ref: NameError: uninitialized constant M::K6
+autoload name, require abs: [true, [[nil, false, true, 2, [:K7], [1]], NameError, [nil, true, true, 2, [:K7, :K7], [1]]], [nil, true, true, 2, [:K7, :K7], [1]]]
+autoload name while loading by abs: [true, [[nil, false, true, 2, [:K8], [1]], NameError, [nil, true, true, 2, [:K8, :K8], [1]]], [nil, true, true, 2, [:K8, :K8], [1]]]
+autoload name, require abs, defines nothing: [true, [nil, false, true, 2, [:K9], [1]], NameError, [nil, false, true, 2, [:K9], [1]]]
+autoload name, require abs, raises: ["x", [nil, true, true, 2, [:K10, :K10], [1]], M::K10, [nil, true, true, 2, [:K10, :K10], [1]]]
+loaded by ./, autoload name: [nil, false, true, 2, [:K11], ["b"]]
+  ref: NameError: uninitialized constant M::K11
+autoload name, require ./: [true, [[nil, false, true, 2, [:K12], [1]], NameError, [nil, true, true, 2, [:K12, :K12], [1]]], [nil, true, true, 2, [:K12, :K12], [1]]]
+autoload name while loading by ./: [true, [[nil, false, true, 2, [:K13], [1]], NameError, [nil, true, true, 2, [:K13, :K13], [1]]], [nil, true, true, 2, [:K13, :K13], [1]]]
+autoload name, require ./, defines nothing: [true, [nil, false, true, 2, [:K14], [1]], NameError, [nil, false, true, 2, [:K14], [1]]]
+autoload name, require ./, raises: ["x", [nil, true, true, 2, [:K15, :K15], [1]], M::K15, [nil, true, true, 2, [:K15, :K15], [1]]]
+loaded by name, autoload name.rb: [nil, false, true, 2, [:K16], ["b"]]
+  ref: NameError: uninitialized constant M::K16
+autoload name.rb, require name: [true, [[nil, false, true, 2, [:K17], [1]], NameError, [nil, true, true, 2, [:K17, :K17], [1]]], [nil, true, true, 2, [:K17, :K17], [1]]]
+autoload name.rb while loading by name: [true, [[nil, false, true, 2, [:K18], [1]], NameError, [nil, true, true, 2, [:K18, :K18], [1]]], [nil, true, true, 2, [:K18, :K18], [1]]]
+autoload name.rb, require name, defines nothing: [true, [nil, false, true, 2, [:K19], [1]], NameError, [nil, false, true, 2, [:K19], [1]]]
+autoload name.rb, require name, raises: ["x", [nil, true, true, 2, [:K20, :K20], [1]], M::K20, [nil, true, true, 2, [:K20, :K20], [1]]]
+loaded by abs, autoload name.rb: [nil, false, true, 2, [:K21], ["b"]]
+  ref: NameError: uninitialized constant M::K21
+autoload name.rb, require abs: [true, [[nil, false, true, 2, [:K22], [1]], NameError, [nil, true, true, 2, [:K22, :K22], [1]]], [nil, true, true, 2, [:K22, :K22], [1]]]
+autoload name.rb while loading by abs: [true, [[nil, false, true, 2, [:K23], [1]], NameError, [nil, true, true, 2, [:K23, :K23], [1]]], [nil, true, true, 2, [:K23, :K23], [1]]]
+autoload name.rb, require abs, defines nothing: [true, [nil, false, true, 2, [:K24], [1]], NameError, [nil, false, true, 2, [:K24], [1]]]
+autoload name.rb, require abs, raises: ["x", [nil, true, true, 2, [:K25, :K25], [1]], M::K25, [nil, true, true, 2, [:K25, :K25], [1]]]
+loaded by ./, autoload name.rb: [nil, false, true, 2, [:K26], ["b"]]
+  ref: NameError: uninitialized constant M::K26
+autoload name.rb, require ./: [true, [[nil, false, true, 2, [:K27], [1]], NameError, [nil, true, true, 2, [:K27, :K27], [1]]], [nil, true, true, 2, [:K27, :K27], [1]]]
+autoload name.rb while loading by ./: [true, [[nil, false, true, 2, [:K28], [1]], NameError, [nil, true, true, 2, [:K28, :K28], [1]]], [nil, true, true, 2, [:K28, :K28], [1]]]
+autoload name.rb, require ./, defines nothing: [true, [nil, false, true, 2, [:K29], [1]], NameError, [nil, false, true, 2, [:K29], [1]]]
+autoload name.rb, require ./, raises: ["x", [nil, true, true, 2, [:K30, :K30], [1]], M::K30, [nil, true, true, 2, [:K30, :K30], [1]]]
+loaded by name, autoload abs: [nil, false, true, 2, [:K31], ["b"]]
+  ref: NameError: uninitialized constant M::K31
+autoload abs, require name: [true, [[nil, false, true, 2, [:K32], [1]], NameError, [nil, true, true, 2, [:K32, :K32], [1]]], [nil, true, true, 2, [:K32, :K32], [1]]]
+autoload abs while loading by name: [true, [[nil, false, true, 2, [:K33], [1]], NameError, [nil, true, true, 2, [:K33, :K33], [1]]], [nil, true, true, 2, [:K33, :K33], [1]]]
+autoload abs, require name, defines nothing: [true, [nil, false, true, 2, [:K34], [1]], NameError, [nil, false, true, 2, [:K34], [1]]]
+autoload abs, require name, raises: ["x", [nil, true, true, 2, [:K35, :K35], [1]], M::K35, [nil, true, true, 2, [:K35, :K35], [1]]]
+loaded by abs, autoload abs: [nil, false, true, 2, [:K36], ["b"]]
+  ref: NameError: uninitialized constant M::K36
+autoload abs, require abs: [true, [[nil, false, true, 2, [:K37], [1]], NameError, [nil, true, true, 2, [:K37, :K37], [1]]], [nil, true, true, 2, [:K37, :K37], [1]]]
+autoload abs while loading by abs: [true, [[nil, false, true, 2, [:K38], [1]], NameError, [nil, true, true, 2, [:K38, :K38], [1]]], [nil, true, true, 2, [:K38, :K38], [1]]]
+autoload abs, require abs, defines nothing: [true, [nil, false, true, 2, [:K39], [1]], NameError, [nil, false, true, 2, [:K39], [1]]]
+autoload abs, require abs, raises: ["x", [nil, true, true, 2, [:K40, :K40], [1]], M::K40, [nil, true, true, 2, [:K40, :K40], [1]]]
+loaded by ./, autoload abs: [nil, false, true, 2, [:K41], ["b"]]
+  ref: NameError: uninitialized constant M::K41
+autoload abs, require ./: [true, [[nil, false, true, 2, [:K42], [1]], NameError, [nil, true, true, 2, [:K42, :K42], [1]]], [nil, true, true, 2, [:K42, :K42], [1]]]
+autoload abs while loading by ./: [true, [[nil, false, true, 2, [:K43], [1]], NameError, [nil, true, true, 2, [:K43, :K43], [1]]], [nil, true, true, 2, [:K43, :K43], [1]]]
+autoload abs, require ./, defines nothing: [true, [nil, false, true, 2, [:K44], [1]], NameError, [nil, false, true, 2, [:K44], [1]]]
+autoload abs, require ./, raises: ["x", [nil, true, true, 2, [:K45, :K45], [1]], M::K45, [nil, true, true, 2, [:K45, :K45], [1]]]
+loaded by name, autoload abs.rb: [nil, false, true, 2, [:K46], ["b"]]
+  ref: NameError: uninitialized constant M::K46
+autoload abs.rb, require name: [true, [[nil, false, true, 2, [:K47], [1]], NameError, [nil, true, true, 2, [:K47, :K47], [1]]], [nil, true, true, 2, [:K47, :K47], [1]]]
+autoload abs.rb while loading by name: [true, [[nil, false, true, 2, [:K48], [1]], NameError, [nil, true, true, 2, [:K48, :K48], [1]]], [nil, true, true, 2, [:K48, :K48], [1]]]
+autoload abs.rb, require name, defines nothing: [true, [nil, false, true, 2, [:K49], [1]], NameError, [nil, false, true, 2, [:K49], [1]]]
+autoload abs.rb, require name, raises: ["x", [nil, true, true, 2, [:K50, :K50], [1]], M::K50, [nil, true, true, 2, [:K50, :K50], [1]]]
+loaded by abs, autoload abs.rb: [nil, false, true, 2, [:K51], ["b"]]
+  ref: NameError: uninitialized constant M::K51
+autoload abs.rb, require abs: [true, [[nil, false, true, 2, [:K52], [1]], NameError, [nil, true, true, 2, [:K52, :K52], [1]]], [nil, true, true, 2, [:K52, :K52], [1]]]
+autoload abs.rb while loading by abs: [true, [[nil, false, true, 2, [:K53], [1]], NameError, [nil, true, true, 2, [:K53, :K53], [1]]], [nil, true, true, 2, [:K53, :K53], [1]]]
+autoload abs.rb, require abs, defines nothing: [true, [nil, false, true, 2, [:K54], [1]], NameError, [nil, false, true, 2, [:K54], [1]]]
+autoload abs.rb, require abs, raises: ["x", [nil, true, true, 2, [:K55, :K55], [1]], M::K55, [nil, true, true, 2, [:K55, :K55], [1]]]
+loaded by ./, autoload abs.rb: [nil, false, true, 2, [:K56], ["b"]]
+  ref: NameError: uninitialized constant M::K56
+autoload abs.rb, require ./: [true, [[nil, false, true, 2, [:K57], [1]], NameError, [nil, true, true, 2, [:K57, :K57], [1]]], [nil, true, true, 2, [:K57, :K57], [1]]]
+autoload abs.rb while loading by ./: [true, [[nil, false, true, 2, [:K58], [1]], NameError, [nil, true, true, 2, [:K58, :K58], [1]]], [nil, true, true, 2, [:K58, :K58], [1]]]
+autoload abs.rb, require ./, defines nothing: [true, [nil, false, true, 2, [:K59], [1]], NameError, [nil, false, true, 2, [:K59], [1]]]
+autoload abs.rb, require ./, raises: ["x", [nil, true, true, 2, [:K60, :K60], [1]], M::K60, [nil, true, true, 2, [:K60, :K60], [1]]]
+loaded by name, autoload ./: [nil, false, true, 2, [:K61], ["b"]]
+  ref: NameError: uninitialized constant M::K61
+autoload ./, require name: [true, [[nil, false, true, 2, [:K62], [1]], NameError, [nil, true, true, 2, [:K62, :K62], [1]]], [nil, true, true, 2, [:K62, :K62], [1]]]
+autoload ./ while loading by name: [true, [[nil, false, true, 2, [:K63], [1]], NameError, [nil, true, true, 2, [:K63, :K63], [1]]], [nil, true, true, 2, [:K63, :K63], [1]]]
+autoload ./, require name, defines nothing: [true, [nil, false, true, 2, [:K64], [1]], NameError, [nil, false, true, 2, [:K64], [1]]]
+autoload ./, require name, raises: ["x", [nil, true, true, 2, [:K65, :K65], [1]], M::K65, [nil, true, true, 2, [:K65, :K65], [1]]]
+loaded by abs, autoload ./: [nil, false, true, 2, [:K66], ["b"]]
+  ref: NameError: uninitialized constant M::K66
+autoload ./, require abs: [true, [[nil, false, true, 2, [:K67], [1]], NameError, [nil, true, true, 2, [:K67, :K67], [1]]], [nil, true, true, 2, [:K67, :K67], [1]]]
+autoload ./ while loading by abs: [true, [[nil, false, true, 2, [:K68], [1]], NameError, [nil, true, true, 2, [:K68, :K68], [1]]], [nil, true, true, 2, [:K68, :K68], [1]]]
+autoload ./, require abs, defines nothing: [true, [nil, false, true, 2, [:K69], [1]], NameError, [nil, false, true, 2, [:K69], [1]]]
+autoload ./, require abs, raises: ["x", [nil, true, true, 2, [:K70, :K70], [1]], M::K70, [nil, true, true, 2, [:K70, :K70], [1]]]
+loaded by ./, autoload ./: [nil, false, true, 2, [:K71], ["b"]]
+  ref: NameError: uninitialized constant M::K71
+autoload ./, require ./: [true, [[nil, false, true, 2, [:K72], [1]], NameError, [nil, true, true, 2, [:K72, :K72], [1]]], [nil, true, true, 2, [:K72, :K72], [1]]]
+autoload ./ while loading by ./: [true, [[nil, false, true, 2, [:K73], [1]], NameError, [nil, true, true, 2, [:K73, :K73], [1]]], [nil, true, true, 2, [:K73, :K73], [1]]]
+autoload ./, require ./, defines nothing: [true, [nil, false, true, 2, [:K74], [1]], NameError, [nil, false, true, 2, [:K74], [1]]]
+autoload ./, require ./, raises: ["x", [nil, true, true, 2, [:K75, :K75], [1]], M::K75, [nil, true, true, 2, [:K75, :K75], [1]]]
+loaded by name, autoload a/../b: ["DIR/a/../b/k76", true, true, 2, [:K76], ["b"]]
+  ref: NameError: uninitialized constant M::K76
+autoload a/../b, require name: [true, [["DIR/a/../b/k77", true, true, 2, [:K77], [1]], NameError, [nil, true, true, 2, [:K77, :K77], [1]]], [nil, true, true, 2, [:K77, :K77], [1]]]
+autoload a/../b while loading by name: [true, [["DIR/a/../b/k78", true, true, 2, [:K78], [1]], NameError, [nil, true, true, 2, [:K78, :K78], [1]]], [nil, true, true, 2, [:K78, :K78], [1]]]
+autoload a/../b, require name, defines nothing: [true, ["DIR/a/../b/k79", true, true, 2, [:K79], [1]], NameError, [nil, false, false, nil, [:K79], [1]]]
+autoload a/../b, require name, raises: ["x", [nil, true, true, 2, [:K80, :K80], [1]], M::K80, [nil, true, true, 2, [:K80, :K80], [1]]]
+loaded by abs, autoload a/../b: ["DIR/a/../b/k81", true, true, 2, [:K81], ["b"]]
+  ref: NameError: uninitialized constant M::K81
+autoload a/../b, require abs: [true, [["DIR/a/../b/k82", true, true, 2, [:K82], [1]], NameError, [nil, true, true, 2, [:K82, :K82], [1]]], [nil, true, true, 2, [:K82, :K82], [1]]]
+autoload a/../b while loading by abs: [true, [["DIR/a/../b/k83", true, true, 2, [:K83], [1]], NameError, [nil, true, true, 2, [:K83, :K83], [1]]], [nil, true, true, 2, [:K83, :K83], [1]]]
+autoload a/../b, require abs, defines nothing: [true, ["DIR/a/../b/k84", true, true, 2, [:K84], [1]], NameError, [nil, false, false, nil, [:K84], [1]]]
+autoload a/../b, require abs, raises: ["x", [nil, true, true, 2, [:K85, :K85], [1]], M::K85, [nil, true, true, 2, [:K85, :K85], [1]]]
+loaded by ./, autoload a/../b: ["DIR/a/../b/k86", true, true, 2, [:K86], ["b"]]
+  ref: NameError: uninitialized constant M::K86
+autoload a/../b, require ./: [true, [["DIR/a/../b/k87", true, true, 2, [:K87], [1]], NameError, [nil, true, true, 2, [:K87, :K87], [1]]], [nil, true, true, 2, [:K87, :K87], [1]]]
+autoload a/../b while loading by ./: [true, [["DIR/a/../b/k88", true, true, 2, [:K88], [1]], NameError, [nil, true, true, 2, [:K88, :K88], [1]]], [nil, true, true, 2, [:K88, :K88], [1]]]
+autoload a/../b, require ./, defines nothing: [true, ["DIR/a/../b/k89", true, true, 2, [:K89], [1]], NameError, [nil, false, false, nil, [:K89], [1]]]
+autoload a/../b, require ./, raises: ["x", [nil, true, true, 2, [:K90, :K90], [1]], M::K90, [nil, true, true, 2, [:K90, :K90], [1]]]
+loaded by name, autoload .so: ["k91.so", true, true, 2, [:K91], ["b"]]
+  ref: LoadError: cannot load such file -- k91.so
+autoload .so, require name: LoadError: cannot load such file -- k92.so
+autoload .so while loading by name: LoadError: cannot load such file -- k93.so
+autoload .so, require name, defines nothing: LoadError: cannot load such file -- k94.so
+autoload .so, require name, raises: LoadError: cannot load such file -- k95.so
+loaded by abs, autoload .so: ["k96.so", true, true, 2, [:K96], ["b"]]
+  ref: LoadError: cannot load such file -- k96.so
+autoload .so, require abs: LoadError: cannot load such file -- k97.so
+autoload .so while loading by abs: LoadError: cannot load such file -- k98.so
+autoload .so, require abs, defines nothing: LoadError: cannot load such file -- k99.so
+autoload .so, require abs, raises: LoadError: cannot load such file -- k100.so
+loaded by ./, autoload .so: ["k101.so", true, true, 2, [:K101], ["b"]]
+  ref: LoadError: cannot load such file -- k101.so
+autoload .so, require ./: LoadError: cannot load such file -- k102.so
+autoload .so while loading by ./: LoadError: cannot load such file -- k103.so
+autoload .so, require ./, defines nothing: LoadError: cannot load such file -- k104.so
+autoload .so, require ./, raises: LoadError: cannot load such file -- k105.so
+loaded by name, autoload none: ["zzk106", true, true, 2, [:K106], ["b"]]
+  ref: LoadError: cannot load such file -- zzk106
+autoload none, require name: LoadError: cannot load such file -- zzk107
+autoload none while loading by name: LoadError: cannot load such file -- zzk108
+autoload none, require name, defines nothing: LoadError: cannot load such file -- zzk109
+autoload none, require name, raises: LoadError: cannot load such file -- zzk110
+loaded by abs, autoload none: ["zzk111", true, true, 2, [:K111], ["b"]]
+  ref: LoadError: cannot load such file -- zzk111
+autoload none, require abs: LoadError: cannot load such file -- zzk112
+autoload none while loading by abs: LoadError: cannot load such file -- zzk113
+autoload none, require abs, defines nothing: LoadError: cannot load such file -- zzk114
+autoload none, require abs, raises: LoadError: cannot load such file -- zzk115
+loaded by ./, autoload none: ["zzk116", true, true, 2, [:K116], ["b"]]
+  ref: LoadError: cannot load such file -- zzk116
+autoload none, require ./: LoadError: cannot load such file -- zzk117
+autoload none while loading by ./: LoadError: cannot load such file -- zzk118
+autoload none, require ./, defines nothing: LoadError: cannot load such file -- zzk119
+autoload none, require ./, raises: LoadError: cannot load such file -- zzk120
+loaded by name, autoload part: ["b/k121", true, true, 2, [:K121], ["b"]]
+  ref: LoadError: cannot load such file -- b/k121
+autoload part, require name: LoadError: cannot load such file -- b/k122
+autoload part while loading by name: LoadError: cannot load such file -- b/k123
+autoload part, require name, defines nothing: LoadError: cannot load such file -- b/k124
+autoload part, require name, raises: LoadError: cannot load such file -- b/k125
+loaded by abs, autoload part: ["b/k126", true, true, 2, [:K126], ["b"]]
+  ref: LoadError: cannot load such file -- b/k126
+autoload part, require abs: LoadError: cannot load such file -- b/k127
+autoload part while loading by abs: LoadError: cannot load such file -- b/k128
+autoload part, require abs, defines nothing: LoadError: cannot load such file -- b/k129
+autoload part, require abs, raises: LoadError: cannot load such file -- b/k130
+loaded by ./, autoload part: ["b/k131", true, true, 2, [:K131], ["b"]]
+  ref: LoadError: cannot load such file -- b/k131
+autoload part, require ./: LoadError: cannot load such file -- b/k132
+autoload part while loading by ./: LoadError: cannot load such file -- b/k133
+autoload part, require ./, defines nothing: LoadError: cannot load such file -- b/k134
+autoload part, require ./, raises: LoadError: cannot load such file -- b/k135
+-- load path
+name, prepend other, ref: ["M::K136", [nil, false, true, 2, [:K136], ["a"]], [nil, true, true, 2, [:K136, :K136], ["a"]], "M::K136", [nil, true, true, 2, [:K136, :K136], ["a"]]]
+   : [[nil, true, true, 2, [:K136, :K136], ["a"]], "M::K136", [nil, true, true, 2, [:K136, :K136], ["a"]]]
+name, prepend other, require_name: [true, [nil, false, true, 2, [:K137], ["a"]], [nil, true, true, 2, [:K137, :K137], ["a"]], "M::K137", [nil, true, true, 2, [:K137, :K137], ["a"]]]
+   : [[nil, true, true, 2, [:K137, :K137], ["a"]], "M::K137", [nil, true, true, 2, [:K137, :K137], ["a"]]]
+name, prepend other, require_abs_a: [true, [nil, false, true, 2, [:K138], ["a"]], [nil, true, true, 2, [:K138, :K138], ["a"]], "M::K138", [nil, true, true, 2, [:K138, :K138], ["a"]]]
+   : [[nil, true, true, 2, [:K138, :K138], ["a"]], "M::K138", [nil, true, true, 2, [:K138, :K138], ["a"]]]
+name, prepend other, require_abs_b: [true, [nil, false, true, 2, [:K139], ["b"]], [nil, true, true, 2, [:K139, :K139], ["b"]], "M::K139", [nil, true, true, 2, [:K139, :K139], ["b"]]]
+   : [[nil, true, true, 2, [:K139, :K139], ["b"]], "M::K139", [nil, true, true, 2, [:K139, :K139], ["b"]]]
+name, loaded a of a, b, then autoload: [[nil, false, true, 2, [:K140, :K140], ["a"]], NameError, [nil, false, true, 2, [:K140, :K140], ["a"]]]
+name, loaded b of a, b, then autoload: [[nil, false, true, 2, [:K141, :K141], ["b"]], NameError, [nil, false, true, 2, [:K141, :K141], ["b"]]]
+name, drop first, ref: ["M::K142", [nil, false, true, 2, [:K142], ["b"]], [nil, true, true, 2, [:K142, :K142], ["b"]], "M::K142", [nil, true, true, 2, [:K142, :K142], ["b"]]]
+   : [[nil, true, true, 2, [:K142, :K142], ["b"]], "M::K142", [nil, true, true, 2, [:K142, :K142], ["b"]]]
+name, drop first, require_name: [true, [nil, false, true, 2, [:K143], ["b"]], [nil, true, true, 2, [:K143, :K143], ["b"]], "M::K143", [nil, true, true, 2, [:K143, :K143], ["b"]]]
+   : [[nil, true, true, 2, [:K143, :K143], ["b"]], "M::K143", [nil, true, true, 2, [:K143, :K143], ["b"]]]
+name, drop first, require_abs_a: [true, [nil, false, true, 2, [:K144], ["a", "b"]], [nil, true, true, 2, [:K144, :K144], ["a", "b"]], "M::K144", [nil, true, true, 2, [:K144, :K144], ["a", "b"]]]
+   : [[nil, true, true, 2, [:K144, :K144], ["a", "b"]], "M::K144", [nil, true, true, 2, [:K144, :K144], ["a", "b"]]]
+name, drop first, require_abs_b: [true, [nil, false, true, 2, [:K145], ["b"]], [nil, true, true, 2, [:K145, :K145], ["b"]], "M::K145", [nil, true, true, 2, [:K145, :K145], ["b"]]]
+   : [[nil, true, true, 2, [:K145, :K145], ["b"]], "M::K145", [nil, true, true, 2, [:K145, :K145], ["b"]]]
+name, loaded a of a, b, then autoload: [[nil, false, true, 2, [:K146, :K146], ["a"]], NameError, [nil, false, true, 2, [:K146, :K146], ["a"]]]
+  and its entry gone: [["k146", true, true, 2, [:K146, :K146], ["a"]], "M::K146", [nil, true, true, 2, [:K146, :K146, :K146], ["a", "b"]]]
+  and the feature gone: [[nil, true, true, 2, [:K146, :K146, :K146], ["a", "b"]], "M::K146", [nil, true, true, 2, [:K146, :K146, :K146], ["a", "b"]]]
+name, loaded b of a, b, then autoload: [[nil, false, true, 2, [:K147, :K147], ["b"]], NameError, [nil, false, true, 2, [:K147, :K147], ["b"]]]
+  and its entry gone: [["k147", true, true, 2, [:K147, :K147], ["b"]], "M::K147", [nil, true, true, 2, [:K147, :K147, :K147], ["b", "a"]]]
+  and the feature gone: [[nil, true, true, 2, [:K147, :K147, :K147], ["b", "a"]], "M::K147", [nil, true, true, 2, [:K147, :K147, :K147], ["b", "a"]]]
+name, file appears, ref: ["M::K148", [nil, false, true, 2, [:K148], ["a"]], [nil, true, true, 2, [:K148, :K148], ["a"]], "M::K148", [nil, true, true, 2, [:K148, :K148], ["a"]]]
+   : [[nil, true, true, 2, [:K148, :K148], ["a"]], "M::K148", [nil, true, true, 2, [:K148, :K148], ["a"]]]
+name, file appears, require_name: [true, [nil, false, true, 2, [:K149], ["a"]], [nil, true, true, 2, [:K149, :K149], ["a"]], "M::K149", [nil, true, true, 2, [:K149, :K149], ["a"]]]
+   : [[nil, true, true, 2, [:K149, :K149], ["a"]], "M::K149", [nil, true, true, 2, [:K149, :K149], ["a"]]]
+name, file appears, require_abs_a: [true, [nil, false, true, 2, [:K150], ["a"]], [nil, true, true, 2, [:K150, :K150], ["a"]], "M::K150", [nil, true, true, 2, [:K150, :K150], ["a"]]]
+   : [[nil, true, true, 2, [:K150, :K150], ["a"]], "M::K150", [nil, true, true, 2, [:K150, :K150], ["a"]]]
+name, file appears, require_abs_b: [true, [nil, false, true, 2, [:K151], ["b"]], [nil, true, true, 2, [:K151, :K151], ["b"]], "M::K151", [nil, true, true, 2, [:K151, :K151], ["b"]]]
+   : [[nil, true, true, 2, [:K151, :K151], ["b"]], "M::K151", [nil, true, true, 2, [:K151, :K151], ["b"]]]
+name, loaded b of a, b, then autoload: [[nil, false, true, 2, [:K152, :K152], ["b"]], NameError, [nil, false, true, 2, [:K152, :K152], ["b"]]]
+name, both, ref: ["M::K153", [nil, false, true, 2, [:K153], ["a"]], [nil, true, true, 2, [:K153, :K153], ["a"]], "M::K153", [nil, true, true, 2, [:K153, :K153], ["a"]]]
+   : [[nil, true, true, 2, [:K153, :K153], ["a"]], "M::K153", [nil, true, true, 2, [:K153, :K153], ["a"]]]
+name, both, require_name: [true, [nil, false, true, 2, [:K154], ["a"]], [nil, true, true, 2, [:K154, :K154], ["a"]], "M::K154", [nil, true, true, 2, [:K154, :K154], ["a"]]]
+   : [[nil, true, true, 2, [:K154, :K154], ["a"]], "M::K154", [nil, true, true, 2, [:K154, :K154], ["a"]]]
+name, both, require_abs_a: [true, [nil, false, true, 2, [:K155], ["a"]], [nil, true, true, 2, [:K155, :K155], ["a"]], "M::K155", [nil, true, true, 2, [:K155, :K155], ["a"]]]
+   : [[nil, true, true, 2, [:K155, :K155], ["a"]], "M::K155", [nil, true, true, 2, [:K155, :K155], ["a"]]]
+name, both, require_abs_b: [true, [nil, false, true, 2, [:K156], ["b"]], [nil, true, true, 2, [:K156, :K156], ["b"]], "M::K156", [nil, true, true, 2, [:K156, :K156], ["b"]]]
+   : [[nil, true, true, 2, [:K156, :K156], ["b"]], "M::K156", [nil, true, true, 2, [:K156, :K156], ["b"]]]
+name, loaded a of a, b, then autoload: [[nil, false, true, 2, [:K157, :K157], ["a"]], NameError, [nil, false, true, 2, [:K157, :K157], ["a"]]]
+name, loaded b of a, b, then autoload: [[nil, false, true, 2, [:K158, :K158], ["b"]], NameError, [nil, false, true, 2, [:K158, :K158], ["b"]]]
+name, drop all, ref: LoadError: cannot load such file -- k159
+   : LoadError: cannot load such file -- k159
+name, drop all, require_name: LoadError: cannot load such file -- k160
+   : LoadError: cannot load such file -- k160
+name, drop all, require_abs_a: LoadError: cannot load such file -- DIR/a/k161
+   : LoadError: cannot load such file -- k161
+name, drop all, require_abs_b: LoadError: cannot load such file -- k162
+   : LoadError: cannot load such file -- k162
+name, loaded b of a, b, then autoload: [[nil, false, true, 2, [:K163, :K163], ["b"]], NameError, [nil, false, true, 2, [:K163, :K163], ["b"]]]
+name, add only, ref: ["M::K164", [nil, false, true, 2, [:K164], ["b"]], [nil, true, true, 2, [:K164, :K164], ["b"]], "M::K164", [nil, true, true, 2, [:K164, :K164], ["b"]]]
+   : [[nil, true, true, 2, [:K164, :K164], ["b"]], "M::K164", [nil, true, true, 2, [:K164, :K164], ["b"]]]
+name, add only, require_name: [true, [nil, false, true, 2, [:K165], ["b"]], [nil, true, true, 2, [:K165, :K165], ["b"]], "M::K165", [nil, true, true, 2, [:K165, :K165], ["b"]]]
+   : [[nil, true, true, 2, [:K165, :K165], ["b"]], "M::K165", [nil, true, true, 2, [:K165, :K165], ["b"]]]
+name, add only, require_abs_a: LoadError: cannot load such file -- DIR/a/k166
+   : [["k166", true, true, 2, [:K166], []], "M::K166", [nil, true, true, 2, [:K166, :K166], ["b"]]]
+name, add only, require_abs_b: [true, [nil, false, true, 2, [:K167], ["b"]], [nil, true, true, 2, [:K167, :K167], ["b"]], "M::K167", [nil, true, true, 2, [:K167, :K167], ["b"]]]
+   : [[nil, true, true, 2, [:K167, :K167], ["b"]], "M::K167", [nil, true, true, 2, [:K167, :K167], ["b"]]]
+name, loaded b of a, b, then autoload: [[nil, false, true, 2, [:K168, :K168], ["b"]], NameError, [nil, false, true, 2, [:K168, :K168], ["b"]]]
+name.rb, prepend other, ref: ["M::K169", [nil, false, true, 2, [:K169], ["a"]], [nil, true, true, 2, [:K169, :K169], ["a"]], "M::K169", [nil, true, true, 2, [:K169, :K169], ["a"]]]
+   : [[nil, true, true, 2, [:K169, :K169], ["a"]], "M::K169", [nil, true, true, 2, [:K169, :K169], ["a"]]]
+name.rb, prepend other, require_name: [true, [nil, false, true, 2, [:K170], ["a"]], [nil, true, true, 2, [:K170, :K170], ["a"]], "M::K170", [nil, true, true, 2, [:K170, :K170], ["a"]]]
+   : [[nil, true, true, 2, [:K170, :K170], ["a"]], "M::K170", [nil, true, true, 2, [:K170, :K170], ["a"]]]
+name.rb, prepend other, require_abs_a: [true, [nil, false, true, 2, [:K171], ["a"]], [nil, true, true, 2, [:K171, :K171], ["a"]], "M::K171", [nil, true, true, 2, [:K171, :K171], ["a"]]]
+   : [[nil, true, true, 2, [:K171, :K171], ["a"]], "M::K171", [nil, true, true, 2, [:K171, :K171], ["a"]]]
+name.rb, prepend other, require_abs_b: [true, [nil, false, true, 2, [:K172], ["b"]], [nil, true, true, 2, [:K172, :K172], ["b"]], "M::K172", [nil, true, true, 2, [:K172, :K172], ["b"]]]
+   : [[nil, true, true, 2, [:K172, :K172], ["b"]], "M::K172", [nil, true, true, 2, [:K172, :K172], ["b"]]]
+name.rb, loaded a of a, b, then autoload: [[nil, false, true, 2, [:K173, :K173], ["a"]], NameError, [nil, false, true, 2, [:K173, :K173], ["a"]]]
+name.rb, loaded b of a, b, then autoload: [[nil, false, true, 2, [:K174, :K174], ["b"]], NameError, [nil, false, true, 2, [:K174, :K174], ["b"]]]
+name.rb, drop first, ref: ["M::K175", [nil, false, true, 2, [:K175], ["b"]], [nil, true, true, 2, [:K175, :K175], ["b"]], "M::K175", [nil, true, true, 2, [:K175, :K175], ["b"]]]
+   : [[nil, true, true, 2, [:K175, :K175], ["b"]], "M::K175", [nil, true, true, 2, [:K175, :K175], ["b"]]]
+name.rb, drop first, require_name: [true, [nil, false, true, 2, [:K176], ["b"]], [nil, true, true, 2, [:K176, :K176], ["b"]], "M::K176", [nil, true, true, 2, [:K176, :K176], ["b"]]]
+   : [[nil, true, true, 2, [:K176, :K176], ["b"]], "M::K176", [nil, true, true, 2, [:K176, :K176], ["b"]]]
+name.rb, drop first, require_abs_a: [true, [nil, false, true, 2, [:K177], ["a", "b"]], [nil, true, true, 2, [:K177, :K177], ["a", "b"]], "M::K177", [nil, true, true, 2, [:K177, :K177], ["a", "b"]]]
+   : [[nil, true, true, 2, [:K177, :K177], ["a", "b"]], "M::K177", [nil, true, true, 2, [:K177, :K177], ["a", "b"]]]
+name.rb, drop first, require_abs_b: [true, [nil, false, true, 2, [:K178], ["b"]], [nil, true, true, 2, [:K178, :K178], ["b"]], "M::K178", [nil, true, true, 2, [:K178, :K178], ["b"]]]
+   : [[nil, true, true, 2, [:K178, :K178], ["b"]], "M::K178", [nil, true, true, 2, [:K178, :K178], ["b"]]]
+name.rb, loaded a of a, b, then autoload: [[nil, false, true, 2, [:K179, :K179], ["a"]], NameError, [nil, false, true, 2, [:K179, :K179], ["a"]]]
+  and its entry gone: [["k179.rb", true, true, 2, [:K179, :K179], ["a"]], "M::K179", [nil, true, true, 2, [:K179, :K179, :K179], ["a", "b"]]]
+  and the feature gone: [[nil, true, true, 2, [:K179, :K179, :K179], ["a", "b"]], "M::K179", [nil, true, true, 2, [:K179, :K179, :K179], ["a", "b"]]]
+name.rb, loaded b of a, b, then autoload: [[nil, false, true, 2, [:K180, :K180], ["b"]], NameError, [nil, false, true, 2, [:K180, :K180], ["b"]]]
+  and its entry gone: [["k180.rb", true, true, 2, [:K180, :K180], ["b"]], "M::K180", [nil, true, true, 2, [:K180, :K180, :K180], ["b", "a"]]]
+  and the feature gone: [[nil, true, true, 2, [:K180, :K180, :K180], ["b", "a"]], "M::K180", [nil, true, true, 2, [:K180, :K180, :K180], ["b", "a"]]]
+name.rb, file appears, ref: ["M::K181", [nil, false, true, 2, [:K181], ["a"]], [nil, true, true, 2, [:K181, :K181], ["a"]], "M::K181", [nil, true, true, 2, [:K181, :K181], ["a"]]]
+   : [[nil, true, true, 2, [:K181, :K181], ["a"]], "M::K181", [nil, true, true, 2, [:K181, :K181], ["a"]]]
+name.rb, file appears, require_name: [true, [nil, false, true, 2, [:K182], ["a"]], [nil, true, true, 2, [:K182, :K182], ["a"]], "M::K182", [nil, true, true, 2, [:K182, :K182], ["a"]]]
+   : [[nil, true, true, 2, [:K182, :K182], ["a"]], "M::K182", [nil, true, true, 2, [:K182, :K182], ["a"]]]
+name.rb, file appears, require_abs_a: [true, [nil, false, true, 2, [:K183], ["a"]], [nil, true, true, 2, [:K183, :K183], ["a"]], "M::K183", [nil, true, true, 2, [:K183, :K183], ["a"]]]
+   : [[nil, true, true, 2, [:K183, :K183], ["a"]], "M::K183", [nil, true, true, 2, [:K183, :K183], ["a"]]]
+name.rb, file appears, require_abs_b: [true, [nil, false, true, 2, [:K184], ["b"]], [nil, true, true, 2, [:K184, :K184], ["b"]], "M::K184", [nil, true, true, 2, [:K184, :K184], ["b"]]]
+   : [[nil, true, true, 2, [:K184, :K184], ["b"]], "M::K184", [nil, true, true, 2, [:K184, :K184], ["b"]]]
+name.rb, loaded b of a, b, then autoload: [[nil, false, true, 2, [:K185, :K185], ["b"]], NameError, [nil, false, true, 2, [:K185, :K185], ["b"]]]
+name.rb, both, ref: ["M::K186", [nil, false, true, 2, [:K186], ["a"]], [nil, true, true, 2, [:K186, :K186], ["a"]], "M::K186", [nil, true, true, 2, [:K186, :K186], ["a"]]]
+   : [[nil, true, true, 2, [:K186, :K186], ["a"]], "M::K186", [nil, true, true, 2, [:K186, :K186], ["a"]]]
+name.rb, both, require_name: [true, [nil, false, true, 2, [:K187], ["a"]], [nil, true, true, 2, [:K187, :K187], ["a"]], "M::K187", [nil, true, true, 2, [:K187, :K187], ["a"]]]
+   : [[nil, true, true, 2, [:K187, :K187], ["a"]], "M::K187", [nil, true, true, 2, [:K187, :K187], ["a"]]]
+name.rb, both, require_abs_a: [true, [nil, false, true, 2, [:K188], ["a"]], [nil, true, true, 2, [:K188, :K188], ["a"]], "M::K188", [nil, true, true, 2, [:K188, :K188], ["a"]]]
+   : [[nil, true, true, 2, [:K188, :K188], ["a"]], "M::K188", [nil, true, true, 2, [:K188, :K188], ["a"]]]
+name.rb, both, require_abs_b: [true, [nil, false, true, 2, [:K189], ["b"]], [nil, true, true, 2, [:K189, :K189], ["b"]], "M::K189", [nil, true, true, 2, [:K189, :K189], ["b"]]]
+   : [[nil, true, true, 2, [:K189, :K189], ["b"]], "M::K189", [nil, true, true, 2, [:K189, :K189], ["b"]]]
+name.rb, loaded a of a, b, then autoload: [[nil, false, true, 2, [:K190, :K190], ["a"]], NameError, [nil, false, true, 2, [:K190, :K190], ["a"]]]
+name.rb, loaded b of a, b, then autoload: [[nil, false, true, 2, [:K191, :K191], ["b"]], NameError, [nil, false, true, 2, [:K191, :K191], ["b"]]]
+name.rb, drop all, ref: LoadError: cannot load such file -- k192.rb
+   : LoadError: cannot load such file -- k192.rb
+name.rb, drop all, require_name: LoadError: cannot load such file -- k193
+   : LoadError: cannot load such file -- k193.rb
+name.rb, drop all, require_abs_a: LoadError: cannot load such file -- DIR/a/k194
+   : LoadError: cannot load such file -- k194.rb
+name.rb, drop all, require_abs_b: LoadError: cannot load such file -- k195.rb
+   : LoadError: cannot load such file -- k195.rb
+name.rb, loaded b of a, b, then autoload: [[nil, false, true, 2, [:K196, :K196], ["b"]], NameError, [nil, false, true, 2, [:K196, :K196], ["b"]]]
+name.rb, add only, ref: ["M::K197", [nil, false, true, 2, [:K197], ["b"]], [nil, true, true, 2, [:K197, :K197], ["b"]], "M::K197", [nil, true, true, 2, [:K197, :K197], ["b"]]]
+   : [[nil, true, true, 2, [:K197, :K197], ["b"]], "M::K197", [nil, true, true, 2, [:K197, :K197], ["b"]]]
+name.rb, add only, require_name: [true, [nil, false, true, 2, [:K198], ["b"]], [nil, true, true, 2, [:K198, :K198], ["b"]], "M::K198", [nil, true, true, 2, [:K198, :K198], ["b"]]]
+   : [[nil, true, true, 2, [:K198, :K198], ["b"]], "M::K198", [nil, true, true, 2, [:K198, :K198], ["b"]]]
+name.rb, add only, require_abs_a: LoadError: cannot load such file -- DIR/a/k199
+   : [["k199.rb", true, true, 2, [:K199], []], "M::K199", [nil, true, true, 2, [:K199, :K199], ["b"]]]
+name.rb, add only, require_abs_b: [true, [nil, false, true, 2, [:K200], ["b"]], [nil, true, true, 2, [:K200, :K200], ["b"]], "M::K200", [nil, true, true, 2, [:K200, :K200], ["b"]]]
+   : [[nil, true, true, 2, [:K200, :K200], ["b"]], "M::K200", [nil, true, true, 2, [:K200, :K200], ["b"]]]
+name.rb, loaded b of a, b, then autoload: [[nil, false, true, 2, [:K201, :K201], ["b"]], NameError, [nil, false, true, 2, [:K201, :K201], ["b"]]]

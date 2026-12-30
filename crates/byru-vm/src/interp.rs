@@ -11481,7 +11481,8 @@ fn autoload_pending(
     if has(scope, entries).is_none() {
         return Ok(false);
     }
-    // Its file loaded without defining it. ponytail: answered as spent even
+    // Its file is loaded, as `Module#__autoload_provided__` last found it, and
+    // did not define it. ponytail: answered as spent even
     // after a program deletes the file from `$LOADED_FEATURES`, which revives
     // it in CRuby; `Module#__autoload_pending__` has the exact rule, and the
     // reads that miss go there. Upgrade by keeping the feature set native.
