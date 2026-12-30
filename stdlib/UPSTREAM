@@ -77,8 +77,8 @@ FFI backend, which is left out.
     commit    8345af9ffbac73aa53a9513efa222c5fa267cc48
     files     psych.rb (patched), psych/ (not psych_jars.rb, JRuby's)
 
-    upstream  https://rubygems.org/downloads/prism-1.9.0.gem
-    sha256    7b530c6a9f92c24300014919c9dcbc055bf4cdf51ec30aed099b06cd6674ef85
+    upstream  https://rubygems.org/downloads/prism-2.3.0.gem
+    sha256    1a12f07cfc8627ae13036759d3b02347752badaadd596a2e98b88d12f38d3ad3
     files     prism.rb (patched), prism/ (not prism/ffi.rb, the FFI backend)
 
     upstream  https://rubygems.org/downloads/fiddle-1.1.8.gem

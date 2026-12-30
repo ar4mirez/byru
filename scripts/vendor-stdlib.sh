@@ -99,8 +99,8 @@ PSYCH_REPO="https://github.com/ruby/psych.git"
 
 # The prism gem, at the release of the ruby-prism crate Byru parses with,
 # and the package's SHA-256 as rubygems.org publishes it.
-PRISM_VERSION="1.9.0"
-PRISM_SHA256="7b530c6a9f92c24300014919c9dcbc055bf4cdf51ec30aed099b06cd6674ef85"
+PRISM_VERSION="2.3.0"
+PRISM_SHA256="1a12f07cfc8627ae13036759d3b02347752badaadd596a2e98b88d12f38d3ad3"
 PRISM_URL="https://rubygems.org/downloads/prism-$PRISM_VERSION.gem"
 
 # The fiddle Ruby 4.0 bundles (gems/bundled_gems at RUBY_TAG), and the
