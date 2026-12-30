@@ -1958,7 +1958,16 @@ fn reflect_native(
                 None => Value::NIL,
                 Some(method) => {
                     let definition = scope.definitions().get(method.body).cloned();
-                    let body_iseq = body_iseq(scope, definition.as_ref());
+                    // A `define_method` body is a Proc: its block is the
+                    // method, so the block's parameters are the method's.
+                    let body_iseq = match &definition {
+                        Some(Definition::Iseq(iseq)) => Some(Arc::clone(iseq)),
+                        Some(Definition::Proc(body, owner)) => scope
+                            .local_proc(*body, *owner)
+                            .and_then(|body| proc_parts(scope, body))
+                            .map(|(iseq, ..)| iseq),
+                        _ => None,
+                    };
                     // The name it was defined under, which an alias keeps. A
                     // core method stands for a C one, which knows no other
                     // name than the one it is found by.
@@ -16665,22 +16674,6 @@ fn native_call<'h>(
             Ok(None)
         }
 
-        Native::SourceOffset => {
-            let body = call.args.first().copied().unwrap_or(Value::NIL);
-            let iseq = match proc_parts(scope, body) {
-                Some((iseq, ..)) => Some(iseq),
-                None => {
-                    let definition = scope.definitions().get(body).cloned();
-                    body_iseq(scope, definition.as_ref())
-                }
-            };
-            let offset = iseq
-                .and_then(|iseq| iseq.first_offset)
-                .and_then(|offset| Value::fixnum(i64::from(offset)));
-            stack.push(offset.unwrap_or(Value::NIL));
-            Ok(None)
-        }
-
         Native::ProcParameters => {
             let block = call.args.first().copied().unwrap_or(Value::NIL);
             let value = match proc_parts(scope, block) {
@@ -19809,11 +19802,6 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
             Builtin::Kernel,
             &["__proc_location__"],
             Native::ProcLocation,
-        ),
-        (
-            Builtin::Kernel,
-            &["__source_offset__"],
-            Native::SourceOffset,
         ),
         (
             Builtin::Kernel,
@@ -27936,19 +27924,6 @@ fn make_binding(scope: &mut HandleScope<'_>, parts: BindingParts) -> Result<Valu
         scope.set_slot(handle, slot, value);
     }
     Ok(scope.get(handle))
-}
-
-/// The body a method runs. A `define_method` body is a Proc: its block is the
-/// method, so the block's parameters are the method's.
-fn body_iseq(scope: &mut HandleScope<'_>, definition: Option<&Definition>) -> Option<Arc<Iseq>> {
-    match definition {
-        Some(Definition::Iseq(iseq)) => Some(Arc::clone(iseq)),
-        Some(Definition::Proc(body, owner)) => scope
-            .local_proc(*body, *owner)
-            .and_then(|body| proc_parts(scope, body))
-            .map(|(iseq, ..)| iseq),
-        _ => None,
-    }
 }
 
 /// `Proc#binding`: the scope the block was written in, which is the

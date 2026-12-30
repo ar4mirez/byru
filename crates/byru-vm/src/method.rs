@@ -660,10 +660,6 @@ pub enum Native {
     /// written, or nil — what `Fiber#inspect` names (#16) and
     /// `Proc#source_location` will.
     ProcLocation,
-    /// `Kernel#__source_offset__(body)`: the byte of its file a `Proc`, or
-    /// the definition a method lookup numbered, starts at, `nil` for one no
-    /// file holds ([`crate::bytecode::Iseq::first_offset`]).
-    SourceOffset,
     /// `Module#define_method`, and `Kernel#define_singleton_method` when
     /// `singleton` (#28): a `Proc` becomes a method body.
     DefineMethod {
@@ -775,7 +771,7 @@ pub enum Native {
     /// Prism knows); 1 yes, 0 no, -1 an encoding Prism does not know, -2 a
     /// version it does not.
     PrismQuery,
-    /// `Kernel#__prism_version__`: the Prism release Byru parses with.
+    /// `Kernel#__prism_version__`: the prism gem's release.
     PrismVersion,
     /// `Kernel#__prism_ast_version__`: the version of its node set.
     PrismAstVersion,

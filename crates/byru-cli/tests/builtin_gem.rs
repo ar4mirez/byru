@@ -402,8 +402,8 @@ fn a_major_version_apart_fails_before_anything_is_written() {
 
 /// A lock that pins the prism gem at 2.1.0, as a new Rails app's does through
 /// minitest 6, with the rows Bundler writes for its precompiled gems.
-/// `require "prism"` in the app is the prism Byru parses with, and the
-/// install says so. Prism's own version is the one that runs, not the lock's:
+/// `require "prism"` in the app is the prism gem's release Byru bundles, and
+/// the install says so. That version is the one that runs, not the lock's:
 /// its trees are that release's.
 #[test]
 fn a_lock_with_another_prism_2_runs_the_built_in() {

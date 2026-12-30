@@ -630,9 +630,6 @@ pub enum BlockArg {
 /// A block body and its parameters. Shared by `{ }`, `do end`, and `-> {}`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Block {
-    /// From the `{`, `do` or `->` on, where the call a block is given to may
-    /// start lines earlier.
-    pub span: Span,
     pub params: Params,
     pub body: Vec<Expr>,
     pub locals: Vec<Name>,

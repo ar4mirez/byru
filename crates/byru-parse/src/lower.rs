@@ -818,7 +818,6 @@ impl Lower<'_> {
                 let params = self.params(n.parameters());
                 let body = self.body(n.body());
                 ExprKind::Lambda(Box::new(Block {
-                    span,
                     params,
                     body,
                     locals: constants(&n.locals()),
@@ -1543,7 +1542,6 @@ impl Lower<'_> {
         let params = self.params(n.parameters());
         let body = self.body(n.body());
         Block {
-            span: span_of(&n.location()),
             params,
             body,
             locals: constants(&n.locals()),

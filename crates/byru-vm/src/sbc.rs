@@ -788,7 +788,6 @@ impl Wire for Iseq {
             line_events,
             block_level,
             first_line,
-            first_offset,
             outer,
             outer_reassigned,
             from_eval,
@@ -820,7 +819,6 @@ impl Wire for Iseq {
         line_events.put(w);
         block_level.put(w);
         first_line.put(w);
-        first_offset.put(w);
         outer.put(w);
         outer_reassigned.put(w);
         from_eval.put(w);
@@ -857,7 +855,6 @@ impl Wire for Iseq {
             line_events: Wire::get(r)?,
             block_level: Wire::get(r)?,
             first_line: Wire::get(r)?,
-            first_offset: Wire::get(r)?,
             outer: Wire::get(r)?,
             outer_reassigned: Wire::get(r)?,
             from_eval: Wire::get(r)?,

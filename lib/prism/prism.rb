@@ -36,43 +36,6 @@ module Prism
   private_constant :SerializedOptions
 
   class << self
-    # In place of `prism.rb`'s own, which on another Ruby than CRuby answers
-    # the first node that starts on the callable's line, and on CRuby one with
-    # the id its own Prism numbered, which is another node's in this release.
-    # A method's or a proc's node is the `def`, block or lambda at the byte its
-    # body was compiled from, and nil when the file has none there now or
-    # there is no file.
-    # ponytail: a frame knows its line and not its node, so one is refused;
-    # the upgrade is an offset for each instruction beside `Iseq::lines`.
-    remove_method :find
-    def find(callable)
-      case callable
-      when Proc
-        method = callable.__ivar_get__(:@__callable__)&.last
-        return method && find(method) if callable.__ivar_get__(:@__callable__)
-        body = callable
-      when Method, UnboundMethod
-        body = callable.__found__[6]
-        name = callable.original_name
-      when Thread::Backtrace::Location
-        raise ArgumentError, "a frame's node cannot be found: Byru keeps its line, #{callable.path}:#{callable.lineno}"
-      else
-        raise ArgumentError, "Expected a Method, UnboundMethod, Proc, or Thread::Backtrace::Location, got #{callable.class}"
-      end
-
-      file, = callable.source_location
-      return unless file && (offset = __source_offset__(body)) && File.readable?(file)
-      result = parse_file(file)
-      return unless result.success?
-      result.value.breadth_first_search do |node|
-        next unless node.start_offset == offset
-        case node
-        when DefNode then name == node.name
-        when BlockNode, LambdaNode then true
-        end
-      end
-    end
-
     # Mirror the extension's Prism.dump.
     def dump(source, **options)
       __prism_check_string__(source)
