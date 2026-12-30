@@ -65,6 +65,7 @@ group :test do
   gem "selenium-webdriver"
 end
 
-# Not in the `rails new` template: Byru's built-in json is 2.18, and a lock
-# pinning another major version of a built-in is refused (docs/package-manager.md).
+# Not in the `rails new` template, which locks json 3: the recorded results are
+# for a lockfile made when Byru's only built-in json was 2.18. Dropping this
+# line needs a new lockfile and a new measurement.
 gem "json", "~> 2.18.0"

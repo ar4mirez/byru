@@ -18,7 +18,7 @@
 #
 # `bench/install/rails/` is the Gemfile `rails new` writes (Rails 8.1) and the
 # lockfile `bundle lock --add-checksums` resolves for it, with `json` kept to
-# the major version of Byru's built-in (its Gemfile says why).
+# 2.18 (its Gemfile says why).
 #
 # Measuring needs the network: it fetches from rubygems.org into a directory
 # the script makes for the run and removes after it, so `~/.byru` and
