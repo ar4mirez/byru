@@ -15,19 +15,15 @@
 
 use std::ffi::{CStr, c_char};
 
-/// Prism's `pm_buffer_t`: storage it grows and owns until `pm_buffer_free`.
-/// Read only through `pm_buffer_value` and `pm_buffer_length`; the fields
-/// are here for its size and alignment.
+/// Prism's `pm_buffer_t`, which it allocates, grows and frees: nothing here
+/// knows its fields.
 #[repr(C)]
 struct Buffer {
-    length: usize,
-    capacity: usize,
-    value: *mut c_char,
+    _opaque: [u8; 0],
 }
 
 unsafe extern "C" {
-    fn pm_buffer_sizeof() -> usize;
-    fn pm_buffer_init(buffer: *mut Buffer) -> bool;
+    fn pm_buffer_new() -> *mut Buffer;
     fn pm_buffer_free(buffer: *mut Buffer);
     fn pm_buffer_value(buffer: *const Buffer) -> *const c_char;
     fn pm_buffer_length(buffer: *const Buffer) -> usize;
@@ -45,15 +41,48 @@ unsafe extern "C" {
         size: usize,
         data: *const c_char,
     );
-    fn pm_parse_success_p(source: *const u8, size: usize, data: *const c_char) -> bool;
-    fn pm_string_query_local(source: *const u8, length: usize, encoding: *const c_char) -> i32;
-    fn pm_string_query_constant(source: *const u8, length: usize, encoding: *const c_char) -> i32;
+    fn pm_serialize_parse_success_p(source: *const u8, size: usize, data: *const c_char) -> bool;
+    fn pm_serialize_parse_errors_format(
+        buffer: *mut Buffer,
+        source: *const u8,
+        size: usize,
+        data: *const c_char,
+        format: u32,
+    ) -> i8;
+    fn pm_string_query_local(
+        source: *const u8,
+        length: usize,
+        encoding: *const c_char,
+        encoding_length: usize,
+        version: *const c_char,
+        version_length: usize,
+    ) -> i32;
+    fn pm_string_query_constant(
+        source: *const u8,
+        length: usize,
+        encoding: *const c_char,
+        encoding_length: usize,
+        version: *const c_char,
+        version_length: usize,
+    ) -> i32;
     fn pm_string_query_method_name(
         source: *const u8,
         length: usize,
         encoding: *const c_char,
+        encoding_length: usize,
+        version: *const c_char,
+        version_length: usize,
+    ) -> i32;
+    fn pm_string_query_keyword(
+        source: *const u8,
+        length: usize,
+        encoding: *const c_char,
+        encoding_length: usize,
+        version: *const c_char,
+        version_length: usize,
     ) -> i32;
     fn pm_version() -> *const c_char;
+    fn pm_ast_version() -> u32;
 }
 
 /// What to serialize: the four calls the Ruby half's loaders read.
@@ -78,6 +107,30 @@ pub enum Query {
     Constant,
     /// `pm_string_query_method_name`.
     MethodName,
+    /// `pm_string_query_keyword`.
+    Keyword,
+}
+
+/// How Prism formats the errors of a source, `pm_errors_format_type_t`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Format {
+    /// `PM_ERRORS_FORMAT_PLAIN`: no escape sequences.
+    Plain = 1,
+    /// `PM_ERRORS_FORMAT_STYLE`: bold, no color.
+    Style = 2,
+    /// `PM_ERRORS_FORMAT_COLOR`.
+    Color = 3,
+}
+
+/// A source's errors as Prism words them for an exception.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Errors {
+    /// `pm_error_level_t`, which exception they are: 0 a `SyntaxError`, 1 an
+    /// `ArgumentError`, 2 a `LoadError`, 3 a `SystemStackError`, 4 an
+    /// `Encoding::CompatibilityError`.
+    pub level: i8,
+    /// The source's encoding name, a NUL, and the message.
+    pub text: Vec<u8>,
 }
 
 /// An options blob `pm_options_read` would read past the end of, or that
@@ -86,12 +139,13 @@ pub enum Query {
 pub struct MalformedOptions;
 
 /// The bytes `pm_options_read` takes one at a time after the encoding name
-/// (prism 1.9.0, `src/options.c`): `frozen_string_literal`, `command_line`,
-/// `version`, `encoding_locked`, `main_script`, `partial_script`, `freeze`.
-const FLAG_BYTES: usize = 7;
+/// (prism 2.3.0, `src/options.c`): `frozen_string_literal`, `command_line`,
+/// `version`, `encoding_locked`, `main_script`, `partial_script`, `freeze`,
+/// `attach_comments`.
+const FLAG_BYTES: usize = 8;
 
 /// The options blob Prism reads (`pm_options_read`), or a null pointer for
-/// none. The Ruby half packs it, as the gem's `dump_options` does. Prism
+/// none. The Ruby half packs it, as the gem's `serialize_options` does. Prism
 /// checks none of the lengths the blob carries, so the layout it reads is
 /// walked here against the blob's length first, and a blob that does not
 /// fit it exactly is refused before Prism sees it.
@@ -142,45 +196,69 @@ fn options_ptr(options: &[u8]) -> Result<*const c_char, MalformedOptions> {
 /// [`MalformedOptions`] when `options` is not a blob Prism can read.
 pub fn dump(dump: Dump, source: &[u8], options: &[u8]) -> Result<Vec<u8>, MalformedOptions> {
     let options = options_ptr(options)?;
-    // Prism's own struct is three words; this one is too. Checked once
-    // against the library rather than assumed.
-    // SAFETY: `pm_buffer_sizeof` reads nothing and has no preconditions.
-    assert_eq!(
-        unsafe { pm_buffer_sizeof() },
-        std::mem::size_of::<Buffer>(),
-        "pm_buffer_t is not three words"
-    );
-    let mut buffer = Buffer {
-        length: 0,
-        capacity: 0,
-        value: std::ptr::null_mut(),
+    let run = match dump {
+        Dump::Parse => pm_serialize_parse,
+        Dump::Lex => pm_serialize_lex,
+        Dump::ParseLex => pm_serialize_parse_lex,
+        Dump::Comments => pm_serialize_parse_comments,
     };
-    // SAFETY: `buffer` is a valid, writable `pm_buffer_t`; `pm_buffer_init`
-    // allocates its storage, which `pm_buffer_free` below releases. The
-    // source pointer is valid for its length for the call, and the options
-    // are null or a blob whose every length `options_ptr` checked.
+    let ((), bytes) = with_buffer(|buffer| {
+        // SAFETY: `buffer` is Prism's own, live for the call. The source
+        // pointer is valid for its length, and the options are null or a
+        // blob whose every length `options_ptr` checked.
+        unsafe { run(buffer, source.as_ptr(), source.len(), options) }
+    });
+    Ok(bytes)
+}
+
+/// Run `write` on a buffer of Prism's, and copy out what it wrote.
+fn with_buffer<T>(write: impl FnOnce(*mut Buffer) -> T) -> (T, Vec<u8>) {
+    // SAFETY: `pm_buffer_new` allocates the buffer and `pm_buffer_free`
+    // releases it with its storage. `value` is valid for `length` bytes
+    // until then, and is copied before it. `write` is one call into Prism's
+    // C, which does not unwind.
     unsafe {
-        assert!(
-            pm_buffer_init(&raw mut buffer),
-            "Prism could not allocate a buffer"
-        );
-        let run = match dump {
-            Dump::Parse => pm_serialize_parse,
-            Dump::Lex => pm_serialize_lex,
-            Dump::ParseLex => pm_serialize_parse_lex,
-            Dump::Comments => pm_serialize_parse_comments,
-        };
-        run(&raw mut buffer, source.as_ptr(), source.len(), options);
-        let length = pm_buffer_length(&raw const buffer);
-        let value = pm_buffer_value(&raw const buffer);
+        let buffer = pm_buffer_new();
+        assert!(!buffer.is_null(), "Prism could not allocate a buffer");
+        let answer = write(buffer);
+        let length = pm_buffer_length(buffer);
+        let value = pm_buffer_value(buffer);
         let bytes = if length == 0 || value.is_null() {
             Vec::new()
         } else {
             std::slice::from_raw_parts(value.cast::<u8>(), length).to_vec()
         };
-        pm_buffer_free(&raw mut buffer);
-        Ok(bytes)
+        pm_buffer_free(buffer);
+        (answer, bytes)
     }
+}
+
+/// The errors `source` has under `options`, worded as `format` asks; `None`
+/// when it has none.
+///
+/// # Errors
+///
+/// [`MalformedOptions`] when `options` is not a blob Prism can read.
+pub fn errors(
+    source: &[u8],
+    options: &[u8],
+    format: Format,
+) -> Result<Option<Errors>, MalformedOptions> {
+    let options = options_ptr(options)?;
+    let (level, text) = with_buffer(|buffer| {
+        // SAFETY: as in `dump`, and `format` is one of the three values
+        // `pm_errors_format_type_t` has.
+        unsafe {
+            pm_serialize_parse_errors_format(
+                buffer,
+                source.as_ptr(),
+                source.len(),
+                options,
+                format as u32,
+            )
+        }
+    });
+    Ok((level >= 0).then_some(Errors { level, text }))
 }
 
 /// Whether `source` parses without errors under `options`.
@@ -192,29 +270,44 @@ pub fn success(source: &[u8], options: &[u8]) -> Result<bool, MalformedOptions> 
     let options = options_ptr(options)?;
     // SAFETY: `source` is valid for its length for the call, and `options`
     // is null or a blob whose every length `options_ptr` checked.
-    Ok(unsafe { pm_parse_success_p(source.as_ptr(), source.len(), options) })
+    Ok(unsafe { pm_serialize_parse_success_p(source.as_ptr(), source.len(), options) })
 }
 
-/// Prism's answer for `string` in the encoding named `encoding`: 1 yes, 0
-/// no, -1 an encoding Prism does not know.
+/// Prism's answer for `string` in the encoding named `encoding`, by the
+/// syntax of the Ruby `version` names ("" for the newest Prism knows): 1
+/// yes, 0 no, -1 an encoding Prism does not know, -2 a version it does not.
 #[must_use]
-pub fn query(query: Query, string: &[u8], encoding: &CStr) -> i32 {
-    // Prism's `pm_slice_type` reads the byte at the slice's end, looking for
-    // a trailing `!`, `?` or `=`, even when the slice is used up. CRuby's
-    // strings always end in a NUL there; give Prism the same, so the byte
-    // past `string` cannot turn "foo" into a method name.
+pub fn query(query: Query, string: &[u8], encoding: &CStr, version: &str) -> i32 {
+    // `pm_slice_type` in Prism 1.9.0 read the byte at the slice's end,
+    // looking for a trailing `!`, `?` or `=`, even when the slice was used
+    // up. CRuby's strings always end in a NUL there; Prism is given the
+    // same, so the byte past `string` cannot turn "foo" into a method name.
     let mut terminated = Vec::with_capacity(string.len() + 1);
     terminated.extend_from_slice(string);
     terminated.push(0);
-    let (source, length) = (terminated.as_ptr(), string.len());
-    // SAFETY: `source` is valid for `length` bytes plus the NUL after them,
-    // and `encoding` is a NUL-terminated name, for the call.
+    let run = match query {
+        Query::Local => pm_string_query_local,
+        Query::Constant => pm_string_query_constant,
+        Query::MethodName => pm_string_query_method_name,
+        Query::Keyword => pm_string_query_keyword,
+    };
+    let newest = version.is_empty();
+    // SAFETY: the source is valid for its length plus the NUL after it,
+    // `encoding` is a NUL-terminated name with its length, and the version
+    // is null, which Prism reads as its newest, or valid for its length.
     unsafe {
-        match query {
-            Query::Local => pm_string_query_local(source, length, encoding.as_ptr()),
-            Query::Constant => pm_string_query_constant(source, length, encoding.as_ptr()),
-            Query::MethodName => pm_string_query_method_name(source, length, encoding.as_ptr()),
-        }
+        run(
+            terminated.as_ptr(),
+            string.len(),
+            encoding.as_ptr(),
+            encoding.count_bytes(),
+            if newest {
+                std::ptr::null()
+            } else {
+                version.as_ptr().cast()
+            },
+            version.len(),
+        )
     }
 }
 
@@ -228,6 +321,13 @@ pub fn version() -> &'static str {
         .unwrap_or("")
 }
 
+/// The version of Prism's node set and node ids, `pm_ast_version`.
+#[must_use]
+pub fn ast_version() -> u32 {
+    // SAFETY: `pm_ast_version` answers a constant and has no preconditions.
+    unsafe { pm_ast_version() }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -236,18 +336,33 @@ mod tests {
     fn dumps_a_parse_with_the_version_header() {
         let bytes = dump(Dump::Parse, b"1 + 2", b"").unwrap();
         assert_eq!(&bytes[..5], b"PRISM");
-        assert_eq!(&bytes[5..8], &[1, 9, 0]);
-        assert_eq!(version(), "1.9.0");
+        assert_eq!(&bytes[5..8], &[2, 3, 0]);
+        assert_eq!(version(), "2.3.0");
+        assert_eq!(version(), byru_ast::prism_map::PRISM_VERSION);
+        assert_eq!(ast_version(), 18);
     }
 
     #[test]
     fn reports_success_and_queries() {
         assert_eq!(success(b"def m; end", b""), Ok(true));
         assert_eq!(success(b"def m(", b""), Ok(false));
-        assert_eq!(query(Query::Local, b"foo", c"UTF-8"), 1);
-        assert_eq!(query(Query::Constant, b"foo", c"UTF-8"), 0);
-        assert_eq!(query(Query::MethodName, b"foo?", c"UTF-8"), 1);
-        assert_eq!(query(Query::Local, b"foo", c"NOPE"), -1);
+        assert_eq!(query(Query::Local, b"foo", c"UTF-8", "4.0"), 1);
+        assert_eq!(query(Query::Constant, b"foo", c"UTF-8", "4.0"), 0);
+        assert_eq!(query(Query::MethodName, b"foo?", c"UTF-8", "4.0"), 1);
+        assert_eq!(query(Query::Local, b"foo", c"NOPE", "4.0"), -1);
+        assert_eq!(query(Query::Keyword, b"while", c"UTF-8", ""), 1);
+        assert_eq!(query(Query::Local, b"foo", c"UTF-8", "2.7"), -2);
+    }
+
+    #[test]
+    fn formats_the_errors_of_a_source_that_has_them() {
+        assert_eq!(errors(b"1", b"", Format::Plain), Ok(None));
+        let found = errors(b"1 +", b"", Format::Plain).unwrap().unwrap();
+        assert_eq!(found.level, 0);
+        assert!(found.text.starts_with(b"UTF-8\0"));
+        assert!(!found.text.contains(&0x1b));
+        let colored = errors(b"1 +", b"", Format::Color).unwrap().unwrap();
+        assert!(colored.text.contains(&0x1b));
     }
 
     #[test]
@@ -255,9 +370,9 @@ mod tests {
         // What lies past the slice is a `=`, the end Prism looks for.
         let local = &b"foo="[..3];
         let constant = &b"Foo?"[..3];
-        assert_eq!(query(Query::Local, local, c"UTF-8"), 1);
-        assert_eq!(query(Query::Constant, constant, c"UTF-8"), 1);
-        assert_eq!(query(Query::MethodName, local, c"UTF-8"), 1);
+        assert_eq!(query(Query::Local, local, c"UTF-8", "4.0"), 1);
+        assert_eq!(query(Query::Constant, constant, c"UTF-8", "4.0"), 1);
+        assert_eq!(query(Query::MethodName, local, c"UTF-8", "4.0"), 1);
     }
 
     fn u32(n: u32) -> [u8; 4] {
@@ -265,7 +380,7 @@ mod tests {
     }
 
     /// The layout `lib/prism/prism.rb` packs: filepath "a.rb", line 3,
-    /// encoding "UTF-8", the seven flag bytes, and one scope with the
+    /// encoding "UTF-8", the eight flag bytes, and one scope with the
     /// forwarding byte and two locals, "x" and "yz".
     fn packed() -> Vec<u8> {
         let mut blob = Vec::new();

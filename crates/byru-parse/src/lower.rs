@@ -106,13 +106,9 @@ fn flip_flop_local(start: u32) -> Name {
 // Small conversions
 // ---------------------------------------------------------------------------
 
-/// Prism offsets are `usize`; spans are `u32`.
-///
-// ponytail: a source file past 4 GiB clamps rather than wrapping. Ruby files
-// that large do not exist; if one ever does, widen `Span` rather than patch here.
+/// Prism's offsets and spans are both `u32`.
 pub(crate) fn span_of(loc: &pm::Location<'_>) -> Span {
-    let clamp = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
-    Span::new(clamp(loc.start_offset()), clamp(loc.end_offset()))
+    Span::new(loc.start(), loc.end())
 }
 
 /// An identifier. Ruby identifiers are bytes in the source encoding; the ones
@@ -321,7 +317,7 @@ impl Lower<'_> {
                 ExprKind::SourceLine(self.origin.signed_line(span.start))
             }
             pm::Node::SourceEncodingNode { .. } => ExprKind::SourceEncoding,
-            pm::Node::MissingNode { .. } => ExprKind::Missing,
+            pm::Node::ErrorRecoveryNode { .. } => ExprKind::Missing,
             pm::Node::RedoNode { .. } => ExprKind::Redo,
             pm::Node::RetryNode { .. } => ExprKind::Retry,
             pm::Node::ForwardingArgumentsNode { .. } => ExprKind::ForwardingArgs,
@@ -1163,7 +1159,7 @@ impl Lower<'_> {
                 let left = self.expr(&left);
                 let requireds = n.requireds();
                 let requireds = self.exprs(&requireds);
-                let right = self.expr(&n.right());
+                let right = self.expr(&n.right().as_node());
                 ExprKind::FindPattern(Box::new(FindPattern {
                     constant,
                     left,
@@ -1247,6 +1243,9 @@ impl Lower<'_> {
             pm::Node::KeywordRestParameterNode { .. } => {
                 self.internal(span, "KeywordRestParameterNode")
             }
+            // `&nil` in a parameter list, which Ruby 4.1 reads and the 4.0
+            // syntax programs are parsed as does not.
+            pm::Node::NoBlockParameterNode { .. } => self.internal(span, "NoBlockParameterNode"),
             pm::Node::NoKeywordsParameterNode { .. } => {
                 self.internal(span, "NoKeywordsParameterNode")
             }
@@ -1687,8 +1686,12 @@ impl Lower<'_> {
         });
 
         let block = p.block().map(|b| BlockParam {
-            span: span_of(&b.as_node().location()),
-            name: b.name().as_ref().map(ident),
+            span: span_of(&b.location()),
+            name: b
+                .as_block_parameter_node()
+                .and_then(|b| b.name())
+                .as_ref()
+                .map(ident),
         });
 
         ParamList {

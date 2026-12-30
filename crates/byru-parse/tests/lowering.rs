@@ -576,3 +576,27 @@ fn a_regexp_literal_is_compiled_as_it_is_parsed() {
     // An interpolated pattern is only known when it runs.
     assert!(parse(b"x = 1; /#{x}[[:etc:]]/").is_ok());
 }
+
+#[test]
+fn a_program_is_parsed_as_ruby_4_0() {
+    // Prism knows 4.1's syntax and reads it unless told otherwise. These are
+    // 4.1's, and what Ruby 4.0 says of each.
+    for source in [
+        "def m(&nil); end",
+        "proc { |&nil| }",
+        "->(&nil) {}",
+        "def m(a,); end",
+        "def m(a, b = 1,); end",
+    ] {
+        let parsed = parse(source.as_bytes());
+        assert!(
+            parsed.errors.iter().any(|e| e.origin == Origin::Syntax),
+            "{source:?} is not Ruby 4.0: {:?}",
+            parsed.errors
+        );
+        let parsed = byru_parse::parse_eval("(eval)", source.as_bytes(), 1, false, None, &[]);
+        assert!(!parsed.errors.is_empty(), "{source:?} in an eval");
+    }
+    // 4.0's own, which 3.4 refuses.
+    only("a\n  && b");
+}

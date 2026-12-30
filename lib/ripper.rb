@@ -13,17 +13,16 @@
 # an `RSpec::Support::EncodedString`. Prism's translation passes the object
 # to `Prism.parse`, which takes only a String.
 #
-# ponytail: the translation is Prism 1.9.0's, with its gaps against
+# ponytail: the translation is Prism 2.3.0's, with its gaps against
 # parse.y, which Byru reproduces byte for byte (Prism's translation on
-# CRuby answers the same). On spec files `Ripper.sexp` and `Ripper.lex`
-# answer what CRuby 4.0.9's do (`crates/byru-cli/tests/ripper.rs`). Where
-# they do not, measured: `lex` gives a different lexer state to some space
-# and comment tokens (after a command's argument, an endless `def`'s
-# parameters, an `in` pattern's keyword, a regexp literal) and to a
-# heredoc's terminator; `sexp` leaves out the `args_add_block` around
-# `return a = b`'s value, and ends a squiggly heredoc whose last line ends
-# in an interpolation with an empty `@tstring_content` where parse.y has
-# "\n"; `Ripper.name` is
+# CRuby answers the same). On spec files `Ripper.sexp` and the kinds, text and
+# positions `Ripper.lex` gives are CRuby 4.0's
+# (`crates/byru-cli/tests/ripper.rs`). Where they are not, measured: `lex`
+# gives a different lexer state to some space and comment tokens (after a
+# command's argument, an endless `def`'s parameters, an `in` pattern's
+# keyword, a regexp literal) and to a heredoc's terminator; `sexp` leaves out
+# the empty `@tstring_content` parse.y puts before an interpolation that
+# starts a squiggly heredoc's line; `Ripper.name` is
 # "Prism::Translation::Ripper"; and on a syntax error the recovery is
 # Prism's. RSpec reads only tokens' kinds, text and positions and the
 # tree's positions. Upgrade: fix them in Prism's translation upstream and

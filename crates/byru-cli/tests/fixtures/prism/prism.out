@@ -1,4 +1,5 @@
-"1.9.0"
+"2.3.0"
+18
 :CEXT
 true
 @ ProgramNode (location: (2,0)-(6,24))
@@ -139,7 +140,7 @@ true
             │                   │   @ SymbolNode (location: (6,13)-(6,18))
             │                   │   ├── flags: static_literal, forced_us_ascii_encoding
             │                   │   ├── opening_loc: ∅
-            │                   │   ├── value_loc: (6,13)-(6,17) = "loud"
+            │                   │   ├── content_loc: (6,13)-(6,17) = "loud"
             │                   │   ├── closing_loc: (6,17)-(6,18) = ":"
             │                   │   └── unescaped: "loud"
             │                   ├── value:
@@ -152,12 +153,12 @@ true
 [[Prism::InlineComment, "# frozen_string_literal: true"], [Prism::InlineComment, "# greeting"], [Prism::EmbDocComment, "=begin\ndocs\n=end\n"]]
 [["frozen_string_literal", "true"]]
 nil
-[[:COMMENT, "# frozen_string_literal: true\n", 0, 1], [:KEYWORD_DEF, "def", 30, 128], [:IDENTIFIER, "greet", 34, 8], [:PARENTHESIS_LEFT, "(", 39, 1025], [:IDENTIFIER, "name", 40, 16], [:COMMA, ",", 44, 1025], [:LABEL, "loud:", 46, 2064], [:KEYWORD_FALSE, "false", 52, 2]]
-40
+[[:COMMENT, "# frozen_string_literal: true", 0], [:IGNORED_NEWLINE, "\n", 29], [:KEYWORD_DEF, "def", 30], [:IDENTIFIER, "greet", 34], [:PARENTHESIS_LEFT, "(", 39], [:IDENTIFIER, "name", 40], [:COMMA, ",", 44], [:LABEL, "loud:", 46]]
+42
 ["# frozen_string_literal: true", "# greeting", "=begin\ndocs\n=end\n"]
 true
 true
-[80, 82, 73, 83, 77, 1, 9, 0]
+[80, 82, 73, 83, 77, 2, 3, 0]
 nil
 false
 [:def_params_term_paren, "unexpected integer; expected a `)` to close the parameters", 11, :syntax]
@@ -170,19 +171,72 @@ true
 true
 "__END__\ndata"
 false
+true
+false
+1
+"rest"
+[false, false, false, false, true, true]
+[false, false, false, false, true, true]
+[Prism::StatementsNode, ["# above"]]
+[Prism::StatementsNode, ["# beside", "# inside"]]
+[Prism::IntegerNode, ["# after"]]
+[]
 Prism::LocalVariableWriteNode
 "a = [1, 2]\n"
 9
 true
 false
 []
+1
 true
 true
 true
+true
+false
+true
+true
+true
+[:parse, SyntaxError, "broken.rb", #<Encoding:UTF-8>, 8]
+[:lex, SyntaxError, "broken.rb", #<Encoding:UTF-8>, 8]
+[:parse_lex, SyntaxError, "broken.rb", #<Encoding:UTF-8>, 8]
+[:dump, SyntaxError, "broken.rb", #<Encoding:UTF-8>, 8]
+[:profile, SyntaxError, "broken.rb", #<Encoding:UTF-8>, 8]
+[:parse_comments, SyntaxError, "broken.rb", #<Encoding:UTF-8>, 8]
+[:parse_success?, SyntaxError, "broken.rb", #<Encoding:UTF-8>, 8]
+[:parse_failure?, SyntaxError, "broken.rb", #<Encoding:UTF-8>, 8]
+""
+":2: syntax errors found\n  1 | def m(a\n> 2 |   1 +\n    |   ^ unexpected integer; expected a `)` to close the parameters\n    |     ^ unexpected 'end', expected a receiver for unary `+`\n    |     ^ unexpected '+', expecting end-of-input\n> 3 | end\n    | ^~~ unexpected 'end', assuming it is closing the parent method definition\n"
+""
+":2: syntax errors found\n  1 | def m(a\n> 2 |   1 +\n    |   ^ unexpected integer; expected a `)` to close the parameters\n    |     ^ unexpected 'end', expected a receiver for unary `+`\n    |     ^ unexpected '+', expecting end-of-input\n> 3 | end\n    | ^~~ unexpected 'end', assuming it is closing the parent method definition\n"
+""
+":2: syntax errors found\n  \e[2m1 | \e[mdef m(a\n\e[1m> \e[m\e[2m2 | \e[m  1 +\n  \e[2m  | \e[m  \e[1m^\e[m unexpected integer; expected a `)` to close the parameters\n  \e[2m  | \e[m    \e[1m^\e[m unexpected 'end', expected a receiver for unary `+`\n  \e[2m  | \e[m    \e[1m^\e[m unexpected '+', expecting end-of-input\n\e[1m> \e[m\e[2m3 | \e[mend\n  \e[2m  | \e[m\e[1m^~~\e[m unexpected 'end', assuming it is closing the parent method definition\n"
+""
+":2: syntax errors found\n  \e[2m1 | \e[mdef m(a\n\e[1;31m> \e[m\e[2m2 | \e[m  1 +\n  \e[2m  | \e[m  \e[1;31m^\e[m unexpected integer; expected a `)` to close the parameters\n  \e[2m  | \e[m    \e[1;31m^\e[m unexpected 'end', expected a receiver for unary `+`\n  \e[2m  | \e[m    \e[1;31m^\e[m unexpected '+', expecting end-of-input\n\e[1;31m> \e[m\e[2m3 | \e[mend\n  \e[2m  | \e[m\e[1;31m^~~\e[m unexpected 'end', assuming it is closing the parent method definition\n"
+true
+false
 #<TypeError: wrong argument type Integer (expected String)>
 #<ArgumentError: unknown keyword: nope>
 #<ArgumentError: invalid version: 2.0>
+#<TypeError: wrong argument type Integer (expected String)>
+#<TypeError: no implicit conversion of String into Integer>
+#<TypeError: no implicit conversion of true into Integer>
+#<RangeError: integer 2147483648 too big to convert to 'int'>
+#<RangeError: integer -1099511627776 too small to convert to 'int'>
+#<RangeError: bignum too big to convert into 'long'>
+#<ArgumentError: invalid source encoding>
+#<ArgumentError: unknown encoding name - nope>
+#<TypeError: wrong argument type Integer (expected String)>
+#<ArgumentError: invalid raise_error value: loud>
+#<TypeError: wrong argument type String (expected Symbol)>
+#<Errno::ENOENT: No such file or directory - missing.rb>
+#<ArgumentError: unknown keyword: nope>
+#<ArgumentError: path name contains null byte>
+#<TypeError: no implicit conversion of Integer into String>
 #<ArgumentError: invalid command line flag: 'z'>
 #<TypeError: wrong argument type Integer (expected Array or Prism::Scope)>
 #<TypeError: wrong argument type Symbol (expected String)>
 #<ArgumentError: Invalid or non ascii-compatible encoding>
+#<ArgumentError: invalid version: 2.7>
+#<ArgumentError: invalid version: >
+#<TypeError: no implicit conversion of Integer into String>
+#<ArgumentError: string contains null byte>

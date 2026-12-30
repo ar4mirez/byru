@@ -16187,7 +16187,12 @@ fn native_call<'h>(
             stack.push(value);
             Ok(None)
         }
-        Native::PrismDump | Native::PrismSuccess | Native::PrismQuery | Native::PrismVersion => {
+        Native::PrismDump
+        | Native::PrismSuccess
+        | Native::PrismErrors
+        | Native::PrismQuery
+        | Native::PrismVersion
+        | Native::PrismAstVersion => {
             let value = prism_native(scope, native, &call)?;
             stack.push(value);
             Ok(None)
@@ -21010,7 +21015,13 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
             &["__prism_success__"],
             Native::PrismSuccess,
         ),
+        (Builtin::Kernel, &["__prism_errors__"], Native::PrismErrors),
         (Builtin::Kernel, &["__prism_query__"], Native::PrismQuery),
+        (
+            Builtin::Kernel,
+            &["__prism_ast_version__"],
+            Native::PrismAstVersion,
+        ),
         (
             Builtin::Kernel,
             &["__prism_version__"],
@@ -29046,6 +29057,20 @@ fn prism_native(
                 .ok_or(refuse(op, "options Prism cannot read"))?;
             Ok(if parsed { Value::TRUE } else { Value::FALSE })
         }
+        Native::PrismErrors => {
+            let op = "__prism_errors__";
+            let source = bytes(scope, 0).ok_or(refuse(op, "a source that is not a String"))?;
+            let options = bytes(scope, 1).ok_or(refuse(op, "options that are not a String"))?;
+            let format = int_arg(call, 2).ok_or(refuse(op, "a format that is not a Fixnum"))?;
+            let found = (prism.errors)(&source, &options, format).map_err(|why| refuse(op, why))?;
+            let Some((level, text)) = found else {
+                return Ok(Value::NIL);
+            };
+            let class = class_handle(scope, Builtin::String);
+            let text = string_alloc(scope, class, &text, crate::strings::BINARY);
+            let level = Value::fixnum(level).unwrap_or(Value::NIL);
+            Ok(new_array(scope, &[level, text]))
+        }
         Native::PrismQuery => {
             let op = "__prism_query__";
             let kind = int_arg(call, 0).ok_or(refuse(op, "a kind that is not a Fixnum"))?;
@@ -29053,9 +29078,15 @@ fn prism_native(
             let encoding = bytes(scope, 2)
                 .and_then(|name| std::ffi::CString::new(name).ok())
                 .ok_or(refuse(op, "an encoding name that is not a String"))?;
-            let answer = (prism.query)(kind, &string, &encoding)
-                .ok_or(refuse(op, "a kind that is not 0 to 2"))?;
+            let version = bytes(scope, 3)
+                .and_then(|name| String::from_utf8(name.to_vec()).ok())
+                .ok_or(refuse(op, "a version that is not a UTF-8 String"))?;
+            let answer = (prism.query)(kind, &string, &encoding, &version)
+                .ok_or(refuse(op, "a kind that is not 0 to 3"))?;
             Ok(Value::fixnum(i64::from(answer)).unwrap_or(Value::NIL))
+        }
+        Native::PrismAstVersion => {
+            Ok(Value::fixnum(i64::from((prism.ast_version)())).unwrap_or(Value::NIL))
         }
         _ => Ok(string_new(scope, (prism.version)())),
     }

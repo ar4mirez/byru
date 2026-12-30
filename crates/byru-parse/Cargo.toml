@@ -8,8 +8,8 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-ruby-prism = "1.9.0"
-ruby-prism-sys = "1.9.0"
+ruby-prism = "=2.3.0"
+ruby-prism-sys = "=2.3.0"
 byru-ast.workspace = true
 byru-regex.workspace = true
 
