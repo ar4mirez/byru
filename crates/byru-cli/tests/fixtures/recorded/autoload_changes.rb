@@ -151,3 +151,19 @@ puts "-- a copy of the module"
     show("#{how}, #{l}, another of its name required") { [require("#{D}/a/#{n}/#{n}"), $runs] }
   end
 end
+puts "-- read before anything asks"
+{ "failed" => ->(n) { (require n) rescue $!.message }, "pushed" => ->(n) { $" << "#{D}/b/#{n}.rb"; :pushed } }.each do |l, act|
+  own = l == "failed"
+  body = "$runs << 1; #{"M.autoload(:NAME, 'NAME'.downcase); " if own}raise 'x' if $runs.size < 2; module M; NAME = :inner; end"
+  %w[name abs].each do |form|
+    { "outer" => "module M; NAME; end", "path" => "M::NAME", "const_get" => "M.const_get(:NAME)", "class" => "class M::NAME; self; end", "outer defined?" => "module M; defined?(NAME); end", "defined?" => "defined?(M::NAME)" }.each do |r, read|
+      next if r == "defined?" && !own
+      n, c = mk(body); $runs << 0 unless own
+      Object.const_set(c, :outer) if r.start_with?("outer")
+      show("#{l}, #{form}, #{r}") do
+        M.autoload(c, form == "abs" ? "#{D}/b/#{n}" : n) unless own
+        [act[n], (eval(read.gsub("NAME", c.to_s)) rescue $!.class), $runs, M.autoload?(c)]
+      end
+    end
+  end
+end

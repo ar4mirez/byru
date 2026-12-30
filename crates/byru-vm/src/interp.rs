@@ -11484,7 +11484,8 @@ fn autoload_pending(
     // Its file is loaded, as `Module#__autoload_provided__` last found it, and
     // did not define it. ponytail: answered as spent even
     // after a program deletes the file from `$LOADED_FEATURES`, which revives
-    // it in CRuby; `Module#__autoload_pending__` has the exact rule, and the
+    // it in CRuby, and as pending after a program pushes it there, which
+    // `defined?` shows; `Module#__autoload_pending__` has the exact rule, and the
     // reads that miss go there. Upgrade by keeping the feature set native.
     let spent = ivar_get(scope, module, symbol("@__autoload_spent__"))?;
     if !spent.is_nil() && has(scope, spent).is_some() {
@@ -11494,19 +11495,31 @@ fn autoload_pending(
 }
 
 /// Whether this thread is the one part-way through the autoload of `name` on
-/// `owner`.
+/// `owner`, or in the `require` of a reference to it.
 fn autoloading_by_me(
     scope: &mut HandleScope<'_>,
     owner: ClassId,
     name: SymbolId,
 ) -> Result<bool, Error> {
     let module = scope.class_object(owner);
+    let key = Value::symbol(name);
+    let me = Value::fixnum(threads::current(scope) as i64).unwrap_or(Value::NIL);
     let loading = ivar_get(scope, module, symbol("@__autoloading__"))?;
-    if loading.is_nil() {
+    if !loading.is_nil() && symbol_key_get(scope, loading, key) == Some(me) {
+        return Ok(true);
+    }
+    let referred = ivar_get(scope, module, symbol("@__autoload_referred__"))?;
+    if referred.is_nil() {
         return Ok(false);
     }
-    let me = Value::fixnum(threads::current(scope) as i64).unwrap_or(Value::NIL);
-    Ok(symbol_key_get(scope, loading, Value::symbol(name)) == Some(me))
+    let Some(threads) = symbol_key_get(scope, referred, key) else {
+        return Ok(false);
+    };
+    if heap_kind(scope, threads) != Some(HeapKind::Array) {
+        return Ok(false);
+    }
+    let threads = scope.root(threads);
+    Ok((0..array_len(scope, threads)).any(|at| array_get(scope, threads, at) == me))
 }
 
 /// The value a Hash keeps under the Symbol `key`, read in place: the

@@ -105,12 +105,36 @@ A::ω
 }
 
 /// `class M::C` in a file another thread waits for is the definition it is
-/// with no thread waiting (#131). CRuby 4.0.10 deadlocks here, so the answers
-/// are its answers for the same file loaded alone.
+/// with no thread waiting, however the autoload spells its path (#131). CRuby
+/// 4.0.10 deadlocks here, so the answers are its answers for the same file
+/// loaded alone, and then by the waiting thread if the load raised.
 #[test]
 fn a_file_another_thread_waits_for_defines_its_class() {
-    assert_eq!(
-        run("class_while_waited.rb"),
-        "true\n\"M::C\"\n[\"M::C\", \"M::C\", nil]\n"
-    );
+    let mut expected = String::new();
+    for spelling in [
+        "%s",
+        "DIR/lib/sub/../%s",
+        "DIR//lib/%s",
+        "~/%s",
+        "sub/../%s",
+        "DIR/link/%s",
+    ] {
+        for registered in ["before", "while loading"] {
+            for loader in ["true", "\"x\""] {
+                expected += &format!(
+                    "{spelling} {registered}: [{loader}, \"M::C\", [\"M::C\", \"M::C\", nil]]\n"
+                );
+            }
+        }
+    }
+    assert_eq!(run("class_while_waited.rb"), expected);
+}
+
+/// A known difference: CRuby 4.0.10 answers nil all three times. Byru's
+/// `defined?` reads what was last found of the file, which a push to
+/// `$LOADED_FEATURES` does not change, until something asks (`autoload_pending`
+/// in `interp.rs`).
+#[test]
+fn defined_sees_a_pushed_feature_once_the_autoload_is_asked_about() {
+    assert_eq!(run("pushed_defined.rb"), "\"constant\"\nnil\nnil\n");
 }

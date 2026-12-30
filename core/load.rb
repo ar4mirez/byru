@@ -303,13 +303,15 @@ module Kernel
 
   # The live autoloads that name the file `path`, which is called `key`, by
   # the load path as it is now, or nil: CRuby's `rb_feature_p` for each
-  # against this one file.
-  def self.__autoloads_naming__(path, key)
+  # against this one file. One the thread `me` refers to names it however it
+  # is spelled, since that thread's `require` found the file.
+  def self.__autoloads_naming__(path, key, me = nil)
     filed = @__autoload_features__[key]
     return nil if filed.nil? || filed.empty?
     filed.select do |owner, name|
       entry = owner.__autoload_entry__(name)
       next false if entry.nil?
+      next true if me && owner.__autoload_referred__?(name, me)
       feature = __provided_name__(entry[0])
       next true if feature == path
       ext = __ext_of__(feature)
@@ -329,17 +331,15 @@ module Kernel
   # A file an autoload names is that autoload running, however it came to be
   # required: while it loads, the loading thread sees the names it registered
   # as not yet defined. Answers the `[module, name]` pairs still waiting on it.
-  # A reference to one of them runs them all.
+  # A reference to one of them runs them all, and it is here, once its `require`
+  # runs a file of that name, that the thread is recorded as loading them: what
+  # the autoload calls its file may be spelled unlike what `require` finds.
   def self.__autoload_feature__(path, key, me)
-    autoloads = __autoloads_naming__(path, key)
+    autoloads = __autoloads_naming__(path, key, me)
     return nil if autoloads.nil?
-    referred = false
-    autoloads = autoloads.select do |owner, name|
-      running = owner.__autoload_running__(name) || owner.__autoload_awaiting__?(name, me)
-      referred ||= running
-      # One the program has assigned since is a constant already.
-      running || __reflect_const_lookup__(owner, name, false).nil?
-    end
+    # One the program has assigned since is a constant already.
+    autoloads = autoloads.select { |owner, name| __reflect_const_lookup__(owner, name, false).nil? }
+    referred = autoloads.any? { |owner, name| owner.__autoload_referred__?(name, me) }
     autoloads.each do |owner, name|
       owner.instance_variable_get(:@__autoload_spent__).delete(name)
       loading = owner.instance_variable_get(:@__autoloading__) ||
@@ -372,6 +372,7 @@ module Kernel
       end
     end
     __autoloads_naming__(path, key)&.each do |owner, name|
+      owner.instance_variable_get(:@__autoload_spent__).delete(name) unless loaded
       next if owner.instance_variable_get(:@__autoloading__)&.key?(name)
       owner.__autoload_forget__(name) unless __reflect_const_lookup__(owner, name, false).nil?
     end

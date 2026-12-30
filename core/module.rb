@@ -366,14 +366,15 @@ class Module
   end
 
   # The path of an autoload for `symbol` that this thread is not the one
-  # loading, or nil: the loading thread sees the name as not yet defined.
+  # loading, or nil: the loading thread sees the name as not yet defined, and
+  # so does one whose reference is about to load it.
   # Nor is it pending once `$LOADED_FEATURES` provides its file, or a load
   # under way will, unless a reference in another thread waits for that load.
   # With `reference`, a load in another thread leaves it pending, and the
   # `require` it leads to waits for that load.
   def __autoload_pending__(symbol, reference = false)
     entry = __autoload_entry__(symbol)
-    return nil if entry.nil?
+    return nil if entry.nil? || __autoload_referred__?(symbol, __thread_current__)
     path = entry[0]
     loading = @__autoloading__
     unless loading.nil? || !loading.key?(symbol)
@@ -381,7 +382,7 @@ class Module
     end
     provided = __autoload_provided__(symbol, entry)
     unless provided.nil?
-      return nil unless reference ? Kernel.__loading_elsewhere__?(provided[1]) : __autoload_awaited_elsewhere__?(symbol)
+      return nil unless reference ? Kernel.__loading_elsewhere__?(provided[1]) : __autoload_referred_elsewhere__?(symbol)
     end
     # Assigned since, by something other than its file: a constant now.
     __reflect_const_lookup__(self, symbol, false).nil? ? path : nil
@@ -448,16 +449,17 @@ class Module
     !loading.nil? && loading.key?(symbol) && loading[symbol] != __thread_current__
   end
 
-  # The threads whose reference to `symbol` waits in `require` for a load of
-  # its file that another thread is running. None of them is the one loading
-  # it, which `@__autoloading__` names, until its own `require` runs the file.
-  def __autoload_awaiting__?(symbol, thread)
-    threads = @__autoload_awaiting__ && @__autoload_awaiting__[symbol]
+  # Whether `thread` is in a reference to `symbol`, in the `require` that
+  # makes. It is not the one loading the autoload, which `@__autoloading__`
+  # names, until that `require` runs the file (`Kernel.__autoload_feature__`):
+  # it may first wait for another thread's load of it.
+  def __autoload_referred__?(symbol, thread)
+    threads = @__autoload_referred__ && @__autoload_referred__[symbol]
     !threads.nil? && threads.include?(thread)
   end
 
-  def __autoload_awaited_elsewhere__?(symbol)
-    threads = @__autoload_awaiting__ && @__autoload_awaiting__[symbol]
+  def __autoload_referred_elsewhere__?(symbol)
+    threads = @__autoload_referred__ && @__autoload_referred__[symbol]
     !threads.nil? && threads.any? { |thread| thread != __thread_current__ }
   end
 
@@ -466,46 +468,20 @@ class Module
   # that runs. A file this thread is part-way through loading does not get
   # here (`__autoload_pending__`), and so draws no circular-require warning.
   def __autoload__(symbol, path)
-    # Another thread is loading it, or its file, which is why it is pending
-    # though the file is provided.
-    if @__autoload_spent__.key?(symbol) || __autoloading_elsewhere__(symbol)
-      __autoload_await__(symbol, path)
-    else
-      __autoload_load__(symbol, path)
+    me = __thread_current__
+    referred = (@__autoload_referred__ ||= {})
+    (referred[symbol] ||= []) << me
+    begin
+      TOPLEVEL_BINDING.receiver.__send__(:require, path)
+    ensure
+      threads = referred[symbol]
+      threads.delete(me)
+      referred.delete(symbol) if threads.empty?
     end
     __autoload_forget__(symbol)
     found = __reflect_const_lookup__(self, symbol, false)
     return found[0] unless found.nil?
     nil
-  end
-
-  def __autoload_await__(symbol, path)
-    me = __thread_current__
-    awaiting = (@__autoload_awaiting__ ||= {})
-    (awaiting[symbol] ||= []) << me
-    begin
-      TOPLEVEL_BINDING.receiver.__send__(:require, path)
-    ensure
-      threads = awaiting[symbol]
-      threads.delete(me)
-      awaiting.delete(symbol) if threads.empty?
-    end
-  end
-
-  def __autoload_load__(symbol, path)
-    # While it loads, this thread sees the name as not yet defined.
-    loading = (@__autoloading__ ||= {})
-    loading[symbol] = __thread_current__
-    Module.instance_variable_set(:@__autoloaded__, true)
-    __autoload_resume__(symbol)
-    loaded = false
-    begin
-      TOPLEVEL_BINDING.receiver.__send__(:require, path)
-      loaded = true
-    ensure
-      __autoload_failed__(symbol) unless loaded
-      Kernel.__autoload_ended__(self, symbol)
-    end
   end
 
   # `class C`/`module C` naming a registered autoload (#709): the VM calls
