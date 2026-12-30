@@ -163,9 +163,7 @@ module Kernel
       # since a load that raised leaves the file to load here.
       owner = loaders[path]
       break unless owner && owner != me && __thread_status__(owner) != :dead
-      __await_load__(@__barriers__ ||= {}, path) do
-        loaders[path] == owner && __thread_status__(owner) != :dead
-      end
+      __await_feature__(name, path, owner)
     end
     if loaders.key?(path)
       # Still running in this thread: the file, or one it required, asked for
@@ -183,9 +181,12 @@ module Kernel
     # `rb_provide_feature` does: Zeitwerk reads `$LOADED_FEATURES.last` to
     # learn what a `require` loaded (#130).
     loaders[path] = me
-    autoloads = __autoload_feature__(path, me)
+    autoloads = nil
     loaded = false
     begin
+      key = __feature_key__(path)
+      registered = @__autoload_count__
+      autoloads = @__autoload_features__ && __autoload_feature__(name, path, key, me)
       if found == :s
         __load_extension__(path)
       else
@@ -193,14 +194,24 @@ module Kernel
       end
       # Not reached by a load that did not finish — an exception, or a
       # `throw` out of the file — so the next `require` runs it again.
-      __provide_feature__(path, real)
-      __autoload_feature_done__(autoloads, path)
+      __provide_feature__(path, real, key)
       loaded = true
     ensure
-      autoloads&.each { |owner, name| owner.__autoload_failed__(name) } unless loaded
       loaders.delete(path)
-      __load_ended__(@__barriers__, path)
-      autoloads&.each { |owner, name| __autoload_ended__(owner, name) }
+      handed = @__autoload_handed__&.delete(path)
+      unless handed.nil?
+        handed = handed.reject { |owner, name| owner.__autoload_referred__?(name, me) }
+        autoloads = autoloads.nil? ? handed : autoloads + handed
+      end
+      begin
+        # An autoload registered while the file ran may name it too.
+        if autoloads || !registered.equal?(@__autoload_count__)
+          __autoload_feature_done__(autoloads, path, key, loaded)
+        end
+      ensure
+        __load_ended__(@__barriers__, path)
+        autoloads&.each { |owner, name| __autoload_ended__(owner, name, !loaded) }
+      end
     end
     true
   end
@@ -220,84 +231,197 @@ module Kernel
   # is not the main one can then run on the main Ractor, as CRuby 3.4's does
   # (#39's D3), by one hook at the top of `__require__`.
 
-  # Wait on the barrier `barriers[key]` while the block answers true.
+  # Wait on the barrier `barriers[key]` while the block answers true, or until
+  # the load it was made for ends: the next load of `key` has its own. Answers
+  # the barrier, whose last item is whether that load failed.
   def self.__await_load__(barriers, key)
-    mutex, cond = barriers[key] ||= [Thread::Mutex.new, Thread::ConditionVariable.new]
-    mutex.synchronize { cond.wait(mutex) while yield }
+    barrier = (barriers[key] ||= [Thread::Mutex.new, Thread::ConditionVariable.new, false])
+    mutex, cond = barrier
+    mutex.synchronize { cond.wait(mutex) while barrier.equal?(barriers[key]) && yield }
+    barrier
+  end
+
+  # Wait for the thread `owner` to load the file `path`, found for `name`. It is the one loading
+  # the autoloads of that file, so any this thread refers to are handed to it,
+  # or its `class C` would wait for this thread in turn. They end with the file.
+  def self.__await_feature__(name, path, owner)
+    me = __thread_current__
+    key = __feature_key__(path)
+    referred = __autoloads_running__(name, path, key, me)
+    begin
+      unless referred.empty? || @__loaders__[path] != owner
+        runs = !__autoloads_running__(name, path, key, owner).empty?
+        handed = ((@__autoload_handed__ ||= {})[path] ||= [])
+        referred.each { |pair| handed << pair if pair[0].__autoload_hand__(pair[1], owner, runs) }
+      end
+      __await_load__(@__barriers__ ||= {}, path) do
+        @__loaders__[path] == owner && __thread_status__(owner) != :dead
+      end
+    ensure
+      referred.each { |module_, symbol| module_.__autoload_claim__(symbol) }
+    end
   end
 
   # The load `key` names has ended: wake every thread waiting on it.
-  def self.__load_ended__(barriers, key)
+  def self.__load_ended__(barriers, key, failed = false)
     barrier = barriers&.delete(key)
     return if barrier.nil?
+    barrier[2] = failed
     mutex, cond = barrier
     mutex.synchronize { cond.broadcast }
   end
 
   # Wait while another thread is part-way through the autoload of `name` on
-  # `owner`.
+  # `owner`, whichever thread that comes to be. Answers whether that failed.
   def self.__await_autoload__(owner, name)
-    table = (@__autoload_barriers__ ||= {}.compare_by_identity)
-    __await_load__(table[owner] ||= {}, name) { owner.__autoloading_elsewhere__(name) }
+    failed = false
+    while owner.__autoloading_elsewhere__(name)
+      table = (@__autoload_barriers__ ||= {}.compare_by_identity)
+      failed = __await_load__(table[owner] ||= {}, name) { owner.__autoloading_elsewhere__(name) }[2]
+    end
+    failed
   end
 
   # The autoload of `name` on `owner` has ended, whether it defined the name
   # or not: the threads waiting on it look again.
-  def self.__autoload_ended__(owner, name)
+  def self.__autoload_ended__(owner, name, failed)
     owner.instance_variable_get(:@__autoloading__)&.delete(name)
+    __autoload_wake__(owner, name, failed)
+  end
+
+  def self.__autoload_wake__(owner, name, failed = false)
     table = @__autoload_barriers__
     barriers = table && table[owner]
     return if barriers.nil?
-    __load_ended__(barriers, name)
+    __load_ended__(barriers, name, failed)
     table.delete(owner) if barriers.empty?
+  end
+
+  # The autoloads by what their file is called, `[module, name]` under
+  # `__feature_key__`: what a load looks through for those that name its file.
+  # `Module#__autoload_forget__` takes one out, but a module and its `dup`
+  # share their entries, so one may be gone that is still filed here.
+  # Kept by the main Ractor, the one that has a list of loaded features.
+  # A name with none left keeps its empty list, since `Hash#delete` goes
+  # through the whole table.
+  def self.__file_autoload__(owner, name, key)
+    return if $LOADED_FEATURES.nil?
+    files = (@__autoload_features__ ||= {})
+    @__autoload_count__ = (@__autoload_count__ || 0) + 1
+    filed = files[key]
+    if filed.nil?
+      files[key] = [[owner, name]]
+    else
+      filed.push([owner, name])
+    end
+  end
+
+  def self.__unfile_autoload__(owner, name, key)
+    return if $LOADED_FEATURES.nil?
+    filed = @__autoload_features__ && @__autoload_features__[key]
+    at = filed&.index { |module_, symbol| symbol.equal?(name) && module_.equal?(owner) }
+    filed.delete_at(at) unless at.nil?
+  end
+
+  # What the file `require` would load for `path` is called, without its
+  # extension: only an extension `require` knows is taken off.
+  def self.__autoload_key__(path)
+    base = __basename_of__(path)
+    size = base.__bytesize__
+    dot = base.__byte_rindex__(".", size)
+    return base if dot.nil?
+    ext = base.__byteslice__(dot, size - dot)
+    ext == ".rb" || __so_exts__.include?(ext) ? base.__byteslice__(0, dot) : base
+  end
+
+  # The autoloads `thread` is in a reference to whose `require` runs the file
+  # `path`, which is called `key`, however they spell it. Another file of the
+  # same name, required meanwhile, is not theirs. `name` is what `path` was just
+  # found for, so an autoload of that very name is not searched for again.
+  def self.__autoloads_running__(name, path, key, thread)
+    filed = @__autoload_features__ && @__autoload_features__[key]
+    return [] if filed.nil?
+    filed.select do |owner, symbol|
+      next false unless owner.__autoload_referred__?(symbol, thread)
+      entry = owner.__autoload_entry__(symbol)
+      next false if entry.nil?
+      next true if entry[0] == name
+      found = __search_required__(entry[0])
+      !found.nil? && found[1] == path
+    end
+  end
+
+  # The live autoloads that name the file `path`, which is called `key`, by
+  # the load path as it is now, or nil: CRuby's `rb_feature_p` for each
+  # against this one file.
+  def self.__autoloads_naming__(path, key)
+    filed = @__autoload_features__[key]
+    return nil if filed.nil? || filed.empty?
+    filed.select do |owner, name|
+      entry = owner.__autoload_entry__(name)
+      next false if entry.nil?
+      feature = __provided_name__(entry[0])
+      next true if feature == path
+      ext = __ext_of__(feature)
+      type = ext == ".rb" ? :r : (__so_exts__.include?(ext) ? :s : nil)
+      len = feature.__bytesize__
+      len -= ext.__bytesize__ if type
+      base = feature.__byteslice__(0, len)
+      if feature.getbyte(0) == 47
+        rest = __ext_of__(path)
+        next false unless path.__bytesize__ == len + rest.__bytesize__ && path.__byteslice__(0, len) == base
+        next type.nil? || (type == :r) == (rest == ".rb")
+      end
+      !__loaded_feature_path__(path, feature, base, len, type, __load_path_set__).nil?
+    end
   end
 
   # A file an autoload names is that autoload running, however it came to be
   # required: while it loads, the loading thread sees the names it registered
-  # as not yet defined. Answers the `[module, name]` pairs still waiting on it.
-  # A reference to one of them runs them all.
-  def self.__autoload_feature__(path, me)
-    registry = @__autoload_features__
-    return nil if registry.nil?
-    autoloads = registry[path]
+  # as not yet defined, and is recorded as loading them. Answers the
+  # `[module, name]` pairs that end with the file. A reference to one of them
+  # runs them all, and the one it is to ends with its `require`
+  # (`Module#__autoload__`), however the autoload spells its file.
+  def self.__autoload_feature__(name, path, key, me)
+    autoloads = __autoloads_naming__(path, key)
     return nil if autoloads.nil?
-    referred = false
-    autoloads = autoloads.select do |owner, name|
-      next false unless owner.__autoload_entry__(name)
-      running = owner.__autoload_running__(name)
-      referred ||= running
-      # One the program has assigned since is a constant already.
-      running || __reflect_const_lookup__(owner, name, false).nil?
+    running = __autoloads_running__(name, path, key, me)
+    running.each { |pair| autoloads << pair if autoloads.none? { |named| named.equal?(pair) } }
+    # One the program has assigned since is a constant already.
+    autoloads = autoloads.select do |owner, symbol|
+      __reflect_const_lookup__(owner, symbol, false).nil? || owner.__autoload_resumed__?(symbol)
     end
-    autoloads.each { |owner, name| owner.instance_variable_get(:@__autoload_spent__)&.delete(name) }
-    autoloads.each do |owner, name|
-      loading = owner.instance_variable_get(:@__autoloading__) ||
-                owner.instance_variable_set(:@__autoloading__, {})
-      loading[name] = me
-      owner.__autoload_resume__(name) if referred
+    autoloads.each do |owner, symbol|
+      owner.instance_variable_get(:@__autoload_spent__).delete(symbol)
+      owner.__autoload_take__(symbol, !running.empty?)
     end
-    Module.instance_variable_set(:@__autoloaded__, true) unless autoloads.empty?
-    autoloads
+    autoloads.reject { |owner, symbol| owner.__autoload_referred__?(symbol, me) }
   end
 
-  # Once the file has loaded, its autoloads are spent: a name it defined is a
-  # constant, and one it did not stays listed in `constants` but does not
-  # autoload while the file stays in `$LOADED_FEATURES` — CRuby's
+  # The file's load has ended. Loaded, its autoloads are spent: a name it
+  # defined is a constant, and one it did not stays listed in `constants` but
+  # does not autoload while the file stays in `$LOADED_FEATURES` — CRuby's
   # `check_autoload_required`. A file that raised is
-  # `Module#__autoload_failed__`.
-  def self.__autoload_feature_done__(autoloads, path)
-    return if autoloads.nil?
-    autoloads.each do |owner, name|
-      entries = owner.instance_variable_get(:@__autoloads__)
-      next if entries.nil? || !entries.key?(name)
+  # `Module#__autoload_failed__`. An autoload registered while the file ran is
+  # over too if the file defined it.
+  def self.__autoload_feature_done__(autoloads, path, key, loaded)
+    autoloads&.each do |owner, name|
+      unless loaded
+        owner.__autoload_failed__(name)
+        next
+      end
+      next if owner.__autoload_entry__(name).nil?
       if __reflect_const_lookup__(owner, name, false).nil?
-        spent = owner.instance_variable_get(:@__autoload_spent__) ||
-                owner.instance_variable_set(:@__autoload_spent__, {})
-        spent[name] = path
+        owner.instance_variable_get(:@__autoload_spent__)[name] = true
         owner.instance_variable_get(:@__autoload_held__)&.delete(name)
       else
         owner.__autoload_forget__(name)
       end
+    end
+    __autoloads_naming__(path, key)&.each do |owner, name|
+      owner.instance_variable_get(:@__autoload_spent__).delete(name) unless loaded
+      next if owner.instance_variable_get(:@__autoloading__)&.key?(name)
+      owner.__autoload_forget__(name) unless __reflect_const_lookup__(owner, name, false).nil?
     end
   end
 
@@ -646,6 +770,16 @@ module Kernel
     slash.nil? ? name.b : name.__byteslice__(slash + 1, size - slash - 1).b
   end
 
+  # What the index lists `entry` under: its last component without its
+  # extension.
+  def self.__feature_key__(entry)
+    base = __basename_of__(entry)
+    dot = base.__byte_rindex__(".", base.__bytesize__)
+    # A dot that starts the entry starts a name, not an extension.
+    return base if dot.nil? || (dot == 0 && base.__bytesize__ == entry.__bytesize__)
+    base.__byteslice__(0, dot)
+  end
+
   # Bring the index up to the list as it is. The list is a plain Array the
   # program may change, so each look compares it with the snapshot, entry by
   # entry and by identity (`__shared_prefix__`). That is enough because an
@@ -689,11 +823,7 @@ module Kernel
 
   # Add `entry`, a frozen String and the next in `$LOADED_FEATURES`, to the
   # index.
-  def self.__index_feature__(entry, real)
-    base = __basename_of__(entry)
-    dot = base.__byte_rindex__(".", base.__bytesize__)
-    # A dot that starts the entry starts a name, not an extension.
-    base = base.__byteslice__(0, dot) unless dot.nil? || (dot == 0 && base.__bytesize__ == entry.__bytesize__)
+  def self.__index_feature__(entry, real, base = __feature_key__(entry))
     index = @__features_index__
     under = index[base]
     if under.nil?
@@ -726,10 +856,10 @@ module Kernel
 
   # CRuby's `rb_provide_feature`: record `path`, which `require` has loaded
   # and nothing else holds.
-  def self.__provide_feature__(path, real)
+  def self.__provide_feature__(path, real, key)
     __sync_features__
     $LOADED_FEATURES.push(path.freeze)
-    __index_feature__(path, real)
+    __index_feature__(path, real, key)
   end
 
   # A feature recorded without a directory, as the provided ones are, is not
@@ -740,14 +870,45 @@ module Kernel
     String === real ? real : path
   end
 
-  # The file `require` would load for `name`, or a `LoadError`: what an
-  # autoload is keyed by.
-  def self.__find_feature__(name)
+  # CRuby's `rb_feature_provided`: whether `$LOADED_FEATURES` provides `name`,
+  # whose `__autoload_key__` is `key`,
+  # as `[kind, nil]`, or a load under way will, as `[kind, path]`. Nothing is
+  # looked for on disk, and most names are answered by no file of that name
+  # being loaded or loading.
+  def self.__feature_provided__(name, key)
+    __sync_features__
+    unless @__features_index__.key?(key) || __loading_name__?(key)
+      # An entry recorded without an extension `require` knows.
+      dot = key.__byte_rindex__(".", key.__bytesize__)
+      return nil if dot.nil? || !@__features_index__.key?(key.__byteslice__(0, dot))
+    end
+    name = __provided_name__(name)
     ext = __ext_of__(name)
-    raise LoadError.__cannot_load__(name) if __so_exts__.include?(ext) || ext == ".bundle" || ext == ".dll"
-    found = ext == ".rb" ? __search__(name) : __search__(name, __loadable_ext__)
-    raise LoadError.__cannot_load__(name) if found.nil?
-    found[1]
+    return __feature_p__(name, ext, true, false) if ext == ".rb"
+    return __feature_p__(name, ext, false, false) if __so_exts__.include?(ext)
+    __feature_p__(name, nil, true, false)
+  end
+
+  # Whether `key` is anywhere in the path of a load under way: enough to
+  # tell most names from what is loading, which is a few files at a time.
+  def self.__loading_name__?(key)
+    loaders = @__loaders__
+    return false if loaders.nil? || loaders.empty?
+    loaders.each_key { |path| return true if path.__byte_index__(key, 0) }
+    false
+  end
+
+  # `name` as `rb_feature_provided` compares it: made absolute if it is
+  # relative to the working directory on purpose, and otherwise as written.
+  def self.__provided_name__(name)
+    name.getbyte(0) == 46 && __explicit__(name) ? File.expand_path(name) : name
+  end
+
+  # Whether a thread other than this one is loading `path`.
+  def self.__loading_elsewhere__?(path)
+    return false if path.nil?
+    owner = @__loaders__[path]
+    !owner.nil? && owner != __thread_current__
   end
 
   # `load` takes the name as written, then tries it against the working
@@ -790,7 +951,7 @@ module Kernel
   # `File.expand_path(file, dir)` for `dir` in the expanded load path. Nearly
   # every feature is a plain name, and its path is the two put together: no
   # more than that is done for one, since a `require` that loads a file does
-  # it several times, and an `autoload` as often.
+  # it several times.
   def self.__in_directory__(file, dir)
     return File.expand_path(file, dir) unless dir.encoding.equal?(file.encoding) && __plain_path__?(file)
     dir == "/" ? dir + file : dir + "/" + file

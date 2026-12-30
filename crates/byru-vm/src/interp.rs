@@ -11481,20 +11481,45 @@ fn autoload_pending(
     if has(scope, entries).is_none() {
         return Ok(false);
     }
-    // Its file loaded without defining it. ponytail: answered as spent even
+    // Its file is loaded, as `Module#__autoload_provided__` last found it, and
+    // did not define it. ponytail: answered as spent even
     // after a program deletes the file from `$LOADED_FEATURES`, which revives
-    // it in CRuby; `Module#__autoload_pending__` has the exact rule, and the
+    // it in CRuby, and as pending after a program pushes it there, which
+    // `defined?` shows; `Module#__autoload_pending__` has the exact rule, and the
     // reads that miss go there. Upgrade by keeping the feature set native.
     let spent = ivar_get(scope, module, symbol("@__autoload_spent__"))?;
     if !spent.is_nil() && has(scope, spent).is_some() {
         return Ok(false);
     }
+    Ok(!autoloading_by_me(scope, owner, name)?)
+}
+
+/// Whether this thread is the one part-way through the autoload of `name` on
+/// `owner`, or in the `require` of a reference to it.
+fn autoloading_by_me(
+    scope: &mut HandleScope<'_>,
+    owner: ClassId,
+    name: SymbolId,
+) -> Result<bool, Error> {
+    let module = scope.class_object(owner);
+    let key = Value::symbol(name);
+    let me = Value::fixnum(threads::current(scope) as i64).unwrap_or(Value::NIL);
     let loading = ivar_get(scope, module, symbol("@__autoloading__"))?;
-    if loading.is_nil() {
+    if !loading.is_nil() && symbol_key_get(scope, loading, key) == Some(me) {
         return Ok(true);
     }
-    let me = Value::fixnum(threads::current(scope) as i64).unwrap_or(Value::NIL);
-    Ok(has(scope, loading).is_none_or(|thread| thread != me))
+    let referred = ivar_get(scope, module, symbol("@__autoload_referred__"))?;
+    if referred.is_nil() {
+        return Ok(false);
+    }
+    let Some(threads) = symbol_key_get(scope, referred, key) else {
+        return Ok(false);
+    };
+    if heap_kind(scope, threads) != Some(HeapKind::Array) {
+        return Ok(false);
+    }
+    let threads = scope.root(threads);
+    Ok((0..array_len(scope, threads)).any(|at| array_get(scope, threads, at) == me))
 }
 
 /// The value a Hash keeps under the Symbol `key`, read in place: the
@@ -11584,7 +11609,7 @@ fn const_owners(
 }
 
 /// Whether another thread is part-way through the autoload of `name` on
-/// `owner` (`@__autoloading__`, kept by `Module#__autoload__`).
+/// `owner` (`@__autoloading__`, kept by `Module#__autoload_take__`).
 #[cold]
 #[inline(never)]
 fn autoloading_elsewhere(
@@ -11705,14 +11730,23 @@ fn autoload_definee<'h>(
         scope.classes().cref_base(frames[top].cref)
     };
     let name = frames[top].iseq.symbol_ids()[def.name as usize];
-    if scope.const_get_here(cbase, name).is_some() {
+    // One another thread's autoload has assigned is that autoload yet (#709).
+    if scope.const_get_here(cbase, name).is_some()
+        && !(scope.autoloads(name) && autoloading_elsewhere(scope, cbase, name)?)
+    {
         return Ok(None);
     }
-    if !autoload_pending(scope, cbase, name)? {
-        return Ok(None);
-    }
+    // Not `autoload_pending`: a file another thread is loading is waited for,
+    // which `__autoload_definee__` tells from one that has loaded.
     let module = scope.class_object(cbase);
     let key = Value::symbol(name);
+    let entries = ivar_get(scope, module, symbol("@__autoloads__"))?;
+    if entries.is_nil()
+        || symbol_key_get(scope, entries, key).is_none()
+        || autoloading_by_me(scope, cbase, name)?
+    {
+        return Ok(None);
+    }
     frames[top].pc -= 1;
     let unwind = call_discarded(
         scope,

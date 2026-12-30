@@ -156,6 +156,55 @@ fn an_autoload_that_raises_leaves_the_constant_an_autoload() {
     prints_what_ruby_does_compiled("autoload_raise");
 }
 
+/// What an autoload is while its file is loaded, loading or neither, however
+/// each was named, with `$LOAD_PATH` changed in between (#131).
+#[test]
+fn an_autoload_asks_whether_its_file_is_loaded_when_it_is_read() {
+    prints_what_ruby_does("autoload_provided");
+    prints_what_ruby_does_compiled("autoload_provided");
+}
+
+/// The same with `$LOADED_FEATURES` edited, files that are missing or raise,
+/// several constants on one file, a program's own `require`, and from other
+/// threads and a Ractor (#131).
+#[test]
+fn an_autoload_follows_what_changes_after_it_is_registered() {
+    prints_what_ruby_does("autoload_changes");
+    prints_what_ruby_does_compiled("autoload_changes");
+}
+
+/// A thread waiting for another's load of an autoload's file never holds that
+/// load up, whoever registered the autoload and when, and whether or not the
+/// load raises (#131).
+#[test]
+fn a_thread_waiting_for_an_autoload_does_not_hold_up_its_load() {
+    prints_what_ruby_does("autoload_waiting");
+    prints_what_ruby_does_compiled("autoload_waiting");
+}
+
+/// An autoload whose `require` is the program's own, and defines the constant
+/// without loading a file, is waited for until that `require` returns (#131).
+#[test]
+fn an_autoload_is_loading_until_the_programs_own_require_returns() {
+    prints_what_ruby_does("autoload_program_require");
+    prints_what_ruby_does_compiled("autoload_program_require");
+}
+
+/// The same for a namespace Zeitwerk makes of a directory (#131).
+#[test]
+fn a_namespace_zeitwerk_makes_of_a_directory_is_waited_for() {
+    prints_what_ruby_does("autoload_namespace");
+    prints_what_ruby_does_compiled("autoload_namespace");
+}
+
+/// A file required while an autoload's file of the same base name loads is a
+/// plain `require` yet (#131).
+#[test]
+fn a_file_named_like_the_autoload_under_way_is_required_plainly() {
+    prints_what_ruby_does("autoload_same_name");
+    prints_what_ruby_does_compiled("autoload_same_name");
+}
+
 /// `format` and `String#%` over what the engine writes in one pass and the
 /// forms on every side of that (#131).
 #[test]
