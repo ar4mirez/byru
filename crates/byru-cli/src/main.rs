@@ -184,7 +184,7 @@ enum Command {
     ///
     /// Resolves the Gemfile, keeping to `Gemfile.lock` as Bundler does when
     /// no update is asked for, fetches each gem into the global store once
-    /// for every project, links them into the project as `gem install` lays
+    /// for every project, copies them into the project as `gem install` lays
     /// out a GEM_HOME, points `.bundle/config` at it, and writes the
     /// lockfile if it changed. Prints `+ gem version` for each gem added and
     /// `- gem version` for each one removed.
@@ -274,7 +274,7 @@ enum Command {
     /// Run a gem's executable without installing it into the project.
     ///
     /// Resolves the gem afresh, as `gem exec` does, fetches it and its
-    /// dependencies into the global store, links them into a GEM_HOME of
+    /// dependencies into the global store, copies them into a GEM_HOME of
     /// their own under `~/.byru/x/`, named by what was resolved so a
     /// second run reuses it, and runs the executable there with the
     /// arguments that follow. The current directory's Gemfile, lockfile and
@@ -334,8 +334,8 @@ enum Command {
 
     /// Fetch gems into the global store, and print what each one needed.
     ///
-    /// The debugging window onto the store `byru install` links
-    /// projects to (docs/package-manager.md, "Global store"): each gem's
+    /// The debugging window onto the store `byru install` copies
+    /// gems from (docs/package-manager.md, "Global store"): each gem's
     /// checksum is read from the source's compact index, which is brought up
     /// to date first, and a gem already stored with that checksum is not
     /// fetched again. Hidden: `byru install` is the command that uses the

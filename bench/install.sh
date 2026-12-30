@@ -29,8 +29,9 @@
 #   cold          an empty store and no index cache, a fresh project: every
 #                 gem downloaded, verified, unpacked and copied
 #   warm          every gem already in the store, a fresh project: the gems
-#                 copied (blocks shared where the filesystem can), gemspecs, bin stubs and the require map written, nothing
-#                 fetched (the lockfile's CHECKSUMS name each store entry)
+#                 copied (blocks shared where the filesystem can), gemspecs,
+#                 bin stubs and the require map written, nothing fetched (the
+#                 lockfile's CHECKSUMS name each store entry)
 #   again         the same project installed a second time: nothing to change
 #   bundle cold   `bundle install` with an empty BUNDLE_PATH and home of its
 #                 own, extensions compiled

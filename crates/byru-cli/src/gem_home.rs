@@ -657,7 +657,8 @@ fn write_links(home: &Path, links: &Links, seq: &mut u64) -> Result<(), Error> {
 /// `BUNDLE_PATH` (docs/cli.md, "Bundler running on Byru"): Bundler's
 /// `Settings::Path#path` is the path joined with `Bundler.ruby_scope`,
 /// `<RUBY_ENGINE>/<RbConfig ruby_version>`, so `ruby/4.0.0` for CRuby and
-/// `byru/4.0.0` for Bundler running on Byru. Each of the GEM_HOME's
+/// `byru/4.0.0` on Byru, where the vendored Bundler is patched to read `home`
+/// itself when it finds this view. Each of the GEM_HOME's
 /// subdirectories gets a relative symlink there, `<scope>/gems` to
 /// `../../gems` and so on, so every reader sees the one GEM_HOME and a
 /// gem one of them installs the others see; a symlink to the scope's own
