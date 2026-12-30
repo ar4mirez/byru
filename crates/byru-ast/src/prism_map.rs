@@ -37,10 +37,10 @@
 //! bump the constant. `node_count_matches_prism` fails until you do.
 
 /// The Prism release [`PRISM_NODES`] was taken from.
-pub const PRISM_VERSION: &str = "2.3.0";
+pub const PRISM_VERSION: &str = "1.9.0";
 
 /// How many node kinds that release defines.
-pub const PRISM_NODE_COUNT: usize = 152;
+pub const PRISM_NODE_COUNT: usize = 151;
 
 /// One Prism node kind and its home in this tree.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -313,11 +313,6 @@ pub const PRISM_NODES: &[NodeMapping] = &[
         note: "Folded: carried as a field of its parent, which is the only place it can appear.",
     },
     NodeMapping {
-        prism: "ErrorRecoveryNode",
-        byru: "ExprKind::Missing",
-        note: "",
-    },
-    NodeMapping {
         prism: "FalseNode",
         byru: "ExprKind::False",
         note: "",
@@ -578,6 +573,11 @@ pub const PRISM_NODES: &[NodeMapping] = &[
         note: "",
     },
     NodeMapping {
+        prism: "MissingNode",
+        byru: "ExprKind::Missing",
+        note: "",
+    },
+    NodeMapping {
         prism: "ModuleNode",
         byru: "ExprKind::Module",
         note: "",
@@ -601,11 +601,6 @@ pub const PRISM_NODES: &[NodeMapping] = &[
         prism: "NilNode",
         byru: "ExprKind::Nil",
         note: "",
-    },
-    NodeMapping {
-        prism: "NoBlockParameterNode",
-        byru: "ExprKind::Missing",
-        note: "Not Ruby 4.0: `&nil` in a parameter list is 4.1's, and programs are parsed as 4.0.",
     },
     NodeMapping {
         prism: "NoKeywordsParameterNode",

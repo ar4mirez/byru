@@ -1,7 +1,0 @@
-euc-jp-unix: EUC-JP EUC-JP 1
-EUC-JP-DOS: EUC-JP EUC-JP 1
-euc-jp-mac: EUC-JP EUC-JP 1
-shift_jis-unix: Shift_JIS Shift_JIS 2
-binary-dos: ASCII-8BIT ASCII-8BIT 2
-big5-mac: Big5 Big5 1
-iso-8859-1-unix: ISO-8859-1 ISO-8859-1 2

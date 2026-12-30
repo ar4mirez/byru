@@ -660,6 +660,10 @@ pub enum Native {
     /// written, or nil — what `Fiber#inspect` names (#16) and
     /// `Proc#source_location` will.
     ProcLocation,
+    /// `Kernel#__source_offset__(body)`: the byte of its file a `Proc`, or
+    /// the definition a method lookup numbered, starts at, `nil` for one no
+    /// file holds ([`crate::bytecode::Iseq::first_offset`]).
+    SourceOffset,
     /// `Module#define_method`, and `Kernel#define_singleton_method` when
     /// `singleton` (#28): a `Proc` becomes a method body.
     DefineMethod {

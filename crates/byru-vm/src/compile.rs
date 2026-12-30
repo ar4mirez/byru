@@ -358,6 +358,8 @@ struct Compiler {
     block_level: u32,
     /// See [`Iseq::first_line`].
     first_line: i32,
+    /// See [`Iseq::first_offset`].
+    first_offset: Option<u32>,
     insns: Vec<Insn>,
     literals: Vec<Literal>,
     symbols: Vec<Box<str>>,
@@ -552,6 +554,7 @@ impl Compiler {
             line: 0,
             block_level: 0,
             first_line: 0,
+            first_offset: None,
             insns: Vec::new(),
             literals: Vec::new(),
             symbols: Vec::new(),
@@ -939,6 +942,7 @@ impl Compiler {
             line_events: self.line_events,
             block_level: self.block_level,
             first_line: self.first_line,
+            first_offset: self.first_offset,
             outer: self.outer,
             outer_reassigned: Vec::new(),
             from_eval: self.from_eval,
@@ -4032,6 +4036,7 @@ impl Compiler {
         let mut child = Compiler::nested(name, locals, self, barrier);
         if let Some(source) = &self.source {
             child.first_line = source.line(span.start);
+            child.first_offset = (!child.from_eval).then_some(span.start);
         }
         child.is_lambda_body = lambda;
         child.params = match child.lower_params(params, span) {
@@ -4065,6 +4070,7 @@ impl Compiler {
         let mut child = Compiler::nested(name, locals, self, barrier);
         if let Some(source) = &self.source {
             child.first_line = source.line(span.start);
+            child.first_offset = (!child.from_eval).then_some(span.start);
         }
         child.is_lambda_body = lambda;
         child.params = child.lower_params(params, span)?;
@@ -4691,7 +4697,7 @@ impl Compiler {
                 // Named after the body it is written in — a method, `<main>`,
                 // `<class:Foo>` — which is what a backtrace calls it "block in".
                 let base = self.name.clone();
-                let child = self.child_iseq(
+                let mut child = self.child_iseq(
                     &base,
                     &block.params,
                     &block.locals,
@@ -4699,6 +4705,8 @@ impl Compiler {
                     false,
                     span,
                 )?;
+                // The child was compiled at the call's place.
+                child.first_offset = child.first_offset.map(|_| block.span.start);
                 site.block = BlockRef::Literal(self.push_child(child));
             }
             Some(BlockArg::Pass(Some(expr))) => {

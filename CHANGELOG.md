@@ -44,34 +44,23 @@ reads.
   `.byru/gem_home/byru/4.0.0`.
 
 - **Breaking: `require "prism"` is prism 2.3.0, and a lockfile may name the gem**
-  ([#130](https://github.com/ar4mirez/byru/issues/130)). Byru parses with Prism
-  2.3.0, where it was 1.9.0, and `require "prism"` is that release, with a
+  ([#130](https://github.com/ar4mirez/byru/issues/130)). It was 1.9.0, with a
   Gemfile or without. An app whose lockfile names the `prism` gem, as minitest 6
   and a new Rails app do, gets the built-in: `require "prism"` failed there
   after `byru install`. The gem at another 2.x installs with a warning that
   Byru runs 2.3.0 in its place, so `Prism::VERSION` is 2.3.0 and not the locked
-  version. At 1.x the install stops and names the version to ask for.
-  Programs are still read as Ruby 4.0. Prism 2 took away these calls:
-  `ParseResult#attach_comments!` and `Location#comments`, `leading_comments`
-  and `trailing_comments` (pass `attach_comments: true` and read
-  `Node#comments`), `Prism::Pack`, and `Prism::MissingNode` (now
-  `Prism::ErrorRecoveryNode`). `Prism.lex` answers tokens, not
-  `[token, state]` pairs, and `Prism.parse` reads the running Ruby's syntax
-  unless `version:` says otherwise, where it read the newest. New are
-  `raise_error:`, `Prism.find`, `ParseResult#continuable?`,
-  `StringQuery.keyword?` and `Prism::AST_VERSION`.
-
-- **Breaking: an endless method cannot end in a bare call with a `do` block**
-  ([#130](https://github.com/ar4mirez/byru/issues/130)).
-  `def each_pair(&b) = @h.each_slice 2 do |x| b.call(x) end` is a
-  `SyntaxError`, as it is in Ruby 4.0 with `--parser=parse.y`; Ruby 4.0's
-  default parser runs it, and so did Byru. Write the call with parentheses,
-  `@h.each_slice(2) do |x| … end`. It comes with Prism 2.3.0, as do four
-  smaller differences from Ruby 4.0's default parser. `def foo=.bar; end` and
-  `m(A!:)` are a `SyntaxError` where they were a `NameError` when they ran.
-  `/[]a]/` is a class of `]` and `a`, and `"x" => String,` as the last line of
-  a file is a pattern, where 4.0 refuses both. `docs/engine.md`, "Syntax that
-  differs from Ruby 4.0", has the table.
+  version. At 1.x the install stops, as before, and now names the version to
+  ask for. How Byru reads programs does not change.
+  Prism 2 took away these calls: `ParseResult#attach_comments!` and
+  `Location#comments`, `leading_comments` and `trailing_comments` (pass
+  `attach_comments: true` and read `Node#comments`), `Prism::Pack`, and
+  `Prism::MissingNode` (now `Prism::ErrorRecoveryNode`). `Prism.lex` answers
+  tokens, not `[token, state]` pairs, and `Prism.parse` reads the running
+  Ruby's syntax unless `version:` says otherwise, where it read the newest. New
+  are `raise_error:`, `Prism.find`, `ParseResult#continuable?`,
+  `StringQuery.keyword?` and `Prism::AST_VERSION`. Prism 2 refuses some programs
+  that Ruby 4.0 runs, `a = foo 1 or b` among them, and `Prism.parse` and
+  `Ripper` do too.
 
 ### Added
 

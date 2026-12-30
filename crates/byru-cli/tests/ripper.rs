@@ -67,17 +67,19 @@ fn prism_parses_lexes_and_refuses_as_its_extension_does() {
 }
 
 #[test]
-fn prism_finds_the_node_of_a_method_a_proc_and_a_frame() {
+fn prism_finds_the_node_of_a_method_or_a_proc_and_never_another() {
     let output = Command::new(BYRU)
         .arg("run")
         .arg(fixtures("prism").join("find.rb"))
         .output()
         .expect("byru runs");
+    let said = String::from_utf8_lossy(&output.stdout);
     assert_eq!(
-        String::from_utf8_lossy(&output.stdout),
-        "ok\nok\nok\nok\nok\nok\nok\nnil\n\
-         #<ArgumentError: Expected a Method, UnboundMethod, Proc, or \
-         Thread::Backtrace::Location, got Integer>\n",
+        said,
+        "ok\n".repeat(15)
+            + "a frame's node cannot be found: Byru keeps its line, find.rb:18\n\
+               Expected a Method, UnboundMethod, Proc, or Thread::Backtrace::Location, \
+               got Integer\n",
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );

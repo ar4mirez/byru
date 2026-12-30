@@ -18,11 +18,11 @@
 //!
 //! # Relationship to Prism
 //!
-//! This tree has fewer node types than Prism, because Prism distinguishes
+//! Prism has 151 node types. This tree has fewer, because Prism distinguishes
 //! cases that differ only in spelling and that the bytecode compiler treats
 //! identically — `@a ||= 1` and `A ||= 1` are one [`ExprKind::Assign`] here,
-//! separated by their [`Target`]. [`prism_map`] records where every one of
-//! Prism's lands, and a test there fails if that table ever goes stale.
+//! separated by their [`Target`]. [`prism_map`] records where every one of the
+//! 151 lands, and a test there fails if that table ever goes stale.
 //!
 //! Folds never discard meaning. `until` keeps its flag rather than becoming
 //! `while !`, and an integer literal keeps its base, because those are choices a
@@ -630,6 +630,9 @@ pub enum BlockArg {
 /// A block body and its parameters. Shared by `{ }`, `do end`, and `-> {}`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Block {
+    /// From the `{`, `do` or `->` on, where the call a block is given to may
+    /// start lines earlier.
+    pub span: Span,
     pub params: Params,
     pub body: Vec<Expr>,
     pub locals: Vec<Name>,

@@ -8,7 +8,7 @@
 //! [`parse`] always returns a [`Parsed`]: a tree, plus whatever the parser and
 //! the lowering had to say about it. It never fails and never panics on bad
 //! input, because Prism recovers from syntax errors and hands back a tree with
-//! `ErrorRecoveryNode` holes, and callers want both halves — `byru run` wants the
+//! `MissingNode` holes, and callers want both halves — `byru run` wants the
 //! errors, an editor wants the tree anyway.
 //!
 //! # Coverage
@@ -21,13 +21,11 @@
 //! error on the node rather than panicking. That is the "unhandled node" the
 //! sweep in `byru parse <dir>` looks for.
 
-// Safe Rust throughout, but for the calls into Prism's C that `ruby-prism`
-// does not wrap: `serialize`, its serialization API, and `magic_comment`, the
-// encoding it read a source in.
+// Safe Rust throughout, but for `serialize`, the calls into Prism's C
+// serialization API that `ruby-prism` does not wrap.
 #![deny(unsafe_code)]
 
 mod lower;
-mod magic_comment;
 pub mod serialize;
 
 use byru_ast::{Program, Span};
@@ -103,8 +101,8 @@ const EVAL: &str = "(eval)";
 
 /// Parse source that came from a file, so `__FILE__` can answer its path.
 ///
-/// Prism is not told the path, so `SourceFileNode::filepath()` is always
-/// empty and lowering carries it.
+/// Prism is never told the path — `ruby-prism` exposes no parse options and
+/// `SourceFileNode::filepath()` is always empty — so lowering carries it.
 #[must_use]
 pub fn parse_file(path: &str, source: &[u8]) -> Parsed {
     parse_at(path, source, 1, &EvalScopes::FILE)
@@ -113,8 +111,8 @@ pub fn parse_file(path: &str, source: &[u8]) -> Parsed {
 /// Parse a string handed to `eval` (#38): `path` and `first_line` are its
 /// `file` and `lineno` arguments.
 ///
-/// Prism parses it as a file, and is not told that the string runs inside a
-/// method (`in_method`): a `yield`
+/// Prism parses it as a file, because `ruby-prism` takes no options, so it
+/// cannot be told the string runs inside a method (`in_method`): a `yield`
 /// there is valid and answers the method's block, unless a `class` or
 /// `module` body in the string encloses it. Those diagnostics are dropped.
 /// The caller's locals are the compiler's business — see `compile::eval`.
@@ -142,11 +140,12 @@ pub fn parse_eval(
     };
     match encoding {
         // ponytail: Prism is told the encoding by a magic comment put in
-        // front of the source, a line earlier; the upgrade is the crate's
-        // `OptionsBuilder::encoding`, there since 2.0. Only source past ASCII
-        // needs it: ASCII lexes the same in every ASCII-compatible encoding,
-        // and the caller gives its literals the encoding itself.
-        Some(name) if !source.is_ascii() && magic_comment::encoding(source).is_none() => {
+        // front of the source, a line earlier, because `ruby-prism` exposes
+        // no `pm_options_encoding_set`; the upgrade is that option once the
+        // crate takes one. Only source past ASCII needs it: ASCII lexes the
+        // same in every ASCII-compatible encoding, and the caller gives its
+        // literals the encoding itself.
+        Some(name) if !source.is_ascii() && magic_encoding(source).is_none() => {
             let mut framed = format!("# encoding: {name}\n").into_bytes();
             framed.extend_from_slice(source);
             parse_at(path, &framed, first_line - 1, &scopes)
@@ -255,16 +254,16 @@ impl EvalScopes<'_> {
     /// scopes it was not told about. Answers whether the diagnostic stays,
     /// rewriting it when the use conflicts rather than has nothing to pass.
     ///
-    /// ponytail: Prism takes these scopes as an option, `ruby-prism`'s
-    /// `Scope` since 2.0, and is not given them: it parses the string as a
-    /// file, whose top scope declares nothing. So each "no anonymous parameter"
+    /// ponytail: Prism takes these scopes as `pm_options_t::scopes`, which
+    /// `ruby-prism` 1.9 does not expose; it parses the string as a file,
+    /// whose top scope declares nothing. So each "no anonymous parameter"
     /// error is checked again here, the way Prism's own
     /// `pm_parser_scope_forwarding_param_check` would have with the scopes:
     /// walking outward, a scope that declares the parameter and is closed
     /// passes it, unless an open one nearer did too, which is the "also used
     /// within block" conflict. The string's own top scope is open, as is every
     /// scope given except the outermost. The upgrade is passing the scopes to
-    /// Prism and deleting this.
+    /// Prism once the crate takes options, and deleting this.
     fn recheck_forwarding(&self, nesting: &ForwardingNesting, diagnostic: &mut Diagnostic) -> bool {
         let Some(anonymous) = ANONYMOUS.iter().find(|a| diagnostic.message == a.missing) else {
             return true;
@@ -379,10 +378,7 @@ impl ForwardingNesting {
                 {
                     declares |= byru_ast::forwarding::KEYWORDS;
                 }
-                if p.block()
-                    .and_then(|b| b.as_block_parameter_node())
-                    .is_some_and(|b| b.name().is_none())
-                {
+                if p.block().is_some_and(|b| b.name().is_none()) {
                     declares |= byru_ast::forwarding::BLOCK;
                 }
                 declares
@@ -458,27 +454,11 @@ impl<'pr> ruby_prism::Visit<'pr> for OpenYields {
 }
 
 fn parse_at(path: &str, source: &[u8], first_line: i64, scopes: &EvalScopes<'_>) -> Parsed {
-    // The syntax is Ruby 4.0's, the Ruby this one is: Prism reads the newest
-    // it knows, 4.1's, unless it is told.
-    let options = ruby_prism::Options::default()
-        .version(ruby_prism::Version::CRuby4_0)
-        .encoding_locked(!magic_comment::is_read(source))
-        .build();
-    let refused = ruby_prism::parse_with_options(source, &options);
-    let as_4_0 = refused
-        .errors()
-        .find(|d| d.message() == magic_comment::UNKNOWN.as_bytes())
-        .map(|d| lower::span_of(&d.location()))
-        .and_then(|at| magic_comment::as_ruby_4_0(source, at.start as usize, at.end as usize));
-    let source = as_4_0.as_deref().unwrap_or(source);
-    let result = match as_4_0 {
-        Some(_) => ruby_prism::parse_with_options(source, &options),
-        None => refused,
-    };
+    let result = ruby_prism::parse(source);
 
     let to_diagnostic = |d: ruby_prism::Diagnostic<'_>| Diagnostic {
         span: lower::span_of(&d.location()),
-        message: String::from_utf8_lossy(d.message()).into_owned(),
+        message: d.message().to_owned(),
         origin: Origin::Syntax,
     };
     let mut errors: Vec<Diagnostic> = result.errors().map(to_diagnostic).collect();
@@ -518,8 +498,7 @@ fn parse_at(path: &str, source: &[u8], first_line: i64, scopes: &EvalScopes<'_>)
     // CRuby compiles a regexp literal as it parses it: a pattern that is not
     // valid Ruby is a `SyntaxError` before anything runs, and what Onigmo
     // warns about one is said once, here, however often it is evaluated.
-    let encoding = magic_comment::encoding(source);
-    let utf8_source = encoding.as_deref().is_none_or(|name| name == "UTF-8");
+    let utf8_source = magic_encoding(source).is_none_or(|name| name.eq_ignore_ascii_case("utf-8"));
     let mut literals = RegexpLiterals::default();
     if errors.is_empty() && utf8_source {
         ruby_prism::Visit::visit_program_node(&mut literals, &root);
@@ -539,7 +518,7 @@ fn parse_at(path: &str, source: &[u8], first_line: i64, scopes: &EvalScopes<'_>)
     errors.extend(lowering_errors);
     let mut program = program;
     if let Some(map) = std::sync::Arc::get_mut(&mut program.source) {
-        map.encoding = encoding.map(String::into_boxed_str);
+        map.encoding = magic_encoding(source).map(String::into_boxed_str);
     }
 
     Parsed {
@@ -547,6 +526,49 @@ fn parse_at(path: &str, source: &[u8], first_line: i64, scopes: &EvalScopes<'_>)
         errors,
         warnings,
     }
+}
+
+/// The file's source encoding from its magic comment, CRuby's rule: only the
+/// first line, or the second after a `#!` line, and only a comment that is
+/// the line's first token. Anywhere in it, `coding` followed by `:` or `=`
+/// names the encoding — which is what makes the emacs (`-*- coding: x -*-`)
+/// and vim (`fileencoding=x`) styles work as well as `# encoding: x`.
+fn magic_encoding(source: &[u8]) -> Option<String> {
+    let mut lines = source.split(|&b| b == b'\n');
+    let first = lines.next()?;
+    let line = if first.starts_with(b"#!") {
+        lines.next()?
+    } else {
+        first
+    };
+    let text = line.trim_ascii_start();
+    if !text.starts_with(b"#") {
+        return None;
+    }
+    let lower = text.to_ascii_lowercase();
+    let mut at = 0;
+    while let Some(found) = lower[at..].windows(6).position(|w| w == b"coding") {
+        let mut i = at + found + 6;
+        at = i;
+        if !matches!(text.get(i), Some(b':' | b'=')) {
+            continue;
+        }
+        i += 1;
+        while text.get(i).is_some_and(|b| b.is_ascii_whitespace()) {
+            i += 1;
+        }
+        let start = i;
+        while text
+            .get(i)
+            .is_some_and(|&b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
+        {
+            i += 1;
+        }
+        if i > start {
+            return Some(String::from_utf8_lossy(&text[start..i]).into_owned());
+        }
+    }
+    None
 }
 
 /// The byte offset each line starts at, line 1 first.

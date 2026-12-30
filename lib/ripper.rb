@@ -1,6 +1,6 @@
 # `ripper` (#837), replaced by a Prism-backed shim (docs/engine.md, "Built-in
 # gems"). CRuby's is `ext/ripper`, its parse.y run as an event-driven
-# parser; Byru parses with Prism, so `Ripper` is the prism gem's own
+# parser; Byru has Prism, so `Ripper` is the prism gem's own
 # translation, `Prism::Translation::Ripper` (`stdlib/prism/translation/`),
 # which raises the same parser and scanner events over a Prism tree and its
 # tokens. `prism/translation/ripper/shim` is upstream's way of putting it in

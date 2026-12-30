@@ -1,8 +1,9 @@
 # `prism/prism` (#837): the prism gem's C extension, which `prism.rb` loads
-# on CRuby. Its Ruby half is the gem's own `lib/`, vendored in `stdlib/` at
-# the release Byru parses with (ruby-prism 2.3.0), and its C half is the
-# copy of Prism Byru's parser already links: `byru-parse/src/serialize.rs`
-# behind six primitives.
+# on CRuby. Its Ruby half is the gem's own `lib/`, vendored in `stdlib/`, and
+# its C half is the same gem's C library, vendored in
+# `crates/byru-parse/vendor/prism/`: `byru-parse/src/serialize.rs` behind six
+# primitives. The Prism that parses programs is another copy, of the release
+# Ruby 4.0's syntax needs (#130), as CRuby's own is beside this gem.
 #
 # - `__prism_dump__(kind, source, options)`: Prism's serialization of a
 #   source, read back by the gem's `Prism::Serialize` — the route the gem's
@@ -35,6 +36,43 @@ module Prism
   private_constant :SerializedOptions
 
   class << self
+    # In place of `prism.rb`'s own, which on another Ruby than CRuby answers
+    # the first node that starts on the callable's line, and on CRuby one with
+    # the id its own Prism numbered, which is another node's in this release.
+    # A method's or a proc's node is the `def`, block or lambda at the byte its
+    # body was compiled from, and nil when the file has none there now or
+    # there is no file.
+    # ponytail: a frame knows its line and not its node, so one is refused;
+    # the upgrade is an offset for each instruction beside `Iseq::lines`.
+    remove_method :find
+    def find(callable)
+      case callable
+      when Proc
+        method = callable.__ivar_get__(:@__callable__)&.last
+        return method && find(method) if callable.__ivar_get__(:@__callable__)
+        body = callable
+      when Method, UnboundMethod
+        body = callable.__found__[6]
+        name = callable.original_name
+      when Thread::Backtrace::Location
+        raise ArgumentError, "a frame's node cannot be found: Byru keeps its line, #{callable.path}:#{callable.lineno}"
+      else
+        raise ArgumentError, "Expected a Method, UnboundMethod, Proc, or Thread::Backtrace::Location, got #{callable.class}"
+      end
+
+      file, = callable.source_location
+      return unless file && (offset = __source_offset__(body)) && File.readable?(file)
+      result = parse_file(file)
+      return unless result.success?
+      result.value.breadth_first_search do |node|
+        next unless node.start_offset == offset
+        case node
+        when DefNode then name == node.name
+        when BlockNode, LambdaNode then true
+        end
+      end
+    end
+
     # Mirror the extension's Prism.dump.
     def dump(source, **options)
       __prism_check_string__(source)
@@ -386,14 +424,13 @@ module Prism
       end
     end
 
-    # `pm_options_version_parse`.
+    # `pm_options_version_parse`. `match?`, so the caller's `$~` stays.
     def __prism_version_number__(version)
-      case version
-      when "latest" then 0
-      when /\A3\.3(\.\d+)?\z/ then 1
-      when /\A3\.4(\.\d+)?\z/ then 2
-      when /\A(?:3\.5|4\.0)(\.\d+)?\z/ then 3
-      when /\A4\.1(\.\d+)?\z/ then 4
+      if version == "latest" then 0
+      elsif /\A3\.3(\.\d+)?\z/.match?(version) then 1
+      elsif /\A3\.4(\.\d+)?\z/.match?(version) then 2
+      elsif /\A(?:3\.5|4\.0)(\.\d+)?\z/.match?(version) then 3
+      elsif /\A4\.1(\.\d+)?\z/.match?(version) then 4
       end
     end
   end

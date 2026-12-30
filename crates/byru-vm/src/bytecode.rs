@@ -1011,6 +1011,10 @@ pub struct Iseq {
     /// The line the body starts on — a block's `{` or `do`, a method's `def`
     /// — for `Proc#source_location` and `Fiber#inspect`. 0 when unknown.
     pub first_line: i32,
+    /// The byte of the file the body's `{`, `do`, `->` or `def` is at, for
+    /// `Prism.find` (#130). `None` for a script's own body, and for one from a
+    /// string `eval`, which no file holds.
+    pub first_offset: Option<u32>,
     /// The local names of every environment this body's own sits inside,
     /// innermost first: what `GetLocal` with a depth walks. Empty for a method,
     /// a class body or a script. `binding` and string `eval` read it (#38),

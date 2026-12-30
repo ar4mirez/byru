@@ -52,11 +52,11 @@ pub struct Builtin {
 /// builds. A program that needs a part not there yet (`PKCS7`, `PKCS12`,
 /// `OCSP`) finds the constant undefined, as it would with no openssl.
 ///
-/// `prism` is the gem at the release of the Prism library Byru's parser
-/// links, whose serialized trees its Ruby half reads only from its own
-/// release (`lib/prism/prism.rb`). The gem at another version could not load
-/// here: its C half is a CRuby extension, and the backend it has for other
-/// engines needs the `ffi` gem, which is one too.
+/// `prism` is the gem with the C library of the same package, linked for it
+/// alone (`lib/prism/prism.rb`): its Ruby half reads the serialized trees of
+/// its own release only. It is not the Prism that parses programs. The gem at
+/// another version could not load here: its C half is a CRuby extension, and
+/// the backend it has for other engines needs the `ffi` gem, which is one too.
 pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "bigdecimal",

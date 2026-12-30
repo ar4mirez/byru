@@ -1,15 +1,17 @@
-//! Prism's serialization API, for Prism's own Ruby half (#837).
+//! Prism's serialization API, for the prism gem's own Ruby half (#837).
 //!
 //! `require "prism"` loads the prism gem's Ruby files, which build their
 //! node objects from the bytes `pm_serialize_parse` and its siblings write,
-//! as the gem's FFI backend does. These are those calls, on the copy of
-//! Prism Byru parses with, so the Ruby half (the gem at the same release,
-//! vendored in `stdlib/`) reads exactly what this C half writes. No Prism
-//! node crosses this API: what comes out is bytes and booleans.
+//! as the gem's FFI backend does. These are those calls, into the C library
+//! of the same gem (`vendor/prism/`), so the Ruby half (vendored in
+//! `stdlib/`) reads exactly what this C half writes. No Prism node crosses
+//! this API: what comes out is bytes and booleans.
 //!
-//! The functions are declared here rather than bound by `ruby-prism-sys`,
-//! whose bindings stop at the parser itself; they are in the same
-//! `libprism.a` that crate builds and links.
+//! It is not the Prism that parses programs, which is the ruby-prism
+//! crate's (#130): the gem moves with its own releases, and Prism 2 reads
+//! some programs otherwise than Ruby 4.0 does. `build.rs` prefixes this
+//! copy's names, so nothing here can reach the other. What Prism allocates
+//! here is a buffer, and `with_buffer` frees it by this copy's own call.
 
 #![allow(unsafe_code)]
 
@@ -23,25 +25,35 @@ struct Buffer {
 }
 
 unsafe extern "C" {
+    #[link_name = "byru_prism_gem_pm_buffer_new"]
     fn pm_buffer_new() -> *mut Buffer;
+    #[link_name = "byru_prism_gem_pm_buffer_free"]
     fn pm_buffer_free(buffer: *mut Buffer);
+    #[link_name = "byru_prism_gem_pm_buffer_value"]
     fn pm_buffer_value(buffer: *const Buffer) -> *const c_char;
+    #[link_name = "byru_prism_gem_pm_buffer_length"]
     fn pm_buffer_length(buffer: *const Buffer) -> usize;
+    #[link_name = "byru_prism_gem_pm_serialize_parse"]
     fn pm_serialize_parse(buffer: *mut Buffer, source: *const u8, size: usize, data: *const c_char);
+    #[link_name = "byru_prism_gem_pm_serialize_lex"]
     fn pm_serialize_lex(buffer: *mut Buffer, source: *const u8, size: usize, data: *const c_char);
+    #[link_name = "byru_prism_gem_pm_serialize_parse_lex"]
     fn pm_serialize_parse_lex(
         buffer: *mut Buffer,
         source: *const u8,
         size: usize,
         data: *const c_char,
     );
+    #[link_name = "byru_prism_gem_pm_serialize_parse_comments"]
     fn pm_serialize_parse_comments(
         buffer: *mut Buffer,
         source: *const u8,
         size: usize,
         data: *const c_char,
     );
+    #[link_name = "byru_prism_gem_pm_serialize_parse_success_p"]
     fn pm_serialize_parse_success_p(source: *const u8, size: usize, data: *const c_char) -> bool;
+    #[link_name = "byru_prism_gem_pm_serialize_parse_errors_format"]
     fn pm_serialize_parse_errors_format(
         buffer: *mut Buffer,
         source: *const u8,
@@ -49,6 +61,7 @@ unsafe extern "C" {
         data: *const c_char,
         format: u32,
     ) -> i8;
+    #[link_name = "byru_prism_gem_pm_string_query_local"]
     fn pm_string_query_local(
         source: *const u8,
         length: usize,
@@ -57,6 +70,7 @@ unsafe extern "C" {
         version: *const c_char,
         version_length: usize,
     ) -> i32;
+    #[link_name = "byru_prism_gem_pm_string_query_constant"]
     fn pm_string_query_constant(
         source: *const u8,
         length: usize,
@@ -65,6 +79,7 @@ unsafe extern "C" {
         version: *const c_char,
         version_length: usize,
     ) -> i32;
+    #[link_name = "byru_prism_gem_pm_string_query_method_name"]
     fn pm_string_query_method_name(
         source: *const u8,
         length: usize,
@@ -73,6 +88,7 @@ unsafe extern "C" {
         version: *const c_char,
         version_length: usize,
     ) -> i32;
+    #[link_name = "byru_prism_gem_pm_string_query_keyword"]
     fn pm_string_query_keyword(
         source: *const u8,
         length: usize,
@@ -81,7 +97,9 @@ unsafe extern "C" {
         version: *const c_char,
         version_length: usize,
     ) -> i32;
+    #[link_name = "byru_prism_gem_pm_version"]
     fn pm_version() -> *const c_char;
+    #[link_name = "byru_prism_gem_pm_ast_version"]
     fn pm_ast_version() -> u32;
 }
 
@@ -311,7 +329,7 @@ pub fn query(query: Query, string: &[u8], encoding: &CStr, version: &str) -> i32
     }
 }
 
-/// The Prism release Byru parses with, `pm_version`.
+/// The release of the prism gem, `pm_version`.
 #[must_use]
 pub fn version() -> &'static str {
     // SAFETY: `pm_version` answers a pointer to a static NUL-terminated
@@ -338,7 +356,6 @@ mod tests {
         assert_eq!(&bytes[..5], b"PRISM");
         assert_eq!(&bytes[5..8], &[2, 3, 0]);
         assert_eq!(version(), "2.3.0");
-        assert_eq!(version(), byru_ast::prism_map::PRISM_VERSION);
         assert_eq!(ast_version(), 18);
     }
 
