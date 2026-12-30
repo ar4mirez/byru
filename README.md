@@ -142,4 +142,4 @@ Issues and pull requests are welcome. Work is planned as small slices in [`docs/
 
 ## License
 
-Byru is released under the [MIT License](LICENSE), Copyright (c) 2026 Angel Ramirez. Vendored code keeps its own license: the Ruby standard library under [`stdlib/LICENSE/`](stdlib/LICENSE/) (Ruby's license or the 2-clause BSD license, with per-library files), and the upstream gems in `gems/*-byru/` under the `LICENSE-*` file in each directory.
+Byru is released under the [MIT License](LICENSE), Copyright (c) 2026 Angel Ramirez. Vendored code keeps its own license: the Ruby standard library under [`stdlib/LICENSE/`](stdlib/LICENSE/) (Ruby's license or the 2-clause BSD license, with per-library files), the prism gem's C library under its [`LICENSE.md`](crates/byru-parse/vendor/prism/LICENSE.md) (MIT), and the upstream gems in `gems/*-byru/` under the `LICENSE-*` file in each directory.
