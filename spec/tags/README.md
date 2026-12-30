@@ -87,7 +87,11 @@ fix is a different slice. The reason says which slice, by number.
 
 ## What is here now
 
-A hundred and three tags across fifty-nine files. A method defined by name
+A hundred and one tags across fifty-seven files. What one `at_exit` or `END`
+block raises being `$!` in the next (#131) removed two, and their files:
+`core/kernel/at_exit`'s and `language/END`'s "gives access to an exception
+raised in a previous handler". Before it, a hundred and three across
+fifty-nine. A method defined by name
 taking the default visibility of the class's own body (#131) removed one, and
 its file: `core/module/attr`'s "applies current visibility to methods
 created". Before it, a hundred and four across sixty, ten fewer than the
