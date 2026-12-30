@@ -163,7 +163,7 @@ module Kernel
       # since a load that raised leaves the file to load here.
       owner = loaders[path]
       break unless owner && owner != me && __thread_status__(owner) != :dead
-      __await_feature__(path, owner)
+      __await_feature__(name, path, owner)
     end
     if loaders.key?(path)
       # Still running in this thread: the file, or one it required, asked for
@@ -186,7 +186,7 @@ module Kernel
     begin
       key = __feature_key__(path)
       registered = @__autoload_count__
-      autoloads = @__autoload_features__ && __autoload_feature__(path, key, me)
+      autoloads = @__autoload_features__ && __autoload_feature__(name, path, key, me)
       if found == :s
         __load_extension__(path)
       else
@@ -241,16 +241,16 @@ module Kernel
     barrier
   end
 
-  # Wait for the thread `owner` to load the file `path`. It is the one loading
+  # Wait for the thread `owner` to load the file `path`, found for `name`. It is the one loading
   # the autoloads of that file, so any this thread refers to are handed to it,
   # or its `class C` would wait for this thread in turn. They end with the file.
-  def self.__await_feature__(path, owner)
+  def self.__await_feature__(name, path, owner)
     me = __thread_current__
-    filed = @__autoload_features__ && @__autoload_features__[__feature_key__(path)]
-    referred = filed&.select { |module_, name| __autoload_running__?(module_, name, me, path) }
+    key = __feature_key__(path)
+    referred = __autoloads_running__(name, path, key, me)
     begin
-      unless referred.nil? || referred.empty? || @__loaders__[path] != owner
-        runs = filed.any? { |module_, name| __autoload_running__?(module_, name, owner, path) }
+      unless referred.empty? || @__loaders__[path] != owner
+        runs = !__autoloads_running__(name, path, key, owner).empty?
         handed = ((@__autoload_handed__ ||= {})[path] ||= [])
         referred.each { |pair| handed << pair if pair[0].__autoload_hand__(pair[1], owner, runs) }
       end
@@ -258,7 +258,7 @@ module Kernel
         @__loaders__[path] == owner && __thread_status__(owner) != :dead
       end
     ensure
-      referred&.each { |module_, name| module_.__autoload_claim__(name) }
+      referred.each { |module_, symbol| module_.__autoload_claim__(symbol) }
     end
   end
 
@@ -334,28 +334,32 @@ module Kernel
     ext == ".rb" || __so_exts__.include?(ext) ? base.__byteslice__(0, dot) : base
   end
 
-  # Whether `thread` is in a reference to the autoload of `name` on `owner`,
-  # and the file `path` is what that requires, however it is spelled. Another
-  # file of the same name, required meanwhile, is not. Only an autoload being
-  # referred to is searched for.
-  def self.__autoload_running__?(owner, name, thread, path)
-    return false unless owner.__autoload_referred__?(name, thread)
-    entry = owner.__autoload_entry__(name)
-    found = entry && __search_required__(entry[0])
-    !found.nil? && found[1] == path
+  # The autoloads `thread` is in a reference to whose `require` runs the file
+  # `path`, which is called `key`, however they spell it. Another file of the
+  # same name, required meanwhile, is not theirs. `name` is what `path` was just
+  # found for, so an autoload of that very name is not searched for again.
+  def self.__autoloads_running__(name, path, key, thread)
+    filed = @__autoload_features__ && @__autoload_features__[key]
+    return [] if filed.nil?
+    filed.select do |owner, symbol|
+      next false unless owner.__autoload_referred__?(symbol, thread)
+      entry = owner.__autoload_entry__(symbol)
+      next false if entry.nil?
+      next true if entry[0] == name
+      found = __search_required__(entry[0])
+      !found.nil? && found[1] == path
+    end
   end
 
   # The live autoloads that name the file `path`, which is called `key`, by
   # the load path as it is now, or nil: CRuby's `rb_feature_p` for each
-  # against this one file. With `me`, also one whose reference in that thread
-  # is what runs the file (`__autoload_running__?`).
-  def self.__autoloads_naming__(path, key, me = nil)
+  # against this one file.
+  def self.__autoloads_naming__(path, key)
     filed = @__autoload_features__[key]
     return nil if filed.nil? || filed.empty?
     filed.select do |owner, name|
       entry = owner.__autoload_entry__(name)
       next false if entry.nil?
-      next true if me && __autoload_running__?(owner, name, me, path)
       feature = __provided_name__(entry[0])
       next true if feature == path
       ext = __ext_of__(feature)
@@ -378,19 +382,20 @@ module Kernel
   # `[module, name]` pairs that end with the file. A reference to one of them
   # runs them all, and the one it is to ends with its `require`
   # (`Module#__autoload__`), however the autoload spells its file.
-  def self.__autoload_feature__(path, key, me)
-    autoloads = __autoloads_naming__(path, key, me)
+  def self.__autoload_feature__(name, path, key, me)
+    autoloads = __autoloads_naming__(path, key)
     return nil if autoloads.nil?
-    referred = autoloads.any? { |owner, name| __autoload_running__?(owner, name, me, path) }
+    running = __autoloads_running__(name, path, key, me)
+    running.each { |pair| autoloads << pair if autoloads.none? { |named| named.equal?(pair) } }
     # One the program has assigned since is a constant already.
-    autoloads = autoloads.select do |owner, name|
-      __reflect_const_lookup__(owner, name, false).nil? || owner.__autoload_resumed__?(name)
+    autoloads = autoloads.select do |owner, symbol|
+      __reflect_const_lookup__(owner, symbol, false).nil? || owner.__autoload_resumed__?(symbol)
     end
-    autoloads.each do |owner, name|
-      owner.instance_variable_get(:@__autoload_spent__).delete(name)
-      owner.__autoload_take__(name, referred)
+    autoloads.each do |owner, symbol|
+      owner.instance_variable_get(:@__autoload_spent__).delete(symbol)
+      owner.__autoload_take__(symbol, !running.empty?)
     end
-    autoloads.reject { |owner, name| owner.__autoload_referred__?(name, me) }
+    autoloads.reject { |owner, symbol| owner.__autoload_referred__?(symbol, me) }
   end
 
   # The file's load has ended. Loaded, its autoloads are spent: a name it

@@ -12,7 +12,7 @@ $:.unshift(D)
 %w[m n sub].each { |name| Dir.mkdir("#{D}/#{name}") }
 def answer = (begin; yield; rescue Exception => e; "#{e.class}: #{e.message.lines.first&.chomp}"; end)
 def (Warning).warn(message, **) = ($warned |= message.scan(/already initialized constant \S+/))
-def state(owner) = [owner.autoload?(:Base), owner.const_defined?(:Base), owner.constants]
+def state(owner) = [owner.autoload?(:Base), owner.const_defined?(:Base), owner.constants.sort]
 def start(spell, nested)
   %i[M N].each { |name| Object.send(:remove_const, name) if Object.const_defined?(name); Object.const_set(name, Module.new) }
   $".delete_if { |path| path.start_with?(D) }
@@ -86,5 +86,24 @@ SPELL.each do |spelled, spell|
       end
     end
     show("#{spelled}, #{does}, referred to", got)
+  end
+end
+puts "-- the program's require asks for the file by another name"
+module Kernel
+  alias_method :original_require, :require
+  def require(name) = original_require($program ? $program[name] : name)
+end
+%w[m/base ./m/base].each do |path|
+  { "the same" => path, "its path" => "#{D}/m/base", "a longer way" => "#{D}/sub/../m/base", "with its extension" => "m/base.rb" }.each do |as, found|
+    [false, true].each do |raises|
+      start(SPELL["a/b"], "")
+      Object.send(:remove_const, :M); Object.const_set(:M, Module.new)
+      M.autoload(:Base, path); M.autoload(:Other, path)
+      File.write("#{D}/m/base.rb", "$runs += 1; M.const_set(:Base, 1); M::Other = 2; #{"raise 'x'" if raises}")
+      $program = Hash.new { |_, name| name }.merge!(path => found)
+      got = Dir.chdir(D) { [answer { M::Base }, M.autoload?(:Base), M.autoload?(:Other), answer { M::Other }] }
+      $program = nil
+      show("#{path} as #{as}#{", raises" if raises}", got)
+    end
   end
 end
