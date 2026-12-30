@@ -18,11 +18,11 @@
 //!
 //! # Relationship to Prism
 //!
-//! Prism has 151 node types. This tree has fewer, because Prism distinguishes
+//! This tree has fewer node types than Prism, because Prism distinguishes
 //! cases that differ only in spelling and that the bytecode compiler treats
 //! identically — `@a ||= 1` and `A ||= 1` are one [`ExprKind::Assign`] here,
-//! separated by their [`Target`]. [`prism_map`] records where every one of the
-//! 151 lands, and a test there fails if that table ever goes stale.
+//! separated by their [`Target`]. [`prism_map`] records where every one of
+//! Prism's lands, and a test there fails if that table ever goes stale.
 //!
 //! Folds never discard meaning. `until` keeps its flag rather than becoming
 //! `while !`, and an integer literal keeps its base, because those are choices a

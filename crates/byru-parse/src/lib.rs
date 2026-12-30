@@ -21,8 +21,9 @@
 //! error on the node rather than panicking. That is the "unhandled node" the
 //! sweep in `byru parse <dir>` looks for.
 
-// Safe Rust throughout, but for `serialize`, the calls into Prism's C
-// serialization API that `ruby-prism` does not wrap.
+// Safe Rust throughout, but for the calls into Prism's C that `ruby-prism`
+// does not wrap: `serialize`, its serialization API, and `magic_comment`, the
+// encoding it read a source in.
 #![deny(unsafe_code)]
 
 mod lower;

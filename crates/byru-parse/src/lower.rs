@@ -24,9 +24,9 @@ use crate::{Diagnostic, Origin};
 
 /// Lower a whole file. Returns the tree and any bug found lowering it.
 ///
-/// `origin` is what `__FILE__` and `__LINE__` answer. Prism is never told
-/// either: `ruby-prism` exposes no parse options, so `SourceFileNode::filepath`
-/// is always empty, and a `Location` carries offsets rather than lines.
+/// `origin` is what `__FILE__` and `__LINE__` answer. Prism is not told
+/// either, so `SourceFileNode::filepath` is always empty, and a `Location`
+/// carries offsets rather than lines.
 pub(crate) fn program(
     node: &pm::ProgramNode<'_>,
     origin: SourceOrigin<'_>,
