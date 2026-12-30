@@ -247,6 +247,29 @@ fn plain_bundle_exec_resolves_the_same_gems() {
     assert_eq!(ok(&exec, "bundle exec ruby app.rb"), app_output("ruby"));
 }
 
+/// A project whose lock names json 3, which Byru ships and CRuby's own json
+/// is not: each runs its own from the one GEM_HOME.
+#[test]
+fn a_json_3_lock_runs_on_byru_and_on_cruby() {
+    let sandbox = Sandbox::new("builtin-gem", "json-3");
+    let lock = sandbox
+        .read("Gemfile.lock")
+        .replace("json (2.18.0)", "json (3.3.2)");
+    fs::write(sandbox.project().join("Gemfile.lock"), lock).unwrap();
+    sandbox.install_frozen("+ json 3.3.2\n+ stringio 3.2.0\n");
+    let script = r#"require "bundler/setup"; require "json"
+puts Gem.loaded_specs["json"].version, JSON.parse(JSON.generate({"a" => [1, 2.5, nil]})) == {"a" => [1, 2.5, nil]}
+puts JSON::VERSION if RUBY_ENGINE == "byru""#;
+    let byru = sandbox.byru(&["run", "-e", script]);
+    assert_eq!(ok(&byru, "byru run -e"), "3.3.2\ntrue\n3.3.2\n");
+    if std::env::var_os("BYRU_CRUBY_BUNDLER").is_none() {
+        eprintln!("skipped: set BYRU_CRUBY_BUNDLER to run CRuby's bundle against the project");
+        return;
+    }
+    let exec = sandbox.cruby_bundle(&["exec", "ruby", "-e", script]);
+    assert_eq!(ok(&exec, "bundle exec ruby -e"), "3.3.2\ntrue\n");
+}
+
 /// `fixtures/plain` installed: rake, which has an executable.
 fn install_rake(name: &str) -> Sandbox {
     let sandbox = Sandbox::new("plain", name);

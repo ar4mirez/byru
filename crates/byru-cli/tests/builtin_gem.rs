@@ -418,8 +418,9 @@ fn a_lock_with_json_1_is_told_json_2() {
     assert!(!sandbox.project().join(".byru").exists());
 }
 
-/// A lock that names json 3 gets json 3: the packaged gem's Ruby half, in the
-/// GEM_HOME under the locked name, with nothing fetched or built.
+/// A lock that names json 3 gets json 3: the locked name in the GEM_HOME, with
+/// nothing fetched or built and no file another Ruby would load, and the
+/// packaged gem's Ruby half from beside the standard library.
 #[test]
 fn a_lock_with_json_3_installs_and_runs_json_3() {
     let server = Server::start();
@@ -434,11 +435,7 @@ fn a_lock_with_json_3_installs_and_runs_json_3() {
     assert_eq!(server.requests(), 0);
     assert_eq!(sandbox.read("Gemfile.lock"), lock);
     let gem = sandbox.project().join(".byru/gem_home/gems/json-3.3.2");
-    let tree = sandbox.tree(&gem);
-    for file in ["lib/json.rb", "lib/json/ext.rb", "COPYING", "LEGAL"] {
-        assert!(tree.iter().any(|f| f == file), "{file}: {tree:?}");
-    }
-    assert!(!tree.iter().any(|f| f.starts_with("ext")), "{tree:?}");
+    assert_eq!(sandbox.tree(&gem), [".byru-gem", "lib"]);
     let recorded = sandbox.read(".byru/substitutions.json");
     assert!(
         recorded.contains(
@@ -450,19 +447,22 @@ fn a_lock_with_json_3_installs_and_runs_json_3() {
         "{recorded}"
     );
     // Whether `Bundler.setup` runs first, last or not at all, as json is a
-    // default gem and `require` activates the installed one.
-    let from = format!("{}\n", gem.join("lib/json.rb").display());
-    for (before, after) in [
-        (r#"require "bundler/setup""#, ""),
-        ("", r#"require "bundler/setup""#),
-        ("", ""),
+    // default gem and `require` activates the installed one. `byru -e`, as
+    // `ruby -e`, looks for no project, so there only Bundler finds the gem.
+    let stdlib = sandbox.home().join("stdlib");
+    for (command, before, after) in [
+        (&["run", "-e"][..], r#"require "bundler/setup""#, ""),
+        (&["run", "-e"], "", r#"require "bundler/setup""#),
+        (&["run", "-e"], "", ""),
+        (&["-e"], r#"require "bundler/setup""#, ""),
     ] {
         let script = format!(
             r#"{before}
 require "json"
 {after}
 puts JSON::VERSION, Gem.loaded_specs["json"].full_name
-puts $LOADED_FEATURES.grep(/\/json\.rb\z/)
+puts $LOADED_FEATURES.grep(/\/json\.rb\z/).map {{ |f| f.delete_prefix({stdlib:?}).sub(/[^\/]+/, "*") }}
+puts $LOAD_PATH.count {{ |d| d.end_with?("json-3.3.2/lib") }}, $LOAD_PATH.index {{ |d| d.end_with?("json-3.3.2/lib") }} < $LOAD_PATH.index(RbConfig::CONFIG["sitelibdir"])
 puts JSON.generate({{"a" => "</script>/"}}, script_safe: true)
 begin
   JSON.parse('{{"a":[{{"b":1,"b":2}}]}}')
@@ -470,17 +470,12 @@ rescue JSON::ParserError => e
   puts e.message, e.json_path
 end"#
         );
-        let out = sandbox
-            .byru()
-            .args(["run", "-e", &script])
-            .output()
-            .unwrap();
+        let out = sandbox.byru().args(command).arg(&script).output().unwrap();
         assert_eq!(
-            ok(&out, "byru run -e"),
-            format!(
-                "3.3.2\njson-3.3.2\n{from}{{\"a\":\"\\u003c/script>/\"}}\n\
-                 duplicate key \"b\" at line 1 column 7\n$.a[0].b\n"
-            )
+            ok(&out, "byru -e"),
+            "3.3.2\njson-3.3.2\n/*/gems/json-3.3.2/lib/json.rb\n1\ntrue\n\
+             {\"a\":\"\\u003c/script>/\"}\n\
+             duplicate key \"b\" at line 1 column 7\n$.a[0].b\n"
         );
         assert_eq!(stderr(&out), "");
     }

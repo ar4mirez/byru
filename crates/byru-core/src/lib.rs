@@ -220,6 +220,10 @@ const LIBRARIES: &[(&str, &str)] = &[
     ("objspace", include_str!("../../../lib/objspace.rb")),
     ("monitor", include_str!("../../../lib/monitor.rb")),
     (
+        "rubygems/defaults/byru",
+        include_str!("../../../lib/rubygems/defaults/byru.rb"),
+    ),
+    (
         "json/ext/parser",
         include_str!("../../../lib/json/ext/parser.rb"),
     ),

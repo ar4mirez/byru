@@ -31,7 +31,8 @@ else
       (path = Dir.glob("specifications/json-3{,.*}.gemspec", base: home).max) &&
       File.read(File.join(home, path)).include?("Byru's built-in json 3")
     spec = Gem::Specification.load(File.join(home, path))
-    spec.files = Dir.glob("lib/**/*.rb", base: spec.full_gem_path)
+    # Its files are Byru's own: see `lib/rubygems/defaults/byru.rb`.
+    spec.files = Dir.glob("lib/**/*.rb", base: File.dirname(spec.full_require_paths.first))
     Gem.register_default_spec(spec)
   end
 end if defined?(Gem)

@@ -27,9 +27,10 @@
 //! `json` is shipped at two major versions, and the lock's pin picks the one
 //! an app gets ([`closest`]). The standard library's is json 2, which every
 //! program without a pin has. The Ruby half of json 3 is the packaged gem's,
-//! in the standard library's `gems/` and off the load path ([`Builtin::packaged`]):
-//! `gems/<full name>` is then a copy of that, `lib/` and all, and activating
-//! the gem is what puts it ahead of the standard library's.
+//! in the standard library's `gems/` and off the load path ([`Builtin::packaged`]).
+//! The GEM_HOME's `lib/` is empty for it too, since CRuby reads the same
+//! GEM_HOME and has a json of its own: activating the gem on Byru is what
+//! puts Byru's ahead of the standard library's (`lib/rubygems/defaults/byru.rb`).
 
 use std::path::{Path, PathBuf};
 
@@ -50,6 +51,15 @@ impl Builtin {
     /// Its version, to compare with a locked one.
     pub fn version(&self) -> Version {
         Version::new(self.version).expect("a built-in's version is a version")
+    }
+
+    /// The `lib/` of a [`Builtin::packaged`] one.
+    pub fn packaged_lib(&self) -> Option<PathBuf> {
+        let full_name = format!("{}-{}", self.name, self.version);
+        self.packaged
+            .then(|| crate::stdlib::gem_directory(&full_name))
+            .flatten()
+            .map(|dir| dir.join("lib"))
     }
 }
 
@@ -154,10 +164,9 @@ pub fn skew(locked: &Version, shipped: &Version) -> Skew {
     }
 }
 
-/// The directory `gems/<full name>` is a copy of for a built-in that is not
-/// [`Builtin::packaged`]: Byru's own, under its home, with an empty `lib/`,
-/// so the gem's require path is there and adds nothing to what `require`
-/// finds.
+/// The directory `gems/<full name>` is a copy of for a built-in: Byru's own,
+/// under its home, with an empty `lib/`, so the gem's require path is there
+/// and adds nothing to what `require` finds.
 fn gem_dir(home: &Path, builtin: Builtin) -> PathBuf {
     home.join("builtin")
         .join(format!("{}-{}", builtin.name, builtin.version))
@@ -166,15 +175,6 @@ fn gem_dir(home: &Path, builtin: Builtin) -> PathBuf {
 /// The directory `gems/<full name>` is a copy of for a built-in, made if it
 /// is not there.
 pub fn make_gem_dir(home: &Path, builtin: Builtin) -> std::io::Result<PathBuf> {
-    if builtin.packaged {
-        let full_name = format!("{}-{}", builtin.name, builtin.version);
-        return crate::stdlib::gem_directory(&full_name).ok_or_else(|| {
-            std::io::Error::new(
-                std::io::ErrorKind::NotFound,
-                format!("the standard library's gems/{full_name} could not be extracted"),
-            )
-        });
-    }
     let dir = gem_dir(home, builtin);
     std::fs::create_dir_all(dir.join("lib"))?;
     Ok(dir)

@@ -71,8 +71,8 @@
 # json is here twice. An app whose lockfile names json 3 gets that major
 # version, whose Ruby half is not the one Ruby bundles, so the packaged gem's
 # `lib/` and its licenses are in `gems/json-<version>/`, unmodified and off
-# the load path: `byru install` copies them to the app's GEM_HOME
-# (`crates/byru-cli/src/builtin_gem.rs`). Its C half is Byru's
+# the load path until such an app activates json
+# (`lib/rubygems/defaults/byru.rb`). Its C half is Byru's
 # `lib/json/byru/`, embedded.
 #
 # To bump: edit RUBY_TAG, WEBRICK_TAG, JSON_TAG, JSON3_VERSION (with
@@ -515,7 +515,7 @@ bigdecimal/byru in place of bigdecimal.so when RUBY_ENGINE is "byru".
 
 Beside it, in gems/, the packaged gem json 3's lib/ and licenses, verbatim:
 what an app whose lockfile names json 3 loads in place of json.rb and json/.
-It is not on the load path; \`byru install\` copies it to the app's GEM_HOME.
+It is on the load path only once such an app activates json.
 Its C half is Byru's lib/json/byru/, embedded in the binary.
 
 In place of Ruby's own prism.rb and prism/, the prism gem's lib/. Its C

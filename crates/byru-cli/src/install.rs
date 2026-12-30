@@ -1634,6 +1634,11 @@ impl Session {
         // and the standard library hold now.
         let mut roots = report.require_dirs.clone();
         roots.extend(crate::stdlib::directory());
+        roots.extend(
+            builtins
+                .iter()
+                .filter_map(|spec| builtin_gem::closest(&spec.name, &spec.version)?.packaged_lib()),
+        );
         let map = self
             .root
             .join(".byru")
