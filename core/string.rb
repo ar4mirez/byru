@@ -2569,20 +2569,22 @@ class String
           i += 1
         when "*"
           raise ArgumentError, "width given twice" unless width.nil?
-          number, after = digits(chars, i + 1)
+          number, after = digits(chars, i + 1, "width")
           if number && chars[after] == "$"
-            width = Integer.__index__(take(number))
+            width = c_int(Integer.__index__(take(number)))
             i = after + 1
           else
-            width = Integer.__index__(take)
+            width = c_int(Integer.__index__(take))
             i += 1
           end
           if width < 0
             flags.push("-")
             width = -width
+            # The least C int has no positive.
+            raise ArgumentError, "width too big" if width > 2147483647
           end
         when "1", "2", "3", "4", "5", "6", "7", "8", "9"
-          number, after = digits(chars, i)
+          number, after = digits(chars, i, "width")
           if chars[after] == "$"
             raise ArgumentError, "value given twice - #{number}$" if have_value
             value = take(number)
@@ -2599,19 +2601,18 @@ class String
           i += 1
           if chars[i] == "*"
             # The star may name its argument, `%.*2$d`, as the width's can.
-            number, after = digits(chars, i + 1)
+            number, after = digits(chars, i + 1, "prec")
             if number && chars[after] == "$"
-              precision = Integer.__index__(take(number))
+              precision = c_int(Integer.__index__(take(number)))
               i = after + 1
             else
-              precision = Integer.__index__(take)
+              precision = c_int(Integer.__index__(take))
               i += 1
             end
             precision = nil if precision < 0
           else
-            number, after = digits(chars, i)
+            number, after = digits(chars, i, "precision")
             precision = number || 0
-            raise ArgumentError, "precision too big" if precision > 2147483647
             i = after
           end
         when "<"
@@ -2641,10 +2642,14 @@ class String
       end
     end
 
-    def digits(chars, i)
+    # The number at `i`, nil for none, and where it ends. One past a C int is
+    # refused before anything else is looked at, an argument's number too, as
+    # the `what` that `sprintf.c` calls it there.
+    def digits(chars, i, what)
       number = nil
       while i < chars.size && chars[i] >= "0" && chars[i] <= "9"
         number = (number || 0) * 10 + (chars[i].ord - 48)
+        raise ArgumentError, "#{what} too big" if number > 2147483647
         i += 1
       end
       [number, i]
@@ -2730,12 +2735,16 @@ class String
                end
                converted
              end
-      if code > 9223372036854775807 || code < -9223372036854775808
+      c_int(code)
+    end
+
+    def c_int(value)
+      if value > 9223372036854775807 || value < -9223372036854775808
         raise RangeError, "bignum too big to convert into 'long'"
       end
-      raise RangeError, "integer #{code} too big to convert to 'int'" if code > 2147483647
-      raise RangeError, "integer #{code} too small to convert to 'int'" if code < -2147483648
-      code
+      raise RangeError, "integer #{value} too big to convert to 'int'" if value > 2147483647
+      raise RangeError, "integer #{value} too small to convert to 'int'" if value < -2147483648
+      value
     end
 
     def pad(text, width, flags, numeric)
