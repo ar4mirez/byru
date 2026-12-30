@@ -111,55 +111,6 @@ fn a_gem_is_copied_where_blocks_cannot_be_shared() {
     let to = home.0.join("one-1.0");
     copy(&from, &to);
     is_a_copy(&from, &to);
-    assert!(
-        unchanged(&to, &from),
-        "but for the marker, which the gem has too"
-    );
-}
-
-#[test]
-fn a_copy_is_unchanged_until_something_in_it_is() {
-    let dir = Dir::new(&std::env::temp_dir(), "unchanged");
-    let from = gem(&dir.0.join("store"));
-    fs::remove_file(from.join(MARKER)).unwrap();
-    let to = dir.0.join("one-1.0");
-    type Edit = (&'static str, fn(&Path));
-    let edits: [Edit; 6] = [
-        ("nothing", |_| {}),
-        ("a file's text", |to| {
-            fs::write(to.join("exe/one"), "puts 2\n").unwrap()
-        }),
-        ("a file more", |to| {
-            fs::write(to.join("lib/two.rb"), "").unwrap()
-        }),
-        ("a file less", |to| {
-            fs::remove_file(to.join("lib/empty.rb")).unwrap()
-        }),
-        ("a symlink's text", |to| {
-            fs::remove_file(to.join("lib/uno.rb")).unwrap();
-            symlink("empty.rb", to.join("lib/uno.rb")).unwrap();
-        }),
-        ("a file for a symlink", |to| {
-            fs::remove_file(to.join("lib/uno.rb")).unwrap();
-            fs::write(to.join("lib/uno.rb"), "ONE = 1\n").unwrap();
-        }),
-    ];
-    for (what, edit) in edits {
-        copy(&from, &to);
-        edit(&to);
-        assert_eq!(unchanged(&to, &from), what == "nothing", "{what}");
-        fs::remove_dir_all(&to).unwrap();
-    }
-    copy(&from, &to);
-    fs::remove_dir_all(&from).unwrap();
-    assert!(!unchanged(&to, &from), "nothing to compare it with");
-    // A built-in's stand-in has nothing in it to lose.
-    let empty = dir.0.join("json-2.18.0");
-    fs::create_dir_all(empty.join("lib")).unwrap();
-    Marker::of(&from).write(&empty).unwrap();
-    assert!(unchanged(&empty, &from));
-    fs::write(empty.join("lib/mine.rb"), "").unwrap();
-    assert!(!unchanged(&empty, &from));
 }
 
 #[test]

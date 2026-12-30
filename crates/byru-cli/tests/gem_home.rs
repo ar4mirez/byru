@@ -669,37 +669,41 @@ fn an_edited_gem_never_changes_the_store_and_is_kept_until_it_goes() {
     assert_eq!(sandbox.link(&server, &ALL)[..2], current);
     assert_eq!(fs::read_to_string(&edited).unwrap(), text);
 
-    // Gone from the lockfile, the edited one is moved away with a warning
-    // and the other removed.
+    // Gone from the lockfile, it goes with the edit, as `bundle clean`
+    // removes one.
     let out = sandbox.fetch(&server, &["gamma@0.3.0-x86_64-linux"]);
     ok(&out, "byru fetch without alpha and beta");
-    let kept = gem_home.join("edited/beta-2.1.0");
+    assert_eq!(String::from_utf8_lossy(&out.stderr), "");
     assert_eq!(
-        String::from_utf8_lossy(&out.stderr),
-        format!(
-            "byru: fetch: warning: beta-2.1.0 was changed after it was installed: kept in {}\n",
-            kept.display()
-        )
+        tree(&gem_home),
+        [
+            "bin/",
+            "build_info/",
+            "cache/",
+            "doc/",
+            "extensions/",
+            "gems/",
+            "gems/gamma-0.3.0-x86_64-linux/",
+            "plugins/",
+            "specifications/",
+            "specifications/gamma-0.3.0-x86_64-linux.gemspec",
+        ]
     );
-    assert_eq!(sandbox.gems(), ["gamma-0.3.0-x86_64-linux"]);
-    assert_eq!(
-        fs::read_to_string(kept.join("lib/beta/version.rb")).unwrap(),
-        text
-    );
-    let names: Vec<_> = fs::read_dir(gem_home.join("edited"))
-        .unwrap()
-        .map(|e| e.unwrap().file_name())
-        .collect();
-    assert_eq!(names, ["beta-2.1.0"], "alpha was not edited");
 
-    // Installed again it is the store's, and a second edit is kept beside
-    // the first.
+    // Installed again it is the store's.
     sandbox.link(&server, &ALL);
-    assert_ne!(fs::read_to_string(&edited).unwrap(), text);
-    fs::write(gem_home.join("gems/beta-2.1.0/notes"), "added\n").unwrap();
-    sandbox.link(&server, &["alpha@1.0.0"]);
-    assert!(gem_home.join("edited/beta-2.1.0-2/notes").is_file());
-    assert!(kept.join("lib/beta/version.rb").is_file());
+    assert_eq!(files(&sandbox.entry("beta-2.1.0")), stored);
+    whole(&sandbox);
+
+    // One that is of another store entry is replaced, edit and all.
+    fs::write(&edited, text).unwrap();
+    let marker = gem_home.join("gems/beta-2.1.0").join(MARKER);
+    let other = fs::read_to_string(&marker)
+        .unwrap()
+        .replace("\nentry beta-2.1.0", "\nentry other-2.1.0");
+    fs::write(&marker, other).unwrap();
+    assert_eq!(sandbox.link(&server, &ALL)[1], "beta-2.1.0: linked");
+    whole(&sandbox);
 }
 
 #[test]
@@ -712,10 +716,14 @@ fn a_gem_home_of_symlinks_is_converted_and_works_until_then() {
     sandbox.write("app.rb", "require \"beta\"\nputs Beta::VERSION\n");
     assert_eq!(sandbox.run("app.rb", &[]), "2.1.0\n");
 
-    // Someone's own symlink, which does not lead into a store.
-    let own = sandbox.0.join("own");
-    fs::create_dir_all(own.join("lib")).unwrap();
-    symlink(&own, sandbox.gem_home().join("gems/own-1.0")).unwrap();
+    // Every symlink there was one Byru made, wherever it leads; a directory
+    // was not.
+    let moved = sandbox.0.join("moved");
+    fs::create_dir_all(moved.join("lib")).unwrap();
+    fs::write(moved.join("lib/old.rb"), "OLD = 1\n").unwrap();
+    let gems = sandbox.gem_home().join("gems");
+    symlink(&moved, gems.join("old-1.0")).unwrap();
+    fs::create_dir_all(gems.join("own-1.0/lib")).unwrap();
 
     assert_eq!(
         sandbox.link(&server, &["alpha@1.0.0", "beta@2.1.0"]),
@@ -723,34 +731,62 @@ fn a_gem_home_of_symlinks_is_converted_and_works_until_then() {
             "alpha-1.0.0: linked",
             "beta-2.1.0: linked",
             "gamma-0.3.0-x86_64-linux: removed",
+            "old-1.0: removed",
         ]
     );
     assert_eq!(sandbox.gems(), ["alpha-1.0.0", "beta-2.1.0", "own-1.0"]);
     for gem in ["alpha-1.0.0", "beta-2.1.0"] {
-        let dir = sandbox.gem_home().join("gems").join(gem);
-        assert_eq!(copied_from(&dir), sandbox.entry(gem));
+        assert_eq!(copied_from(&gems.join(gem)), sandbox.entry(gem));
     }
-    assert_eq!(
-        fs::read_link(sandbox.gem_home().join("gems/own-1.0")).unwrap(),
-        own
-    );
+    assert!(moved.join("lib/old.rb").is_file());
     assert_eq!(
         files(&sandbox.store_gems()),
         stored,
         "the store is as it was"
     );
     assert_eq!(sandbox.run("app.rb", &[]), "2.1.0\n");
+
+    // Converted, a symlink Byru did not make is someone's own.
+    symlink(&moved, gems.join("old-1.0")).unwrap();
+    assert_eq!(
+        sandbox.link(&server, &["alpha@1.0.0", "beta@2.1.0"]),
+        ["alpha-1.0.0: current", "beta-2.1.0: current"]
+    );
+    assert_eq!(fs::read_link(gems.join("old-1.0")).unwrap(), moved);
 }
 
 #[test]
-fn a_directory_byru_did_not_make_is_never_replaced() {
+fn a_conversion_that_was_stopped_is_finished_by_the_next_install() {
+    let server = Server::start();
+    let sandbox = Sandbox::new("convert-stopped");
+    sandbox.link(&server, &ALL);
+    // Stopped with one gem copied, and another, not wanted any more, without
+    // its gemspec and still with its symlink and stub.
+    sandbox.as_symlinks(&["alpha-1.0.0", "beta-2.1.0"]);
+    let gem_home = sandbox.gem_home();
+    fs::remove_file(gem_home.join("specifications/alpha-1.0.0.gemspec")).unwrap();
+    assert_eq!(
+        sandbox.link(&server, &["beta@2.1.0", "gamma@0.3.0-x86_64-linux"]),
+        [
+            "beta-2.1.0: linked",
+            "gamma-0.3.0-x86_64-linux: current",
+            "alpha-1.0.0: removed",
+        ]
+    );
+    assert_eq!(sandbox.gems(), ["beta-2.1.0", "gamma-0.3.0-x86_64-linux"]);
+    assert!(!gem_home.join("bin/alpha").exists());
+    whole(&sandbox);
+}
+
+#[test]
+fn what_byru_did_not_make_is_never_replaced() {
     let server = Server::start();
     let sandbox = Sandbox::new("foreign");
-    // What `gem install beta` leaves there, or a symlink of someone's own.
+    // What `gem install beta` leaves there.
     let theirs = sandbox.gem_home().join("gems/beta-2.1.0");
     fs::create_dir_all(theirs.join("lib")).unwrap();
     fs::write(theirs.join("lib/beta.rb"), "# theirs\n").unwrap();
-    let refused = || {
+    let refused = |gems: &[&str]| {
         let out = sandbox.fetch(&server, &ALL);
         assert!(!out.status.success());
         assert_eq!(
@@ -761,18 +797,20 @@ fn a_directory_byru_did_not_make_is_never_replaced() {
                 theirs.display()
             )
         );
-        assert_eq!(sandbox.gems(), ["beta-2.1.0"], "nothing else was put there");
+        assert_eq!(sandbox.gems(), gems, "nothing else was put there");
     };
-    refused();
+    refused(&["beta-2.1.0"]);
     assert_eq!(files(&theirs)["lib/beta.rb"], b"# theirs\n");
 
+    // Moved away, as the message says to.
     let own = sandbox.0.join("own");
     fs::rename(&theirs, &own).unwrap();
+    sandbox.link(&server, &["alpha@1.0.0"]);
+    // A symlink of someone's own, once an install has recorded Byru's.
     symlink(&own, &theirs).unwrap();
-    refused();
+    refused(&["alpha-1.0.0", "beta-2.1.0"]);
     assert_eq!(fs::read_link(&theirs).unwrap(), own);
 
-    // Moved away, as the message says to.
     fs::remove_file(&theirs).unwrap();
     sandbox.link(&server, &ALL);
     // `gem install` over Byru's own: it removes the directory and unpacks
@@ -866,5 +904,4 @@ fn installs_at_once_leave_one_whole_gem_home() {
             ["alpha-1.0.0", "beta-2.1.0", "gamma-0.3.0-x86_64-linux"]
         );
     }
-    assert!(!sandbox.gem_home().join("edited").exists());
 }

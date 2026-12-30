@@ -149,39 +149,79 @@ fn a_scope_view_links_each_subdirectory_and_keeps_what_is_not_byrus() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-#[test]
-fn a_symlink_is_byrus_when_it_leads_where_byru_made_them_lead() {
-    let links: Links = [("path-1.0".to_owned(), "/src/path".to_owned())].into();
-    let byrus = |name: &str, text: &str| byrus(&Found::Link(text.into()), name, &links);
-    for (name, text) in [
-        ("rack-3.2.8", "/h/.byru/store/gems/rack-3.2.8-ruby-ab/gem"),
-        (
-            "pg-1.5.0",
-            "/h/.byru/store/gems/pg-byru-1.5.0.1-ruby-ab/gem",
-        ),
-        ("widget-1.0", "/h/.byru/store/git/repo-ab/checkout"),
-        (
-            "widget-1.0",
-            "/h/.byru/store/git/repo-ab/checkout/gems/widget",
-        ),
-        ("repo-ab", "/h/.byru/store/git/repo-ab-submodules/checkout"),
-        // The built-in's own version, which need not be the lockfile's.
-        ("json-2.18.5", "/h/.byru/builtin/json-2.18.0"),
-        ("io-console-0.8.1", "/h/.byru/builtin/io-console-0.8.2"),
-        ("widget-1.0", "../bundler/gems/repo-ab"),
-        ("path-1.0", "/src/path"),
-    ] {
-        assert!(byrus(name, text), "{name} -> {text}");
+/// The path gem `gem-1.0`, read at `dir`.
+fn path_gem(dir: &Path) -> LocalLink {
+    std::fs::create_dir_all(dir).unwrap();
+    std::fs::write(dir.join("mine.rb"), "MINE = 1\n").unwrap();
+    LocalLink {
+        full_name: "gem-1.0".to_owned(),
+        name: "gem".to_owned(),
+        gem_dir: dir.to_owned(),
+        copied: false,
+        gemspec: "# gem\n".to_owned(),
+        require_paths: Vec::new(),
+        bindir: None,
+        executables: Vec::new(),
+        extensions: Vec::new(),
     }
-    for (name, text) in [
-        ("rack-3.2.8", "/src/rack"),
-        ("rack-3.2.8", "/srv/store/gems/rack"),
-        ("rack-3.2.8", "../../../rack"),
-        ("rack-3.2.8", "/h/.byru/builtin/json-2.18.0"),
-        ("jsonx-1.0", "/h/.byru/builtin/json-2.18.0"),
-        ("path-1.0", "/src/other"),
-        ("other-1.0", "/src/path"),
+}
+
+/// An install stops, its copies failing, after it recorded that a path gem's
+/// symlink is to lead elsewhere and before it does.
+#[test]
+fn a_symlink_is_byrus_when_an_install_stopped_before_replacing_it() {
+    let dir = std::env::temp_dir().join(format!("byru-gem-home-stopped-{}", std::process::id()));
+    for recorded in [true, false] {
+        for dropped in [false, true] {
+            let _ = std::fs::remove_dir_all(&dir);
+            let home = dir.join("home");
+            let at = home.join("gems/gem-1.0");
+            let (old, new) = (path_gem(&dir.join("old")), path_gem(&dir.join("new")));
+            link_all(&home, &[], std::slice::from_ref(&old), &[]).unwrap();
+            if !recorded {
+                std::fs::remove_file(home.join(LINKS)).unwrap();
+            }
+            let missing = LocalLink {
+                full_name: "missing-1.0".to_owned(),
+                name: "missing".to_owned(),
+                gem_dir: dir.join("missing"),
+                copied: true,
+                ..old.clone()
+            };
+            link_all(&home, &[], &[new.clone(), missing], &[]).unwrap_err();
+            assert_eq!(std::fs::read_link(&at).unwrap(), old.gem_dir);
+
+            if dropped {
+                let report = link(&home, &[]).unwrap();
+                assert_eq!(report.removed, ["gem-1.0"]);
+                assert!(std::fs::symlink_metadata(&at).is_err());
+                assert!(!home.join("specifications/gem-1.0.gemspec").exists());
+            } else {
+                link_all(&home, &[], std::slice::from_ref(&new), &[]).unwrap();
+                assert_eq!(std::fs::read_link(&at).unwrap(), new.gem_dir);
+            }
+            for gem in [&old, &new] {
+                assert!(gem.gem_dir.join("mine.rb").is_file());
+            }
+
+            // Done, so the old text is no longer one Byru wrote.
+            let _ = std::fs::remove_file(&at);
+            std::os::unix::fs::symlink(&old.gem_dir, &at).unwrap();
+            let refused = link_all(&home, &[], std::slice::from_ref(&new), &[]);
+            assert!(matches!(refused, Err(Error::Occupied(path)) if path == at));
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_checkouts_symlink_is_byrus_when_it_leads_into_a_store() {
+    for (text, made) in [
+        ("/h/.byru/store/git/repo-ab/checkout", true),
+        ("/h/.byru/store/git/repo-ab-submodules/checkout", true),
+        ("/src/repo", false),
+        ("/srv/store/git/repo", false),
     ] {
-        assert!(!byrus(name, text), "{name} -> {text}");
+        assert_eq!(into_git_store(Path::new(text)), made, "{text}");
     }
 }

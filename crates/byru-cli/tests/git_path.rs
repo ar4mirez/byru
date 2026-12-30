@@ -716,3 +716,69 @@ fn a_gemfile_with_no_rubygems_source_installs_its_path_gem() {
         "{err}"
     );
 }
+
+#[test]
+fn a_path_gem_an_earlier_byru_linked_is_moved_bumped_and_removed() {
+    let sandbox = Sandbox::new("earlier");
+    let gem_home = sandbox.project().join(".byru/gem_home");
+    let old = sandbox.root.join("gadget");
+    let install = |gemfile: &str| {
+        sandbox.write("Gemfile", gemfile);
+        ok(&sandbox.byru(&["install"]), "byru install")
+    };
+    // The GEM_HOME as an earlier Byru left it: the same symlink, gemspec and
+    // stub, and no record of them.
+    let earlier = || {
+        install("gem \"gadget\", path: \"../gadget\"\n");
+        fs::remove_file(gem_home.join(".byru-links")).unwrap();
+        assert_eq!(sandbox.linked(), [("gadget-0.1.0".to_owned(), old.clone())]);
+        assert!(gem_home.join("bin/gadget").is_file());
+    };
+    let untouched = || {
+        for file in ["lib/gadget.rb", "exe/gadget", "gadget.gemspec"] {
+            assert_eq!(
+                fs::read(old.join(file)).unwrap(),
+                fs::read(fixtures().join("gadget").join(file)).unwrap(),
+                "{file}"
+            );
+        }
+    };
+
+    let moved = sandbox.root.join("moved");
+    copy_dir(&old, &moved);
+    earlier();
+    install("gem \"gadget\", path: \"../moved\"\n");
+    assert_eq!(sandbox.linked(), [("gadget-0.1.0".to_owned(), moved)]);
+    untouched();
+
+    let bumped = sandbox.root.join("bumped");
+    copy_dir(&old, &bumped);
+    let gemspec = fs::read_to_string(bumped.join("gadget.gemspec")).unwrap();
+    assert!(gemspec.contains("0.1.0"), "{gemspec}");
+    fs::write(
+        bumped.join("gadget.gemspec"),
+        gemspec.replace("0.1.0", "0.2.0"),
+    )
+    .unwrap();
+    earlier();
+    install("gem \"gadget\", path: \"../bumped\"\n");
+    assert_eq!(sandbox.linked(), [("gadget-0.2.0".to_owned(), bumped)]);
+    assert!(
+        !gem_home
+            .join("specifications/gadget-0.1.0.gemspec")
+            .exists()
+    );
+    assert!(gem_home.join("bin/gadget").is_file());
+    untouched();
+
+    earlier();
+    install("");
+    assert_eq!(sandbox.linked(), []);
+    assert!(
+        !gem_home
+            .join("specifications/gadget-0.1.0.gemspec")
+            .exists()
+    );
+    assert!(!gem_home.join("bin/gadget").exists());
+    untouched();
+}

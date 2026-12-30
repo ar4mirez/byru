@@ -16,7 +16,7 @@
 //! directory without one is not Byru's, and is never replaced or removed.
 
 use std::fs;
-use std::io::{self, Read as _};
+use std::io;
 use std::os::unix::ffi::{OsStrExt as _, OsStringExt as _};
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
@@ -187,81 +187,6 @@ pub fn make_executable(path: &Path) -> io::Result<()> {
         fs::set_permissions(path, fs::Permissions::from_mode(mode | 0o111))?;
     }
     Ok(())
-}
-
-/// Whether the directory `made` still holds what was copied from `from`,
-/// but for its marker and permissions. One that cannot be compared, since
-/// `from` is gone, is not known to, unless it holds no file at all, as a
-/// built-in's does not.
-pub fn unchanged(made: &Path, from: &Path) -> bool {
-    same_tree(made, from, true).unwrap_or(false) || no_files(made, true).unwrap_or(false)
-}
-
-/// Whether there is nothing under `dir` but directories, and its marker.
-fn no_files(dir: &Path, top: bool) -> io::Result<bool> {
-    for entry in fs::read_dir(dir)? {
-        let entry = entry?;
-        let none = if entry.file_type()?.is_dir() {
-            no_files(&entry.path(), false)?
-        } else {
-            top && entry.file_name() == MARKER
-        };
-        if !none {
-            return Ok(false);
-        }
-    }
-    Ok(true)
-}
-
-fn same_tree(made: &Path, from: &Path, top: bool) -> io::Result<bool> {
-    let names = |dir: &Path| -> io::Result<Vec<_>> {
-        let mut names = Vec::new();
-        for entry in fs::read_dir(dir)? {
-            let entry = entry?;
-            if !(top && entry.file_name() == MARKER) {
-                names.push(entry.file_name());
-            }
-        }
-        names.sort();
-        Ok(names)
-    };
-    let entries = names(made)?;
-    if entries != names(from)? {
-        return Ok(false);
-    }
-    for name in entries {
-        let (a, b) = (made.join(&name), from.join(&name));
-        let (ma, mb) = (fs::symlink_metadata(&a)?, fs::symlink_metadata(&b)?);
-        let same = if ma.is_dir() && mb.is_dir() {
-            same_tree(&a, &b, false)?
-        } else if ma.is_symlink() && mb.is_symlink() {
-            fs::read_link(&a)? == fs::read_link(&b)?
-        } else if ma.is_file() && mb.is_file() {
-            ma.len() == mb.len() && same_file(&a, &b)?
-        } else {
-            false
-        };
-        if !same {
-            return Ok(false);
-        }
-    }
-    Ok(true)
-}
-
-fn same_file(a: &Path, b: &Path) -> io::Result<bool> {
-    let (mut a, mut b) = (fs::File::open(a)?, fs::File::open(b)?);
-    let (mut left, mut right) = (vec![0; 64 * 1024], Vec::with_capacity(64 * 1024));
-    loop {
-        let n = a.read(&mut left)?;
-        right.clear();
-        (&mut b).take(n.max(1) as u64).read_to_end(&mut right)?;
-        if left[..n] != right[..] {
-            return Ok(false);
-        }
-        if n == 0 {
-            return Ok(true);
-        }
-    }
 }
 
 /// One install at a time in a GEM_HOME: held until dropped, and by no one

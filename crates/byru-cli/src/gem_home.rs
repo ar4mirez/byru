@@ -16,10 +16,8 @@
 //! bundler/gems/<base>-<rev>      a copy of a git source's checkout, where
 //!                                Bundler looks for it
 //! ruby/<ver>/, byru/<ver>/       where Bundler reads it (scope_view)
-//! edited/<full name>             a copy someone changed, that an install would
-//!                                have removed or replaced
-//! .byru-links, .byru-lock        the path gems' symlinks Byru made; the lock
-//!                                an install holds
+//! .byru-links, .byru-lock        the symlinks in gems/ Byru made; the lock an
+//!                                install holds
 //! ```
 //!
 //! A gem is a real directory, so `require`, which records a file under its
@@ -29,17 +27,19 @@
 //! install writes nothing, and reads one small file per gem to know), and
 //! what a previous link made for a gem no longer asked for is removed.
 //! Nothing it did not make is touched: a directory is a link's when it has
-//! its marker (`gem_dir::MARKER`), a symlink in `gems/` when it leads into a
-//! store or `.byru-links` has it, and nothing else is removed but the gemspec
-//! and stubs it wrote. A directory whose files were changed since is moved to
-//! `edited/`, never deleted. Every directory, file and symlink is made beside
-//! its place and renamed into it, so a reader never sees half of one, and
+//! its marker (`gem_dir::MARKER`), a symlink in `gems/` when `.byru-links` has
+//! it, and nothing else is removed but the gemspec and stubs it wrote. A
+//! marked directory goes with whatever was changed in it, as RubyGems and
+//! Bundler remove one. Every directory, file and symlink is made beside its
+//! place and renamed into it, so a reader never sees half of one, and
 //! every directory is complete before the first is renamed. Every gem's
 //! gemspec is read before anything is written, so a gem RubyGems would
 //! refuse leaves the GEM_HOME as it was.
 //!
-//! A GEM_HOME from before gems were copied has symlinks into the store,
-//! which the next link replaces with copies.
+//! A GEM_HOME from before gems were copied has symlinks for all its gems and
+//! no `.byru-links`. Until a link that succeeds writes one, every symlink in
+//! `gems/` is Byru's, as it was then, so a link stopped halfway is finished
+//! by the next.
 //!
 //! A difference from `gem install`: `cache/` is left empty, since the store
 //! does not keep the `.gem` once unpacked. And extensions are not built (`byru
@@ -50,7 +50,7 @@
 //! x`, a git or path gem) such a gem is linked with a warning, and RubyGems
 //! will say its extensions are not built.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt;
 use std::fs;
 use std::io;
@@ -81,17 +81,14 @@ const SUBDIRECTORIES: [&str; 8] = [
 /// Names a file or symlink is made under before it is renamed into place.
 const TMP_PREFIX: &str = ".byru-tmp-";
 
-/// Where a directory of Byru's that was changed since is moved to.
-const EDITED: &str = "edited";
-
-/// The symlinks in `gems/` that lead to path gems, as JSON: each full name
-/// and the symlink's text.
+/// The symlinks in `gems/` that Byru made, as JSON: each full name and the
+/// symlink's text, or both texts while a link replaces one with the other.
 const LINKS: &str = ".byru-links";
 
 /// The file an install locks while it writes.
 const LOCK: &str = ".byru-lock";
 
-type Links = BTreeMap<String, String>;
+type Links = BTreeMap<String, BTreeSet<String>>;
 
 #[derive(Debug)]
 pub enum Error {
@@ -191,7 +188,6 @@ enum Place {
 /// A directory or symlink to put at `at`, and what is there now.
 struct Change<'a> {
     at: PathBuf,
-    name: &'a str,
     place: &'a Place,
     found: Found,
 }
@@ -375,13 +371,20 @@ pub fn link_all(
     let lock = home.join(LOCK);
     let _lock = gem_dir::lock(&lock).map_err(|e| Error::Io(lock, e))?;
     let links = read_links(home);
+    let made_link = |name: &str, text: &Path| {
+        links.as_ref().is_none_or(|links| {
+            links
+                .get(name)
+                .is_some_and(|texts| texts.contains(&*text.to_string_lossy()))
+        })
+    };
 
     // What is not there yet, and whether it may go there, before anything
     // is made.
     let mut changes = Vec::new();
     for (name, place) in &copied_checkouts {
         let at = checkouts_dir.join(name);
-        match change(at, name, place, &links) {
+        match change(at, name, place, |_, text| into_git_store(text)) {
             Ok(change) => changes.extend(change),
             // Bundler's own checkout of that revision.
             Err(Error::Occupied(_)) => {}
@@ -390,7 +393,7 @@ pub fn link_all(
     }
     for plan in &plans {
         let at = gems_dir.join(&plan.full_name);
-        changes.extend(change(at, &plan.full_name, &plan.place, &links)?);
+        changes.extend(change(at, &plan.full_name, &plan.place, made_link)?);
     }
 
     sweep(home);
@@ -405,21 +408,28 @@ pub fn link_all(
     sweep(&checkouts_dir);
 
     let mut seq = 0;
-    let path_links: Links = plans
+    let new_links: Links = plans
         .iter()
         .filter_map(|plan| match &plan.place {
-            Place::Link(target) if target.is_absolute() => {
-                Some((plan.full_name.clone(), target.to_str()?.to_owned()))
+            Place::Link(target) => {
+                let text = target.to_string_lossy().into_owned();
+                Some((plan.full_name.clone(), [text].into()))
             }
-            _ => None,
+            Place::Copy { .. } => None,
         })
         .collect();
     // Before the symlinks are made, so each is known for Byru's whenever
-    // this stops; the ones not wanted any more are taken out at the end.
-    let mut both = links.clone();
-    both.extend(path_links.clone());
-    write_links(home, &both, &mut seq)?;
-    put(home, &changes, &mut report.warnings, &mut seq)?;
+    // this stops, the one replaced and the one that replaces it; those that
+    // are gone are taken out at the end. With no record yet, every symlink
+    // still is Byru's, and stays so until this is done.
+    if let Some(links) = &links {
+        let mut both = links.clone();
+        for (name, texts) in &new_links {
+            both.entry(name.clone()).or_default().extend(texts.clone());
+        }
+        write_links(home, &both, &mut seq)?;
+    }
+    put(&changes, &mut seq)?;
     for path in in_place {
         gem_dir::make_executable(&path).map_err(|e| Error::Io(path, e))?;
     }
@@ -466,12 +476,12 @@ pub fn link_all(
         .into_iter()
         .map(|(exe, (_, text))| (exe, text))
         .collect();
-    prune(home, &wanted, &stubs, &links, &mut report, &mut seq)?;
+    report.removed = prune(home, &wanted, &stubs, made_link, &mut seq)?;
     let names: HashSet<String> = checkouts.iter().map(|(name, _)| name.clone()).collect();
-    for (name, at, found) in unwanted(&checkouts_dir, &names, &links)? {
-        retire(home, &name, &at, &found, &mut report.warnings, &mut seq)?;
+    for (_, at, found) in unwanted(&checkouts_dir, &names, |_, text| into_git_store(text))? {
+        retire(&at, &found, &mut seq)?;
     }
-    write_links(home, &path_links, &mut seq)?;
+    write_links(home, &new_links, &mut seq)?;
     Ok(report)
 }
 
@@ -498,12 +508,13 @@ fn stubs(
 }
 
 /// What to do so that `at` is `place`: nothing when it is, and
-/// [`Error::Occupied`] when something Byru did not make is there.
+/// [`Error::Occupied`] when something Byru did not make is there. `made_link`
+/// says whether Byru made a symlink, by its name and text.
 fn change<'a>(
     at: PathBuf,
-    name: &'a str,
+    name: &str,
     place: &'a Place,
-    links: &Links,
+    made_link: impl Fn(&str, &Path) -> bool,
 ) -> Result<Option<Change<'a>>, Error> {
     let found = gem_dir::look(&at).map_err(|e| Error::Io(at.clone(), e))?;
     let current = match (&found, place) {
@@ -514,60 +525,34 @@ fn change<'a>(
     if current {
         return Ok(None);
     }
-    if !byrus(&found, name, links) && found != Found::Nothing {
+    if !byrus(&found, name, made_link) && found != Found::Nothing {
         return Err(Error::Occupied(at));
     }
-    Ok(Some(Change {
-        at,
-        name,
-        place,
-        found,
-    }))
+    Ok(Some(Change { at, place, found }))
 }
 
 /// Whether Byru made what is in the GEM_HOME under `name`: a directory with
-/// a marker; a symlink that leads into a store or to a built-in's directory,
-/// as a gem was before it was copied, or into `bundler/gems/`; or one
-/// [`LINKS`] has. Any other symlink is someone's own.
-fn byrus(found: &Found, name: &str, links: &Links) -> bool {
+/// a marker, or a symlink `made_link` answers for.
+fn byrus(found: &Found, name: &str, made_link: impl Fn(&str, &Path) -> bool) -> bool {
     match found {
         Found::Nothing | Found::Foreign => false,
         Found::Made(_) => true,
-        Found::Link(text) => {
-            let parts: Vec<_> = text.components().map(|part| part.as_os_str()).collect();
-            let has = |dir: &str, inner: &str| {
-                parts
-                    .windows(4)
-                    .any(|w| w[0] == "store" && w[1] == dir && w[3] == inner)
-            };
-            // Named for the version Byru has, under the one the lockfile has.
-            let builtin = match parts[..] {
-                [.., dir, gem] if dir == "builtin" => gem
-                    .to_str()
-                    .and_then(|gem| gem.rsplit_once('-'))
-                    .and_then(|(gem, _)| name.strip_prefix(gem))
-                    .is_some_and(|version| version.starts_with('-')),
-                _ => false,
-            };
-            has("gems", "gem")
-                || has("git", "checkout")
-                || builtin
-                || text.starts_with(Path::new("..").join(BUNDLER_DIR).join("gems"))
-                || links
-                    .get(name)
-                    .is_some_and(|target| Path::new(target) == text)
-        }
+        Found::Link(text) => made_link(name, text),
     }
+}
+
+/// Whether a symlink in `bundler/gems/` is Byru's, from before checkouts were
+/// copied: it leads to one in a store.
+fn into_git_store(text: &Path) -> bool {
+    let parts: Vec<_> = text.components().map(|part| part.as_os_str()).collect();
+    parts
+        .windows(4)
+        .any(|w| w[0] == "store" && w[1] == "git" && w[3] == "checkout")
 }
 
 /// Make every change: all the copies beside their places first, so one that
 /// fails leaves the GEM_HOME as it was, then each into its place.
-fn put(
-    home: &Path,
-    changes: &[Change<'_>],
-    warnings: &mut Vec<String>,
-    seq: &mut u64,
-) -> Result<(), Error> {
+fn put(changes: &[Change<'_>], seq: &mut u64) -> Result<(), Error> {
     let staged: Vec<PathBuf> = changes.iter().map(|c| tmp_beside(&c.at, seq)).collect();
     let copies: Vec<gem_dir::Copy> = changes
         .iter()
@@ -589,7 +574,7 @@ fn put(
                     std::os::unix::fs::symlink(target, staged)
                         .map_err(|e| Error::Io(staged.clone(), e))?;
                 }
-                retire(home, change.name, &change.at, &change.found, warnings, seq)?;
+                retire(&change.at, &change.found, seq)?;
                 fs::rename(staged, &change.at).map_err(|e| Error::Io(change.at.clone(), e))?;
             }
             Ok(())
@@ -602,52 +587,28 @@ fn put(
     made
 }
 
-/// Take what Byru made at `at` out of the way: a symlink is removed, and so
-/// is a directory that still holds what was copied into it. One that does
-/// not, or that cannot be compared, since the store no longer has what it was
-/// copied from, is someone's work and is moved to [`EDITED`].
-fn retire(
-    home: &Path,
-    name: &str,
-    at: &Path,
-    found: &Found,
-    warnings: &mut Vec<String>,
-    seq: &mut u64,
-) -> Result<(), Error> {
+/// Remove what Byru made at `at`: a symlink, never what it leads to, or a
+/// directory, renamed first so that no reader sees half of it.
+fn retire(at: &Path, found: &Found, seq: &mut u64) -> Result<(), Error> {
     let io = |e| Error::Io(at.to_owned(), e);
-    let marker = match found {
-        Found::Nothing => return Ok(()),
-        Found::Link(_) => return fs::remove_file(at).map_err(io),
-        Found::Foreign => return Err(Error::Occupied(at.to_owned())),
-        Found::Made(marker) => marker,
-    };
-    if gem_dir::unchanged(at, &marker.from) {
-        let old = tmp_beside(at, seq);
-        fs::rename(at, &old).map_err(io)?;
-        gem_store::remove(&old);
-        return Ok(());
+    match found {
+        Found::Nothing => Ok(()),
+        Found::Link(_) => fs::remove_file(at).map_err(io),
+        Found::Foreign => Err(Error::Occupied(at.to_owned())),
+        Found::Made(_) => {
+            let old = tmp_beside(at, seq);
+            fs::rename(at, &old).map_err(io)?;
+            gem_store::remove(&old);
+            Ok(())
+        }
     }
-    let dir = home.join(EDITED);
-    fs::create_dir_all(&dir).map_err(|e| Error::Io(dir.clone(), e))?;
-    let kept = std::iter::once(dir.join(name))
-        .chain((2..).map(|n| dir.join(format!("{name}-{n}"))))
-        .find(|path| fs::symlink_metadata(path).is_err())
-        .expect("some number is free");
-    fs::rename(at, &kept).map_err(io)?;
-    let why = if marker.from.is_dir() {
-        "was changed after it was installed"
-    } else {
-        "may have been changed (the store no longer has it to compare with)"
-    };
-    warnings.push(format!("{name} {why}: kept in {}", kept.display()));
-    Ok(())
 }
 
 /// What Byru made in `dir` that is not `wanted`.
 fn unwanted(
     dir: &Path,
     wanted: &HashSet<String>,
-    links: &Links,
+    made_link: impl Fn(&str, &Path) -> bool,
 ) -> Result<Vec<(String, PathBuf, Found)>, Error> {
     let entries = match fs::read_dir(dir) {
         Ok(entries) => entries,
@@ -664,19 +625,21 @@ fn unwanted(
         }
         let at = entry.path();
         let found = gem_dir::look(&at).map_err(|e| Error::Io(at.clone(), e))?;
-        if byrus(&found, &name, links) {
+        if byrus(&found, &name, &made_link) {
             out.push((name, at, found));
         }
     }
     Ok(out)
 }
 
-/// [`LINKS`], empty for a GEM_HOME that has none that can be read.
-fn read_links(home: &Path) -> Links {
-    fs::read(home.join(LINKS))
-        .ok()
-        .and_then(|text| serde_json::from_slice(&text).ok())
-        .unwrap_or_default()
+/// [`LINKS`], `None` for a GEM_HOME no link has finished in since gems are
+/// copied, and empty for one whose record cannot be read.
+fn read_links(home: &Path) -> Option<Links> {
+    match fs::read(home.join(LINKS)) {
+        Ok(text) => Some(serde_json::from_slice(&text).unwrap_or_default()),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => None,
+        Err(_) => Some(Links::new()),
+    }
 }
 
 fn write_links(home: &Path, links: &Links, seq: &mut u64) -> Result<(), Error> {
@@ -954,19 +917,19 @@ fn sweep(dir: &Path) {
 }
 
 /// Remove each gem an earlier link made that is not `wanted`: its gemspec,
-/// then its directory or symlink, so one stopped halfway is still known for
-/// Byru's, and the bin stubs a link wrote for it, when they are still the
-/// ones a link writes and no gem the GEM_HOME still has owns them.
+/// the bin stubs a link wrote for it, when they are still the ones a link
+/// writes and no gem the GEM_HOME still has owns them, and last its directory
+/// or symlink, so one stopped halfway is still known for Byru's. Returns
+/// their full names, sorted.
 fn prune(
     home: &Path,
     wanted: &HashSet<String>,
     stubs: &HashMap<&str, &str>,
-    links: &Links,
-    report: &mut Report,
+    made_link: impl Fn(&str, &Path) -> bool,
     seq: &mut u64,
-) -> Result<(), Error> {
-    let mut removed = Vec::new();
-    for (full_name, at, found) in unwanted(&home.join("gems"), wanted, links)? {
+) -> Result<Vec<String>, Error> {
+    let gone = unwanted(&home.join("gems"), wanted, made_link)?;
+    for (full_name, ..) in &gone {
         let gemspec = home
             .join("specifications")
             .join(format!("{full_name}.gemspec"));
@@ -975,11 +938,9 @@ fn prune(
             Err(e) if e.kind() == io::ErrorKind::NotFound => {}
             Err(e) => return Err(Error::Io(gemspec, e)),
         }
-        retire(home, &full_name, &at, &found, &mut report.warnings, seq)?;
-        removed.push(full_name);
     }
     // A stub a link wrote whose gem the GEM_HOME no longer has.
-    if !removed.is_empty() {
+    if !gone.is_empty() {
         let bin = home.join("bin");
         for entry in fs::read_dir(&bin)
             .map_err(|e| Error::Io(bin.clone(), e))?
@@ -991,17 +952,21 @@ fn prune(
             if stubs.contains_key(exe.as_str()) {
                 continue;
             }
-            let gone = fs::read_to_string(entry.path()).is_ok_and(|text| {
+            let orphan = fs::read_to_string(entry.path()).is_ok_and(|text| {
                 stub_gem(&text, byru_vm::ENGINE, &exe).is_some_and(|name| !installed(home, &name))
             });
-            if gone {
+            if orphan {
                 let _ = fs::remove_file(entry.path());
             }
         }
     }
+    let mut removed = Vec::new();
+    for (full_name, at, found) in gone {
+        retire(&at, &found, seq)?;
+        removed.push(full_name);
+    }
     removed.sort();
-    report.removed = removed;
-    Ok(())
+    Ok(removed)
 }
 
 #[cfg(test)]
