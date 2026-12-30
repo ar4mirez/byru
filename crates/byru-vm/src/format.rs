@@ -91,7 +91,8 @@ struct Flags {
 }
 
 /// The digits at `at`, moving past them: Some(None) when there are none, and
-/// None when there are more than four.
+/// None when there are more than four, before reading any: a width too big for
+/// CRuby is the Formatter's to refuse.
 fn number(format: &[u8], at: &mut usize) -> Option<Option<usize>> {
     let digits = format[*at..]
         .iter()
@@ -214,8 +215,26 @@ mod tests {
     #[test]
     fn declines_the_rest() {
         for format in [
-            "%", "%5", "%-%", "%x", "%c", "%f", "%*d", "%1$d", "%<a>d", "%{a}", "%5-d", "%10000d",
-            "%.5", "%s", "%d %d", "none", "%\n",
+            "%",
+            "%5",
+            "%-%",
+            "%x",
+            "%c",
+            "%f",
+            "%*d",
+            "%1$d",
+            "%<a>d",
+            "%{a}",
+            "%5-d",
+            "%10000d",
+            "%.5",
+            "%s",
+            "%d %d",
+            "none",
+            "%\n",
+            "%99999999999d",
+            "%-99999999999d",
+            "%.99999999999d",
         ] {
             assert_eq!(text(format, &[Arg::Int(-1)]), None, "{format}");
         }

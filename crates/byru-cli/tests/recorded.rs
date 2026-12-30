@@ -212,6 +212,13 @@ fn format_answers_as_ruby_does() {
     prints_what_ruby_does("format_plain");
 }
 
+/// A width, a precision and an argument number past a C int, which are refused
+/// before anything is allocated for them (#131).
+#[test]
+fn a_format_refuses_a_width_too_big() {
+    prints_what_ruby_does("format_width");
+}
+
 /// `File.dirname`, `absolute_path`, `expand_path` and `path` over every small
 /// path there is, and `require_relative` over what it is given (#131).
 #[test]

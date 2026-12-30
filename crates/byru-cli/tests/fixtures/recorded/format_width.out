@@ -1,0 +1,430 @@
+-- digits
+"%2147483648d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%2147483648i" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%2147483648u" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%2147483648x" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%2147483648X" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%2147483648o" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%2147483648b" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%2147483648B" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%2147483648f" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%2147483648e" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%2147483648E" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%2147483648g" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%2147483648G" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%2147483648a" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%2147483648A" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%2147483648c" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%2147483648s" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%2147483648p" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%2147483648%" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%-2147483648d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%+2147483648d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"% 2147483648d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%02147483648d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%#2147483648d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%-02147483648d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%+0#2147483648d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"a%s%2147483648s" ["b", "c"] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%2147483648" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%2147483648y" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%2147483648.3d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%2147483648.2147483648d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%1$2147483648d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%.2147483648d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: precision too big
+"%.2147483648s" ["a"] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: precision too big
+"%.2147483648f" [1.5] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: precision too big
+"%5.2147483648d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: precision too big
+"%.2147483648" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: precision too big
+"%4294967297d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%4294967297i" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%4294967297u" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%4294967297x" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%4294967297X" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%4294967297o" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%4294967297b" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%4294967297B" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%4294967297f" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%4294967297e" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%4294967297E" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%4294967297g" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%4294967297G" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%4294967297a" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%4294967297A" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%4294967297c" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%4294967297s" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%4294967297p" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%4294967297%" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%-4294967297d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%+4294967297d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"% 4294967297d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%04294967297d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%#4294967297d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%-04294967297d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%+0#4294967297d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"a%s%4294967297s" ["b", "c"] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%4294967297" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%4294967297y" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%4294967297.3d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%4294967297.4294967297d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%1$4294967297d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%.4294967297d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: precision too big
+"%.4294967297s" ["a"] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: precision too big
+"%.4294967297f" [1.5] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: precision too big
+"%5.4294967297d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: precision too big
+"%.4294967297" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: precision too big
+"%18446744073709551617d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%18446744073709551617i" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%18446744073709551617u" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%18446744073709551617x" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%18446744073709551617X" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%18446744073709551617o" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%18446744073709551617b" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%18446744073709551617B" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%18446744073709551617f" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%18446744073709551617e" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%18446744073709551617E" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%18446744073709551617g" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%18446744073709551617G" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%18446744073709551617a" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%18446744073709551617A" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%18446744073709551617c" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%18446744073709551617s" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%18446744073709551617p" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%18446744073709551617%" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%-18446744073709551617d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%+18446744073709551617d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"% 18446744073709551617d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%018446744073709551617d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%#18446744073709551617d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%-018446744073709551617d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%+0#18446744073709551617d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"a%s%18446744073709551617s" ["b", "c"] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%18446744073709551617" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%18446744073709551617y" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%18446744073709551617.3d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%18446744073709551617.18446744073709551617d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%1$18446744073709551617d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%.18446744073709551617d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: precision too big
+"%.18446744073709551617s" ["a"] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: precision too big
+"%.18446744073709551617f" [1.5] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: precision too big
+"%5.18446744073709551617d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: precision too big
+"%.18446744073709551617" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: precision too big
+-- names
+"%<a>2147483648d" [{a: 1}] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%2147483648<a>d" [{a: 1}] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%-2147483648<a>s" [{a: 1}] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%2147483648{a}" [{a: 1}] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%.2147483648{a}" [{a: 1}] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: precision too big
+"%<a>.2147483648f" [{a: 1}] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: precision too big
+"12147483648"
+"%<a>4294967297d" [{a: 1}] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%4294967297<a>d" [{a: 1}] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%-4294967297<a>s" [{a: 1}] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%4294967297{a}" [{a: 1}] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%.4294967297{a}" [{a: 1}] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: precision too big
+"%<a>.4294967297f" [{a: 1}] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: precision too big
+"14294967297"
+"%<a>18446744073709551617d" [{a: 1}] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%18446744073709551617<a>d" [{a: 1}] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%-18446744073709551617<a>s" [{a: 1}] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%18446744073709551617{a}" [{a: 1}] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%.18446744073709551617{a}" [{a: 1}] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: precision too big
+"%<a>.18446744073709551617f" [{a: 1}] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: precision too big
+"118446744073709551617"
+-- argument numbers
+"%2147483647$d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: too few arguments
+"%02147483647$d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: too few arguments
+"%*2147483647$d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: too few arguments
+"%.*2147483647$d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: too few arguments
+"%2147483648$d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%02147483648$d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%*2147483648$d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%.*2147483648$d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: prec too big
+"%4294967297$d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%04294967297$d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%*4294967297$d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%.*4294967297$d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: prec too big
+"%18446744073709551617$d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%018446744073709551617$d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%*18446744073709551617$d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%.*18446744073709551617$d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: prec too big
+"%*2147483648d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%.*2147483648d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: prec too big
+"%*4294967297d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%.*4294967297d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: prec too big
+"%*18446744073709551617d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%.*18446744073709551617d" [1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: prec too big
+-- stars
+"%*d" [2147483648, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 2147483648 too big to convert to 'int'
+"%*s" [2147483648, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 2147483648 too big to convert to 'int'
+"%*c" [2147483648, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 2147483648 too big to convert to 'int'
+"%*f" [2147483648, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 2147483648 too big to convert to 'int'
+"%-*d" [2147483648, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 2147483648 too big to convert to 'int'
+"%0*d" [2147483648, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 2147483648 too big to convert to 'int'
+"%2$*1$d" [2147483648, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 2147483648 too big to convert to 'int'
+"%.*d" [2147483648, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 2147483648 too big to convert to 'int'
+"%2$.*1$d" [2147483648, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 2147483648 too big to convert to 'int'
+"%*d" [Width(2147483648), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 2147483648 too big to convert to 'int'
+"%*s" [Width(2147483648), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 2147483648 too big to convert to 'int'
+"%*c" [Width(2147483648), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 2147483648 too big to convert to 'int'
+"%*f" [Width(2147483648), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 2147483648 too big to convert to 'int'
+"%-*d" [Width(2147483648), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 2147483648 too big to convert to 'int'
+"%0*d" [Width(2147483648), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 2147483648 too big to convert to 'int'
+"%2$*1$d" [Width(2147483648), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 2147483648 too big to convert to 'int'
+"%.*d" [Width(2147483648), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 2147483648 too big to convert to 'int'
+"%2$.*1$d" [Width(2147483648), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 2147483648 too big to convert to 'int'
+"%*d" [-2147483648, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%*s" [-2147483648, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%*c" [-2147483648, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%*f" [-2147483648, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%-*d" [-2147483648, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%0*d" [-2147483648, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%2$*1$d" [-2147483648, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%*d" [Width(-2147483648), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%*s" [Width(-2147483648), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%*c" [Width(-2147483648), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%*f" [Width(-2147483648), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%-*d" [Width(-2147483648), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%0*d" [Width(-2147483648), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%2$*1$d" [Width(-2147483648), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: ArgumentError: width too big
+"%*d" [-2147483649, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -2147483649 too small to convert to 'int'
+"%*s" [-2147483649, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -2147483649 too small to convert to 'int'
+"%*c" [-2147483649, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -2147483649 too small to convert to 'int'
+"%*f" [-2147483649, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -2147483649 too small to convert to 'int'
+"%-*d" [-2147483649, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -2147483649 too small to convert to 'int'
+"%0*d" [-2147483649, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -2147483649 too small to convert to 'int'
+"%2$*1$d" [-2147483649, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -2147483649 too small to convert to 'int'
+"%.*d" [-2147483649, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -2147483649 too small to convert to 'int'
+"%2$.*1$d" [-2147483649, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -2147483649 too small to convert to 'int'
+"%*d" [Width(-2147483649), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -2147483649 too small to convert to 'int'
+"%*s" [Width(-2147483649), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -2147483649 too small to convert to 'int'
+"%*c" [Width(-2147483649), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -2147483649 too small to convert to 'int'
+"%*f" [Width(-2147483649), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -2147483649 too small to convert to 'int'
+"%-*d" [Width(-2147483649), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -2147483649 too small to convert to 'int'
+"%0*d" [Width(-2147483649), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -2147483649 too small to convert to 'int'
+"%2$*1$d" [Width(-2147483649), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -2147483649 too small to convert to 'int'
+"%.*d" [Width(-2147483649), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -2147483649 too small to convert to 'int'
+"%2$.*1$d" [Width(-2147483649), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -2147483649 too small to convert to 'int'
+"%*d" [9223372036854775807, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 9223372036854775807 too big to convert to 'int'
+"%*s" [9223372036854775807, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 9223372036854775807 too big to convert to 'int'
+"%*c" [9223372036854775807, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 9223372036854775807 too big to convert to 'int'
+"%*f" [9223372036854775807, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 9223372036854775807 too big to convert to 'int'
+"%-*d" [9223372036854775807, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 9223372036854775807 too big to convert to 'int'
+"%0*d" [9223372036854775807, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 9223372036854775807 too big to convert to 'int'
+"%2$*1$d" [9223372036854775807, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 9223372036854775807 too big to convert to 'int'
+"%.*d" [9223372036854775807, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 9223372036854775807 too big to convert to 'int'
+"%2$.*1$d" [9223372036854775807, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 9223372036854775807 too big to convert to 'int'
+"%*d" [Width(9223372036854775807), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 9223372036854775807 too big to convert to 'int'
+"%*s" [Width(9223372036854775807), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 9223372036854775807 too big to convert to 'int'
+"%*c" [Width(9223372036854775807), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 9223372036854775807 too big to convert to 'int'
+"%*f" [Width(9223372036854775807), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 9223372036854775807 too big to convert to 'int'
+"%-*d" [Width(9223372036854775807), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 9223372036854775807 too big to convert to 'int'
+"%0*d" [Width(9223372036854775807), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 9223372036854775807 too big to convert to 'int'
+"%2$*1$d" [Width(9223372036854775807), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 9223372036854775807 too big to convert to 'int'
+"%.*d" [Width(9223372036854775807), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 9223372036854775807 too big to convert to 'int'
+"%2$.*1$d" [Width(9223372036854775807), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer 9223372036854775807 too big to convert to 'int'
+"%*d" [-9223372036854775807, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775807 too small to convert to 'int'
+"%*s" [-9223372036854775807, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775807 too small to convert to 'int'
+"%*c" [-9223372036854775807, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775807 too small to convert to 'int'
+"%*f" [-9223372036854775807, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775807 too small to convert to 'int'
+"%-*d" [-9223372036854775807, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775807 too small to convert to 'int'
+"%0*d" [-9223372036854775807, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775807 too small to convert to 'int'
+"%2$*1$d" [-9223372036854775807, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775807 too small to convert to 'int'
+"%.*d" [-9223372036854775807, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775807 too small to convert to 'int'
+"%2$.*1$d" [-9223372036854775807, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775807 too small to convert to 'int'
+"%*d" [Width(-9223372036854775807), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775807 too small to convert to 'int'
+"%*s" [Width(-9223372036854775807), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775807 too small to convert to 'int'
+"%*c" [Width(-9223372036854775807), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775807 too small to convert to 'int'
+"%*f" [Width(-9223372036854775807), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775807 too small to convert to 'int'
+"%-*d" [Width(-9223372036854775807), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775807 too small to convert to 'int'
+"%0*d" [Width(-9223372036854775807), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775807 too small to convert to 'int'
+"%2$*1$d" [Width(-9223372036854775807), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775807 too small to convert to 'int'
+"%.*d" [Width(-9223372036854775807), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775807 too small to convert to 'int'
+"%2$.*1$d" [Width(-9223372036854775807), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775807 too small to convert to 'int'
+"%*d" [-9223372036854775808, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%*s" [-9223372036854775808, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%*c" [-9223372036854775808, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%*f" [-9223372036854775808, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%-*d" [-9223372036854775808, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%0*d" [-9223372036854775808, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%2$*1$d" [-9223372036854775808, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%.*d" [-9223372036854775808, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%2$.*1$d" [-9223372036854775808, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%*d" [Width(-9223372036854775808), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%*s" [Width(-9223372036854775808), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%*c" [Width(-9223372036854775808), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%*f" [Width(-9223372036854775808), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%-*d" [Width(-9223372036854775808), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%0*d" [Width(-9223372036854775808), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%2$*1$d" [Width(-9223372036854775808), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%.*d" [Width(-9223372036854775808), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%2$.*1$d" [Width(-9223372036854775808), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%*d" [9223372036854775808, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*s" [9223372036854775808, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*c" [9223372036854775808, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*f" [9223372036854775808, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%-*d" [9223372036854775808, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%0*d" [9223372036854775808, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$*1$d" [9223372036854775808, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%.*d" [9223372036854775808, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$.*1$d" [9223372036854775808, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*d" [Width(9223372036854775808), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*s" [Width(9223372036854775808), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*c" [Width(9223372036854775808), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*f" [Width(9223372036854775808), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%-*d" [Width(9223372036854775808), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%0*d" [Width(9223372036854775808), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$*1$d" [Width(9223372036854775808), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%.*d" [Width(9223372036854775808), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$.*1$d" [Width(9223372036854775808), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*d" [-9223372036854775808, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%*s" [-9223372036854775808, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%*c" [-9223372036854775808, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%*f" [-9223372036854775808, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%-*d" [-9223372036854775808, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%0*d" [-9223372036854775808, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%2$*1$d" [-9223372036854775808, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%.*d" [-9223372036854775808, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%2$.*1$d" [-9223372036854775808, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%*d" [Width(-9223372036854775808), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%*s" [Width(-9223372036854775808), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%*c" [Width(-9223372036854775808), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%*f" [Width(-9223372036854775808), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%-*d" [Width(-9223372036854775808), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%0*d" [Width(-9223372036854775808), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%2$*1$d" [Width(-9223372036854775808), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%.*d" [Width(-9223372036854775808), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%2$.*1$d" [Width(-9223372036854775808), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: integer -9223372036854775808 too small to convert to 'int'
+"%*d" [-9223372036854775809, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*s" [-9223372036854775809, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*c" [-9223372036854775809, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*f" [-9223372036854775809, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%-*d" [-9223372036854775809, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%0*d" [-9223372036854775809, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$*1$d" [-9223372036854775809, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%.*d" [-9223372036854775809, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$.*1$d" [-9223372036854775809, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*d" [Width(-9223372036854775809), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*s" [Width(-9223372036854775809), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*c" [Width(-9223372036854775809), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*f" [Width(-9223372036854775809), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%-*d" [Width(-9223372036854775809), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%0*d" [Width(-9223372036854775809), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$*1$d" [Width(-9223372036854775809), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%.*d" [Width(-9223372036854775809), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$.*1$d" [Width(-9223372036854775809), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*d" [18446744073709551616, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*s" [18446744073709551616, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*c" [18446744073709551616, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*f" [18446744073709551616, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%-*d" [18446744073709551616, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%0*d" [18446744073709551616, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$*1$d" [18446744073709551616, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%.*d" [18446744073709551616, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$.*1$d" [18446744073709551616, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*d" [Width(18446744073709551616), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*s" [Width(18446744073709551616), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*c" [Width(18446744073709551616), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*f" [Width(18446744073709551616), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%-*d" [Width(18446744073709551616), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%0*d" [Width(18446744073709551616), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$*1$d" [Width(18446744073709551616), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%.*d" [Width(18446744073709551616), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$.*1$d" [Width(18446744073709551616), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*d" [-18446744073709551616, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*s" [-18446744073709551616, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*c" [-18446744073709551616, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*f" [-18446744073709551616, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%-*d" [-18446744073709551616, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%0*d" [-18446744073709551616, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$*1$d" [-18446744073709551616, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%.*d" [-18446744073709551616, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$.*1$d" [-18446744073709551616, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*d" [Width(-18446744073709551616), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*s" [Width(-18446744073709551616), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*c" [Width(-18446744073709551616), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*f" [Width(-18446744073709551616), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%-*d" [Width(-18446744073709551616), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%0*d" [Width(-18446744073709551616), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$*1$d" [Width(-18446744073709551616), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%.*d" [Width(-18446744073709551616), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$.*1$d" [Width(-18446744073709551616), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*d" [-18446744073709551617, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*s" [-18446744073709551617, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*c" [-18446744073709551617, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*f" [-18446744073709551617, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%-*d" [-18446744073709551617, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%0*d" [-18446744073709551617, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$*1$d" [-18446744073709551617, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%.*d" [-18446744073709551617, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$.*1$d" [-18446744073709551617, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*d" [Width(-18446744073709551617), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*s" [Width(-18446744073709551617), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*c" [Width(-18446744073709551617), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*f" [Width(-18446744073709551617), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%-*d" [Width(-18446744073709551617), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%0*d" [Width(-18446744073709551617), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$*1$d" [Width(-18446744073709551617), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%.*d" [Width(-18446744073709551617), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$.*1$d" [Width(-18446744073709551617), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*d" [1000000000000000000000000000000, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*s" [1000000000000000000000000000000, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*c" [1000000000000000000000000000000, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*f" [1000000000000000000000000000000, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%-*d" [1000000000000000000000000000000, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%0*d" [1000000000000000000000000000000, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$*1$d" [1000000000000000000000000000000, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%.*d" [1000000000000000000000000000000, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$.*1$d" [1000000000000000000000000000000, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*d" [Width(1000000000000000000000000000000), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*s" [Width(1000000000000000000000000000000), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*c" [Width(1000000000000000000000000000000), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*f" [Width(1000000000000000000000000000000), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%-*d" [Width(1000000000000000000000000000000), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%0*d" [Width(1000000000000000000000000000000), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$*1$d" [Width(1000000000000000000000000000000), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%.*d" [Width(1000000000000000000000000000000), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$.*1$d" [Width(1000000000000000000000000000000), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*d" [-1000000000000000000000000000000, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*s" [-1000000000000000000000000000000, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*c" [-1000000000000000000000000000000, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*f" [-1000000000000000000000000000000, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%-*d" [-1000000000000000000000000000000, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%0*d" [-1000000000000000000000000000000, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$*1$d" [-1000000000000000000000000000000, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%.*d" [-1000000000000000000000000000000, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$.*1$d" [-1000000000000000000000000000000, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*d" [Width(-1000000000000000000000000000000), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*s" [Width(-1000000000000000000000000000000), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*c" [Width(-1000000000000000000000000000000), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*f" [Width(-1000000000000000000000000000000), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%-*d" [Width(-1000000000000000000000000000000), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%0*d" [Width(-1000000000000000000000000000000), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$*1$d" [Width(-1000000000000000000000000000000), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%.*d" [Width(-1000000000000000000000000000000), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$.*1$d" [Width(-1000000000000000000000000000000), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*d" [-1000000000000000000000000000001, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*s" [-1000000000000000000000000000001, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*c" [-1000000000000000000000000000001, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*f" [-1000000000000000000000000000001, 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%-*d" [-1000000000000000000000000000001, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%0*d" [-1000000000000000000000000000001, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$*1$d" [-1000000000000000000000000000001, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%.*d" [-1000000000000000000000000000001, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$.*1$d" [-1000000000000000000000000000001, 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*d" [Width(-1000000000000000000000000000001), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*s" [Width(-1000000000000000000000000000001), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*c" [Width(-1000000000000000000000000000001), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%*f" [Width(-1000000000000000000000000000001), 65] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%-*d" [Width(-1000000000000000000000000000001), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%0*d" [Width(-1000000000000000000000000000001), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$*1$d" [Width(-1000000000000000000000000000001), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%.*d" [Width(-1000000000000000000000000000001), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"%2$.*1$d" [Width(-1000000000000000000000000000001), 1] format, sprintf, %, Kernel#printf, Kernel#printf to, IO#printf: RangeError: bignum too big to convert into 'long'
+"1|abc|1.500000"
+-- what is allowed
+"000000000001|00002"
+12345
+"     1|2     |3     |0005"
+"7"
