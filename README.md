@@ -105,7 +105,7 @@ Each item below is covered by tests in this repository: ruby/spec under `spec/`,
 
 ## Building from source
 
-You need Rust 1.85 or newer, a C compiler, `pkg-config`, and OpenSSL 3 with its headers. The build refuses older OpenSSL versions and LibreSSL.
+You need Rust 1.88 or newer, a C compiler, `pkg-config`, and OpenSSL 3 with its headers. The build refuses older OpenSSL versions and LibreSSL.
 
 ```sh
 # Debian/Ubuntu: sudo apt-get install build-essential pkg-config libssl-dev

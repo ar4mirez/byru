@@ -536,6 +536,54 @@ p waits.sum(&:first) > 0, waits.all?(&:last), SQLite3::Database.new(ARGV[0]).exe
         "{}",
         String::from_utf8_lossy(&out.stderr)
     );
+
+    // While one thread's call waits in its busy handler, holding SQLite's
+    // mutex, another's `errmsg` and `errcode` are refused as its other uses
+    // of the connection are, and the first call goes on to its end.
+    let mut child = Child(
+        sandbox
+            .byru()
+            .args(["run", "-e"])
+            .arg(
+                r##"require "sqlite3"
+holder = SQLite3::Database.new(ARGV[0])
+holder.transaction(:immediate)
+db = SQLite3::Database.new(ARGV[0])
+waiting = Queue.new
+db.busy_handler { waiting << true; sleep 0.01; true }
+writer = Thread.new { db.execute("INSERT INTO notes (body, created_by) VALUES ('waited', 'one')"); db.changes }
+waiting.pop
+[:errmsg, :errcode].each do |name|
+  db.public_send(name)
+  puts "#{name} answered"
+rescue SQLite3::BusyException
+  puts "#{name} refused"
+end
+holder.rollback
+p writer.value, db.errcode, db.errmsg"##,
+            )
+            .arg(&database)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("byru runs"),
+    );
+    let deadline = Instant::now() + Duration::from_secs(60);
+    while child.0.try_wait().unwrap().is_none() {
+        assert!(
+            Instant::now() < deadline,
+            "errmsg or errcode hung while another thread's call waited"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let (mut printed, mut said) = (String::new(), String::new());
+    let (stdout, stderr) = (child.0.stdout.take(), child.0.stderr.take());
+    stdout.unwrap().read_to_string(&mut printed).unwrap();
+    stderr.unwrap().read_to_string(&mut said).unwrap();
+    assert_eq!(
+        printed, "errmsg refused\nerrcode refused\n1\n0\n\"not an error\"\n",
+        "{said}"
+    );
     assert_eq!(sandbox.read("Gemfile.lock"), lock);
 }
 

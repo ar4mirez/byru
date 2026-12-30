@@ -114,8 +114,8 @@ struct Link {
     waiting: RefCell<Vec<Place>>,
     /// A connection closed while calls waited, for the last to close.
     closing: Cell<*mut ffi::sqlite3>,
-    /// Statements freed while a call of another thread waited, for the last
-    /// to finalize: the collector frees on whichever thread it runs.
+    /// Statements closed or freed while a call of another thread waited, for
+    /// the last to finalize: the collector frees on whichever thread it runs.
     orphans: RefCell<Vec<*mut ffi::sqlite3_stmt>>,
     /// The stack of the last call to end, for the next.
     spare: RefCell<Option<DefaultStack>>,
@@ -231,7 +231,7 @@ impl Link {
     fn finish_close(&self) {
         if self.waiting.borrow().is_empty() {
             for raw in self.orphans.take() {
-                // SAFETY: a statement `stmt_free` took, finalized once.
+                // SAFETY: a statement [`orphan`] took, finalized once.
                 unsafe { ffi::sqlite3_finalize(raw) };
             }
             let raw = self.closing.replace(std::ptr::null_mut());
@@ -391,6 +391,7 @@ fn init(cx: &mut Context<'_>) -> Result<()> {
         ("threadsafe", 0, threadsafe),
         ("status", 2, status),
         ("complete", 1, complete),
+        ("errstr", 1, errstr),
         ("db_new", 0, db_new),
         ("db_free", 1, db_free),
         ("db_open", 4, db_open),
@@ -551,6 +552,15 @@ fn finalize(stmt: &mut Stmt) {
     }
 }
 
+/// Leave the statement to the call of another thread that waits, if one
+/// does, to finalize at its end.
+fn orphan(stmt: &mut Stmt) {
+    if !stmt.raw.is_null() && stmt.link.waits_elsewhere() {
+        let raw = std::mem::replace(&mut stmt.raw, std::ptr::null_mut());
+        stmt.link.orphans.borrow_mut().push(raw);
+    }
+}
+
 /// The prepared statement in `stmt`, which the Ruby side only asks for once
 /// it has checked there is one.
 fn prepared(stmt: &Stmt) -> Result<*mut ffi::sqlite3_stmt> {
@@ -590,6 +600,16 @@ fn open(db: &Db) -> Result<*mut ffi::sqlite3> {
     } else {
         db.link.usable()?;
         Ok(db.raw)
+    }
+}
+
+/// The connection in `db`, to ask for its last error: as [`open`], or null
+/// for none, which SQLite answers for too.
+fn open_or_null(db: &Db) -> Result<*mut ffi::sqlite3> {
+    if db.raw.is_null() {
+        Ok(db.raw)
+    } else {
+        open(db)
     }
 }
 
@@ -700,6 +720,15 @@ methods! {
         Ok(cx.boolean(complete))
     }
 
+    /// `errstr(status)`: `sqlite3_errstr`, SQLite's own text for a result
+    /// code, which needs no connection.
+    fn errstr(cx, args) {
+        let rc = c_int_of(cx, args[0])?;
+        // SAFETY: a static string for any code.
+        let text = unsafe { ffi::sqlite3_errstr(rc) };
+        Ok(c_str_or_nil(cx, text))
+    }
+
     /// `db_new`: an empty connection box's handle.
     fn db_new(cx, _args) {
         let db = Box::new(Db { tag: DB_TAG, raw: std::ptr::null_mut(), link: Link::new() });
@@ -790,7 +819,7 @@ methods! {
 
     /// `db_errcode(db)`: `sqlite3_errcode`.
     fn db_errcode(cx, args) {
-        let raw = db(cx, args[0])?.raw;
+        let raw = open_or_null(db(cx, args[0])?)?;
         // SAFETY: an open connection or null, which answers SQLITE_NOMEM.
         let rc = unsafe { ffi::sqlite3_errcode(raw) };
         Ok(code(cx, rc))
@@ -798,7 +827,7 @@ methods! {
 
     /// `db_errmsg(db)`: `sqlite3_errmsg`.
     fn db_errmsg(cx, args) {
-        let raw = db(cx, args[0])?.raw;
+        let raw = open_or_null(db(cx, args[0])?)?;
         // SAFETY: an open connection or null, which answers "out of memory".
         let text = unsafe { ffi::sqlite3_errmsg(raw) };
         Ok(c_str_or_nil(cx, text))
@@ -974,10 +1003,7 @@ methods! {
         if stmt.waiting.is_some() && resume(stmt, Answer::GiveUp).is_err() {
             return Ok(cx.nil());
         }
-        if !stmt.raw.is_null() && stmt.link.waits_elsewhere() {
-            let raw = std::mem::replace(&mut stmt.raw, std::ptr::null_mut());
-            stmt.link.orphans.borrow_mut().push(raw);
-        }
+        orphan(stmt);
         finalize(stmt);
         stmt.tag = 0;
         // SAFETY: a box `stmt_new` made, freed once.
@@ -1067,9 +1093,16 @@ methods! {
     }
 
     /// `stmt_finalize(stmt)`: `sqlite3_finalize`, which commits what a
-    /// statement not run to its end wrote, and so can wait.
+    /// statement not run to its end wrote, and so can wait. While another
+    /// thread's call waits, that call's end finalizes it ([`orphan`]).
     fn stmt_finalize(cx, args) {
         let stmt = stmt(cx, args[0])?;
+        if stmt.waiting.is_none() {
+            orphan(stmt);
+            if stmt.raw.is_null() {
+                return Ok(code(cx, ffi::SQLITE_OK));
+            }
+        }
         idle(stmt)?;
         let raw = std::mem::replace(&mut stmt.raw, std::ptr::null_mut());
         // SAFETY: a prepared statement or null, which nothing uses after this.

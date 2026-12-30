@@ -173,17 +173,26 @@ module SQLite3
         raise exception
       end
 
+      # What the block, one extension call made after a failed one, answers;
+      # `refused` if another thread's call has started waiting in its busy
+      # handler since, so that the first failure is still the one raised.
+      def after_failure(refused)
+        yield
+      rescue BusyException
+        refused
+      end
+
       # exception.c's rb_sqlite3_raise: `errmsg` is the message, read as the
       # C string `rb_exc_new2` copies.
       def check(db, status)
         return if status & 0xff == 0
-        raise_status(status, db_errmsg(db))
+        raise_status(status, after_failure(errstr(status)) { db_errmsg(db) })
       end
 
       # statement.c's CHECK(sqlite3_db_handle(ctx->st), value).
       def check_stmt(stmt, status)
         return if status & 0xff == 0
-        raise_status(status, stmt_errmsg(stmt))
+        raise_status(status, after_failure(errstr(status)) { stmt_errmsg(stmt) })
       end
 
       # The result code of the SQLite call the block makes for `statement`, a
@@ -449,7 +458,10 @@ module SQLite3
       begin
         until rest.empty?
           status = Byru.busy(self, statement) { Byru.stmt_prepare(statement, open_db, rest) }
-          Byru.raise_status(status, Byru.c_bytes(Byru.db_errmsg(open_db))) if status != 0
+          if status != 0
+            message = Byru.after_failure(Byru.errstr(status)) { Byru.db_errmsg(open_db) }
+            Byru.raise_status(status, Byru.c_bytes(message))
+          end
           rest = rest.byteslice(Byru.stmt_tail(statement)..)
           next unless Byru.stmt_open?(statement)
           names = nil
@@ -462,9 +474,9 @@ module SQLite3
             rows << (results_as_hash == true ? names.zip(values).to_h : values)
           end
           if status != Byru::DONE
-            message = Byru.c_bytes(Byru.stmt_errmsg(statement))
+            message = Byru.after_failure(Byru.errstr(status)) { Byru.stmt_errmsg(statement) }
             Byru.busy(self, statement) { Byru.stmt_finalize(statement) }
-            Byru.raise_status(status, message)
+            Byru.raise_status(status, Byru.c_bytes(message))
           end
           Byru.busy(self, statement) { Byru.stmt_finalize(statement) }
         end
@@ -611,10 +623,9 @@ module SQLite3
         return nil
       end
 
-      length = Byru.stmt_column_count(handle)
       list = []
       if value == Byru::ROW
-        length.times do |i|
+        Byru.stmt_column_count(handle).times do |i|
           list << case Byru.stmt_column_type(handle, i)
                   when 1 then Byru.stmt_column_int64(handle, i)
                   when 2 then Byru.stmt_column_double(handle, i).unpack1("E")
@@ -628,7 +639,7 @@ module SQLite3
                   end
         end
       else
-        Byru.busy_quietly(@__sqlite3_database__, handle) { Byru.stmt_reset(handle) }
+        Byru.busy_quietly(@__sqlite3_database__, handle) { Byru.after_failure(value) { Byru.stmt_reset(handle) } }
         @__sqlite3_done__ = false
         Byru.check_stmt(handle, value)
       end
@@ -727,8 +738,9 @@ module SQLite3
       status = Byru.busy(db, handle) { Byru.stmt_prepare(handle, database, sql) }
       raise SQLite3::Exception, "cannot use a closed database" unless Byru.db_open?(database)
       if status & 0xff != 0
-        Byru.raise_status(status, Byru.c_bytes(Byru.db_errmsg(database)),
-          sql: Byru.c_bytes(sql), offset: Byru.db_error_offset(database))
+        message = Byru.after_failure(Byru.errstr(status)) { Byru.db_errmsg(database) }
+        offset = Byru.after_failure(-1) { Byru.db_error_offset(database) }
+        Byru.raise_status(status, Byru.c_bytes(message), sql: Byru.c_bytes(sql), offset: offset)
       end
       tail = sql.byteslice(Byru.stmt_tail(handle)..)
       Byru.c_bytes(tail).force_encoding(::Encoding::UTF_8)
