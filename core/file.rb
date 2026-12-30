@@ -125,15 +125,16 @@ class File < IO
   end
 
   # By the byte: a `/` is a separator in every encoding a path may have.
+  # The answer is in the path's own, "/" and "." included. Measured.
   def self.__dirname__(path)
     stop = path.__bytesize__
-    return "." if stop == 0
+    return ".".b.__force_encoding__(path.__encoding_index__) if stop == 0
     stop -= 1 while stop > 0 && path.__getbyte__(stop - 1) == 47
-    return "/" if stop == 0
+    return path.__byteslice__(0, 1) if stop == 0
     stop = path.__byte_rindex__("/", stop - 1, false)
-    return "." if stop.nil?
+    return ".".b.__force_encoding__(path.__encoding_index__) if stop.nil?
     stop -= 1 while stop > 0 && path.__getbyte__(stop - 1) == 47
-    return "/" if stop == 0
+    return path.__byteslice__(0, 1) if stop == 0
     # Repeated leading separators are one. Measured.
     start = 0
     start += 1 while path.__getbyte__(start) == 47 && path.__getbyte__(start + 1) == 47

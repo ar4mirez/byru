@@ -7,8 +7,7 @@ require "tmpdir"
 
 def show
   value = yield
-  # The encoding of "." and "/" is not always the path's.
-  "#{value.inspect} #{value.encoding if value != "." && value != "/"} #{value.class}"
+  "#{value.inspect} #{value.encoding} #{value.class}"
 rescue Exception => e
   "#{e.class}: #{e.message}"
 end
@@ -42,7 +41,7 @@ table("expand in") do |rows|
 end
 
 ENCODINGS = ["UTF-8", "US-ASCII", "BINARY", "ISO-8859-1", "Shift_JIS", "EUC-JP", "GB18030", "UTF-16LE", "UTF-7"]
-ODD = ["a/b", "/a/b/c", "é/b", "/é/ü/x", "\xff/a", "/\xff/a/b", "a/\xff", "/\x82\x5c/a", "/a\x81/b", "a\0b", "\0", "/a\0/b"]
+ODD = ["", "/", ".", "a", "/a", "a/", "//", "a/b", "/a/b/c", "é/b", "/é/ü/x", "\xff/a", "/\xff/a/b", "a/\xff", "/\x82\x5c/a", "/a\x81/b", "a\0b", "\0", "/a\0/b"]
 IN = ["a/b", "/a/b/c", "é/b", "/é/ü/x"]
 table("encodings") do |rows|
   ODD.each do |path|
