@@ -1287,22 +1287,34 @@ impl Session {
                 extensions: gem.extensions.clone(),
             });
         }
-        // Where Bundler looks for each git source's checkout.
-        let checkouts: Vec<(String, PathBuf)> = self
+        // Where Bundler looks for each git source's checkout. One with its
+        // submodules has all that one without has, so it goes first.
+        let mut checkouts: Vec<(bool, (String, PathBuf))> = self
             .prepared
             .sources
             .iter()
             .zip(&self.locals.read)
             .filter_map(
                 |(source, read)| match (&source.kind, &read.revision, &read.checkout) {
-                    (Declared::Git { uri, .. }, Some(revision), Some(checkout)) => Some((
-                        local_source::bundler_checkout_name(uri, revision),
-                        checkout.clone(),
+                    (
+                        Declared::Git {
+                            uri, submodules, ..
+                        },
+                        Some(revision),
+                        Some(checkout),
+                    ) => Some((
+                        submodules.is_none(),
+                        (
+                            local_source::bundler_checkout_name(uri, revision),
+                            checkout.clone(),
+                        ),
                     )),
                     _ => None,
                 },
             )
             .collect();
+        checkouts.sort_by_key(|(plain, _)| *plain);
+        let checkouts: Vec<_> = checkouts.into_iter().map(|(_, named)| named).collect();
 
         // A gem Byru ships as a built-in is not fetched: the built-in
         // stands in for it (#83, docs/package-manager.md, section 6). Its

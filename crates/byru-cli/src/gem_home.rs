@@ -242,7 +242,9 @@ pub fn link(home: &Path, gems: &[(GemId, PathBuf)]) -> Result<Report, Error> {
 /// `Source::Git#install_path`): it is copied to `bundler/gems/`, where
 /// Bundler reading this GEM_HOME looks for the one it would have made, and
 /// its gems are symlinks into the copy. A checkout Bundler itself made there
-/// is left alone, and used. A path gem is read where it is, through a
+/// is left alone, and used. Sources that differ only in their glob, ref or
+/// submodules have one name, and so one directory: the first checkout given
+/// with it is the one copied. A path gem is read where it is, through a
 /// symlink.
 pub fn link_all(
     home: &Path,
@@ -296,9 +298,10 @@ pub fn link_all(
             stubs,
         });
     }
-    // Each checkout's copy, with the executables of the gems in it.
-    let mut copied_checkouts: Vec<(&str, Place)> = checkouts
+    let mut names = HashSet::new();
+    let copied_checkouts: Vec<(&str, Place)> = checkouts
         .iter()
+        .filter(|(name, _)| names.insert(name.as_str()))
         .map(|(name, from)| {
             let place = Place::Copy {
                 from: from.clone(),
@@ -307,7 +310,7 @@ pub fn link_all(
             (name.as_str(), place)
         })
         .collect();
-    // The executables of the gems read where they are.
+    // The executables of the gems read through a symlink.
     let mut in_place = Vec::new();
     for gem in local {
         let (stubs, executables) = stubs(
@@ -316,12 +319,9 @@ pub fn link_all(
             &gem.executables,
             &gem.gem_dir,
         );
-        let checkout = copied_checkouts.iter_mut().find_map(|(name, place)| {
-            let Place::Copy { from, executables } = place else {
-                return None;
-            };
-            let inner = gem.gem_dir.strip_prefix(&*from).ok()?;
-            Some((Path::new(name).join(inner), inner.to_owned(), executables))
+        let checkout = checkouts.iter().find_map(|(name, from)| {
+            let inner = gem.gem_dir.strip_prefix(from).ok()?;
+            Some(Path::new(name).join(inner))
         });
         let (place, real) = if gem.copied {
             let from = gem.gem_dir.clone();
@@ -329,16 +329,17 @@ pub fn link_all(
                 Place::Copy { from, executables },
                 gems_dir.join(&gem.full_name),
             )
-        } else if let Some((path, inner, of_checkout)) = checkout {
-            of_checkout.extend(executables.iter().map(|exe| inner.join(exe)));
-            // Relative, so the project can be moved.
-            let link = Path::new("..").join(BUNDLER_DIR).join("gems").join(&path);
-            (Place::Link(link), checkouts_dir.join(path))
         } else {
-            for exe in executables {
-                in_place.push(gem.gem_dir.join(exe));
-            }
-            (Place::Link(gem.gem_dir.clone()), gem.gem_dir.clone())
+            let (link, real) = match checkout {
+                // Relative, so the project can be moved.
+                Some(path) => (
+                    Path::new("..").join(BUNDLER_DIR).join("gems").join(&path),
+                    checkouts_dir.join(path),
+                ),
+                None => (gem.gem_dir.clone(), gem.gem_dir.clone()),
+            };
+            in_place.extend(executables.iter().map(|exe| real.join(exe)));
+            (Place::Link(link), real)
         };
         for path in &gem.require_paths {
             report.require_dirs.push(real.join(path));
@@ -431,7 +432,11 @@ pub fn link_all(
     }
     put(&changes, &mut seq)?;
     for path in in_place {
-        gem_dir::make_executable(&path).map_err(|e| Error::Io(path, e))?;
+        match gem_dir::make_executable(&path) {
+            // Gone from a checkout's copy, which is the project's to edit.
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+            made => made.map_err(|e| Error::Io(path, e))?,
+        }
     }
 
     // A later gem's executable replaces an earlier one's, so only its stub
