@@ -124,10 +124,8 @@ fn byru_agrees_with_the_ruby_that_measured_the_table() {
 /// A list rather than a comment, because `skips_are_still_needed` runs it: a
 /// row that starts answering rightly fails there instead of sitting skipped
 /// for a slice that already fixed it.
-const SKIPPED: &[(&str, &str)] = &[(
-    "k = Class.new { [1].each { def deep; end } }; k.instance_methods(false)",
-    "a `def` in a block inside the `Class.new` block is private, the top level's default",
-)];
+/// Empty since #131: a new skip goes here as `(row, reason)`.
+const SKIPPED: &[(&str, &str)] = &[];
 
 /// Every skipped row still gets CRuby's answer wrong, or refuses it. One that
 /// agrees has been fixed by some slice, and comes off the list (#28 took the

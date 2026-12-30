@@ -1,0 +1,124 @@
+rtm: [:mm, :go, [], {}, nil]
+z: [:mm, :z, [], {}, nil]
+z blk: [:mm, :z, [], {}, 2]
+z0: [:mm, :z0, [1, 2], {d: 4, e: 5}, 9]
+z0 full: [:mm, :z0, [1, 3, 5, 6], {d: 4, e: 5}, nil]
+z1: [:mm, :z1, [], {}, nil]
+z1 blk: [:mm, :z1, [], {}, 5]
+z2: [:mm, :z2, [0, 1, 2], {k: 1}, nil]
+z3: [:mm, :z3, [], {a: 1}, nil]
+z3e: [:mm, :z3, [], {}, nil]
+z4: [:mm, :z4, [], {}, 7]
+z5: [:mm, :z5, [], {}, nil]
+z6: [:mm, :z6, [], {}, 11]
+z7: [[:mm, :z7, [], {}, nil], [:mm, :z7, [], {}, nil]]
+z8: [[:mm, :z8, [3], {}, nil]]
+z9: [:mm, :z9, [1], {a: 2}, 3]
+za: [:mm, :za, [1, 2], {}, nil]
+zb: [:mm, :zb, [], {a: 1}, nil]
+zc: [:mm, :zc, [], {}, 4]
+x=: 1
+x= send: [:mm, :x=, [1], {}, nil]
+[]=: 2
+[]: [:mm, :[], [1], {}, nil]
++: [:mm, :+, [1], {}, nil]
+!: false
+-@: [:mm, :-@, [], {}, nil]
+pred?: [:mm, :pred?, [], {}, nil]
+callpriv: [:mm, :priv, [], {}, nil]
+callprot: [:mm, :prot, [], {}, nil]
+al: [:mm, :z, [], {}, nil]
+al2: [:mm, :z0, [1, 2], {d: 2, e: 5}, nil]
+dm: [:mm, :dm, [], {}, nil]
+dm1: [:mm, :dm1, [1, 2], {}, nil]
+send: [:mm, :z, [], {}, nil]
+method: [:mm, :z, [], {}, nil]
+umethod: [:mm, :z, [], {}, nil]
+super_method: nil
+sm none: NoMethodError(:sm): super: no superclass method 'sm' for class B
+sm: [:smm, :sm, []]
+singleton: [:mm, :qq, [1], {}, nil]
+singleton none: NoMethodError(:qq): super: no superclass method 'qq' for #<Object:XX>
+module: [:mm, :mm1, [], {}, nil]
+module args: [:mm, :mm2, [2], {}, nil]
+prepend: [:mm, :mm1, [], {}, nil]
+extend: [:mm, :mm2, [4], {}, nil]
+mm in module: [:from_module, :dd, [1]]
+private mm: [:priv, :pp1, []]
+mm calls super: NoMethodError(:s1): super: no superclass method 's1' for an instance of Sup
+mm calls super arg: NoMethodError(:s9): undefined method 's9' for an instance of Sup
+BasicObject mm: [:bo, :b2, [2]]
+BasicObject none: NoMethodError(:b2): super: no superclass method 'b2' for an instance of BO2
+none: NoMethodError(:n1): super: no superclass method 'n1' for an instance of N
+none args: NoMethodError(:n2): super: no superclass method 'n2' for an instance of N
+none sing: NoMethodError(:n3): super: no superclass method 'n3' for class N
+none dm: NoMethodError(:n4): super: no superclass method 'n4' for an instance of N
+none dmblk: NoMethodError(:n5): super: no superclass method 'n5' for an instance of N
+none alias: NoMethodError(:n1): super: no superclass method 'n1' for an instance of N
+none priv: NoMethodError(:n7): super: no superclass method 'n7' for an instance of N
+none recv: [N, :n1, []]
+none anon: NoMethodError(:q): super: no superclass method 'q' for an instance of #<Class:XX>
+none nil: NoMethodError(:foo): super: no superclass method 'foo' for nil
+none true: NoMethodError(:foo): super: no superclass method 'foo' for true
+none module: NoMethodError(:zz): super: no superclass method 'zz' for module Mo
+none main: NoMethodError(:mainm): super: no superclass method 'mainm' for main
+none struct: NoMethodError(:q): super: no superclass method 'q' for an instance of S
+refined: [:mm, :rr, [1], {}, nil]
+refined(): [:mm, :r2, [], {}, nil]
+refined str: NoMethodError(:srr): super: no superclass method 'srr' for an instance of String
+refined mm: [:mm, :e, [], {}, nil]
+refined mm call: [:mm, :nope, [], {}, nil]
+undef mm: NoMethodError(:u): super: no superclass method 'u' for an instance of U
+undef parent: [:mm, :pu, [], {}, nil]
+later 0: [[NoMethodError, NoMethodError], [NoMethodError, NoMethodError], [NoMethodError, NoMethodError]]
+later mm: [[[:late, :l, []], [:late, :l2, [3]]], [[:late, :l, []], [:late, :l2, [3]]], [[:late, :l, []], [:late, :l2, [3]]]]
+later parent: [[:parent, [:parent, 3]], [:parent, [:parent, 3]], [:parent, [:parent, 3]]]
+parent gone: [[[:late, :l, []], [:parent, 3]], [[:late, :l, []], [:parent, 3]], [[:late, :l, []], [:parent, 3]]]
+nearer mm: [[[:nearer, :l], [:parent, 3]], [[:nearer, :l], [:parent, 3]], [[:nearer, :l], [:parent, 3]]]
+mm gone: [[NoMethodError, [:parent, 3]], [NoMethodError, [:parent, 3]], [NoMethodError, [:parent, 3]]]
+module later: [[:in_module, [:parent, 3]], [:in_module, [:parent, 3]], [:in_module, [:parent, 3]]]
+singleton mm: [[[:single, :l], [:single, :l2]], [[:single, :l], [:single, :l2]], [[:single, :l], [:single, :l2]]]
+break: 101
+return: 201
+ensure: [[:mm, :ens, [], {}, nil], 1]
+caller: [["136:in 'Loc#method_missing'", "136:in 'Loc#lo'", "137:in 'block in <main>'"], :method_missing, :method_missing]
+bt: ["138:in 'Loc2#method_missing'", "138:in 'Loc2#lo'"]
+bt none: ["140:in 'NBT#lo'", "141:in 'block in <main>'", "5:in 'Object#t'"]
+mm arity: ArgumentError: wrong number of arguments (given 2, expected 1)
+mutated: [:mm, :m, [2, 2, 9], {}, nil]
+kw: [[], {a: 1}]
+hash: [[{a: 1}], {}]
+splat hash: [[{a: 1}], {}]
+r2k: [[1], {a: 1}]
+kw to rest: [{a: 1}]
+no kw to rest: []
+respond_to: false
+defined: nil
+defined parent: "super"
+init: ArgumentError: wrong number of arguments (given 1, expected 0)
+method_missing super none: NoMethodError(:foo): undefined method 'foo' for an instance of #<Class:XX>
+mm super renamed: NoMethodError(:other): undefined method 'other' for an instance of Q
+many: true
+prepend chain: [:pre, [:own, [:mm, :w, [], {}, nil]]]
+Comparable: nil
+to_s: [:mm, :to_str, [], {}, nil]
+freeze: [:mm, :z, [], {}, nil]
+instance_exec: [:mm, :y, [], {}, nil]
+class_eval def: [:mm, :ce, [4], {}, nil]
+eval super: [[:mm, :ev, [1], {}, nil], [:mm, :ez, [2], {}, nil]]
+fiber: [:mm, :z, [], {}, nil]
+thread: [:mm, :z, [], {}, nil]
+ractor: :q
+lambda method: [:mm, :lm, [1], {}, nil]
+dm zsuper block args: [:mm, :q, [1], {}, 8]
+dm from method: 0
+mm super in a block: NoMethodError(:go): super: no superclass method 'go' for an instance of #<Class:XX>
+mm super in blocks: NoMethodError(:go): super: no superclass method 'go' for an instance of #<Class:XX>
+mm super in a lambda: NoMethodError(:go): super: no superclass method 'go' for an instance of #<Class:XX>
+mm super in a string: NoMethodError(:go): super: no superclass method 'go' for an instance of #<Class:XX>
+mm super in a block, call: NoMethodError(:nope): undefined method 'nope' for an instance of #<Class:XX>
+mm calls other: NoMethodError(:other): undefined method 'other' for an instance of #<Class:XX>
+mm calls other in a block: NoMethodError(:other): undefined method 'other' for an instance of #<Class:XX>
+mm super to mm: NoMethodError(:go): super: no superclass method 'go' for an instance of #<Class:XX>
+mm super to mm, call: NoMethodError(:nope): undefined method 'nope' for an instance of #<Class:XX>
+mm by define_method: NoMethodError(:go): super: no superclass method 'go' for an instance of #<Class:XX>

@@ -1,0 +1,480 @@
+a class body, direct: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a class body, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a class body, __send__: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a class body, public_send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a class body, Method#call: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a class body, bind_call: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a class body, Method#to_proc: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a class body, Symbol#to_proc: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a class body, in a block: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a class body, in a lambda: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a class body, class_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a class body, class_eval, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a class body, class_eval, private: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a class body, class_eval a string: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a class body, instance_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a class body, instance_eval, private: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a class body, another class: Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic
+a class body, self: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a class body, self, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a class body, self, public_send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a class body, self, Method#call: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a class body, self, eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a private body, direct: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body, send: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body, __send__: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body, public_send: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body, Method#call: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body, bind_call: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body, Method#to_proc: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body, Symbol#to_proc: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body, in a block: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body, in a lambda: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body, class_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a private body, class_eval, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a private body, class_eval, private: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body, class_eval a string: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body, instance_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a private body, instance_eval, private: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a private body, another class: Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic
+a private body, self: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body, self, send: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body, self, public_send: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body, self, Method#call: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body, self, eval: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a protected body, direct: Cprotected Cprotected Cprotected Cprotected Cprotected Cprotected Cpublic
+a protected body, send: Cprotected Cprotected Cprotected Cprotected Cprotected Cprotected Cpublic
+a protected body, __send__: Cprotected Cprotected Cprotected Cprotected Cprotected Cprotected Cpublic
+a protected body, public_send: Cprotected Cprotected Cprotected Cprotected Cprotected Cprotected Cpublic
+a protected body, Method#call: Cprotected Cprotected Cprotected Cprotected Cprotected Cprotected Cpublic
+a protected body, bind_call: Cprotected Cprotected Cprotected Cprotected Cprotected Cprotected Cpublic
+a protected body, Method#to_proc: Cprotected Cprotected Cprotected Cprotected Cprotected Cprotected Cpublic
+a protected body, Symbol#to_proc: Cprotected Cprotected Cprotected Cprotected Cprotected Cprotected Cpublic
+a protected body, in a block: Cprotected Cprotected Cprotected Cprotected Cprotected Cprotected Cpublic
+a protected body, in a lambda: Cprotected Cprotected Cprotected Cprotected Cprotected Cprotected Cpublic
+a protected body, class_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a protected body, class_eval, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a protected body, class_eval, private: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a protected body, class_eval a string: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a protected body, instance_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a protected body, instance_eval, private: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a protected body, another class: Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic
+a protected body, self: Cprotected Cprotected Cprotected Cprotected Cprotected Cprotected Cpublic
+a protected body, self, send: Cprotected Cprotected Cprotected Cprotected Cprotected Cprotected Cpublic
+a protected body, self, public_send: Cprotected Cprotected Cprotected Cprotected Cprotected Cprotected Cpublic
+a protected body, self, Method#call: Cprotected Cprotected Cprotected Cprotected Cprotected Cprotected Cpublic
+a protected body, self, eval: Cprotected Cprotected Cprotected Cprotected Cprotected Cprotected Cpublic
+a public body, direct: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public body, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public body, __send__: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public body, public_send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public body, Method#call: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public body, bind_call: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public body, Method#to_proc: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public body, Symbol#to_proc: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public body, in a block: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public body, in a lambda: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public body, class_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public body, class_eval, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public body, class_eval, private: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a public body, class_eval a string: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a public body, instance_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public body, instance_eval, private: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public body, another class: Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic
+a public body, self: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public body, self, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public body, self, public_send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public body, self, Method#call: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public body, self, eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+another private body, direct: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+another private body, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+another private body, __send__: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+another private body, public_send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+another private body, Method#call: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+another private body, bind_call: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+another private body, Method#to_proc: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+another private body, Symbol#to_proc: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+another private body, in a block: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+another private body, in a lambda: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+another private body, class_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+another private body, class_eval, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+another private body, class_eval, private: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+another private body, class_eval a string: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+another private body, instance_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+another private body, instance_eval, private: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+another private body, another class: Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic
+another private body, self: Zprivate Zprivate Zprivate Zprivate Zprivate Zprivate Zpublic
+another private body, self, send: Zprivate Zprivate Zprivate Zprivate Zprivate Zprivate Zpublic
+another private body, self, public_send: Zprivate Zprivate Zprivate Zprivate Zprivate Zprivate Zpublic
+another private body, self, Method#call: Zprivate Zprivate Zprivate Zprivate Zprivate Zprivate Zpublic
+another private body, self, eval: Zprivate Zprivate Zprivate Zprivate Zprivate Zprivate Zpublic
+a module_function body, direct: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module_function body, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module_function body, __send__: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module_function body, public_send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module_function body, Method#call: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module_function body, bind_call: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module_function body, Method#to_proc: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module_function body, Symbol#to_proc: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module_function body, in a block: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module_function body, in a lambda: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module_function body, class_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module_function body, class_eval, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module_function body, class_eval, private: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a module_function body, class_eval a string: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a module_function body, instance_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module_function body, instance_eval, private: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module_function body, another class: Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic
+a module_function body, self: Yprivate Yprivate Yprivate Yprivate Yprivate+Y.public TypeError Ypublic
+a module_function body, self, send: Yprivate Yprivate Yprivate Yprivate Yprivate+Y.public TypeError Ypublic
+a module_function body, self, public_send: Yprivate Yprivate Yprivate Yprivate Yprivate+Y.public TypeError Ypublic
+a module_function body, self, Method#call: Yprivate Yprivate Yprivate Yprivate Yprivate+Y.public TypeError Ypublic
+a module_function body, self, eval: Yprivate Yprivate Yprivate Yprivate Yprivate+Y.public TypeError Ypublic
+a singleton body, direct: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a singleton body, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a singleton body, __send__: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a singleton body, public_send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a singleton body, Method#call: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a singleton body, bind_call: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a singleton body, Method#to_proc: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a singleton body, Symbol#to_proc: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a singleton body, in a block: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a singleton body, in a lambda: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a singleton body, class_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a singleton body, class_eval, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a singleton body, class_eval, private: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a singleton body, class_eval a string: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a singleton body, instance_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a singleton body, instance_eval, private: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a singleton body, another class: Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic
+a private body's block, direct: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body's block, send: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body's block, __send__: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body's block, public_send: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body's block, Method#call: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body's block, bind_call: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body's block, Method#to_proc: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body's block, Symbol#to_proc: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body's block, in a block: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body's block, in a lambda: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body's block, class_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a private body's block, class_eval, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a private body's block, class_eval, private: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body's block, class_eval a string: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body's block, instance_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a private body's block, instance_eval, private: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a private body's block, another class: Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic
+a private body's block, self: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body's block, self, send: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body's block, self, public_send: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body's block, self, Method#call: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a private body's block, self, eval: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+an instance method, direct: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+an instance method, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+an instance method, __send__: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+an instance method, public_send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+an instance method, Method#call: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+an instance method, bind_call: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+an instance method, Method#to_proc: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+an instance method, Symbol#to_proc: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+an instance method, in a block: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+an instance method, in a lambda: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+an instance method, class_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+an instance method, class_eval, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+an instance method, class_eval, private: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+an instance method, class_eval a string: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+an instance method, instance_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+an instance method, instance_eval, private: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+an instance method, another class: Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic
+a module function, direct: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module function, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module function, __send__: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module function, public_send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module function, Method#call: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module function, bind_call: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module function, Method#to_proc: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module function, Symbol#to_proc: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module function, in a block: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module function, in a lambda: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module function, class_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module function, class_eval, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module function, class_eval, private: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a module function, class_eval a string: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a module function, instance_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module function, instance_eval, private: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a module function, another class: Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic
+the top level, direct: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, direct, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, send, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, __send__: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, __send__, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, public_send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, public_send, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, Method#call: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, Method#call, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, bind_call: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, bind_call, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, Method#to_proc: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, Method#to_proc, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, Symbol#to_proc: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, Symbol#to_proc, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, in a block: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, in a block, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, in a lambda: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, in a lambda, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, class_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, class_eval, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, class_eval, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, class_eval, send, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, class_eval, private: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+the top level, class_eval, private, required: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+the top level, class_eval a string: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+the top level, class_eval a string, required: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+the top level, instance_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, instance_eval, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, instance_eval, private: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, instance_eval, private, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+the top level, another class: Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic
+the top level, another class, required: Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic
+a top-level block, direct: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, direct, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, send, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, __send__: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, __send__, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, public_send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, public_send, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, Method#call: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, Method#call, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, bind_call: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, bind_call, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, Method#to_proc: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, Method#to_proc, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, Symbol#to_proc: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, Symbol#to_proc, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, in a block: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, in a block, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, in a lambda: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, in a lambda, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, class_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, class_eval, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, class_eval, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, class_eval, send, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, class_eval, private: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a top-level block, class_eval, private, required: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a top-level block, class_eval a string: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a top-level block, class_eval a string, required: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a top-level block, instance_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, instance_eval, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, instance_eval, private: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, instance_eval, private, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level block, another class: Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic
+a top-level block, another class, required: Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic
+a top-level method, direct: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, direct, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, send, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, __send__: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, __send__, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, public_send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, public_send, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, Method#call: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, Method#call, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, bind_call: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, bind_call, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, Method#to_proc: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, Method#to_proc, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, Symbol#to_proc: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, Symbol#to_proc, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, in a block: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, in a block, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, in a lambda: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, in a lambda, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, class_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, class_eval, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, class_eval, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, class_eval, send, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, class_eval, private: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a top-level method, class_eval, private, required: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a top-level method, class_eval a string: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a top-level method, class_eval a string, required: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a top-level method, instance_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, instance_eval, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, instance_eval, private: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, instance_eval, private, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a top-level method, another class: Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic
+a top-level method, another class, required: Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic
+a public top level, direct: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, direct, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, send, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, __send__: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, __send__, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, public_send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, public_send, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, Method#call: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, Method#call, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, bind_call: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, bind_call, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, Method#to_proc: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, Method#to_proc, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, Symbol#to_proc: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, Symbol#to_proc, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, in a block: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, in a block, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, in a lambda: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, in a lambda, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, class_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, class_eval, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, class_eval, send: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, class_eval, send, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, class_eval, private: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a public top level, class_eval, private, required: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a public top level, class_eval a string: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a public top level, class_eval a string, required: Cprivate Cprivate Cprivate Cprivate Cprivate Cprivate Cpublic
+a public top level, instance_eval: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, instance_eval, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, instance_eval, private: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, instance_eval, private, required: Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic Cpublic
+a public top level, another class: Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic
+a public top level, another class, required: Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic Dpublic
+-- a bare private, protected, public and module_function
+module private, direct: private private private private private private private public private
+module private, send: private private private private private private private public private
+module private, __send__: private private private private private private private public private
+module private, Method#call: private private private private private private private public private
+module private, bind_call: private private private private private private private public private
+module private, Method#to_proc: private private private private private private private public private
+module private, Symbol#to_proc: NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError
+module private, in a block: private private private private private private private public private
+module private, in a lambda: private private private private private private private public private
+module private, class_eval: public public public public public public public public public
+module private, a string: public public public public public public public public public
+module private, another module: private private private private private private private public private
+module protected, direct: protected protected protected protected protected protected protected public protected
+module protected, send: protected protected protected protected protected protected protected public protected
+module protected, __send__: protected protected protected protected protected protected protected public protected
+module protected, Method#call: protected protected protected protected protected protected protected public protected
+module protected, bind_call: protected protected protected protected protected protected protected public protected
+module protected, Method#to_proc: protected protected protected protected protected protected protected public protected
+module protected, Symbol#to_proc: NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError
+module protected, in a block: protected protected protected protected protected protected protected public protected
+module protected, in a lambda: protected protected protected protected protected protected protected public protected
+module protected, class_eval: public public public public public public public public public
+module protected, a string: public public public public public public public public public
+module protected, another module: protected protected protected protected protected protected protected public protected
+module public, direct: public public public public public public public public public
+module public, send: public public public public public public public public public
+module public, __send__: public public public public public public public public public
+module public, Method#call: public public public public public public public public public
+module public, bind_call: public public public public public public public public public
+module public, Method#to_proc: public public public public public public public public public
+module public, Symbol#to_proc: NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError
+module public, in a block: public public public public public public public public public
+module public, in a lambda: public public public public public public public public public
+module public, class_eval: private private private private private private private public private
+module public, a string: private private private private private private private public private
+module public, another module: public public public public public public public public public
+module module_function, direct: private+singleton private+singleton private+singleton private private private private public private+singleton
+module module_function, send: private+singleton private+singleton private+singleton private private private private public private+singleton
+module module_function, __send__: private+singleton private+singleton private+singleton private private private private public private+singleton
+module module_function, Method#call: private+singleton private+singleton private+singleton private private private private public private+singleton
+module module_function, bind_call: private+singleton private+singleton private+singleton private private private private public private+singleton
+module module_function, Method#to_proc: private+singleton private+singleton private+singleton private private private private public private+singleton
+module module_function, Symbol#to_proc: NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError
+module module_function, in a block: private+singleton private+singleton private+singleton private private private private public private+singleton
+module module_function, in a lambda: private+singleton private+singleton private+singleton private private private private public private+singleton
+module module_function, class_eval: public public public public public public public public public
+module module_function, a string: public public public public public public public public public
+module module_function, another module: private+singleton private+singleton private+singleton private private private private public private+singleton
+class private, direct: private private private private private private private public private
+class private, send: private private private private private private private public private
+class private, __send__: private private private private private private private public private
+class private, Method#call: private private private private private private private public private
+class private, bind_call: private private private private private private private public private
+class private, Method#to_proc: private private private private private private private public private
+class private, Symbol#to_proc: NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError
+class private, in a block: private private private private private private private public private
+class private, in a lambda: private private private private private private private public private
+class private, class_eval: public public public public public public public public public
+class private, a string: public public public public public public public public public
+class private, another module: private private private private private private private public private
+class protected, direct: protected protected protected protected protected protected protected public protected
+class protected, send: protected protected protected protected protected protected protected public protected
+class protected, __send__: protected protected protected protected protected protected protected public protected
+class protected, Method#call: protected protected protected protected protected protected protected public protected
+class protected, bind_call: protected protected protected protected protected protected protected public protected
+class protected, Method#to_proc: protected protected protected protected protected protected protected public protected
+class protected, Symbol#to_proc: NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError
+class protected, in a block: protected protected protected protected protected protected protected public protected
+class protected, in a lambda: protected protected protected protected protected protected protected public protected
+class protected, class_eval: public public public public public public public public public
+class protected, a string: public public public public public public public public public
+class protected, another module: protected protected protected protected protected protected protected public protected
+class public, direct: public public public public public public public public public
+class public, send: public public public public public public public public public
+class public, __send__: public public public public public public public public public
+class public, Method#call: public public public public public public public public public
+class public, bind_call: public public public public public public public public public
+class public, Method#to_proc: public public public public public public public public public
+class public, Symbol#to_proc: NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError NoMethodError
+class public, in a block: public public public public public public public public public
+class public, in a lambda: public public public public public public public public public
+class public, class_eval: private private private private private private private public private
+class public, a string: private private private private private private private public private
+class public, another module: public public public public public public public public public
+-- Object, hooks and names converted with to_str
+["public", "public", "public", "private"]
+[[:h1, true], [:h1=, true], [:h2, true]]
+"private"
+"public"
+"public"
+-- blocks in a singleton body, which return past it
+[:after, :again, :defined, :in_each, :in_eval, :in_lambda, :in_proc, :nested, :reader]
+[:first, :go]
+[:make]
+[:in_each, :in_lambda]
+[:in_lambda, :open, :reader]
+[:hidden]
+[:hidden]
+-- eval strings
+class T; eval('private; def a; end; attr_reader :b; [1].each { def c; end }'); def d; end; end: [[:a, :b, :c], []]
+module T; eval('module_function; def a; end; [1].each { def b; end }'); def c; end; end: [[:a, :b], [:a, :b]]
+module T; eval('[1].each { module_function }; def a; end'); def b; end; end: [[:a], [:a]]
+class T; eval('[1].each { private }; def a; end'); def b; end; end: [[:a], []]
+class T; private; eval('public; def a; end; [1].each { def b; end }'); def c; end; end: [[:c], []]
+class T; private; eval('def a; end; [1].each { def b; end; public }; def c; end'); def d; end; end: [[:a, :b, :d], []]
+eval('class T; private; def a; end; [1].each { def b; end; public }; def c; end; end'): [[:a, :b], []]
+eval('class T; [1].each { private }; def a; end; eval(%q(public; def b; end)); def c; end; end'): [[:a, :c], []]
+eval('class T; def self.go = [1].each { def a; end }; private; go; def b; end; end'): [[:b], [:go]]
+class T; def self.go = proc { def a; end }; P = go; private; P.call; def b; end; end: [[:b], [:go]]
+class T; [1].each { eval('private; def a; end'); def b; end }; def c; end; end: [[:a], []]
+-- every file has a default of its own
+require_inner: "private" "private" "private" "private" "private" "private" "public" "public"
+require_outer: "public" "public" "public" "public" "public" "public" "public" "public"
+require_setter: "public" "public" "public" "public" "public" "public" "public" "public"
+require_after: "private" "private" "private" "private" "private" "private" "public" "public"
+require_later: "private" "private" "private" "private" "private" "private" "public" "public"
+load_inner: "private" "private" "private" "private" "private" "private" "public" "public"
+load_outer: "public" "public" "public" "public" "public" "public" "public" "public"
+load_setter: "public" "public" "public" "public" "public" "public" "public" "public"
+load_after: "private" "private" "private" "private" "private" "private" "public" "public"
+load_later: "private" "private" "private" "private" "private" "private" "public" "public"
+true
+wraps: "public" "public" "public" "public" "public" "public" "public" "public"
+-- a block called from another file
+"public"
+"private"
+"public"
+"private"
+"private"
+"public"
+"private"
+"public"
+-- a block called after its file has finished
+"public"
+"private"
+"private"
+"public"
+"public"

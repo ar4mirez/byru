@@ -1,6 +1,7 @@
-//! Scripts that must print what ruby 4.0.9 prints with `-W0`, which is the
+//! Scripts that must print what ruby 4.0 prints with `-W0`, which is the
 //! `.out` beside each in `fixtures/recorded/`: what activesupport's own test
-//! suite met last in the engine and the core library (#130).
+//! suite met last in the engine and the core library (#130), and what a default
+//! Rails app met (#131).
 
 use std::path::Path;
 use std::process::Command;
@@ -123,4 +124,26 @@ fn warn_is_the_engines_own_beside_rubygems() {
 #[test]
 fn parameters_have_the_names_ruby_gives_them() {
     prints_what_ruby_does("parameters");
+}
+
+/// The default visibility a method defined by name takes, and what sets it, by
+/// every route and from every kind of caller (#131).
+#[test]
+fn a_method_defined_by_name_takes_its_callers_default_visibility() {
+    prints_what_ruby_does("default_visibility");
+    prints_what_ruby_does_compiled("default_visibility");
+}
+
+/// `super` with nothing above it, from every kind of method (#131).
+#[test]
+fn super_with_nothing_above_it_calls_method_missing() {
+    prints_what_ruby_does("super_method_missing");
+    prints_what_ruby_does_compiled("super_method_missing");
+}
+
+/// A constant whose autoload raised is an autoload still (#131).
+#[test]
+fn an_autoload_that_raises_leaves_the_constant_an_autoload() {
+    prints_what_ruby_does("autoload_raise");
+    prints_what_ruby_does_compiled("autoload_raise");
 }

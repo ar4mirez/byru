@@ -389,6 +389,8 @@ struct Call {
     /// Both measured on ruby 4.0.6. A block takes the value from the frame it
     /// was written in — the one its `home` link already names — and a method
     /// body starts public, which is the whole difference between those lines.
+    /// Read it through [`default_at`], which finds the body of a block whose
+    /// home is not the body it was written in.
     scope_default: ScopeDefault,
     /// The lexical scope this frame's code was written in: the enclosing
     /// `class`/`module` chain, which is what a bare constant resolves against.
@@ -1716,6 +1718,19 @@ fn reflect_native(
             let module = module_arg(scope, 0)?;
             let name = symbol_arg(1)?;
             let value = arg(2);
+            // A constant put back, not assigned: `[path, line]`, or `[]` for
+            // one the program did not place.
+            let kept = match arg(3) {
+                Value::NIL => None,
+                at => array_elements(scope, at),
+            };
+            let position = match kept.as_deref() {
+                None => position,
+                Some(&[path, line]) => string_bytes(scope, path)
+                    .zip(line.as_fixnum().and_then(|line| i32::try_from(line).ok()))
+                    .map(|(path, line)| (Arc::from(String::from_utf8_lossy(&path)), line)),
+                Some(_) => None,
+            };
             scope.const_set_at(module, name, value, position);
             // `m.const_set(:X, Module.new)` names the module, as `X = ...` would.
             name_if_anonymous(scope, module, name, value);
@@ -1753,7 +1768,14 @@ fn reflect_native(
         ReflectOp::ConstRemove => {
             let module = module_arg(scope, 0)?;
             let name = symbol_arg(1)?;
-            match scope.const_remove(module, name) {
+            // Privacy is the name's, and stays when only the value goes: an
+            // autoload whose file raised is private still.
+            let hidden = arg(2) == Value::TRUE && scope.classes().const_is_private(module, name);
+            let removed = scope.const_remove(module, name);
+            if hidden {
+                scope.classes_mut().mark_const_private(module, name);
+            }
+            match removed {
                 Some(value) => new_array(scope, &[value]),
                 None => Value::NIL,
             }
@@ -4290,7 +4312,7 @@ fn run<'h>(
                         let iseq = Arc::clone(&frames[top].iseq.children[child as usize]);
                         let symbol = frames[top].iseq.symbol_ids()[name as usize];
                         let cref = frames[top].cref;
-                        let default = frames[top].scope_default;
+                        let default = default_at(&frames, top);
                         if scope.classes().cref_refuses_def(cref) {
                             return Err(Error::raise("TypeError", "can't define singleton"));
                         }
@@ -4814,27 +4836,18 @@ fn run<'h>(
                         }
                         // Reassigning is allowed and Ruby says so (#268). The
                         // frame is pushed last, so it runs first.
-                        //
-                        // ponytail: CRuby follows with "previous definition
-                        // of X was here", at the first assignment's line.
-                        // `Classes::const_location` now has that line; the
-                        // second warning is still to write.
-                        if redefined {
-                            let message = format!(
-                                "already initialized constant {}",
-                                qualified_name(scope, target, symbol)
-                            );
-                            if let Some(unwind) = vm_warn(
+                        if redefined
+                            && let Some(unwind) = warn_reassigned(
                                 scope,
                                 &mut stack,
                                 &mut frames,
                                 proc_class,
                                 &mut ids,
-                                &message,
-                                false,
-                            )? {
-                                return Ok(Step::Unwind(unwind));
-                            }
+                                target,
+                                symbol,
+                            )?
+                        {
+                            return Ok(Step::Unwind(unwind));
                         }
                     }
 
@@ -8209,8 +8222,9 @@ fn dispatch<'h>(
             let Some(method) = found else {
                 // A `method_missing` of the program's own answers instead
                 // (#28), which is also what keeps a missing method from
-                // being recorded as a gap: it is not one.
-                if !is_super && let Some(redirected) = to_method_missing(scope, class, &call) {
+                // being recorded as a gap: it is not one. `super` with nothing
+                // above it asks too, under the running method's name.
+                if let Some(redirected) = to_method_missing(scope, class, &call) {
                     return dispatch(scope, stack, frames, redirected, proc_class, ids);
                 }
                 // Ruby's answer for a method that is not there, as an ordinary
@@ -10869,7 +10883,8 @@ fn to_method_missing(
         keywords: call.keywords.clone(),
         block: call.block,
         block_is_literal: call.block_is_literal,
-        cref: call.cref,
+        // Found without the caller's refinements, as CRuby finds it.
+        cref: CrefId::ROOT,
         // `method_missing` is private, and calling it is the VM's doing, not
         // the caller's.
         implicit_self: true,
@@ -10879,6 +10894,58 @@ fn to_method_missing(
         owner: None,
         defined_as: None,
     })
+}
+
+/// Whether the program's `method_missing` now running answers for a `super`
+/// with nothing above it, so that passing the name on to
+/// `BasicObject#method_missing` raises what that `super` would have. Read off
+/// the call that reached it, below any `super` from one `method_missing` to
+/// another.
+#[cold]
+#[inline(never)]
+fn missed_by_super(frames: &[Call]) -> bool {
+    let missing = Some(crate::shared::symbols::intern("method_missing"));
+    let mut running = frames
+        .iter()
+        .rposition(|frame| frame.defined_as == missing && !is_internal(&frame.iseq));
+    while let Some(caller) = running
+        .and_then(|at| method_frame(frames, at))
+        .and_then(|method| method.checked_sub(1))
+    {
+        let insn = frames[caller].iseq.insns.get(frame_insn(frames, caller));
+        if !matches!(insn, Some(Insn::Super(_))) {
+            return false;
+        }
+        if frames[caller].defined_as != missing {
+            return true;
+        }
+        running = Some(caller);
+    }
+    false
+}
+
+/// The frame of the method the code at `at` was written in, if it is still on
+/// the stack. A lambda is its own home, so it is found by the body it is in.
+fn method_frame(frames: &[Call], mut at: usize) -> Option<usize> {
+    loop {
+        let frame = &frames[at];
+        if frame.home != frame.id {
+            at = find_frame(frames, frame.home)?;
+            continue;
+        }
+        let around = frames[..at].iter().rposition(|below| {
+            below.defined_as == frame.defined_as
+                && below
+                    .iseq
+                    .children
+                    .iter()
+                    .any(|child| std::ptr::eq::<Iseq>(&**child, &*frame.iseq))
+        });
+        match around {
+            Some(around) => at = around,
+            None => return Some(at),
+        }
+    }
 }
 
 /// The object a singleton class belongs to, or nil for one that is not.
@@ -11457,6 +11524,55 @@ fn autoloading_elsewhere(
     let key = Value::symbol(name);
     let me = Value::fixnum(threads::current(scope) as i64).unwrap_or(Value::NIL);
     Ok(symbol_key_get(scope, loading, key).is_some_and(|thread| thread != me))
+}
+
+/// Warn that `owner::name` had a value before the assignment just made.
+///
+/// ponytail: CRuby follows with "previous definition of X was here", at the
+/// first assignment's line. `Classes::const_location` now has that line; the
+/// second warning is still to write.
+#[cold]
+#[inline(never)]
+fn warn_reassigned<'h>(
+    scope: &mut HandleScope<'h>,
+    stack: &mut Stack,
+    frames: &mut Vec<Call>,
+    proc_class: Handle<'h>,
+    ids: &mut u64,
+    owner: ClassId,
+    name: SymbolId,
+) -> Result<Option<Unwind>, Error> {
+    if autoloading_here(scope, owner, name) {
+        return Ok(None);
+    }
+    let message = format!(
+        "already initialized constant {}",
+        qualified_name(scope, owner, name)
+    );
+    vm_warn(scope, stack, frames, proc_class, ids, &message, false)
+}
+
+/// Whether this thread is running the autoload of `name` on `owner`, which a
+/// reference to it started. Until the file has loaded, its value is the
+/// autoload's and not yet the constant's, so CRuby assigns it again silently.
+#[cold]
+#[inline(never)]
+fn autoloading_here(scope: &mut HandleScope<'_>, owner: ClassId, name: SymbolId) -> bool {
+    if !scope.autoloads(name) {
+        return false;
+    }
+    let module = scope.class_object(owner);
+    let key = Value::symbol(name);
+    let mut under = |table: &str| {
+        let table = ivar_get(scope, module, symbol(table)).ok()?;
+        if table.is_nil() {
+            return None;
+        }
+        symbol_key_get(scope, table, key)
+    };
+    let held = under("@__autoload_held__") == Some(Value::TRUE);
+    let thread = under("@__autoloading__");
+    held && thread == Value::fixnum(threads::current(scope) as i64)
 }
 
 /// Whether a constant reference that found nothing would autoload: an entry
@@ -13603,6 +13719,108 @@ fn program_position(frames: &[Call]) -> Option<(Arc<str>, i32)> {
         .rev()
         .find(|frame| !is_internal(&frame.iseq))
         .and_then(frame_position)
+}
+
+/// The frame whose default visibility a primitive called from here reads or
+/// sets. A core method written in Ruby is one CRuby writes in C, which has no
+/// default of its own, so `method(:private).call` and `attr` reach the body
+/// that called them. The core library's own class bodies do have one.
+fn visibility_frame(frames: &[Call]) -> Option<usize> {
+    frames
+        .iter()
+        .rposition(|frame| frame.owner.is_none() || !is_internal(&frame.iseq))
+}
+
+/// The default visibility where the frame at `at` is running.
+///
+/// A block took its own from its home, the frame its `return` leaves. That is
+/// not the body it was written in when it is in a `class << self` body, a
+/// block given to `class_eval` or an `eval` string: they have a default of
+/// their own and no home. So the body is found by its scope instead. A lambda
+/// is its own home, and in a method it has the method's owner.
+///
+/// ponytail: a file that has finished leaves no default behind, so what its
+/// blocks define later is public, where CRuby has the file's own. Keeping the
+/// default with the scope, as CRuby does, would answer it.
+#[cold]
+#[inline(never)]
+fn default_at(frames: &[Call], at: usize) -> ScopeDefault {
+    let frame = &frames[at];
+    let body = body_of(frames, at);
+    let homes_in_the_body = if frame.home == frame.id {
+        frame.owner.is_some()
+    } else {
+        match find_frame(frames, frame.home) {
+            Some(home) => home >= body && frames[home].cref == frame.cref,
+            // The method it was written in has returned.
+            None => frame.home != 0,
+        }
+    };
+    if homes_in_the_body {
+        frame.scope_default
+    } else {
+        frames[body].scope_default
+    }
+}
+
+/// The frame of the body the one at `at` was written in: the first to have
+/// its scope, or the file or `eval` string it is in. Every file shares one
+/// scope, and a string its caller's, so frames of any other source are passed
+/// over: with its own finished, the one at `at` is all that is left.
+fn body_of(frames: &[Call], at: usize) -> usize {
+    let iseq = &frames[at].iseq;
+    let mut body = at;
+    for below in (0..=at).rev() {
+        let outer = &frames[below];
+        if outer.cref == frames[at].cref
+            && outer.iseq.from_eval == iseq.from_eval
+            && outer.iseq.path == iseq.path
+        {
+            body = below;
+            if outer.iseq.own_default {
+                break;
+            }
+        }
+    }
+    body
+}
+
+/// The visibility a method defined on `target` by name (`attr_reader`,
+/// `define_method`) takes from its caller: the caller's default when it is
+/// `target`'s own body, with `target` as `self`, and public from anywhere
+/// else. CRuby's `rb_vm_cref_in_context`.
+fn default_for(scope: &mut HandleScope<'_>, frames: &[Call], target: ClassId) -> ScopeDefault {
+    let Some(at) = visibility_frame(frames) else {
+        return ScopeDefault::Public;
+    };
+    let frame = &frames[at];
+    if scope.classes().cref_class(frame.cref) == target
+        && class_id_of(scope, frame.receiver) == Some(target)
+    {
+        default_at(frames, at)
+    } else {
+        ScopeDefault::Public
+    }
+}
+
+/// A bare `private`, `module_function` and the rest: the default of the body
+/// they were called in.
+///
+/// Written in a block, it is the enclosing body's all the same:
+/// `1.times { private }` makes the `def`s after the block private. The body is
+/// the frames of this lexical scope. Measured. A file and an `eval` string
+/// share a scope with others and are the exception: a `private` stays in it.
+fn set_default(frames: &mut [Call], default: ScopeDefault) {
+    let Some(at) = visibility_frame(frames) else {
+        return;
+    };
+    let cref = frames[at].cref;
+    let body = body_of(frames, at);
+    for inner in body..frames.len() {
+        if frames[inner].cref == cref && body_of(frames, inner) == body {
+            frames[inner].scope_default = default;
+        }
+    }
 }
 
 fn program_cref(frames: &[Call]) -> Option<CrefId> {
@@ -16286,7 +16504,11 @@ fn native_call<'h>(
                     operands: "a name that is not a Symbol",
                 })?;
             let args = call.args.get(1).copied().unwrap_or(Value::NIL);
-            let exception = no_method_error(scope, call.receiver, name, &[]);
+            let exception = if missed_by_super(frames) {
+                super_missing_error(scope, call.receiver, name, &[])
+            } else {
+                no_method_error(scope, call.receiver, name, &[])
+            };
             let exception = scope.root(exception);
             let object = scope.get(exception);
             ivar_set(scope, object, symbol("@args"), args)?;
@@ -16442,18 +16664,15 @@ fn native_call<'h>(
                     | "initialize_dup"
                     | "respond_to_missing?"
             );
+            let default = if singleton {
+                ScopeDefault::Public
+            } else {
+                default_for(scope, frames, target)
+            };
             let visibility = if always_private {
                 Visibility::Private
-            } else if !singleton
-                && frames
-                    .last()
-                    .is_some_and(|frame| scope.classes().cref_class(frame.cref) == target)
-            {
-                frames
-                    .last()
-                    .map_or(Visibility::Public, |frame| frame.scope_default.visibility())
             } else {
-                Visibility::Public
+                default.visibility()
             };
             // A frozen module, or a frozen object's singleton: CRuby's
             // message names the frozen object, measured.
@@ -16471,11 +16690,7 @@ fn native_call<'h>(
             // Under a bare `module_function` in the module's own body, the
             // method is a module function too: private here, public on the
             // singleton. Measured.
-            let module_function = !singleton
-                && frames.last().is_some_and(|frame| {
-                    frame.scope_default == ScopeDefault::ModuleFunction
-                        && scope.classes().cref_class(frame.cref) == target
-                });
+            let module_function = default == ScopeDefault::ModuleFunction;
             // A method's body keeps the name it was defined under, which
             // `original_name` reports and `super` in it looks for. An alias of
             // a module's body stays one, as CRuby's `ALIAS` entry does: the
@@ -17513,24 +17728,10 @@ fn native_call<'h>(
             // public again — measured, and the reason `push_cref` making a
             // fresh node per body is load-bearing rather than incidental.
             if call.args.is_empty() {
-                if let Some(frame) = frames.last_mut() {
-                    // Replaces the default outright: after `module_function`, a
-                    // bare `private` leaves a private instance method with no
-                    // singleton copy. Measured on ruby 4.0.6 (#211).
-                    frame.scope_default = ScopeDefault::from(visibility);
-                    // Written in a block, it is the enclosing body's all the
-                    // same: `1.times { private }` makes the `def`s after the
-                    // block private. The body is the frames of this lexical
-                    // scope. Measured. An `eval` shares that scope and is the
-                    // exception: a `private` in the string stays in the string.
-                    let cref = frame.cref;
-                    let evaluated = frame.iseq.from_eval;
-                    for outer in frames.iter_mut() {
-                        if outer.cref == cref && !evaluated {
-                            outer.scope_default = ScopeDefault::from(visibility);
-                        }
-                    }
-                }
+                // Replaces the default outright: after `module_function`, a
+                // bare `private` leaves a private instance method with no
+                // singleton copy. Measured on ruby 4.0.6 (#211).
+                set_default(frames, ScopeDefault::from(visibility));
                 stack.push(Value::NIL);
                 return Ok(None);
             }
@@ -17604,9 +17805,7 @@ fn native_call<'h>(
                 // field with bare `private` because a body is in exactly one
                 // default, and it answers `nil` — not `self`, and not the
                 // argument list the form below answers. Measured (#211).
-                if let Some(frame) = frames.last_mut() {
-                    frame.scope_default = ScopeDefault::ModuleFunction;
-                }
+                set_default(frames, ScopeDefault::ModuleFunction);
                 stack.push(Value::NIL);
                 return Ok(None);
             }
@@ -18163,12 +18362,10 @@ fn native_call<'h>(
             };
             // The methods these create take the body's current visibility, the
             // same as a `def` would: `private; attr_accessor :a` makes a
-            // private reader (#161). The scope is the caller's, because this
-            // native pushes no frame of its own.
+            // private reader (#161). Asked of another class they are public,
+            // whatever the caller's own default is.
             let cref = frames.last().map_or(CrefId::ROOT, |frame| frame.cref);
-            let visibility = frames
-                .last()
-                .map_or(Visibility::Public, |frame| frame.scope_default.visibility());
+            let visibility = default_for(scope, frames, owner).visibility();
             let mut defined: Vec<Value> = Vec::new();
             for &argument in &call.args {
                 if argument.as_symbol().is_none() && string_bytes(scope, argument).is_none() {
@@ -27831,7 +28028,7 @@ fn capture_binding(
         .owner
         .map_or(Value::NIL, |owner| scope.class_object(owner));
     let method = frame.defined_as.map_or(Value::NIL, Value::symbol);
-    let visibility = match frame.scope_default {
+    let visibility = match default_at(frames, index) {
         ScopeDefault::Public => 0,
         ScopeDefault::Private => 1,
         ScopeDefault::Protected => 2,

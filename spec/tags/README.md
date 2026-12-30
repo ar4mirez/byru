@@ -87,7 +87,11 @@ fix is a different slice. The reason says which slice, by number.
 
 ## What is here now
 
-A hundred and fourteen tags across sixty-five files. Keeping the state of
+A hundred and three tags across fifty-nine files. A method defined by name
+taking the default visibility of the class's own body (#131) removed one, and
+its file: `core/module/attr`'s "applies current visibility to methods
+created". Before it, a hundred and four across sixty, ten fewer than the
+last count written here, a hundred and fourteen across sixty-five. Keeping the state of
 `IO`, `File` and the socket classes in hidden instance variables, as CRuby
 keeps it in the object's struct, removed one, and its file:
 `library/yaml/dump`'s "dumps a File without any state", which psych (#108)
