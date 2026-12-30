@@ -228,3 +228,51 @@ def state(owner) = [private_in(owner), owner.singleton_methods.sort]
   eval(source, TOPLEVEL_BINDING)
   puts "#{source}: #{state(T)}"
 end
+
+puts "-- every file has a default of its own"
+IN_A_FILE = <<~'RUBY'
+  def NAME_def = nil
+  [1].each { def NAME_block = nil }
+  -> { def NAME_lambda = nil }.call
+  eval("def NAME_eval = nil; [1].each { def NAME_eval_block = nil }")
+  [1].each { eval("def NAME_block_eval = nil") }
+  self.class.send(:attr_reader, :NAME_attr)
+  self.class.send(:define_method, :NAME_define) {}
+RUBY
+def in_a_file(name) = IN_A_FILE.gsub("NAME", name)
+def written(name, source) = "#{DIR}/#{name}.rb".tap { |path| File.write(path, source) }
+def defined_in(*names)
+  names.each do |name|
+    found = %w[def block lambda eval eval_block block_eval attr define].map do |kind|
+      visibility(Object, "#{name}_#{kind}") || visibility(singleton_class, "#{name}_#{kind}")&.prepend(".")
+    end
+    puts "#{name}: #{found.map(&:inspect).join(" ")}"
+  end
+end
+{ "require" => "require %p", "load" => "load %p" }.each do |how, call|
+  inner = written("#{how}_inner", in_a_file("#{how}_inner"))
+  load written("#{how}_outer", "public\n#{call % inner}\n#{in_a_file("#{how}_outer")}")
+  setter = written("#{how}_setter", "public\n[1].each { public }\n#{in_a_file("#{how}_setter")}")
+  load written("#{how}_after", "#{call % setter}\n#{in_a_file("#{how}_after")}")
+  load written("#{how}_later", in_a_file("#{how}_later"))
+  defined_in(*%w[inner outer setter after later].map { |file| "#{how}_#{file}" })
+end
+wrapped = written("wrapped", "def wrapped = nil\np private_methods.include?(:wrapped)")
+load written("wraps", "public\nload #{wrapped.inspect}, true\n#{in_a_file("wraps")}")
+defined_in("wraps")
+
+puts "-- a block called from another file"
+caller = written("caller", "$hook.call\ndef by_caller = nil")
+load written("block_public", "public\n$hook = proc { def from_block = nil }\nload #{caller.inspect}")
+p visibility(Object, :from_block), visibility(Object, :by_caller)
+load written("lambda_public", "public\n$hook = -> { def from_lambda = nil }\nload #{caller.inspect}")
+p visibility(Object, :from_lambda), visibility(Object, :by_caller)
+load written("block_sets", "$hook = proc { public }\nload #{caller.inspect}\ndef after_hook = nil")
+p visibility(Object, :by_caller), visibility(Object, :after_hook)
+class T; end
+class T
+  $hook = proc { def from_string = nil }
+  private
+  eval("public; $hook.call; def in_string = nil")
+  p visibility(T, :from_string), visibility(T, :in_string)
+end

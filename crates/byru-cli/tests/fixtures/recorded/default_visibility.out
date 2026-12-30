@@ -450,3 +450,25 @@ eval('class T; [1].each { private }; def a; end; eval(%q(public; def b; end)); d
 eval('class T; def self.go = [1].each { def a; end }; private; go; def b; end; end'): [[:b], [:go]]
 class T; def self.go = proc { def a; end }; P = go; private; P.call; def b; end; end: [[:b], [:go]]
 class T; [1].each { eval('private; def a; end'); def b; end }; def c; end; end: [[:a], []]
+-- every file has a default of its own
+require_inner: "private" "private" "private" "private" "private" "private" "public" "public"
+require_outer: "public" "public" "public" "public" "public" "public" "public" "public"
+require_setter: "public" "public" "public" "public" "public" "public" "public" "public"
+require_after: "private" "private" "private" "private" "private" "private" "public" "public"
+require_later: "private" "private" "private" "private" "private" "private" "public" "public"
+load_inner: "private" "private" "private" "private" "private" "private" "public" "public"
+load_outer: "public" "public" "public" "public" "public" "public" "public" "public"
+load_setter: "public" "public" "public" "public" "public" "public" "public" "public"
+load_after: "private" "private" "private" "private" "private" "private" "public" "public"
+load_later: "private" "private" "private" "private" "private" "private" "public" "public"
+true
+wraps: "public" "public" "public" "public" "public" "public" "public" "public"
+-- a block called from another file
+"public"
+"private"
+"public"
+"private"
+"private"
+"public"
+"private"
+"public"

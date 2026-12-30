@@ -1028,9 +1028,9 @@ pub struct Iseq {
     /// Compiled from a string `eval`, whose `path` is the name it was given
     /// rather than a file on disk: `__dir__` does not resolve it.
     pub from_eval: bool,
-    /// The string of an `eval` itself, and not a block or a body in it: what
-    /// a bare `private` in the string sets goes no further (#131).
-    pub eval_body: bool,
+    /// The top level of a file or of an `eval` string, and not a block or a
+    /// body in it: what a bare `private` there sets goes no further (#131).
+    pub own_default: bool,
     /// Compiled from a string `eval` taken in a block, or from a block in
     /// one: a `return` here whose home is not a method or a lambda is a
     /// `LocalJumpError`, where the same `return` written in the block itself

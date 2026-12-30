@@ -183,6 +183,7 @@ fn file(
     let mut compiler = Compiler::new(name, &program.locals);
     compiler.frozen_default = frozen_default;
     compiler.chill = chill;
+    compiler.own_default = true;
     compiler.source = Some(Arc::clone(&program.source));
     compiler.statements(&hoist_begin(&program.body), true)?;
     Ok(compiler.finish())
@@ -248,7 +249,7 @@ pub fn eval(
     compiler.outer = chain;
     compiler.eval_visible = 1;
     compiler.from_eval = true;
-    compiler.eval_body = true;
+    compiler.own_default = true;
     compiler.eval_in_block = block_level > 0;
     compiler.eval_phantoms = vec![Vec::new()];
     compiler.find_eval_phantoms();
@@ -463,8 +464,8 @@ struct Compiler {
     refusals: Vec<&'static str>,
     /// See [`Iseq::from_eval`].
     from_eval: bool,
-    /// See [`Iseq::eval_body`].
-    eval_body: bool,
+    /// See [`Iseq::own_default`].
+    own_default: bool,
     /// See [`Iseq::eval_in_block`].
     eval_in_block: bool,
     /// `--enable=frozen-string-literal`: a literal in a file that says
@@ -587,7 +588,7 @@ impl Compiler {
             eval_phantoms: Vec::new(),
             refusals: Vec::new(),
             from_eval: false,
-            eval_body: false,
+            own_default: false,
             eval_in_block: false,
             frozen_default: false,
             chill: false,
@@ -946,7 +947,7 @@ impl Compiler {
             outer: self.outer,
             outer_reassigned: Vec::new(),
             from_eval: self.from_eval,
-            eval_body: self.eval_body,
+            own_default: self.own_default,
             match_slot,
             eval_in_block: self.eval_in_block,
             refusals: self.refusals,

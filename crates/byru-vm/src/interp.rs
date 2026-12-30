@@ -13733,18 +13733,31 @@ fn default_at(frames: &[Call], at: usize) -> ScopeDefault {
 }
 
 /// The frame of the body the one at `at` was written in: the first to have
-/// its scope, or the `eval` string it is in, which shares its caller's.
+/// its scope, or the file or `eval` string it is in. Every file shares one
+/// scope, and a string its caller's, so one that only called a block written
+/// elsewhere is passed over.
 fn body_of(frames: &[Call], at: usize) -> usize {
     let mut body = at;
     for below in (0..=at).rev() {
         if frames[below].cref == frames[at].cref {
             body = below;
-            if frames[below].iseq.eval_body {
+            if is_written_in(&frames[at].iseq, &frames[below].iseq) {
                 break;
             }
         }
     }
     body
+}
+
+/// Whether `iseq` is in the file or `eval` string whose top level is `unit`.
+/// A string has a path of its own, so one is taken to be in the nearest file.
+fn is_written_in(iseq: &Iseq, unit: &Iseq) -> bool {
+    unit.own_default
+        && if iseq.from_eval == unit.from_eval {
+            iseq.path == unit.path
+        } else {
+            iseq.from_eval
+        }
 }
 
 /// The visibility a method defined on `target` by name (`attr_reader`,
@@ -13770,16 +13783,18 @@ fn default_for(scope: &mut HandleScope<'_>, frames: &[Call], target: ClassId) ->
 ///
 /// Written in a block, it is the enclosing body's all the same:
 /// `1.times { private }` makes the `def`s after the block private. The body is
-/// the frames of this lexical scope. Measured. An `eval` shares that scope and
-/// is the exception: a `private` in the string stays in the string.
+/// the frames of this lexical scope. Measured. A file and an `eval` string
+/// share a scope with others and are the exception: a `private` stays in it.
 fn set_default(frames: &mut [Call], default: ScopeDefault) {
     let Some(at) = visibility_frame(frames) else {
         return;
     };
     let cref = frames[at].cref;
     let body = body_of(frames, at);
-    for frame in frames[body..].iter_mut().filter(|frame| frame.cref == cref) {
-        frame.scope_default = default;
+    for inner in body..frames.len() {
+        if frames[inner].cref == cref && body_of(frames, inner) == body {
+            frames[inner].scope_default = default;
+        }
     }
 }
 
