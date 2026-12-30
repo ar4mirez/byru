@@ -1187,6 +1187,8 @@ def k221b(**kw); kw; end; def r221fb(**); k221b(**); end; r221fb(a: 1).size  #=>
 def bc221(&z); z.call(7); end; def r221g(&); bc221(&); end; r221g { |v| v + 1 }  #=> 8
 def e221h(*a, **k); [a, k]; end; def f221h(...); [1].map { e221h(...) }; end; f221h(1).first.first  #=> [1]
 def e221hb(*a, **k); [a, k]; end; def f221hb(...); [1].map { e221hb(...) }; end; f221hb(1, k: 2).first.last[:k]  #=> 2
+# `...` as the one argument of an operator called with a dot (#131).
+def fo1(...) = [1].+(...); def fo2(...) = 3.<(...); def fo3(...) = 4.%(...); def fo4(...) = [5].<<(...); def fo5(...) = [1, 2].[](...); def fo6(...) = 5.-(...); [fo1([2]), fo2(4), fo3(3), fo4(6), fo5(0, 2), (fo6(1, 2) rescue $!.message)]  #=> [[1, 2], true, 1, [5, 6], [1, 2], "wrong number of arguments (given 2, expected 1)"]
 def e221i(*a); a; end; def g221i(*); [1].map { e221i(*) }; end; g221i(7, 8)  #=> [[7, 8]]
 def e221j(*a, **k); [a, k]; end; e221j(1, **nil).first  #=> [1]
 def e221jb(*a, **k); [a, k]; end; e221jb(1, **nil).last.size  #=> 0

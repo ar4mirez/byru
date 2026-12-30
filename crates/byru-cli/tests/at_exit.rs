@@ -136,3 +136,32 @@ fn a_program_ends_whatever_it_did_to_kernel_and_stderr() {
         );
     }
 }
+
+/// What a block raises, an `exit` included, is `$!` in the blocks after it
+/// and the cause of what they raise, and does not change what ended the
+/// program (#131). Measured on CRuby 4.0.10. Puma run as process 1 turns an
+/// unhandled SIGTERM into status 143 in such a block.
+#[test]
+fn a_block_sees_what_the_block_before_it_raised() {
+    let output = run(&["at_exit_errinfo.rb"]);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "[:first, SignalException, \"SIGTERM\"]\n\
+         [:after_exit, #<SystemExit: exit>, 143]\n\
+         [:registered_inside, #<IOError: from a block>]\n\
+         [:registered_late, #<IOError: from a block>, #<SystemExit: exit>]\n\
+         [:last, #<IOError: from a block>]\n",
+        "stderr: {stderr}"
+    );
+    assert!(
+        stderr.starts_with("at_exit_errinfo.rb:8:in 'block in <main>': from a block (IOError)\n"),
+        "{stderr}"
+    );
+    // Ended by the signal, as CRuby's is.
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::ExitStatusExt;
+        assert_eq!(output.status.signal(), Some(15), "{stderr}");
+    }
+}
