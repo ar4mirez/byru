@@ -1,0 +1,10 @@
+"TOP/\xE9t\xE9/a/b" UTF-8 String
+"TOP/\xE9t\xE9/a/b" UTF-8 String
+"TOP/\xE9t\xE9/é" UTF-8 String
+"TOP/\xE9t\xE9/é" UTF-8 String
+Encoding::CompatibilityError: incompatible character encodings: BINARY (ASCII-8BIT) and UTF-8
+Encoding::CompatibilityError: incompatible character encodings: BINARY (ASCII-8BIT) and UTF-8
+"TOP/\xE9t\xE9/a" UTF-8 String
+"TOP/\xE9t\xE9/a" UTF-8 String
+Encoding::CompatibilityError: incompatible character encodings: ISO-8859-1 and UTF-8
+Encoding::CompatibilityError: incompatible character encodings: ISO-8859-1 and UTF-8

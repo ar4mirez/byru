@@ -162,3 +162,18 @@ fn an_autoload_that_raises_leaves_the_constant_an_autoload() {
 fn format_answers_as_ruby_does() {
     prints_what_ruby_does("format_plain");
 }
+
+/// `File.dirname`, `absolute_path`, `expand_path` and `path` over every small
+/// path there is, and `require_relative` over what it is given (#131).
+#[test]
+fn paths_answer_as_ruby_does() {
+    prints_what_ruby_does("paths_plain");
+}
+
+/// The same in a working directory whose name is not UTF-8, which macOS
+/// refuses to make.
+#[cfg(target_os = "linux")]
+#[test]
+fn paths_in_a_directory_that_is_not_utf_8_answer_as_ruby_does() {
+    prints_what_ruby_does("paths_directory");
+}

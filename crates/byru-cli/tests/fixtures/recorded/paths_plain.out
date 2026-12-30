@@ -1,0 +1,56 @@
+dirname: 1495 rows, 767dfd2ab1fad99fadacd485d603bcd6
+levels: 530 rows, 23bba6940eac8dc5d0aa0218d0c6d6a0
+path: 230 rows, d3c54f7cf46cbc9fc8997b8fe40f00bf
+absolute: 1495 rows, 917787252608ed63ba6b1f4c1f1d01e8
+absolute in: 9010 rows, fe5df60ea49148aba4a1966cc44bd181
+"//a" UTF-8 String ; "//a/b" UTF-8 String ; "//~" UTF-8 String ; "//é" UTF-8 String ; "//.a" UTF-8 String ; "//" UTF-8 String ; "//a" UTF-8 String
+expand in: 7939 rows, b4e304832ee71ea4e07811c3986cf9d4
+encodings: 2323 rows, 31c0578cd6b174df054871f30f728309
+-- objects
+"/a/b" UTF-8 String ; RuntimeError: not asked ; "/a/b/c" UTF-8 String ; "/a/b/c/n" UTF-8 String ; "/a/b/c" UTF-8 String
+"a" UTF-8 String ; RuntimeError: not asked ; "/usr/a/b" UTF-8 String ; "/usr/a/b/n" UTF-8 String ; "/d/a/b" UTF-8 String
+to_path to_path to_path to_path to_path "/a" UTF-8 String ; "/a/b" UTF-8 String ; "/a/b" UTF-8 String ; "/a/b/n" UTF-8 String ; "/a/b" UTF-8 String
+to_path to_path to_path to_path to_path TypeError: no implicit conversion of Integer into String ; TypeError: no implicit conversion of Integer into String ; TypeError: no implicit conversion of Integer into String ; TypeError: no implicit conversion of Integer into String ; TypeError: no implicit conversion of Integer into String
+to_path to_str to_path to_str to_path to_str to_path to_str to_path to_str "x" UTF-8 String ; "x/y" UTF-8 String ; "/usr/x/y" UTF-8 String ; "/usr/x/y/n" UTF-8 String ; "/d/x/y" UTF-8 String
+to_str to_str to_str to_str to_str "x" UTF-8 String ; "x/y" UTF-8 String ; "/usr/x/y" UTF-8 String ; "/usr/x/y/n" UTF-8 String ; "/d/x/y" UTF-8 String
+"/p" UTF-8 String ; "/p/q" UTF-8 String ; "/p/q" UTF-8 String ; "/p/q/n" UTF-8 String ; "/p/q" UTF-8 String
+TypeError: no implicit conversion of Symbol into String ; TypeError: no implicit conversion of Symbol into String ; TypeError: no implicit conversion of Symbol into String ; TypeError: no implicit conversion of Symbol into String ; TypeError: no implicit conversion of Symbol into String
+TypeError: no implicit conversion of nil into String ; TypeError: no implicit conversion of nil into String ; TypeError: no implicit conversion of nil into String ; "/usr/n" UTF-8 String ; TypeError: no implicit conversion of nil into String
+TypeError: no implicit conversion of Integer into String ; TypeError: no implicit conversion of Integer into String ; TypeError: no implicit conversion of Integer into String ; TypeError: no implicit conversion of Integer into String ; TypeError: no implicit conversion of Integer into String
+"/a" UTF-8 String ; "/a/b" UTF-8 String ; "/a/b" UTF-8 String ; "/a/b/n" UTF-8 String ; "/a/b" UTF-8 String
+to_int "/a/b/c/d" UTF-8 String ; ArgumentError: negative level: -1 ; TypeError: no implicit conversion from nil to integer ; TypeError: no implicit conversion of String into Integer ; "/a/b" UTF-8 String ; RangeError: bignum too big to convert into 'long' ; "/a/b/c" UTF-8 String
+false
+false
+-- require_relative
+TOP/lib/leaf.rb
+true
+false
+false
+TOP/lib/.hidden/leaf.rb
+TOP/lib/.hidden/deep.rb
+TOP/lib/.hidden
+false
+true
+true
+TOP/other/leaf.rb
+true
+false
+TOP/lib/é/leaf.rb
+false
+true
+TOP/lib/~.rb
+true
+false
+false
+LoadError: cannot load such file -- TOP/lib/none "TOP/lib/none"
+LoadError: cannot load such file -- TOP/none "TOP/none"
+ArgumentError: path name contains null byte 
+TypeError: no implicit conversion of nil into String 
+TypeError: no implicit conversion of Integer into String 
+TOP/lib/leaf.rb
+TOP/lib/.hidden/deep.rb
+TOP/lib/.hidden/leaf.rb
+TOP/other/leaf.rb
+TOP/lib/é/leaf.rb
+TOP/lib/~.rb
+TOP/other/main.rb
