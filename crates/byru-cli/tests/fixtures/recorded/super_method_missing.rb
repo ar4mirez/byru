@@ -167,3 +167,15 @@ t("ractor") { Ractor.new { Class.new { def q = super; def method_missing(m, *) =
 t("lambda method") { Class.new(A) { l = lambda { |x| super(x) }; define_method(:lm, &l) }.new.lm(1) }
 t("dm zsuper block args") { Class.new(A) { define_method(:q) { |a, &b| super(a, &b) } }.new.q(1) { 8 } }
 t("dm from method") { Class.new(A) { define_method(:nn, B.instance_method(:z)) rescue define_method(:nn) { 0 } }.new.nn }
+# `super` in a `method_missing`, which says what the call that reached it was
+class Q; def inspect = "Q"; def go = super; end
+t("mm super in a block") { Class.new(Q) { def method_missing(n, *a) = [1].each { super } }.new.go }
+t("mm super in blocks") { Class.new(Q) { def method_missing(n, *a) = [1].each { [1].map { super } } }.new.go }
+t("mm super in a lambda") { Class.new(Q) { def method_missing(n, *a) = [1].each { -> { super }.call } }.new.go }
+t("mm super in a string") { Class.new(Q) { def method_missing(n, *a) = [1].each { eval("super") } }.new.go }
+t("mm super in a block, call") { Class.new(Q) { def method_missing(n, *a) = [1].each { super } }.new.nope }
+t("mm calls other") { Class.new(Q) { def method_missing(n, *a) = n == :go ? other() : super }.new.go }
+t("mm calls other in a block") { Class.new(Q) { def method_missing(n, *a) = n == :go ? [1].each { other() } : [1].each { super } }.new.go }
+t("mm super to mm") { Class.new(Class.new(Q) { def method_missing(n, *a) = [1].each { super } }) { def method_missing(n, *a) = [1].each { super } }.new.go }
+t("mm super to mm, call") { Class.new(Class.new(Q) { def method_missing(n, *a) = super }) { def method_missing(n, *a) = super }.new.nope }
+t("mm by define_method") { Class.new(Q) { define_method(:method_missing) { |n, *a| [1].each { super(n, *a) } } }.new.go }

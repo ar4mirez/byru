@@ -112,3 +112,13 @@ ractor: :q
 lambda method: [:mm, :lm, [1], {}, nil]
 dm zsuper block args: [:mm, :q, [1], {}, 8]
 dm from method: 0
+mm super in a block: NoMethodError(:go): super: no superclass method 'go' for an instance of #<Class:XX>
+mm super in blocks: NoMethodError(:go): super: no superclass method 'go' for an instance of #<Class:XX>
+mm super in a lambda: NoMethodError(:go): super: no superclass method 'go' for an instance of #<Class:XX>
+mm super in a string: NoMethodError(:go): super: no superclass method 'go' for an instance of #<Class:XX>
+mm super in a block, call: NoMethodError(:nope): undefined method 'nope' for an instance of #<Class:XX>
+mm calls other: NoMethodError(:other): undefined method 'other' for an instance of #<Class:XX>
+mm calls other in a block: NoMethodError(:other): undefined method 'other' for an instance of #<Class:XX>
+mm super to mm: NoMethodError(:go): super: no superclass method 'go' for an instance of #<Class:XX>
+mm super to mm, call: NoMethodError(:nope): undefined method 'nope' for an instance of #<Class:XX>
+mm by define_method: NoMethodError(:go): super: no superclass method 'go' for an instance of #<Class:XX>

@@ -10903,22 +10903,47 @@ fn to_method_missing(
 #[inline(never)]
 fn missed_by_super(frames: &[Call]) -> bool {
     let missing = Some(crate::shared::symbols::intern("method_missing"));
-    let Some(mut at) = frames
+    let mut running = frames
         .iter()
-        .rposition(|frame| frame.defined_as == missing && !is_internal(&frame.iseq))
-    else {
-        return false;
-    };
-    // A block in `method_missing` carries its name: the method is below it.
-    while at > 0 && frames[at].defined_as == missing {
-        at -= 1;
+        .rposition(|frame| frame.defined_as == missing && !is_internal(&frame.iseq));
+    while let Some(caller) = running
+        .and_then(|at| method_frame(frames, at))
+        .and_then(|method| method.checked_sub(1))
+    {
+        let insn = frames[caller].iseq.insns.get(frame_insn(frames, caller));
+        if !matches!(insn, Some(Insn::Super(_))) {
+            return false;
+        }
+        if frames[caller].defined_as != missing {
+            return true;
+        }
+        running = Some(caller);
     }
-    let caller = &frames[at];
-    caller.defined_as != missing
-        && matches!(
-            caller.iseq.insns.get(frame_insn(frames, at)),
-            Some(Insn::Super(_))
-        )
+    false
+}
+
+/// The frame of the method the code at `at` was written in, if it is still on
+/// the stack. A lambda is its own home, so it is found by the body it is in.
+fn method_frame(frames: &[Call], mut at: usize) -> Option<usize> {
+    loop {
+        let frame = &frames[at];
+        if frame.home != frame.id {
+            at = find_frame(frames, frame.home)?;
+            continue;
+        }
+        let around = frames[..at].iter().rposition(|below| {
+            below.defined_as == frame.defined_as
+                && below
+                    .iseq
+                    .children
+                    .iter()
+                    .any(|child| std::ptr::eq::<Iseq>(&**child, &*frame.iseq))
+        });
+        match around {
+            Some(around) => at = around,
+            None => return Some(at),
+        }
+    }
 }
 
 /// The object a singleton class belongs to, or nil for one that is not.
@@ -13711,6 +13736,10 @@ fn visibility_frame(frames: &[Call]) -> Option<usize> {
 /// block given to `class_eval` or an `eval` string: they have a default of
 /// their own and no home. So the body is found by its scope instead. A lambda
 /// is its own home, and in a method it has the method's owner.
+///
+/// ponytail: a file that has finished leaves no default behind, so what its
+/// blocks define later is public, where CRuby has the file's own. Keeping the
+/// default with the scope, as CRuby does, would answer it.
 #[cold]
 #[inline(never)]
 fn default_at(frames: &[Call], at: usize) -> ScopeDefault {
@@ -13734,30 +13763,24 @@ fn default_at(frames: &[Call], at: usize) -> ScopeDefault {
 
 /// The frame of the body the one at `at` was written in: the first to have
 /// its scope, or the file or `eval` string it is in. Every file shares one
-/// scope, and a string its caller's, so one that only called a block written
-/// elsewhere is passed over.
+/// scope, and a string its caller's, so frames of any other source are passed
+/// over: with its own finished, the one at `at` is all that is left.
 fn body_of(frames: &[Call], at: usize) -> usize {
+    let iseq = &frames[at].iseq;
     let mut body = at;
     for below in (0..=at).rev() {
-        if frames[below].cref == frames[at].cref {
+        let outer = &frames[below];
+        if outer.cref == frames[at].cref
+            && outer.iseq.from_eval == iseq.from_eval
+            && outer.iseq.path == iseq.path
+        {
             body = below;
-            if is_written_in(&frames[at].iseq, &frames[below].iseq) {
+            if outer.iseq.own_default {
                 break;
             }
         }
     }
     body
-}
-
-/// Whether `iseq` is in the file or `eval` string whose top level is `unit`.
-/// A string has a path of its own, so one is taken to be in the nearest file.
-fn is_written_in(iseq: &Iseq, unit: &Iseq) -> bool {
-    unit.own_default
-        && if iseq.from_eval == unit.from_eval {
-            iseq.path == unit.path
-        } else {
-            iseq.from_eval
-        }
 }
 
 /// The visibility a method defined on `target` by name (`attr_reader`,

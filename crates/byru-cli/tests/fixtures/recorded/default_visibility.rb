@@ -276,3 +276,28 @@ class T
   eval("public; $hook.call; def in_string = nil")
   p visibility(T, :from_string), visibility(T, :in_string)
 end
+
+puts "-- a block called after its file has finished"
+load written("finished_public", "public\n$hook = -> { def from_finished = nil }")
+$hook.call
+p visibility(Object, :from_finished)
+public
+load written("finished_sets", "$hook = proc { public }\n$nested = proc { [1].each { public } }")
+private
+$hook.call
+def after_finished = nil
+$nested.call
+def after_nested = nil
+p visibility(Object, :after_finished), visibility(Object, :after_nested)
+public
+load written("finished_hides", "$hook = -> { private }")
+$hook.call
+def after_hidden = nil
+private
+p visibility(Object, :after_hidden)
+class T
+  $hook = eval("proc { private }")
+  $hook.call
+  def after_string = nil
+  p visibility(T, :after_string)
+end
