@@ -760,12 +760,21 @@ pub enum Native {
     /// `Kernel#__prism_success__(source, options)`: whether Prism parses it
     /// without errors.
     PrismSuccess,
-    /// `Kernel#__prism_query__(kind, string, encoding_name)`: Prism's string
-    /// query, `kind` 0 a local, 1 a constant, 2 a method name; 1 yes, 0 no,
-    /// -1 an encoding Prism does not know.
+    /// `Kernel#__prism_errors__(source, options, format)`: nil for a source
+    /// without errors, else `[level, text]`, Prism's error level and a
+    /// BINARY String of the source's encoding name, a NUL and the errors'
+    /// message, in `format` 1 plain, 2 bold, 3 in color.
+    PrismErrors,
+    /// `Kernel#__prism_query__(kind, string, encoding_name, version)`:
+    /// Prism's string query, `kind` 0 a local, 1 a constant, 2 a method
+    /// name, 3 a keyword, by the syntax of Ruby `version` ("" for the newest
+    /// Prism knows); 1 yes, 0 no, -1 an encoding Prism does not know, -2 a
+    /// version it does not.
     PrismQuery,
-    /// `Kernel#__prism_version__`: the Prism release Byru parses with.
+    /// `Kernel#__prism_version__`: the prism gem's release.
     PrismVersion,
+    /// `Kernel#__prism_ast_version__`: the version of its node set.
+    PrismAstVersion,
     /// `Kernel#__zlib_init__(level, method, wbits, memlevel, strategy)` for a
     /// deflate stream, `__zlib_init__(wbits)` for an inflate one (#59): the
     /// new stream's state as a BINARY String, or zlib's error as an Integer.

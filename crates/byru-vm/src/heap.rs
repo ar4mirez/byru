@@ -372,6 +372,12 @@ pub type Parser =
 /// options Prism cannot read. See [`PrismApi`].
 pub type PrismDump = fn(i64, &[u8], &[u8]) -> Result<Vec<u8>, &'static str>;
 
+/// A source's errors under packed options, formatted as the last argument
+/// asks: 1 plain, 2 bold, 3 in color. `None` for a source with none, else
+/// Prism's error level and the source's encoding name, a NUL and the
+/// message. `Err` names what was refused. See [`PrismApi`].
+pub type PrismErrors = fn(&[u8], &[u8], i64) -> Result<Option<(i64, Vec<u8>)>, &'static str>;
+
 /// Prism's serialization API (#837), which the prism gem's Ruby half reads
 /// its trees from (`lib/prism/prism.rb`). Installed by `byru-core` from
 /// `byru-parse`, as the [`Parser`] is, so Prism stays in one crate.
@@ -382,12 +388,19 @@ pub struct PrismApi {
     /// Whether the source parses without errors under packed options;
     /// `None` for options Prism cannot read.
     pub success: fn(&[u8], &[u8]) -> Option<bool>,
-    /// Query a string in the named encoding: kind 0 a local, 1 a constant,
-    /// 2 a method name. 1 yes, 0 no, -1 an encoding Prism does not know;
-    /// `None` for another kind.
-    pub query: fn(i64, &[u8], &std::ffi::CStr) -> Option<i32>,
+    /// The source's errors under packed options, worded for an exception;
+    /// see [`PrismErrors`].
+    pub errors: PrismErrors,
+    /// Query a string in the named encoding, by the syntax of the Ruby the
+    /// last argument names ("" for the newest Prism knows): kind 0 a local,
+    /// 1 a constant, 2 a method name, 3 a keyword. 1 yes, 0 no, -1 an
+    /// encoding Prism does not know, -2 a version it does not; `None` for
+    /// another kind.
+    pub query: fn(i64, &[u8], &std::ffi::CStr, &str) -> Option<i32>,
     /// The Prism release.
     pub version: fn() -> &'static str,
+    /// The version of that release's node set and node ids.
+    pub ast_version: fn() -> u32,
 }
 
 /// The libraries shipped inside the binary, by the name `require` is given:

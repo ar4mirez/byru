@@ -1,5 +1,5 @@
 //! `ripper` and `prism` (#837). `require "prism"` loads the prism gem's Ruby
-//! half (vendored in `stdlib/` at the release Byru's parser links) over
+//! half (vendored in `stdlib/` at the release Byru bundles) over
 //! Byru's C half, `lib/prism/prism.rb`, and `require "ripper"` is the
 //! gem's Ripper translation over it (`lib/ripper.rb`).
 //!
@@ -8,8 +8,9 @@
 //! them sources that are not Strings; its output must be what ruby 4.0.9
 //! prints, `fixtures/ripper/ripper.out`. `fixtures/prism/prism.rb` drives
 //! the extension's API, options and errors; its output must be what ruby
-//! 4.0.9 prints with the prism 1.9.0 gem's C extension,
-//! `fixtures/prism/prism.out`.
+//! 4.0.10 prints with the prism 2.3.0 gem's C extension,
+//! `fixtures/prism/prism.out`. `fixtures/prism/find_by_line.rb` is
+//! `Prism.find`, which the gem answers by line on engines other than CRuby.
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -47,7 +48,7 @@ fn matches_ruby(name: &str) {
             .position(|(e, a)| e != a)
             .unwrap_or_else(|| expected.lines().count().min(actual.lines().count()));
         panic!(
-            "output differs from ruby 4.0.9's at line {}:\n  ruby: {:?}\n  byru: {:?}",
+            "output differs from ruby's at line {}:\n  ruby: {:?}\n  byru: {:?}",
             first + 1,
             expected.lines().nth(first),
             actual.lines().nth(first)
@@ -63,4 +64,22 @@ fn ripper_sexp_and_lex_match_ruby() {
 #[test]
 fn prism_parses_lexes_and_refuses_as_its_extension_does() {
     matches_ruby("prism");
+}
+
+#[test]
+fn prism_finds_a_method_a_proc_and_a_frame_by_line() {
+    let output = Command::new(BYRU)
+        .arg("run")
+        .arg(fixtures("prism").join("find_by_line.rb"))
+        .output()
+        .expect("byru runs");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "Prism::DefNode: def add(a) = a + 1\n\
+         Prism::CallNode: proc { |x| x * 2 }\n\
+         Prism::LambdaNode: ->(y) { y * 3 }\n\
+         Prism::CallNode: caller_locations(0, 1).first\n",
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
 }

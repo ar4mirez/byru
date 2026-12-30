@@ -32,14 +32,16 @@
 # the drift check below buys everything a subtree would have, for less.
 #
 # `prism` (#837) is laid over differently: it replaces the copy in Ruby's
-# `lib/`. Its C half is the Prism Byru's own parser links (the ruby-prism
-# crate, `crates/byru-parse`), and its Ruby half reads that library's
-# serialized trees, which `Prism::Serialize` accepts only from its own
-# release, byte for byte. So the Ruby half is the gem at the crate's
-# release, from the packaged gem on rubygems.org rather than a git tag,
-# because `node.rb`, `serialize.rb` and the other generated files exist only
-# in the package. Its `prism/ffi.rb`, the backend for engines without the C
-# extension, is left out: Byru's C half is `lib/prism/prism.rb`, embedded,
+# `lib/`. Its Ruby half reads the serialized trees of its own release only,
+# byte for byte, so both halves come from one packaged gem on rubygems.org:
+# `lib/` here, and the C library, `src/` and `include/`, unmodified, in
+# `crates/byru-parse/vendor/prism/`, which that crate builds for
+# `require "prism"` alone (#130). Programs are parsed by the ruby-prism
+# crate's own copy, of the release Ruby 4.0's syntax needs, and the two need
+# not match. The packaged gem and not a git tag, because `node.rb`,
+# `serialize.rb`, `node.c` and the other generated files exist only in the
+# package. Its `prism/ffi.rb`, the backend for engines without the C
+# extension, is left out: Byru's extension is `lib/prism/prism.rb`, embedded,
 # and `prism.rb` is patched to load it (see `patch_prism` below).
 #
 # `fiddle` (#105) is a bundled gem, so it is in neither Ruby's `lib/` nor its
@@ -67,10 +69,10 @@
 # patched to load (see `patch_bigdecimal`).
 #
 # To bump: edit RUBY_TAG, WEBRICK_TAG, JSON_TAG, IO_CONSOLE_TAG, OPENSSL_TAG,
-# PSYCH_TAG, PRISM_VERSION (with PRISM_SHA256, and the ruby-prism crate in
-# `crates/byru-parse/Cargo.toml` to the same release), FIDDLE_VERSION
-# (with FIDDLE_SHA256) or BIGDECIMAL_VERSION (with BIGDECIMAL_SHA256), run
-# this script, commit `stdlib/` in its own commit.
+# PSYCH_TAG, PRISM_VERSION (with PRISM_SHA256), FIDDLE_VERSION (with
+# FIDDLE_SHA256) or BIGDECIMAL_VERSION (with BIGDECIMAL_SHA256), run this
+# script, commit `stdlib/` and `crates/byru-parse/vendor/` in their own
+# commit.
 
 set -euo pipefail
 
@@ -97,10 +99,11 @@ OPENSSL_REPO="https://github.com/ruby/openssl.git"
 PSYCH_TAG="v5.3.1"
 PSYCH_REPO="https://github.com/ruby/psych.git"
 
-# The prism gem, at the release of the ruby-prism crate Byru parses with,
-# and the package's SHA-256 as rubygems.org publishes it.
-PRISM_VERSION="1.9.0"
-PRISM_SHA256="7b530c6a9f92c24300014919c9dcbc055bf4cdf51ec30aed099b06cd6674ef85"
+# The prism gem `require "prism"` is, and the package's SHA-256 as
+# rubygems.org publishes it. Programs are parsed by the ruby-prism crate
+# instead, whatever release this is.
+PRISM_VERSION="2.3.0"
+PRISM_SHA256="1a12f07cfc8627ae13036759d3b02347752badaadd596a2e98b88d12f38d3ad3"
 PRISM_URL="https://rubygems.org/downloads/prism-$PRISM_VERSION.gem"
 
 # The fiddle Ruby 4.0 bundles (gems/bundled_gems at RUBY_TAG), and the
@@ -124,6 +127,7 @@ LICENSE_FILES=(COPYING COPYING.ja BSDL LEGAL)
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 stdlib="$repo_root/stdlib"
+prism_c="$repo_root/crates/byru-parse/vendor/prism"
 
 check_only=false
 if [[ "${1:-}" == "--check" ]]; then
@@ -212,7 +216,7 @@ psych_sha="$(git -C "$work/psych" rev-parse 'FETCH_HEAD^{commit}')"
 rm "$work/psych/lib/psych_jars.rb"
 
 # prism is MIT-licensed. A `.gem` is a tar of a gzipped `data.tar.gz`; only
-# its `lib/`, `prism.gemspec` and license are wanted.
+# its `lib/`, `src/`, `include/`, `prism.gemspec` and license are wanted.
 PRISM_LICENSES=(LICENSE.md)
 
 # Fetch a packaged gem from rubygems.org to `$work/<name>-gem/<name>.gem` and
@@ -235,7 +239,25 @@ fetch_package() {
 echo "fetching prism $PRISM_VERSION from rubygems.org"
 fetch_package prism "$PRISM_URL" "$PRISM_SHA256"
 tar -xf "$work/prism-gem/prism.gem" -C "$work/prism-gem" data.tar.gz
-tar -xzf "$work/prism-gem/data.tar.gz" -C "$work/prism" lib prism.gemspec "${PRISM_LICENSES[@]}"
+tar -xzf "$work/prism-gem/data.tar.gz" -C "$work/prism" lib src include prism.gemspec "${PRISM_LICENSES[@]}"
+# The C library, as `prism_c` holds it.
+staged_c="$work/prism-c"
+mkdir -p "$staged_c"
+cp -R "$work/prism/src" "$work/prism/include" "$staged_c/"
+for file in "${PRISM_LICENSES[@]}"; do cp "$work/prism/$file" "$staged_c/$file"; done
+cat > "$staged_c/UPSTREAM" <<EOF
+The C library of the prism gem, vendored verbatim: what \`require "prism"\`
+parses with. crates/byru-parse/build.rs builds it, with its names prefixed so
+it links beside the Prism that parses programs, the ruby-prism crate's.
+
+    upstream  $PRISM_URL
+    sha256    $PRISM_SHA256
+    files     src/, include/, LICENSE.md
+
+Do not edit it by hand: CI diffs this tree against the package. Its Ruby half,
+stdlib/prism.rb and stdlib/prism/, is from the same package, and both change
+together: edit PRISM_VERSION in scripts/vendor-stdlib.sh and run it.
+EOF
 rm "$work/prism/lib/prism/ffi.rb"
 # ruby/ruby keeps the gemspec beside the library, in `lib/prism/`.
 mv "$work/prism/prism.gemspec" "$work/prism/lib/prism/prism.gemspec"
@@ -463,10 +485,9 @@ at the release Ruby bundles. Its C half is Byru's lib/bigdecimal/byru.rb,
 embedded in the binary. One file is patched: bigdecimal.rb requires
 bigdecimal/byru in place of bigdecimal.so when RUBY_ENGINE is "byru".
 
-In place of Ruby's own prism.rb and prism/, the prism gem's lib/ at the
-release of the Prism library Byru parses with, which is the C half its
-Ruby half reads serialized trees from (the repository's lib/prism/prism.rb,
-embedded in the binary). Its prism.gemspec is in prism/, where ruby/ruby
+In place of Ruby's own prism.rb and prism/, the prism gem's lib/. Its C
+library is in the repository's crates/byru-parse/vendor/prism/, from the same
+package, and its extension is lib/prism/prism.rb, embedded in the binary. Its prism.gemspec is in prism/, where ruby/ruby
 keeps it. One file is patched: prism.rb loads the C extension when
 RUBY_ENGINE is "byru" as well as "ruby", rather than prism/ffi.rb, the
 FFI backend, which is left out.
@@ -524,17 +545,20 @@ if $check_only; then
   # which is stricter than "unexplained drift" and needs no allowlist to keep
   # honest. When a patch to a vendored file is genuinely needed, this is the
   # place to add one, with the reason next to it.
-  if diff -r -q "$staged" "$stdlib"; then
+  if diff -r -q "$staged" "$stdlib" && diff -r -q "$staged_c" "$prism_c"; then
     files="$(find "$stdlib" -name '*.rb' | wc -l | tr -d ' ')"
     echo "stdlib/ matches ruby/ruby $RUBY_TAG, ruby/webrick $WEBRICK_TAG, ruby/json $JSON_TAG, ruby/io-console $IO_CONSOLE_TAG, ruby/openssl $OPENSSL_TAG, ruby/psych $PSYCH_TAG, prism $PRISM_VERSION, fiddle $FIDDLE_VERSION and bigdecimal $BIGDECIMAL_VERSION ($files .rb files)"
   else
-    echo "::error::stdlib/ has drifted from ruby/ruby $RUBY_TAG ($sha), ruby/webrick $WEBRICK_TAG, ruby/json $JSON_TAG, ruby/io-console $IO_CONSOLE_TAG, ruby/openssl $OPENSSL_TAG, ruby/psych $PSYCH_TAG, prism $PRISM_VERSION, fiddle $FIDDLE_VERSION or bigdecimal $BIGDECIMAL_VERSION" >&2
+    echo "::error::stdlib/ or crates/byru-parse/vendor/prism/ has drifted from ruby/ruby $RUBY_TAG ($sha), ruby/webrick $WEBRICK_TAG, ruby/json $JSON_TAG, ruby/io-console $IO_CONSOLE_TAG, ruby/openssl $OPENSSL_TAG, ruby/psych $PSYCH_TAG, prism $PRISM_VERSION, fiddle $FIDDLE_VERSION or bigdecimal $BIGDECIMAL_VERSION" >&2
     echo "run scripts/vendor-stdlib.sh and commit the result" >&2
     exit 1
   fi
 else
   rm -rf "$stdlib"
   mv "$staged" "$stdlib"
+  rm -rf "$prism_c"
+  mkdir -p "$(dirname "$prism_c")"
+  mv "$staged_c" "$prism_c"
   files="$(find "$stdlib" -name '*.rb' | wc -l | tr -d ' ')"
   echo "vendored ruby/ruby $RUBY_TAG, ruby/webrick $WEBRICK_TAG, ruby/json $JSON_TAG, ruby/io-console $IO_CONSOLE_TAG, ruby/openssl $OPENSSL_TAG, ruby/psych $PSYCH_TAG, prism $PRISM_VERSION, fiddle $FIDDLE_VERSION and bigdecimal $BIGDECIMAL_VERSION into stdlib/ ($files .rb files)"
 fi

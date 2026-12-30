@@ -63,6 +63,19 @@ jobs:
       - name: Build
         run: cargo build --release --locked -p byru-cli
 
+      # The binary links two releases of Prism (#130): a program is read by
+      # the one and `require "prism"` by the other. ci.yml checks the same on
+      # two of these platforms.
+      - name: Two Prisms in the release link
+        run: |
+          ./target/release/byru -e '
+            a = Integer "1" or abort("the program parser")
+            require "prism"
+            abort "the gem: #{Prism::VERSION}" unless Prism::VERSION == "2.3.0"
+            abort "one parser reads both" if Prism.parse_success?("a = foo 1 or b")
+            abort "the trees" unless Prism.parse("1 + 2").value.statements.body.first.name == :+
+            puts "ok"' | grep -Fx ok
+
       # docs/build.md, "Format": an app for macOS is this binary with the
       # payload in its `__BYRU,__payload` section, signed ad hoc again. The
       # release binary is signed the same way, so it runs as it is and

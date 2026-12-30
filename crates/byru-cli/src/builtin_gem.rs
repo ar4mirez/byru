@@ -51,6 +51,12 @@ pub struct Builtin {
 /// `lib/openssl.rb` requires `openssl.so`, a CRuby C extension Byru never
 /// builds. A program that needs a part not there yet (`PKCS7`, `PKCS12`,
 /// `OCSP`) finds the constant undefined, as it would with no openssl.
+///
+/// `prism` is the gem with the C library of the same package, linked for it
+/// alone (`lib/prism/prism.rb`): its Ruby half reads the serialized trees of
+/// its own release only. It is not the Prism that parses programs. The gem at
+/// another version could not load here: its C half is a CRuby extension, and
+/// the backend it has for other engines needs the `ffi` gem, which is one too.
 pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "bigdecimal",
@@ -87,6 +93,10 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "openssl",
         version: "4.0.2",
+    },
+    Builtin {
+        name: "prism",
+        version: "2.3.0",
     },
     Builtin {
         name: "psych",

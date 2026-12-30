@@ -276,6 +276,7 @@ version = "0.1.0"
 dependencies = [
  "byru-ast",
  "byru-regex",
+ "cc",
  "ruby-prism",
  "ruby-prism-sys",
 ]

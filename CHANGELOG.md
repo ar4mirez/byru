@@ -43,6 +43,25 @@ reads.
   Under Bundler on Byru, `Bundler.bundle_path` is `.byru/gem_home`, where it was
   `.byru/gem_home/byru/4.0.0`.
 
+- **Breaking: `require "prism"` is prism 2.3.0, and a lockfile may name the gem**
+  ([#130](https://github.com/ar4mirez/byru/issues/130)). It was 1.9.0, with a
+  Gemfile or without. An app whose lockfile names the `prism` gem, as minitest 6
+  and a new Rails app do, gets the built-in: `require "prism"` failed there
+  after `byru install`. The gem at another 2.x installs with a warning that
+  Byru runs 2.3.0 in its place, so `Prism::VERSION` is 2.3.0 and not the locked
+  version. At 1.x the install stops, as before, and now names the version to
+  ask for. How Byru reads programs does not change.
+  Prism 2 took away these calls: `ParseResult#attach_comments!` and
+  `Location#comments`, `leading_comments` and `trailing_comments` (pass
+  `attach_comments: true` and read `Node#comments`), `Prism::Pack`, and
+  `Prism::MissingNode` (now `Prism::ErrorRecoveryNode`). `Prism.lex` answers
+  tokens, not `[token, state]` pairs, and `Prism.parse` reads the running
+  Ruby's syntax unless `version:` says otherwise, where it read the newest. New
+  are `raise_error:`, `Prism.find`, `ParseResult#continuable?`,
+  `StringQuery.keyword?` and `Prism::AST_VERSION`. Prism 2 refuses some programs
+  that Ruby 4.0 runs, `a = foo 1 or b` among them, and `Prism.parse` and
+  `Ripper` do too.
+
 ### Added
 
 - **Regexps in UTF-16 and UTF-32, and matches with no step limit**

@@ -294,17 +294,31 @@ const PRISM: byru_vm::PrismApi = byru_vm::PrismApi {
         dump(kind, source, options).map_err(|_| "options Prism cannot read")
     },
     success: |source, options| byru_parse::serialize::success(source, options).ok(),
-    query: |kind, string, encoding| {
+    errors: |source, options, format| {
+        use byru_parse::serialize::{Format, errors};
+        let format = match format {
+            1 => Format::Plain,
+            2 => Format::Style,
+            3 => Format::Color,
+            _ => return Err("a format that is not 1 to 3"),
+        };
+        errors(source, options, format)
+            .map(|found| found.map(|found| (i64::from(found.level), found.text)))
+            .map_err(|_| "options Prism cannot read")
+    },
+    query: |kind, string, encoding, version| {
         use byru_parse::serialize::{Query, query};
         let kind = match kind {
             0 => Query::Local,
             1 => Query::Constant,
             2 => Query::MethodName,
+            3 => Query::Keyword,
             _ => return None,
         };
-        Some(query(kind, string, encoding))
+        Some(query(kind, string, encoding, version))
     },
     version: byru_parse::serialize::version,
+    ast_version: byru_parse::serialize::ast_version,
 };
 
 /// Define the core library's methods in this heap.

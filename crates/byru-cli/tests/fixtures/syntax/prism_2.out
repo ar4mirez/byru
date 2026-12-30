@@ -1,0 +1,20 @@
+a, b = boom 1 rescue [1, 2]; [a, b]  #=> [1, 2]
+a, = boom 1 rescue [3]; a  #=> 3
+a = id 1 or 2; a  #=> 1
+a = id 1 and 2; a  #=> 1
+a = id(nil) || id(5) or 6; a  #=> 5
+a = id 1 in Integer; a  #=> 1
+a = id b: 2 => z; z  #=> {b: 2}
+a = not true; a  #=> false
+id not false  #=> true
+a = id 1 do end && 4; a  #=> 4
+def one = boom 1 rescue 2 rescue 3  #=> :one
+def each_two(&b) = [1, 2].each_slice 1 do |x| b.call(x) end; r = []; each_two { |x| r << x }; r  #=> [[1], [2]]
+def foo=.bar; end  #=> NameError
+\"x\" => String,  #=> SyntaxError
+/[]a]/  #=> SyntaxError
+[1].map { class << self; return 5; end }  #=> LocalJumpError
+def in_class; -> { class << self; return 7; end }.call; end; in_class  #=> 7
+# encoding: utf-8.\\n__ENCODING__  #=> #<Encoding:UTF-8>
+# encoding: iso-8859-1\\nx = 1; %I[\\u00e9\#{x}].map { |s| [s.encoding, s.to_s.bytes] }  #=> [[#<Encoding:ISO-8859-1>, [195, 169, 49]]]
+# encoding: iso-8859-1\\n\"\\351\".encoding  #=> #<Encoding:ISO-8859-1>

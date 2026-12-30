@@ -1,0 +1,11 @@
+The C library of the prism gem, vendored verbatim: what `require "prism"`
+parses with. crates/byru-parse/build.rs builds it, with its names prefixed so
+it links beside the Prism that parses programs, the ruby-prism crate's.
+
+    upstream  https://rubygems.org/downloads/prism-2.3.0.gem
+    sha256    1a12f07cfc8627ae13036759d3b02347752badaadd596a2e98b88d12f38d3ad3
+    files     src/, include/, LICENSE.md
+
+Do not edit it by hand: CI diffs this tree against the package. Its Ruby half,
+stdlib/prism.rb and stdlib/prism/, is from the same package, and both change
+together: edit PRISM_VERSION in scripts/vendor-stdlib.sh and run it.

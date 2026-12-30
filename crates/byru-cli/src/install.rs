@@ -1346,8 +1346,8 @@ impl Session {
             match builtin_gem::skew(&spec.version, &shipped) {
                 builtin_gem::Skew::Patch => {}
                 builtin_gem::Skew::Minor => eprintln!(
-                    "byru: {}: warning: {lock_name} pins {} {}, and Byru's built-in {} is {}: \
-                     using the built-in",
+                    "byru: {}: warning: {lock_name} pins {} {}, and Byru runs its built-in {} \
+                     {} in its place",
                     self.command,
                     spec.name,
                     version_of(spec),

@@ -26,8 +26,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 const BYRU: &str = env!("CARGO_BIN_EXE_byru");
 const RUBYGEMS: &str = "https://rubygems.org";
 
-fn fixture() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/builtin-gem")
+fn fixture(name: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures")
+        .join(name)
 }
 
 /// A rubygems.org with no files: every request is a 404, and counted.
@@ -81,6 +83,11 @@ impl Sandbox {
     /// The fixture copied in, rubygems.org replaced by `server` and each
     /// `(from, to)` replaced in the lockfile.
     fn new(name: &str, server: &Server, lock_edits: &[(&str, &str)]) -> Sandbox {
+        Sandbox::from("builtin-gem", name, server, lock_edits)
+    }
+
+    /// As `new`, from another fixture.
+    fn from(from: &str, name: &str, server: &Server, lock_edits: &[(&str, &str)]) -> Sandbox {
         let root = Path::new(env!("CARGO_TARGET_TMPDIR"))
             .join("builtin_gem")
             .join(name);
@@ -88,7 +95,7 @@ impl Sandbox {
         fs::create_dir_all(root.join("project")).unwrap();
         let sandbox = Sandbox { root };
         for file in ["Gemfile", "Gemfile.lock"] {
-            let mut text = fs::read_to_string(fixture().join(file))
+            let mut text = fs::read_to_string(fixture(from).join(file))
                 .unwrap()
                 .replace(RUBYGEMS, &server.url);
             if file == "Gemfile.lock" {
@@ -236,9 +243,9 @@ fn each_built_in_reports_the_version_it_is_substituted_at() {
     let out = Command::new(BYRU)
         .args([
             "-e",
-            r#"%w[bigdecimal date digest etc fcntl fiddle io/console json openssl psych stringio strscan zlib].each { |f| require f }
+            r#"%w[bigdecimal date digest etc fcntl fiddle io/console json openssl prism psych stringio strscan zlib].each { |f| require f }
 puts BigDecimal::VERSION, Date::VERSION, Digest::VERSION, Etc::VERSION, Fcntl::VERSION, Fiddle::VERSION,
-  IO::ConsoleMode::VERSION, JSON::VERSION, OpenSSL::VERSION, Psych::VERSION, StringIO::VERSION,
+  IO::ConsoleMode::VERSION, JSON::VERSION, OpenSSL::VERSION, Prism::VERSION, Psych::VERSION, StringIO::VERSION,
   StringScanner::Version, Zlib::VERSION"#,
         ])
         .output()
@@ -248,7 +255,7 @@ puts BigDecimal::VERSION, Date::VERSION, Digest::VERSION, Etc::VERSION, Fcntl::V
         out.lines().collect::<Vec<_>>(),
         [
             "4.0.1", "3.5.1", "3.2.1", "1.4.6", "1.3.0", "1.1.8", "0.8.2", "2.18.0", "4.0.2",
-            "5.3.1", "3.2.0", "3.1.6", "3.2.3"
+            "2.3.0", "5.3.1", "3.2.0", "3.1.6", "3.2.3"
         ],
         "{out}"
     );
@@ -354,8 +361,8 @@ fn a_minor_version_apart_warns() {
     );
     assert_eq!(
         stderr(&out),
-        "byru: install: warning: Gemfile.lock pins json 2.19.1, and Byru's built-in json \
-         is 2.18.0: using the built-in\n"
+        "byru: install: warning: Gemfile.lock pins json 2.19.1, and Byru runs its built-in \
+         json 2.18.0 in its place\n"
     );
     assert_eq!(server.requests(), 0);
     loaded(&sandbox, "json-2.19.1");
@@ -391,4 +398,75 @@ fn a_major_version_apart_fails_before_anything_is_written() {
     assert!(!sandbox.project().join(".byru").exists());
     assert!(!sandbox.project().join(".bundle").exists());
     assert!(!sandbox.home().join("builtin").exists());
+}
+
+/// A lock that pins the prism gem at 2.1.0, as a new Rails app's does through
+/// minitest 6, with the rows Bundler writes for its precompiled gems.
+/// `require "prism"` in the app is the prism gem's release Byru bundles, and
+/// the install says so. That version is the one that runs, not the lock's:
+/// its trees are that release's.
+#[test]
+fn a_lock_with_another_prism_2_runs_the_built_in() {
+    let server = Server::start();
+    let sandbox = Sandbox::from("builtin-prism", "prism-minor", &server, &[]);
+    let lock = sandbox.read("Gemfile.lock");
+    let out = sandbox.install();
+    ok(&out, "byru install --frozen");
+    // The locked version is the row for the platform, `2.1.0-x86_64-linux-gnu`.
+    let said = stderr(&out);
+    assert!(
+        said.starts_with("byru: install: warning: Gemfile.lock pins prism 2.1.0")
+            && said.ends_with(", and Byru runs its built-in prism 2.3.0 in its place\n")
+            && said.lines().count() == 1,
+        "{said}"
+    );
+    assert_eq!(server.requests(), 0);
+    assert_eq!(sandbox.read("Gemfile.lock"), lock);
+    let out = sandbox
+        .byru()
+        .args([
+            "run",
+            "-e",
+            r#"require "bundler/setup"
+require "prism"
+puts Prism::VERSION, Gem.loaded_specs["prism"].version
+puts Prism.parse("1 + 2").value.statements.body.first.name
+puts Prism.parse_lex("foo").value.last.map { |token| token.type }.inspect
+puts Prism.lex_compat("foo").value.first.inspect
+class Names < Prism::Visitor
+  def visit_def_node(node) = puts(node.name)
+end
+Prism.parse("def m; end").value.accept(Names.new)
+puts Prism.parse_success?("def m(&nil); end")"#,
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(
+        ok(&out, "byru run -e"),
+        "2.3.0\n2.1.0\n+\n[:IDENTIFIER, :EOF]\n[[1, 0], :on_ident, \"foo\", CMDARG]\nm\nfalse\n"
+    );
+}
+
+/// prism 1.x is another major version: refused, with the requirement that
+/// asks for the built-in's.
+#[test]
+fn a_lock_with_prism_1_is_refused_and_names_the_version_to_ask_for() {
+    let server = Server::start();
+    let sandbox = Sandbox::from(
+        "builtin-prism",
+        "prism-major",
+        &server,
+        &[("(2.1.0", "(1.9.0")],
+    );
+    let out = sandbox.install();
+    assert_eq!(out.status.code(), Some(1), "{}", stderr(&out));
+    let said = stderr(&out);
+    assert!(
+        said.contains("Gemfile.lock pins prism 1.9.0")
+            && said.contains("and Byru's built-in prism is 2.3.0")
+            && said.contains(r#"`gem "prism", "~> 2.3.0"` in the Gemfile"#),
+        "{said}"
+    );
+    assert_eq!(server.requests(), 0);
+    assert!(!sandbox.project().join(".byru").exists());
 }
