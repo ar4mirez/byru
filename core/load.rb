@@ -183,11 +183,12 @@ module Kernel
     # `rb_provide_feature` does: Zeitwerk reads `$LOADED_FEATURES.last` to
     # learn what a `require` loaded (#130).
     loaders[path] = me
-    key = __feature_key__(path)
-    autoloads = @__autoload_features__ && __autoload_feature__(path, key, me)
-    registered = @__autoload_count__
+    autoloads = nil
     loaded = false
     begin
+      key = __feature_key__(path)
+      registered = @__autoload_count__
+      autoloads = @__autoload_features__ && __autoload_feature__(path, key, me)
       if found == :s
         __load_extension__(path)
       else
@@ -199,12 +200,15 @@ module Kernel
       loaded = true
     ensure
       loaders.delete(path)
-      # An autoload registered while the file ran may name it too.
-      if autoloads || !registered.equal?(@__autoload_count__)
-        __autoload_feature_done__(autoloads, path, key, loaded)
+      begin
+        # An autoload registered while the file ran may name it too.
+        if autoloads || !registered.equal?(@__autoload_count__)
+          __autoload_feature_done__(autoloads, path, key, loaded)
+        end
+      ensure
+        __load_ended__(@__barriers__, path)
+        autoloads&.each { |owner, name| __autoload_ended__(owner, name) }
       end
-      __load_ended__(@__barriers__, path)
-      autoloads&.each { |owner, name| __autoload_ended__(owner, name) }
     end
     true
   end
@@ -224,10 +228,12 @@ module Kernel
   # is not the main one can then run on the main Ractor, as CRuby 3.4's does
   # (#39's D3), by one hook at the top of `__require__`.
 
-  # Wait on the barrier `barriers[key]` while the block answers true.
+  # Wait on the barrier `barriers[key]` while the block answers true, or until
+  # the load it was made for ends: the next load of `key` has its own.
   def self.__await_load__(barriers, key)
-    mutex, cond = barriers[key] ||= [Thread::Mutex.new, Thread::ConditionVariable.new]
-    mutex.synchronize { cond.wait(mutex) while yield }
+    barrier = (barriers[key] ||= [Thread::Mutex.new, Thread::ConditionVariable.new])
+    mutex, cond = barrier
+    mutex.synchronize { cond.wait(mutex) while barrier.equal?(barriers[key]) && yield }
   end
 
   # The load `key` names has ended: wake every thread waiting on it.
@@ -239,10 +245,12 @@ module Kernel
   end
 
   # Wait while another thread is part-way through the autoload of `name` on
-  # `owner`.
+  # `owner`, whichever thread that comes to be.
   def self.__await_autoload__(owner, name)
-    table = (@__autoload_barriers__ ||= {}.compare_by_identity)
-    __await_load__(table[owner] ||= {}, name) { owner.__autoloading_elsewhere__(name) }
+    while owner.__autoloading_elsewhere__(name)
+      table = (@__autoload_barriers__ ||= {}.compare_by_identity)
+      __await_load__(table[owner] ||= {}, name) { owner.__autoloading_elsewhere__(name) }
+    end
   end
 
   # The autoload of `name` on `owner` has ended, whether it defined the name
@@ -258,7 +266,8 @@ module Kernel
 
   # The autoloads by what their file is called, `[module, name]` under
   # `__feature_key__`: what a load looks through for those that name its file.
-  # Only live ones are here, since `Module#__autoload_forget__` takes them out.
+  # `Module#__autoload_forget__` takes one out, but a module and its `dup`
+  # share their entries, so one may be gone that is still filed here.
   # Kept by the main Ractor, the one that has a list of loaded features.
   # A name with none left keeps its empty list, since `Hash#delete` goes
   # through the whole table.
@@ -299,7 +308,9 @@ module Kernel
     filed = @__autoload_features__[key]
     return nil if filed.nil? || filed.empty?
     filed.select do |owner, name|
-      feature = __provided_name__(owner.__autoload_entry__(name)[0])
+      entry = owner.__autoload_entry__(name)
+      next false if entry.nil?
+      feature = __provided_name__(entry[0])
       next true if feature == path
       ext = __ext_of__(feature)
       type = ext == ".rb" ? :r : (__so_exts__.include?(ext) ? :s : nil)
@@ -324,7 +335,7 @@ module Kernel
     return nil if autoloads.nil?
     referred = false
     autoloads = autoloads.select do |owner, name|
-      running = owner.__autoload_running__(name)
+      running = owner.__autoload_running__(name) || owner.__autoload_awaiting__?(name, me)
       referred ||= running
       # One the program has assigned since is a constant already.
       running || __reflect_const_lookup__(owner, name, false).nil?

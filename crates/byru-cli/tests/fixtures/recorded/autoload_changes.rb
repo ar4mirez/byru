@@ -62,7 +62,7 @@ puts "-- $LOADED_FEATURES"
 %w[name name.rb abs].each do |form|
   f = { "name" => ->(n) { n }, "name.rb" => ->(n) { n + ".rb" }, "abs" => ->(n) { "#{D}/b/#{n}" } }[form]
   n, c = mk; M.autoload(c, f[n])
-  show("#{form} pushed") { $" << "#{D}/b/#{n}.rb"; [st(c), defined?(M.x), ref(c), st(c)] }
+  show("#{form} pushed") { $" << "#{D}/b/#{n}.rb"; [M.autoload?(c), eval("defined?(M::#{c})"), st(c), ref(c), st(c)] }
   show("  then deleted") { $".delete("#{D}/b/#{n}.rb"); [st(c), ref(c), st(c)] }
   n, c = mk; require n; M.send(:remove_const, c); M.autoload(c, f[n])
   show("#{form} loaded, registered, deleted") { $".delete("#{D}/b/#{n}.rb"); [st(c), ref(c), st(c)] }
@@ -137,5 +137,17 @@ module R; end
 n, c = mk("module R; NAME = 1; end")
 R.autoload(c, "#{D}/b/#{n}.rb")
 show("registered in main") { Ractor.new(c) { |x| [R.autoload?(x).class, R.const_defined?(x), R.constants.size, defined?(R::Nope)] }.value }
-show("a module of its own") { Ractor.new { m = Module.new; m.autoload(:Q, "zz_missing"); [m.autoload?(:Q), m.constants] }.value }
+show("a module of its own") { Ractor.new { own = Module.new; own.autoload(:Q, "zz_missing"); own.autoload(:Q, "zz_other"); [own.autoload?(:Q), own.const_defined?(:Q), own.constants, own.send(:remove_const, :Q), own.autoload?(:Q), own.constants] }.value }
 show("loaded, then read there") { R.const_get(c); Ractor.new(c) { |x| [R.autoload?(x), R.const_get(x)] }.value }
+puts "-- a copy of the module"
+%i[dup clone].each do |how|
+  { "remove_const" => ->(d, c, n) { d.send(:remove_const, c) }, "registered again" => ->(d, c, n) { d.autoload(c, "zz_other") }, "removed, registered again" => ->(d, c, n) { d.send(:remove_const, c); d.autoload(c, "zz_other") }, "the same again" => ->(d, c, n) { d.autoload(c, n) }, "removed from the original" => ->(d, c, n) { M.send(:remove_const, c) } }.each do |l, act|
+    n, c = mk; M.autoload(c, n); act[M.send(how), c, n]
+    # A copy shares its autoloads with the module, so another path given to the
+    # one is the other's as well, where CRuby drops the other's.
+    show("#{how}, #{l}, file required") { [require(n), ref(c), $runs] } unless l.end_with?("registered again")
+    n, c = mk; Dir.mkdir("#{D}/a/#{n}"); File.write("#{D}/a/#{n}/#{n}.rb", "$runs << :unrelated"); M.autoload(c, n)
+    act[M.send(how), c, n]
+    show("#{how}, #{l}, another of its name required") { [require("#{D}/a/#{n}/#{n}"), $runs] }
+  end
+end

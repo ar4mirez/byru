@@ -103,3 +103,14 @@ A::ω
 "
     );
 }
+
+/// `class M::C` in a file another thread waits for is the definition it is
+/// with no thread waiting (#131). CRuby 4.0.10 deadlocks here, so the answers
+/// are its answers for the same file loaded alone.
+#[test]
+fn a_file_another_thread_waits_for_defines_its_class() {
+    assert_eq!(
+        run("class_while_waited.rb"),
+        "true\n\"M::C\"\n[\"M::C\", \"M::C\", nil]\n"
+    );
+}

@@ -11490,12 +11490,23 @@ fn autoload_pending(
     if !spent.is_nil() && has(scope, spent).is_some() {
         return Ok(false);
     }
+    Ok(!autoloading_by_me(scope, owner, name)?)
+}
+
+/// Whether this thread is the one part-way through the autoload of `name` on
+/// `owner`.
+fn autoloading_by_me(
+    scope: &mut HandleScope<'_>,
+    owner: ClassId,
+    name: SymbolId,
+) -> Result<bool, Error> {
+    let module = scope.class_object(owner);
     let loading = ivar_get(scope, module, symbol("@__autoloading__"))?;
     if loading.is_nil() {
-        return Ok(true);
+        return Ok(false);
     }
     let me = Value::fixnum(threads::current(scope) as i64).unwrap_or(Value::NIL);
-    Ok(has(scope, loading).is_none_or(|thread| thread != me))
+    Ok(symbol_key_get(scope, loading, Value::symbol(name)) == Some(me))
 }
 
 /// The value a Hash keeps under the Symbol `key`, read in place: the
@@ -11709,11 +11720,17 @@ fn autoload_definee<'h>(
     if scope.const_get_here(cbase, name).is_some() {
         return Ok(None);
     }
-    if !autoload_pending(scope, cbase, name)? {
-        return Ok(None);
-    }
+    // Not `autoload_pending`: a file another thread is loading is waited for,
+    // which `__autoload_definee__` tells from one that has loaded.
     let module = scope.class_object(cbase);
     let key = Value::symbol(name);
+    let entries = ivar_get(scope, module, symbol("@__autoloads__"))?;
+    if entries.is_nil()
+        || symbol_key_get(scope, entries, key).is_none()
+        || autoloading_by_me(scope, cbase, name)?
+    {
+        return Ok(None);
+    }
     frames[top].pc -= 1;
     let unwind = call_discarded(
         scope,

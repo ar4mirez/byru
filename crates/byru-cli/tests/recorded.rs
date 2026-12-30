@@ -173,6 +173,15 @@ fn an_autoload_follows_what_changes_after_it_is_registered() {
     prints_what_ruby_does_compiled("autoload_changes");
 }
 
+/// A thread waiting for another's load of an autoload's file never holds that
+/// load up, whoever registered the autoload and when, and whether or not the
+/// load raises (#131).
+#[test]
+fn a_thread_waiting_for_an_autoload_does_not_hold_up_its_load() {
+    prints_what_ruby_does("autoload_waiting");
+    prints_what_ruby_does_compiled("autoload_waiting");
+}
+
 /// `format` and `String#%` over what the engine writes in one pass and the
 /// forms on every side of that (#131).
 #[test]
