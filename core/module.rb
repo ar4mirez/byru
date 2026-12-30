@@ -86,10 +86,6 @@ class Module
   # Where a primitive that takes names sends a call holding one that is
   # neither a Symbol nor a String: each such name is converted with `to_str`,
   # once, and the call made again.
-  #
-  # ponytail: the second call is made from here, so an `attr_reader` given
-  # such a name takes this frame's default visibility, which is public,
-  # rather than the class body's.
   def __names_then__(method, count, *args, &block)
     converted = []
     args.each_with_index do |name, index|
@@ -289,7 +285,7 @@ class Module
     raise FrozenError.new("can't modify frozen #{self.class}: #{inspect}", receiver: self) if frozen?
     redefined = !__reflect_const_lookup__(self, symbol, false).nil?
     __reflect_const_set__(self, symbol, value)
-    if redefined
+    if redefined && !__autoload_running__(symbol)
       __warning__("already initialized constant #{equal?(Object) ? symbol : "#{inspect}::#{symbol}"}")
     end
     __send__(:const_added, symbol)
@@ -337,6 +333,7 @@ class Module
     __mark_autoloads__(symbol, true) unless entries.key?(symbol)
     entries[symbol] = path.dup.freeze
     instance_variable_get(:@__autoload_spent__)&.delete(symbol)
+    instance_variable_get(:@__autoload_held__)&.delete(symbol)
     # By feature too, so a plain `require` of the same file is this autoload
     # running (`Kernel.__autoload_feature__`).
     unless feature.nil?
@@ -376,8 +373,49 @@ class Module
     spent = @__autoload_spent__
     return nil if spent&.key?(symbol) && $LOADED_FEATURES.include?(spent[symbol])
     loading = @__autoloading__
-    return path if loading.nil? || !loading.key?(symbol)
-    loading[symbol] == __thread_current__ ? nil : path
+    unless loading.nil? || !loading.key?(symbol)
+      return loading[symbol] == __thread_current__ ? nil : path
+    end
+    # Assigned since, by something other than its file: a constant now.
+    __reflect_const_lookup__(self, symbol, false).nil? ? path : nil
+  end
+
+  # --- An autoload's value, until its file has loaded ---
+  #
+  # What the file assigns to the name is the autoload's until the file has
+  # loaded, as CRuby keeps it: a load that raises leaves the name an autoload,
+  # which `autoload?` answers, `remove_const` drops and the next reference
+  # runs again, and only that run sees the value again, so its `class C` is
+  # the same class. `@__autoload_held__[name]` is `true` while a reference's
+  # load runs, and `[value, source_location]` between a load that failed and
+  # the next.
+
+  def __autoload_running__(symbol)
+    held = @__autoload_held__
+    !held.nil? && true.equal?(held[symbol]) && !__autoloading_elsewhere__(symbol)
+  end
+
+  # A load of `symbol` starts: put back what the last one left.
+  def __autoload_resume__(symbol)
+    held = (@__autoload_held__ ||= {})
+    kept = held[symbol]
+    held[symbol] = true
+    __reflect_const_set__(self, symbol, kept[0], kept[1]) if Array === kept
+  end
+
+  # A load of `symbol` did not finish. One a plain `require` made defined an
+  # ordinary constant, which stays, and is no autoload any more.
+  def __autoload_failed__(symbol)
+    held = @__autoload_held__
+    running = !held.nil? && true.equal?(held[symbol])
+    held.delete(symbol) if running
+    return if __autoload_entry__(symbol).nil?
+    found = __reflect_const_lookup__(self, symbol, false)
+    return if found.nil?
+    return __autoload_forget__(symbol) unless running
+    kept = [found[0], __reflect_const_source__(self, symbol, false)]
+    __reflect_const_remove__(self, symbol, true)
+    held[symbol] = kept
   end
 
   def __autoloading_elsewhere__(symbol)
@@ -402,9 +440,13 @@ class Module
       loading = (@__autoloading__ ||= {})
       loading[symbol] = me
       Module.instance_variable_set(:@__autoloaded__, true)
+      __autoload_resume__(symbol)
+      loaded = false
       begin
         TOPLEVEL_BINDING.receiver.__send__(:require, path)
+        loaded = true
       ensure
+        __autoload_failed__(symbol) unless loaded
         Kernel.__autoload_ended__(self, symbol)
       end
     end
@@ -428,6 +470,7 @@ class Module
   # Drop the entry for `symbol`, and tell the VM one fewer module holds an
   # autoload by that name: once none does, its constant reads stop checking.
   def __autoload_forget__(symbol)
+    instance_variable_get(:@__autoload_held__)&.delete(symbol)
     entries = instance_variable_get(:@__autoloads__)
     return if entries.nil? || !entries.key?(symbol)
     entries.delete(symbol)
@@ -515,13 +558,13 @@ class Module
     symbol = __const_name__(name)
     __const_deprecation__(symbol)
     removed = __reflect_const_remove__(self, symbol)
-    # An autoload not yet loaded goes without loading its file, and answers
-    # nil, as CRuby's does.
-    if removed.nil? && @__autoloads__&.key?(symbol)
+    # An autoload goes with the constant. One not yet loaded goes without
+    # loading its file, and answers nil, as CRuby's does.
+    if @__autoloads__&.key?(symbol)
       __autoload_forget__(symbol)
       @__autoload_spent__&.delete(symbol)
       @__autoload_locations__&.delete(symbol)
-      return nil
+      return nil if removed.nil?
     end
     if removed.nil?
       raise NameError.new("constant #{inspect}::#{symbol} not defined", symbol)

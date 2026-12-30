@@ -181,6 +181,7 @@ module Kernel
     # learn what a `require` loaded (#130).
     loaders[path] = me
     autoloads = __autoload_feature__(path, me)
+    loaded = false
     begin
       if found == :s
         __load_extension__(path)
@@ -192,7 +193,9 @@ module Kernel
       features.push(path)
       __provided__(path, real)
       __autoload_feature_done__(autoloads, path)
+      loaded = true
     ensure
+      autoloads&.each { |owner, name| owner.__autoload_failed__(name) } unless loaded
       loaders.delete(path)
       __load_ended__(@__barriers__, path)
       autoloads&.each { |owner, name| __autoload_ended__(owner, name) }
@@ -250,17 +253,26 @@ module Kernel
   # A file an autoload names is that autoload running, however it came to be
   # required: while it loads, the loading thread sees the names it registered
   # as not yet defined. Answers the `[module, name]` pairs still waiting on it.
+  # A reference to one of them runs them all.
   def self.__autoload_feature__(path, me)
     registry = @__autoload_features__
     return nil if registry.nil?
     autoloads = registry[path]
     return nil if autoloads.nil?
-    autoloads = autoloads.select { |owner, name| owner.__autoload_entry__(name) }
+    referred = false
+    autoloads = autoloads.select do |owner, name|
+      next false unless owner.__autoload_entry__(name)
+      running = owner.__autoload_running__(name)
+      referred ||= running
+      # One the program has assigned since is a constant already.
+      running || __reflect_const_lookup__(owner, name, false).nil?
+    end
     autoloads.each { |owner, name| owner.instance_variable_get(:@__autoload_spent__)&.delete(name) }
     autoloads.each do |owner, name|
       loading = owner.instance_variable_get(:@__autoloading__) ||
                 owner.instance_variable_set(:@__autoloading__, {})
       loading[name] = me
+      owner.__autoload_resume__(name) if referred
     end
     Module.instance_variable_set(:@__autoloaded__, true) unless autoloads.empty?
     autoloads
@@ -269,7 +281,8 @@ module Kernel
   # Once the file has loaded, its autoloads are spent: a name it defined is a
   # constant, and one it did not stays listed in `constants` but does not
   # autoload while the file stays in `$LOADED_FEATURES` — CRuby's
-  # `check_autoload_required`. A file that raised leaves them registered.
+  # `check_autoload_required`. A file that raised is
+  # `Module#__autoload_failed__`.
   def self.__autoload_feature_done__(autoloads, path)
     return if autoloads.nil?
     autoloads.each do |owner, name|
@@ -279,6 +292,7 @@ module Kernel
         spent = owner.instance_variable_get(:@__autoload_spent__) ||
                 owner.instance_variable_set(:@__autoload_spent__, {})
         spent[name] = path
+        owner.instance_variable_get(:@__autoload_held__)&.delete(name)
       else
         owner.__autoload_forget__(name)
       end

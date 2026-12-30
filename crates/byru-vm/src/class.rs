@@ -2054,9 +2054,10 @@ impl Classes {
         self.deprecated_constants
             .retain(|&(i, n)| (i, n) != (id, name));
         let entry = self.entry_mut(id);
+        // Before the value: an autoload not yet loaded may be private too.
+        entry.private_constants.retain(|&n| n != name);
         let value = entry.constants.remove(&name)?;
         entry.constant_order.retain(|&n| n != name);
-        entry.private_constants.retain(|&n| n != name);
         entry.constant_locations.remove(&name);
         Some(value)
     }

@@ -1,0 +1,894 @@
+class on Object, raise before, then again, raising
+  first: RuntimeError: x
+  state: ["DIR/k1.rb", true, true, ["FILE", 28]]
+  again: RuntimeError: x
+  state: ["DIR/k1.rb", true, true, ["FILE", 28]]
+  runs: 2
+class on Object, raise before, then again
+  first: RuntimeError: x
+  state: ["DIR/k2.rb", true, true, ["FILE", 28]]
+  again: [:v]
+  state: [nil, true, true, ["DIR/k2.rb", 3]]
+  runs: 2
+class on Object, raise before, then remove
+  first: RuntimeError: x
+  state: ["DIR/k3.rb", true, true, ["FILE", 28]]
+  remove_const: nil
+  state: [nil, false, false, nil]
+  remove_const again: NameError: constant K3 not defined
+  autoload: nil
+  state: ["DIR/k3.rb", true, true, ["FILE", 49]]
+  get: [:v]
+  state: [nil, true, true, ["DIR/k3.rb", 3]]
+  remove_const: Class
+  state: [nil, false, false, nil]
+  runs: 2
+class on Object, raise before, then class
+  first: RuntimeError: x
+  state: ["DIR/k4.rb", true, true, ["FILE", 28]]
+  class: Class
+  state: [nil, true, true, ["DIR/k4.rb", 3]]
+  runs: 2
+class on Object, raise before, then assign
+  first: RuntimeError: x
+  state: ["DIR/k5.rb", true, true, ["FILE", 28]]
+  const_set: 5
+  state: [nil, true, true, ["FILE", 58]]
+  remove_const: 5
+  state: [nil, false, false, nil]
+  runs: 1
+class on Object, raise before, then autoload again
+  first: RuntimeError: x
+  state: ["DIR/k6.rb", true, true, ["FILE", 28]]
+  autoload: nil
+  get: [:v]
+  state: [nil, true, true, ["DIR/k6.rb", 3]]
+  runs: 2
+class on Object, raise inside, then again, raising
+  first: RuntimeError: x
+  state: ["DIR/k7.rb", true, true, ["FILE", 28]]
+  again: RuntimeError: x
+  state: ["DIR/k7.rb", true, true, ["FILE", 28]]
+  runs: 2
+class on Object, raise inside, then again
+  first: RuntimeError: x
+  state: ["DIR/k8.rb", true, true, ["FILE", 28]]
+  again: [:run1, :run2]
+  state: [nil, true, true, ["DIR/k8.rb", 2]]
+  runs: 2
+class on Object, raise inside, then remove
+  first: RuntimeError: x
+  state: ["DIR/k9.rb", true, true, ["FILE", 28]]
+  remove_const: nil
+  state: [nil, false, false, nil]
+  remove_const again: NameError: constant K9 not defined
+  autoload: nil
+  state: ["DIR/k9.rb", true, true, ["FILE", 49]]
+  get: [:run2]
+  state: [nil, true, true, ["DIR/k9.rb", 2]]
+  remove_const: Class
+  state: [nil, false, false, nil]
+  runs: 2
+class on Object, raise inside, then class
+  first: RuntimeError: x
+  state: ["DIR/k10.rb", true, true, ["FILE", 28]]
+  class: Class
+  state: [nil, true, true, ["DIR/k10.rb", 2]]
+  runs: 2
+class on Object, raise inside, then assign
+  first: RuntimeError: x
+  state: ["DIR/k11.rb", true, true, ["FILE", 28]]
+  const_set: 5
+  state: [nil, true, true, ["FILE", 58]]
+  remove_const: 5
+  state: [nil, false, false, nil]
+  runs: 1
+class on Object, raise inside, then autoload again
+  first: RuntimeError: x
+  state: ["DIR/k12.rb", true, true, ["FILE", 28]]
+  autoload: nil
+  get: [:run2]
+  state: [nil, true, true, ["DIR/k12.rb", 2]]
+  runs: 2
+class on Object, raise after, then again, raising
+  first: RuntimeError: x
+  state: ["DIR/k13.rb", true, true, ["FILE", 28]]
+  again: RuntimeError: x
+  state: ["DIR/k13.rb", true, true, ["FILE", 28]]
+  runs: 2
+class on Object, raise after, then again
+  first: RuntimeError: x
+  state: ["DIR/k14.rb", true, true, ["FILE", 28]]
+  again: [:run1, :run2]
+  state: [nil, true, true, ["DIR/k14.rb", 2]]
+  runs: 2
+class on Object, raise after, then remove
+  first: RuntimeError: x
+  state: ["DIR/k15.rb", true, true, ["FILE", 28]]
+  remove_const: nil
+  state: [nil, false, false, nil]
+  remove_const again: NameError: constant K15 not defined
+  autoload: nil
+  state: ["DIR/k15.rb", true, true, ["FILE", 49]]
+  get: [:run2]
+  state: [nil, true, true, ["DIR/k15.rb", 2]]
+  remove_const: Class
+  state: [nil, false, false, nil]
+  runs: 2
+class on Object, raise after, then class
+  first: RuntimeError: x
+  state: ["DIR/k16.rb", true, true, ["FILE", 28]]
+  class: Class
+  state: [nil, true, true, ["DIR/k16.rb", 2]]
+  runs: 2
+class on Object, raise after, then assign
+  first: RuntimeError: x
+  state: ["DIR/k17.rb", true, true, ["FILE", 28]]
+  const_set: 5
+  state: [nil, true, true, ["FILE", 58]]
+  remove_const: 5
+  state: [nil, false, false, nil]
+  runs: 1
+class on Object, raise after, then autoload again
+  first: RuntimeError: x
+  state: ["DIR/k18.rb", true, true, ["FILE", 28]]
+  autoload: nil
+  get: [:run2]
+  state: [nil, true, true, ["DIR/k18.rb", 2]]
+  runs: 2
+class on Object, throw inside, then again, raising
+  first: nil
+  state: ["DIR/k19.rb", true, true, ["FILE", 28]]
+  again: nil
+  state: ["DIR/k19.rb", true, true, ["FILE", 28]]
+  runs: 2
+class on Object, throw inside, then again
+  first: nil
+  state: ["DIR/k20.rb", true, true, ["FILE", 28]]
+  again: []
+  state: [nil, true, true, ["DIR/k20.rb", 2]]
+  runs: 2
+class on Object, throw inside, then remove
+  first: nil
+  state: ["DIR/k21.rb", true, true, ["FILE", 28]]
+  remove_const: nil
+  state: [nil, false, false, nil]
+  remove_const again: NameError: constant K21 not defined
+  autoload: nil
+  state: ["DIR/k21.rb", true, true, ["FILE", 49]]
+  get: []
+  state: [nil, true, true, ["DIR/k21.rb", 2]]
+  remove_const: Class
+  state: [nil, false, false, nil]
+  runs: 2
+class on Object, throw inside, then class
+  first: nil
+  state: ["DIR/k22.rb", true, true, ["FILE", 28]]
+  class: Class
+  state: [nil, true, true, ["DIR/k22.rb", 2]]
+  runs: 2
+class on Object, throw inside, then assign
+  first: nil
+  state: ["DIR/k23.rb", true, true, ["FILE", 28]]
+  const_set: 5
+  state: [nil, true, true, ["FILE", 58]]
+  remove_const: 5
+  state: [nil, false, false, nil]
+  runs: 1
+class on Object, throw inside, then autoload again
+  first: nil
+  state: ["DIR/k24.rb", true, true, ["FILE", 28]]
+  autoload: nil
+  get: []
+  state: [nil, true, true, ["DIR/k24.rb", 2]]
+  runs: 2
+class on Object, exit inside, then again, raising
+  first: SystemExit: exit
+  state: ["DIR/k25.rb", true, true, ["FILE", 28]]
+  again: SystemExit: exit
+  state: ["DIR/k25.rb", true, true, ["FILE", 28]]
+  runs: 2
+class on Object, exit inside, then again
+  first: SystemExit: exit
+  state: ["DIR/k26.rb", true, true, ["FILE", 28]]
+  again: []
+  state: [nil, true, true, ["DIR/k26.rb", 2]]
+  runs: 2
+class on Object, exit inside, then remove
+  first: SystemExit: exit
+  state: ["DIR/k27.rb", true, true, ["FILE", 28]]
+  remove_const: nil
+  state: [nil, false, false, nil]
+  remove_const again: NameError: constant K27 not defined
+  autoload: nil
+  state: ["DIR/k27.rb", true, true, ["FILE", 49]]
+  get: []
+  state: [nil, true, true, ["DIR/k27.rb", 2]]
+  remove_const: Class
+  state: [nil, false, false, nil]
+  runs: 2
+class on Object, exit inside, then class
+  first: SystemExit: exit
+  state: ["DIR/k28.rb", true, true, ["FILE", 28]]
+  class: Class
+  state: [nil, true, true, ["DIR/k28.rb", 2]]
+  runs: 2
+class on Object, exit inside, then assign
+  first: SystemExit: exit
+  state: ["DIR/k29.rb", true, true, ["FILE", 28]]
+  const_set: 5
+  state: [nil, true, true, ["FILE", 58]]
+  remove_const: 5
+  state: [nil, false, false, nil]
+  runs: 1
+class on Object, exit inside, then autoload again
+  first: SystemExit: exit
+  state: ["DIR/k30.rb", true, true, ["FILE", 28]]
+  autoload: nil
+  get: []
+  state: [nil, true, true, ["DIR/k30.rb", 2]]
+  runs: 2
+class on Object, no definition, then again, raising
+  first: RuntimeError: x
+  state: ["DIR/k31.rb", true, true, ["FILE", 28]]
+  again: RuntimeError: x
+  state: ["DIR/k31.rb", true, true, ["FILE", 28]]
+  runs: 2
+class on Object, no definition, then again
+  first: RuntimeError: x
+  state: ["DIR/k32.rb", true, true, ["FILE", 28]]
+  again: NameError: uninitialized constant K32
+  state: [nil, false, false, nil]
+  runs: 2
+class on Object, no definition, then remove
+  first: RuntimeError: x
+  state: ["DIR/k33.rb", true, true, ["FILE", 28]]
+  remove_const: nil
+  state: [nil, false, false, nil]
+  remove_const again: NameError: constant K33 not defined
+  autoload: nil
+  state: ["DIR/k33.rb", true, true, ["FILE", 49]]
+  get: NameError: uninitialized constant K33
+  state: [nil, false, false, nil]
+  remove_const: NameError: constant K33 not defined
+  state: [nil, false, false, nil]
+  runs: 2
+class on Object, no definition, then class
+  first: RuntimeError: x
+  state: ["DIR/k34.rb", true, true, ["FILE", 28]]
+  class: Class
+  state: [nil, true, true, ["(eval at FILE:56)", 1]]
+  runs: 2
+class on Object, no definition, then assign
+  first: RuntimeError: x
+  state: ["DIR/k35.rb", true, true, ["FILE", 28]]
+  const_set: 5
+  state: [nil, true, true, ["FILE", 58]]
+  remove_const: 5
+  state: [nil, false, false, nil]
+  runs: 1
+class on Object, no definition, then autoload again
+  first: RuntimeError: x
+  state: ["DIR/k36.rb", true, true, ["FILE", 28]]
+  autoload: nil
+  get: NameError: uninitialized constant K36
+  state: [nil, false, false, nil]
+  runs: 2
+class on Space, raise before, then again, raising
+  first: RuntimeError: x
+  state: ["DIR/k37.rb", true, true, ["FILE", 28]]
+  again: RuntimeError: x
+  state: ["DIR/k37.rb", true, true, ["FILE", 28]]
+  runs: 2
+class on Space, raise before, then again
+  first: RuntimeError: x
+  state: ["DIR/k38.rb", true, true, ["FILE", 28]]
+  again: [:v]
+  state: [nil, true, true, ["DIR/k38.rb", 3]]
+  runs: 2
+class on Space, raise before, then remove
+  first: RuntimeError: x
+  state: ["DIR/k39.rb", true, true, ["FILE", 28]]
+  remove_const: nil
+  state: [nil, false, false, nil]
+  remove_const again: NameError: constant Space::K39 not defined
+  autoload: nil
+  state: ["DIR/k39.rb", true, true, ["FILE", 49]]
+  get: [:v]
+  state: [nil, true, true, ["DIR/k39.rb", 3]]
+  remove_const: Class
+  state: [nil, false, false, nil]
+  runs: 2
+class on Space, raise before, then class
+  first: RuntimeError: x
+  state: ["DIR/k40.rb", true, true, ["FILE", 28]]
+  class: Class
+  state: [nil, true, true, ["DIR/k40.rb", 3]]
+  runs: 2
+class on Space, raise before, then assign
+  first: RuntimeError: x
+  state: ["DIR/k41.rb", true, true, ["FILE", 28]]
+  const_set: 5
+  state: [nil, true, true, ["FILE", 58]]
+  remove_const: 5
+  state: [nil, false, false, nil]
+  runs: 1
+class on Space, raise before, then autoload again
+  first: RuntimeError: x
+  state: ["DIR/k42.rb", true, true, ["FILE", 28]]
+  autoload: nil
+  get: [:v]
+  state: [nil, true, true, ["DIR/k42.rb", 3]]
+  runs: 2
+class on Space, raise inside, then again, raising
+  first: RuntimeError: x
+  state: ["DIR/k43.rb", true, true, ["FILE", 28]]
+  again: RuntimeError: x
+  state: ["DIR/k43.rb", true, true, ["FILE", 28]]
+  runs: 2
+class on Space, raise inside, then again
+  first: RuntimeError: x
+  state: ["DIR/k44.rb", true, true, ["FILE", 28]]
+  again: [:run1, :run2]
+  state: [nil, true, true, ["DIR/k44.rb", 2]]
+  runs: 2
+class on Space, raise inside, then remove
+  first: RuntimeError: x
+  state: ["DIR/k45.rb", true, true, ["FILE", 28]]
+  remove_const: nil
+  state: [nil, false, false, nil]
+  remove_const again: NameError: constant Space::K45 not defined
+  autoload: nil
+  state: ["DIR/k45.rb", true, true, ["FILE", 49]]
+  get: [:run2]
+  state: [nil, true, true, ["DIR/k45.rb", 2]]
+  remove_const: Class
+  state: [nil, false, false, nil]
+  runs: 2
+class on Space, raise inside, then class
+  first: RuntimeError: x
+  state: ["DIR/k46.rb", true, true, ["FILE", 28]]
+  class: Class
+  state: [nil, true, true, ["DIR/k46.rb", 2]]
+  runs: 2
+class on Space, raise inside, then assign
+  first: RuntimeError: x
+  state: ["DIR/k47.rb", true, true, ["FILE", 28]]
+  const_set: 5
+  state: [nil, true, true, ["FILE", 58]]
+  remove_const: 5
+  state: [nil, false, false, nil]
+  runs: 1
+class on Space, raise inside, then autoload again
+  first: RuntimeError: x
+  state: ["DIR/k48.rb", true, true, ["FILE", 28]]
+  autoload: nil
+  get: [:run2]
+  state: [nil, true, true, ["DIR/k48.rb", 2]]
+  runs: 2
+class on Space, raise after, then again, raising
+  first: RuntimeError: x
+  state: ["DIR/k49.rb", true, true, ["FILE", 28]]
+  again: RuntimeError: x
+  state: ["DIR/k49.rb", true, true, ["FILE", 28]]
+  runs: 2
+class on Space, raise after, then again
+  first: RuntimeError: x
+  state: ["DIR/k50.rb", true, true, ["FILE", 28]]
+  again: [:run1, :run2]
+  state: [nil, true, true, ["DIR/k50.rb", 2]]
+  runs: 2
+class on Space, raise after, then remove
+  first: RuntimeError: x
+  state: ["DIR/k51.rb", true, true, ["FILE", 28]]
+  remove_const: nil
+  state: [nil, false, false, nil]
+  remove_const again: NameError: constant Space::K51 not defined
+  autoload: nil
+  state: ["DIR/k51.rb", true, true, ["FILE", 49]]
+  get: [:run2]
+  state: [nil, true, true, ["DIR/k51.rb", 2]]
+  remove_const: Class
+  state: [nil, false, false, nil]
+  runs: 2
+class on Space, raise after, then class
+  first: RuntimeError: x
+  state: ["DIR/k52.rb", true, true, ["FILE", 28]]
+  class: Class
+  state: [nil, true, true, ["DIR/k52.rb", 2]]
+  runs: 2
+class on Space, raise after, then assign
+  first: RuntimeError: x
+  state: ["DIR/k53.rb", true, true, ["FILE", 28]]
+  const_set: 5
+  state: [nil, true, true, ["FILE", 58]]
+  remove_const: 5
+  state: [nil, false, false, nil]
+  runs: 1
+class on Space, raise after, then autoload again
+  first: RuntimeError: x
+  state: ["DIR/k54.rb", true, true, ["FILE", 28]]
+  autoload: nil
+  get: [:run2]
+  state: [nil, true, true, ["DIR/k54.rb", 2]]
+  runs: 2
+class on Space, throw inside, then again, raising
+  first: nil
+  state: ["DIR/k55.rb", true, true, ["FILE", 28]]
+  again: nil
+  state: ["DIR/k55.rb", true, true, ["FILE", 28]]
+  runs: 2
+class on Space, throw inside, then again
+  first: nil
+  state: ["DIR/k56.rb", true, true, ["FILE", 28]]
+  again: []
+  state: [nil, true, true, ["DIR/k56.rb", 2]]
+  runs: 2
+class on Space, throw inside, then remove
+  first: nil
+  state: ["DIR/k57.rb", true, true, ["FILE", 28]]
+  remove_const: nil
+  state: [nil, false, false, nil]
+  remove_const again: NameError: constant Space::K57 not defined
+  autoload: nil
+  state: ["DIR/k57.rb", true, true, ["FILE", 49]]
+  get: []
+  state: [nil, true, true, ["DIR/k57.rb", 2]]
+  remove_const: Class
+  state: [nil, false, false, nil]
+  runs: 2
+class on Space, throw inside, then class
+  first: nil
+  state: ["DIR/k58.rb", true, true, ["FILE", 28]]
+  class: Class
+  state: [nil, true, true, ["DIR/k58.rb", 2]]
+  runs: 2
+class on Space, throw inside, then assign
+  first: nil
+  state: ["DIR/k59.rb", true, true, ["FILE", 28]]
+  const_set: 5
+  state: [nil, true, true, ["FILE", 58]]
+  remove_const: 5
+  state: [nil, false, false, nil]
+  runs: 1
+class on Space, throw inside, then autoload again
+  first: nil
+  state: ["DIR/k60.rb", true, true, ["FILE", 28]]
+  autoload: nil
+  get: []
+  state: [nil, true, true, ["DIR/k60.rb", 2]]
+  runs: 2
+class on Space, exit inside, then again, raising
+  first: SystemExit: exit
+  state: ["DIR/k61.rb", true, true, ["FILE", 28]]
+  again: SystemExit: exit
+  state: ["DIR/k61.rb", true, true, ["FILE", 28]]
+  runs: 2
+class on Space, exit inside, then again
+  first: SystemExit: exit
+  state: ["DIR/k62.rb", true, true, ["FILE", 28]]
+  again: []
+  state: [nil, true, true, ["DIR/k62.rb", 2]]
+  runs: 2
+class on Space, exit inside, then remove
+  first: SystemExit: exit
+  state: ["DIR/k63.rb", true, true, ["FILE", 28]]
+  remove_const: nil
+  state: [nil, false, false, nil]
+  remove_const again: NameError: constant Space::K63 not defined
+  autoload: nil
+  state: ["DIR/k63.rb", true, true, ["FILE", 49]]
+  get: []
+  state: [nil, true, true, ["DIR/k63.rb", 2]]
+  remove_const: Class
+  state: [nil, false, false, nil]
+  runs: 2
+class on Space, exit inside, then class
+  first: SystemExit: exit
+  state: ["DIR/k64.rb", true, true, ["FILE", 28]]
+  class: Class
+  state: [nil, true, true, ["DIR/k64.rb", 2]]
+  runs: 2
+class on Space, exit inside, then assign
+  first: SystemExit: exit
+  state: ["DIR/k65.rb", true, true, ["FILE", 28]]
+  const_set: 5
+  state: [nil, true, true, ["FILE", 58]]
+  remove_const: 5
+  state: [nil, false, false, nil]
+  runs: 1
+class on Space, exit inside, then autoload again
+  first: SystemExit: exit
+  state: ["DIR/k66.rb", true, true, ["FILE", 28]]
+  autoload: nil
+  get: []
+  state: [nil, true, true, ["DIR/k66.rb", 2]]
+  runs: 2
+class on Space, no definition, then again, raising
+  first: RuntimeError: x
+  state: ["DIR/k67.rb", true, true, ["FILE", 28]]
+  again: RuntimeError: x
+  state: ["DIR/k67.rb", true, true, ["FILE", 28]]
+  runs: 2
+class on Space, no definition, then again
+  first: RuntimeError: x
+  state: ["DIR/k68.rb", true, true, ["FILE", 28]]
+  again: NameError: uninitialized constant Space::K68
+  state: [nil, false, false, nil]
+  runs: 2
+class on Space, no definition, then remove
+  first: RuntimeError: x
+  state: ["DIR/k69.rb", true, true, ["FILE", 28]]
+  remove_const: nil
+  state: [nil, false, false, nil]
+  remove_const again: NameError: constant Space::K69 not defined
+  autoload: nil
+  state: ["DIR/k69.rb", true, true, ["FILE", 49]]
+  get: NameError: uninitialized constant Space::K69
+  state: [nil, false, false, nil]
+  remove_const: NameError: constant Space::K69 not defined
+  state: [nil, false, false, nil]
+  runs: 2
+class on Space, no definition, then class
+  first: RuntimeError: x
+  state: ["DIR/k70.rb", true, true, ["FILE", 28]]
+  class: Class
+  state: [nil, true, true, ["(eval at FILE:56)", 1]]
+  runs: 2
+class on Space, no definition, then assign
+  first: RuntimeError: x
+  state: ["DIR/k71.rb", true, true, ["FILE", 28]]
+  const_set: 5
+  state: [nil, true, true, ["FILE", 58]]
+  remove_const: 5
+  state: [nil, false, false, nil]
+  runs: 1
+class on Space, no definition, then autoload again
+  first: RuntimeError: x
+  state: ["DIR/k72.rb", true, true, ["FILE", 28]]
+  autoload: nil
+  get: NameError: uninitialized constant Space::K72
+  state: [nil, false, false, nil]
+  runs: 2
+module on Space, raise before, then again, raising
+  first: RuntimeError: x
+  state: ["DIR/k73.rb", true, true, ["FILE", 28]]
+  again: RuntimeError: x
+  state: ["DIR/k73.rb", true, true, ["FILE", 28]]
+  runs: 2
+module on Space, raise before, then again
+  first: RuntimeError: x
+  state: ["DIR/k74.rb", true, true, ["FILE", 28]]
+  again: [:v]
+  state: [nil, true, true, ["DIR/k74.rb", 3]]
+  runs: 2
+module on Space, raise before, then remove
+  first: RuntimeError: x
+  state: ["DIR/k75.rb", true, true, ["FILE", 28]]
+  remove_const: nil
+  state: [nil, false, false, nil]
+  remove_const again: NameError: constant Space::K75 not defined
+  autoload: nil
+  state: ["DIR/k75.rb", true, true, ["FILE", 49]]
+  get: [:v]
+  state: [nil, true, true, ["DIR/k75.rb", 3]]
+  remove_const: Module
+  state: [nil, false, false, nil]
+  runs: 2
+module on Space, raise before, then class
+  first: RuntimeError: x
+  state: ["DIR/k76.rb", true, true, ["FILE", 28]]
+  state: ["DIR/k76.rb", true, true, ["FILE", 28]]
+  runs: 1
+module on Space, raise before, then assign
+  first: RuntimeError: x
+  state: ["DIR/k77.rb", true, true, ["FILE", 28]]
+  const_set: 5
+  state: [nil, true, true, ["FILE", 58]]
+  remove_const: 5
+  state: [nil, false, false, nil]
+  runs: 1
+module on Space, raise before, then autoload again
+  first: RuntimeError: x
+  state: ["DIR/k78.rb", true, true, ["FILE", 28]]
+  autoload: nil
+  get: [:v]
+  state: [nil, true, true, ["DIR/k78.rb", 3]]
+  runs: 2
+module on Space, raise inside, then again, raising
+  first: RuntimeError: x
+  state: ["DIR/k79.rb", true, true, ["FILE", 28]]
+  again: RuntimeError: x
+  state: ["DIR/k79.rb", true, true, ["FILE", 28]]
+  runs: 2
+module on Space, raise inside, then again
+  first: RuntimeError: x
+  state: ["DIR/k80.rb", true, true, ["FILE", 28]]
+  again: [:run1, :run2]
+  state: [nil, true, true, ["DIR/k80.rb", 2]]
+  runs: 2
+module on Space, raise inside, then remove
+  first: RuntimeError: x
+  state: ["DIR/k81.rb", true, true, ["FILE", 28]]
+  remove_const: nil
+  state: [nil, false, false, nil]
+  remove_const again: NameError: constant Space::K81 not defined
+  autoload: nil
+  state: ["DIR/k81.rb", true, true, ["FILE", 49]]
+  get: [:run2]
+  state: [nil, true, true, ["DIR/k81.rb", 2]]
+  remove_const: Module
+  state: [nil, false, false, nil]
+  runs: 2
+module on Space, raise inside, then class
+  first: RuntimeError: x
+  state: ["DIR/k82.rb", true, true, ["FILE", 28]]
+  state: ["DIR/k82.rb", true, true, ["FILE", 28]]
+  runs: 1
+module on Space, raise inside, then assign
+  first: RuntimeError: x
+  state: ["DIR/k83.rb", true, true, ["FILE", 28]]
+  const_set: 5
+  state: [nil, true, true, ["FILE", 58]]
+  remove_const: 5
+  state: [nil, false, false, nil]
+  runs: 1
+module on Space, raise inside, then autoload again
+  first: RuntimeError: x
+  state: ["DIR/k84.rb", true, true, ["FILE", 28]]
+  autoload: nil
+  get: [:run2]
+  state: [nil, true, true, ["DIR/k84.rb", 2]]
+  runs: 2
+module on Space, raise after, then again, raising
+  first: RuntimeError: x
+  state: ["DIR/k85.rb", true, true, ["FILE", 28]]
+  again: RuntimeError: x
+  state: ["DIR/k85.rb", true, true, ["FILE", 28]]
+  runs: 2
+module on Space, raise after, then again
+  first: RuntimeError: x
+  state: ["DIR/k86.rb", true, true, ["FILE", 28]]
+  again: [:run1, :run2]
+  state: [nil, true, true, ["DIR/k86.rb", 2]]
+  runs: 2
+module on Space, raise after, then remove
+  first: RuntimeError: x
+  state: ["DIR/k87.rb", true, true, ["FILE", 28]]
+  remove_const: nil
+  state: [nil, false, false, nil]
+  remove_const again: NameError: constant Space::K87 not defined
+  autoload: nil
+  state: ["DIR/k87.rb", true, true, ["FILE", 49]]
+  get: [:run2]
+  state: [nil, true, true, ["DIR/k87.rb", 2]]
+  remove_const: Module
+  state: [nil, false, false, nil]
+  runs: 2
+module on Space, raise after, then class
+  first: RuntimeError: x
+  state: ["DIR/k88.rb", true, true, ["FILE", 28]]
+  state: ["DIR/k88.rb", true, true, ["FILE", 28]]
+  runs: 1
+module on Space, raise after, then assign
+  first: RuntimeError: x
+  state: ["DIR/k89.rb", true, true, ["FILE", 28]]
+  const_set: 5
+  state: [nil, true, true, ["FILE", 58]]
+  remove_const: 5
+  state: [nil, false, false, nil]
+  runs: 1
+module on Space, raise after, then autoload again
+  first: RuntimeError: x
+  state: ["DIR/k90.rb", true, true, ["FILE", 28]]
+  autoload: nil
+  get: [:run2]
+  state: [nil, true, true, ["DIR/k90.rb", 2]]
+  runs: 2
+module on Space, throw inside, then again, raising
+  first: nil
+  state: ["DIR/k91.rb", true, true, ["FILE", 28]]
+  again: nil
+  state: ["DIR/k91.rb", true, true, ["FILE", 28]]
+  runs: 2
+module on Space, throw inside, then again
+  first: nil
+  state: ["DIR/k92.rb", true, true, ["FILE", 28]]
+  again: []
+  state: [nil, true, true, ["DIR/k92.rb", 2]]
+  runs: 2
+module on Space, throw inside, then remove
+  first: nil
+  state: ["DIR/k93.rb", true, true, ["FILE", 28]]
+  remove_const: nil
+  state: [nil, false, false, nil]
+  remove_const again: NameError: constant Space::K93 not defined
+  autoload: nil
+  state: ["DIR/k93.rb", true, true, ["FILE", 49]]
+  get: []
+  state: [nil, true, true, ["DIR/k93.rb", 2]]
+  remove_const: Module
+  state: [nil, false, false, nil]
+  runs: 2
+module on Space, throw inside, then class
+  first: nil
+  state: ["DIR/k94.rb", true, true, ["FILE", 28]]
+  state: ["DIR/k94.rb", true, true, ["FILE", 28]]
+  runs: 1
+module on Space, throw inside, then assign
+  first: nil
+  state: ["DIR/k95.rb", true, true, ["FILE", 28]]
+  const_set: 5
+  state: [nil, true, true, ["FILE", 58]]
+  remove_const: 5
+  state: [nil, false, false, nil]
+  runs: 1
+module on Space, throw inside, then autoload again
+  first: nil
+  state: ["DIR/k96.rb", true, true, ["FILE", 28]]
+  autoload: nil
+  get: []
+  state: [nil, true, true, ["DIR/k96.rb", 2]]
+  runs: 2
+module on Space, exit inside, then again, raising
+  first: SystemExit: exit
+  state: ["DIR/k97.rb", true, true, ["FILE", 28]]
+  again: SystemExit: exit
+  state: ["DIR/k97.rb", true, true, ["FILE", 28]]
+  runs: 2
+module on Space, exit inside, then again
+  first: SystemExit: exit
+  state: ["DIR/k98.rb", true, true, ["FILE", 28]]
+  again: []
+  state: [nil, true, true, ["DIR/k98.rb", 2]]
+  runs: 2
+module on Space, exit inside, then remove
+  first: SystemExit: exit
+  state: ["DIR/k99.rb", true, true, ["FILE", 28]]
+  remove_const: nil
+  state: [nil, false, false, nil]
+  remove_const again: NameError: constant Space::K99 not defined
+  autoload: nil
+  state: ["DIR/k99.rb", true, true, ["FILE", 49]]
+  get: []
+  state: [nil, true, true, ["DIR/k99.rb", 2]]
+  remove_const: Module
+  state: [nil, false, false, nil]
+  runs: 2
+module on Space, exit inside, then class
+  first: SystemExit: exit
+  state: ["DIR/k100.rb", true, true, ["FILE", 28]]
+  state: ["DIR/k100.rb", true, true, ["FILE", 28]]
+  runs: 1
+module on Space, exit inside, then assign
+  first: SystemExit: exit
+  state: ["DIR/k101.rb", true, true, ["FILE", 28]]
+  const_set: 5
+  state: [nil, true, true, ["FILE", 58]]
+  remove_const: 5
+  state: [nil, false, false, nil]
+  runs: 1
+module on Space, exit inside, then autoload again
+  first: SystemExit: exit
+  state: ["DIR/k102.rb", true, true, ["FILE", 28]]
+  autoload: nil
+  get: []
+  state: [nil, true, true, ["DIR/k102.rb", 2]]
+  runs: 2
+module on Space, no definition, then again, raising
+  first: RuntimeError: x
+  state: ["DIR/k103.rb", true, true, ["FILE", 28]]
+  again: RuntimeError: x
+  state: ["DIR/k103.rb", true, true, ["FILE", 28]]
+  runs: 2
+module on Space, no definition, then again
+  first: RuntimeError: x
+  state: ["DIR/k104.rb", true, true, ["FILE", 28]]
+  again: NameError: uninitialized constant Space::K104
+  state: [nil, false, false, nil]
+  runs: 2
+module on Space, no definition, then remove
+  first: RuntimeError: x
+  state: ["DIR/k105.rb", true, true, ["FILE", 28]]
+  remove_const: nil
+  state: [nil, false, false, nil]
+  remove_const again: NameError: constant Space::K105 not defined
+  autoload: nil
+  state: ["DIR/k105.rb", true, true, ["FILE", 49]]
+  get: NameError: uninitialized constant Space::K105
+  state: [nil, false, false, nil]
+  remove_const: NameError: constant Space::K105 not defined
+  state: [nil, false, false, nil]
+  runs: 2
+module on Space, no definition, then class
+  first: RuntimeError: x
+  state: ["DIR/k106.rb", true, true, ["FILE", 28]]
+  state: ["DIR/k106.rb", true, true, ["FILE", 28]]
+  runs: 1
+module on Space, no definition, then assign
+  first: RuntimeError: x
+  state: ["DIR/k107.rb", true, true, ["FILE", 28]]
+  const_set: 5
+  state: [nil, true, true, ["FILE", 58]]
+  remove_const: 5
+  state: [nil, false, false, nil]
+  runs: 1
+module on Space, no definition, then autoload again
+  first: RuntimeError: x
+  state: ["DIR/k108.rb", true, true, ["FILE", 28]]
+  autoload: nil
+  get: NameError: uninitialized constant Space::K108
+  state: [nil, false, false, nil]
+  runs: 2
+-- a require of the file after a load that raised
+first: RuntimeError: x
+require, raising: RuntimeError: x
+state: [nil, true, true, ["DIR/a1.rb", 1]]
+require: true
+state: [nil, true, true, ["DIR/a1.rb", 1]]
+remove: [A1, [nil, false, false, nil]]
+first: RuntimeError: x
+require, raising: RuntimeError: x
+state: [nil, true, true, ["DIR/a2.rb", 1]]
+require: true
+state: [nil, true, true, ["DIR/a2.rb", 1]]
+remove: [A2, [nil, false, false, nil]]
+first: RuntimeError: x
+require, raising: RuntimeError: x
+state: [nil, true, true, ["DIR/a3.rb", 1]]
+require: true
+state: [nil, true, true, ["DIR/a3.rb", 1]]
+remove: [Space::A3, [nil, false, false, nil]]
+first: RuntimeError: x
+require, raising: RuntimeError: x
+state: [nil, true, true, ["DIR/a4.rb", 1]]
+require: true
+state: [nil, true, true, ["DIR/a4.rb", 1]]
+remove: [Space::A4, [nil, false, false, nil]]
+-- values, and what the file sees
+assigned twice: 2
+first: RuntimeError: x
+saw: nil
+second: 2
+saw: [1, nil, ["DIR/seen.rb", 2]]
+superclass: RuntimeError: x
+superclass changed: TypeError: superclass mismatch for class Mismatch
+private: RuntimeError: x
+private again: Hidden
+private, qualified: NameError: private constant Hidden referenced
+-- two constants in one file
+one: RuntimeError: x
+states: [["DIR/one.rb", true, true, ["FILE", 28]], ["DIR/one.rb", true, true, ["FILE", 130]]]
+remove one: [nil, false, "DIR/one.rb"]
+both: [Two, One]
+-- nested
+inner raises: RuntimeError: inner
+outer: ["DIR/outer.rb", true, true, ["FILE", 28]]
+again: [Outer, Outer::Inner, nil, nil]
+outer raises: RuntimeError: outer
+remove: [nil, [nil, false, false, nil]]
+deep: RuntimeError: x
+remove: [nil, [nil, false, false, nil]]
+-- not through a reference
+rescued in the file: [Rescued, nil]
+no autoload: RuntimeError: x
+remove: [Plain, [nil, false, false, nil]]
+require: RuntimeError: x
+state: [nil, true, true, ["DIR/required.rb", 1]]
+remove: [Required, [nil, false, false, nil]]
+-- assigned before the file has loaded
+assigned: [nil, true, nil]
+reopened: nil
+removed: [Class, false, nil]
+-- inherited and singleton
+lexical: RuntimeError: x
+states: ["DIR/kid.rb", nil, true]
+remove from the child: NameError: constant Child::Kid not defined
+remove: [nil, false]
+-- threads
+in a thread: "x"
+here: ["DIR/shared.rb", true, true, ["FILE", 28]]
+while it runs: [["DIR/shared.rb", true, true, ["FILE", 28]], "x"]
+again: [true, 3]
+two threads: ["Raced", "x", 2]
+remove: [Raced, [nil, false, false, nil]]

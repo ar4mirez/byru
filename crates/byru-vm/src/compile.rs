@@ -248,6 +248,7 @@ pub fn eval(
     compiler.outer = chain;
     compiler.eval_visible = 1;
     compiler.from_eval = true;
+    compiler.eval_body = true;
     compiler.eval_in_block = block_level > 0;
     compiler.eval_phantoms = vec![Vec::new()];
     compiler.find_eval_phantoms();
@@ -462,6 +463,8 @@ struct Compiler {
     refusals: Vec<&'static str>,
     /// See [`Iseq::from_eval`].
     from_eval: bool,
+    /// See [`Iseq::eval_body`].
+    eval_body: bool,
     /// See [`Iseq::eval_in_block`].
     eval_in_block: bool,
     /// `--enable=frozen-string-literal`: a literal in a file that says
@@ -584,6 +587,7 @@ impl Compiler {
             eval_phantoms: Vec::new(),
             refusals: Vec::new(),
             from_eval: false,
+            eval_body: false,
             eval_in_block: false,
             frozen_default: false,
             chill: false,
@@ -942,6 +946,7 @@ impl Compiler {
             outer: self.outer,
             outer_reassigned: Vec::new(),
             from_eval: self.from_eval,
+            eval_body: self.eval_body,
             match_slot,
             eval_in_block: self.eval_in_block,
             refusals: self.refusals,
