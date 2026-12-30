@@ -197,6 +197,14 @@ fn a_namespace_zeitwerk_makes_of_a_directory_is_waited_for() {
     prints_what_ruby_does_compiled("autoload_namespace");
 }
 
+/// A file required while an autoload's file of the same base name loads is a
+/// plain `require` yet (#131).
+#[test]
+fn a_file_named_like_the_autoload_under_way_is_required_plainly() {
+    prints_what_ruby_does("autoload_same_name");
+    prints_what_ruby_does_compiled("autoload_same_name");
+}
+
 /// `format` and `String#%` over what the engine writes in one pass and the
 /// forms on every side of that (#131).
 #[test]
