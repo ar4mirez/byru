@@ -73,3 +73,11 @@ false
 "
     );
 }
+
+/// `require` answers from an index of `$LOADED_FEATURES` it keeps, so what a
+/// program does to that list or to `$LOAD_PATH` between two calls must be
+/// seen by the next one. `index.txt` is ruby 4.0.10's output.
+#[test]
+fn a_changed_feature_list_or_load_path_is_seen_by_the_next_require() {
+    assert_eq!(run("index.rb"), include_str!("fixtures/require/index.txt"),);
+}
