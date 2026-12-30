@@ -61,6 +61,8 @@ EXCLUDED = "/\\A(?:TestWorkerGemIndependence|TestIntegrationSSLSession)#" \
   "|TestThreadPool#test_thread_name_linux)\\z/"
 # And a file neither loads, as `tests/puma.rs` says (its `LEFT_OUT`).
 LEFT_OUT = "test/test_pr_gate.rb"
+# The order both run the suite in, as `tests/puma.rs` says (its `SEED`).
+SEED = "1"
 builtin = %w[bigdecimal json]
 
 # A first lock straight from rubygems.org, for the versions; then the index
@@ -229,7 +231,7 @@ Dir.mktmpdir do |dir|
     command = ["unshare", "-rn", "sh", "-c", 'ip link set lo up && exec "$@"', "sh",
       "ruby", "-rbundler/setup", "-r#{File.join(here, "results.rb")}",
       "-r#{File.join(here, "key_update_peer.rb")}", "-Ilib", "test/runner", "-v",
-      "--exclude=#{EXCLUDED}"]
+      "--exclude=#{EXCLUDED}", "--seed=#{SEED}"]
     out = IO.popen(run, command, chdir: project, err: File::NULL, &:read)
     File.write(ENV["PUMA_SUITE_LOG"], out) if ENV["PUMA_SUITE_LOG"]
     File.write(File.join(here, "suite.txt"), File.readlines(results).sort.join)

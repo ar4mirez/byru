@@ -82,6 +82,14 @@ const EXCLUDED: &str = "/\\A(?:TestWorkerGemIndependence|TestIntegrationSSLSessi
 #[cfg(target_os = "linux")]
 const LEFT_OUT: &str = "test/test_pr_gate.rb";
 
+/// The seed minitest orders Puma's suite by, in both runs, in place of a
+/// random one: `TestCLI#test_plugins` expects no plugin registered, and
+/// `TestConfigFile#test_plugin_with_config_keeps_the_files_settings` leaves
+/// one registered, so the first fails on any Ruby when it runs after the
+/// second. This seed runs it before.
+#[cfg(target_os = "linux")]
+const SEED: &str = "1";
+
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
 }
@@ -706,6 +714,7 @@ fn pumas_own_suite_passes_as_on_cruby() {
         ))
         .args(["-Ilib", "test/runner", "-v"])
         .arg(format!("--exclude={EXCLUDED}"))
+        .arg(format!("--seed={SEED}"))
         // minitest-retry, which Puma's own CI runs its suite with for the
         // tests that race the server, and the recorded run had on.
         .env("CI", "1")
