@@ -22,9 +22,9 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 specs="$here/../../crates/byru-cli/tests/fixtures/nio4r/app/spec"
-version="2.7.5"
-gem_sha256="6c90168e48fb5f8e768419c93abb94ba2b892a1d0602cb06eef16d8b7df1dca1"
-source_sha256="6b17580f7a84903b5c76a97bb926098cfeb012fd6189a0481f417df6d944d93f"
+version="2.8.1"
+gem_sha256="7ca970108771a5e390395774201714678765f8f7d887dfdc460c517cad465709"
+source_sha256="205417f025dcaf727245e13552461baa39fe65bd0faaa02b7d8e3d58ffbe2b70"
 ours="lib/nio4r_ext.rb"
 
 sha256() { (sha256sum "$1" 2>/dev/null || shasum -a 256 "$1") | cut -d' ' -f1; }

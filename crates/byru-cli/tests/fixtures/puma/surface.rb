@@ -1,6 +1,6 @@
 # What a program sees of the puma gem's C extension, `puma_http11`: each line
 # one call's answer or the exception it raised, class and message.
-# `surface.txt` is what CRuby 4.0 printed with upstream Puma 8.1.2, its C
+# `surface.txt` is what CRuby 4.0 printed with upstream Puma 8.2.1, its C
 # extension compiled (`build.rb` records it); `crates/byru-cli/tests/puma.rs`
 # runs this on Byru with puma-byru installed in puma's place and
 # compares, line for line.
@@ -51,9 +51,14 @@ show("into existing") { parse(+"GET / HTTP/1.1\r\nCookie: b\r\n\r\n", 0, {"HTTP_
 show("whitespace") { parse(+"GET / HTTP/1.1\r\nX-Pad: \t  v  v \t\r\nX-Empty:\r\n\r\n") }
 show("tab value") { parse(+"GET / HTTP/1.1\r\nX: a\tb\r\n\r\n") }
 show("snake") { data = +"GET / HTTP/1.1\r\nx-a_b-c: v\r\n\r\n"; [parse(data)[5], data] }
-# The C also upcases a frozen String's bytes in place, which Ruby cannot
-# (`puma_http11.rb`'s `ponytail:`): only what it parsed is compared.
 show("frozen data") { parse("GET / HTTP/1.1\r\nx-y: v\r\n\r\n".freeze)[5] }
+["", "h", "h:", "a_b~c-d.e:80", "%41b", "[::1]:80", ":80", "%4g", "a b", "u@h", "h:8o", "[]", "[::1", "[::g]", "[::1]80", "h, h"].each do |host|
+  show("host #{host.inspect}") { parse("GET / HTTP/1.1\r\nHost: #{host}\r\n\r\n") }
+end
+show("two hosts") { parse("GET / HTTP/1.1\r\nHost: h\r\nA: 1\r\nhost:\r\nB: 2\r\n\r\n") }
+show("host into existing") { parse("GET / HTTP/1.1\r\nA: 1\r\nHost: h\r\n\r\n", 0, {"HTTP_HOST" => "h"}) }
+show("high fragment") { parse("GET /#\xE9 HTTP/1.1\r\n\r\n".b) }
+%w[11.1 1.10 1. 2.0].each { |v| show("version #{v}") { parse("GET / HTTP/#{v}\r\n\r\n") } }
 show("partial") { parse(+"GET / HTTP/1.1\r\nHost: h\r\n") }
 show("partial line") { parse(+"GET /pa") }
 show("lowercase method") { parse(+"get / HTTP/1.1\r\n\r\n") }
@@ -117,8 +122,7 @@ show("subreaper") { Puma.respond_to?(:enable_child_subreaper) }
 show("ssl classes") { [Puma::MiniSSL::SSLError.superclass, Puma::MiniSSL::SSLContext.superclass, Puma::MiniSSL::Engine.superclass] }
 show("ssl versions") do
   [Puma::MiniSSL::OPENSSL_VERSION.start_with?("OpenSSL "), Puma::MiniSSL::OPENSSL_LIBRARY_VERSION.start_with?("OpenSSL "),
-    Puma::MiniSSL::OPENSSL_VERSION.encoding, Puma::MiniSSL::OPENSSL_NO_SSL3, Puma::MiniSSL::OPENSSL_NO_TLS1,
-    Puma::MiniSSL::OPENSSL_NO_TLS1_1]
+    Puma::MiniSSL::OPENSSL_VERSION.encoding, Puma::MiniSSL.constants.grep(/OPENSSL/).sort]
 end
 show("check") { Puma::MiniSSL.check }
 show("engine new") { Puma::MiniSSL::Engine.new }
@@ -168,6 +172,22 @@ show("bad pem") do
   ctx = Puma::MiniSSL::Context.new
   ctx.cert_pem = "not a pem"
   ctx.key_pem = File.read("#{certs}/puma_keypair.pem")
+  Puma::MiniSSL::SSLContext.new(ctx)
+rescue => e
+  masked.(e)
+end
+show("bad key pem") do
+  ctx = Puma::MiniSSL::Context.new
+  ctx.cert_pem = File.read("#{certs}/cert_puma.pem")
+  ctx.key_pem = "a secret, not a key"
+  Puma::MiniSSL::SSLContext.new(ctx)
+rescue => e
+  [masked.(e), e.message.include?("parameter 'key_pem'"), e.message.include?("a secret")]
+end
+show("other key pem") do
+  ctx = Puma::MiniSSL::Context.new
+  ctx.cert_pem = File.read("#{certs}/cert_puma.pem")
+  ctx.key_pem = File.read("#{certs}/client_certs/client.key")
   Puma::MiniSSL::SSLContext.new(ctx)
 rescue => e
   masked.(e)

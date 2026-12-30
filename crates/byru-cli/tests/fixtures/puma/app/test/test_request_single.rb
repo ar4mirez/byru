@@ -19,7 +19,7 @@ class TestRequestBase < PumaTest
 
   HTTP_METHODS = SUPPORTED_HTTP_METHODS.sort.product([nil]).to_h.freeze
 
-  USE_IO_PIPE = Puma::IS_OSX && (RUBY_VERSION < '3.0' || !Puma::IS_MRI)
+  USE_IO_PIPE = Puma::IS_OSX && !Puma::IS_MRI
 
   def create_client(request, peer_addr: PEER_ADDR, &blk)
     env = {}
@@ -483,6 +483,25 @@ class TestRequestHeadersValid < TestRequestBase
     assert_equal '80', @client.env[SERVER_PORT]
   end
 
+  # An empty Host is valid when the target URI has no authority (RFC 9112 §3.2),
+  # e.g. requests over a unix socket
+  def test_host_header_empty_http11
+    create_client "GET / HTTP/1.1\r\nHost:\r\n\r\n"
+
+    assert_equal '', @client.env[HTTP_HOST]
+    assert_equal '', @client.env[SERVER_NAME]
+    assert_equal '80', @client.env[SERVER_PORT]
+  end
+
+  # Surrounding whitespace is not part of the field value, so this is also empty
+  def test_host_header_whitespace_http11
+    create_client "GET / HTTP/1.1\r\nHost: \r\n\r\n"
+
+    assert_equal '', @client.env[HTTP_HOST]
+    assert_equal '', @client.env[SERVER_NAME]
+    assert_equal '80', @client.env[SERVER_PORT]
+  end
+
   def test_host_ipv4_port
     request = <<~REQ.gsub("\n", "\r\n")
       GET / HTTP/1.0
@@ -595,9 +614,7 @@ class TestRequestHeadersInvalid < TestRequestBase
   def test_malformed_headers_no_return
     request = "GET / HTTP/1.1\r\nHost: test.com\r\nno-return: 10\nContent-Length: 11\r\n\r\nHello World"
 
-    msg = Puma::IS_JRUBY ?
-      "Invalid HTTP format, parsing fails. Bad headers\nHost: test.com\nno-return: 10\\nContent-Length: 11" :
-      "Invalid HTTP format, parsing fails. Bad headers\nHOST: test.com\nNO_RETURN: 10\\nContent-Length: 11"
+    msg = "Invalid HTTP format, parsing fails. Bad headers\nHost: test.com\nno-return: 10\\nContent-Length: 11"
 
     assert_invalid request, msg
   end
@@ -605,9 +622,7 @@ class TestRequestHeadersInvalid < TestRequestBase
   def test_malformed_headers_no_newline
     request = "GET / HTTP/1.1\r\nHost: test.com\r\nno-newline: 10\rContent-Length: 11\r\n\r\nHello World"
 
-    msg = Puma::IS_JRUBY ?
-      "Invalid HTTP format, parsing fails. Bad headers\nHost: test.com\nno-newline: 10\rContent-Length: 11" :
-      "Invalid HTTP format, parsing fails. Bad headers\nHOST: test.com\nNO_NEWLINE: 10\rContent-Length: 11"
+    msg = "Invalid HTTP format, parsing fails. Bad headers\nHost: test.com\nno-newline: 10\rContent-Length: 11"
 
     assert_invalid request, msg
   end
@@ -615,18 +630,6 @@ class TestRequestHeadersInvalid < TestRequestBase
   def test_missing_host_http11
     assert_invalid "GET / HTTP/1.1\r\n\r\n",
       "Missing Host header",
-      status: 400
-  end
-
-  def test_empty_host_http11
-    assert_invalid "GET / HTTP/1.1\r\nHost:\r\n\r\n",
-      "Invalid Host header",
-      status: 400
-  end
-
-  def test_whitespace_host_http11
-    assert_invalid "GET / HTTP/1.1\r\nHost: \r\n\r\n",
-      "Invalid Host header",
       status: 400
   end
 end
@@ -736,6 +739,65 @@ class TestRequestChunkedInvalid < TestRequestBase
     assert_invalid "#{GET_PREFIX}#{te}\r\n\r\n#{chunked}",
       "Chunk size cannot be empty or nil"
   end
+
+  # a size that doesn't fit in a C long raised RangeError, which was answered with 500
+  def test_chunked_size_larger_than_long
+    te = 'Transfer-Encoding: chunked'
+    chunked = "10000000000000000\r\nHello"
+
+    create_client "#{GET_PREFIX}#{te}\r\n\r\n#{chunked}"
+
+    refute @client.ready
+    assert @client.in_data_phase
+  end
+
+  def test_chunked_size_leading_space
+    te = 'Transfer-Encoding: chunked'
+    assert_invalid "#{GET_PREFIX}#{te}\r\n\r\n 5\r\nhello\r\n0\r\n\r\n",
+      "Invalid chunk size: ' 5'"
+  end
+
+  def test_chunked_size_trailing_ows
+    te = 'Transfer-Encoding: chunked'
+    assert_invalid "#{GET_PREFIX}#{te}\r\n\r\n5 \r\nhello\r\n0\r\n\r\n",
+      "Invalid chunk size: '5 '"
+  end
+
+  def test_chunked_ext_bare_semicolon
+    te = 'Transfer-Encoding: chunked'
+    assert_invalid "#{GET_PREFIX}#{te}\r\n\r\n5;\r\nhello\r\n0\r\n\r\n",
+      "Invalid chunk extension"
+  end
+
+  def test_chunked_ext_invalid_token
+    te = 'Transfer-Encoding: chunked'
+    assert_invalid "#{GET_PREFIX}#{te}\r\n\r\n5;bad[=x\r\nhello\r\n0\r\n\r\n",
+      "Invalid chunk extension"
+  end
+
+  def test_chunked_ext_nul
+    te = 'Transfer-Encoding: chunked'
+    assert_invalid "#{GET_PREFIX}#{te}\r\n\r\n5;\x00ext\r\nhello\r\n0\r\n\r\n",
+      "Invalid chunk extension"
+  end
+
+  def test_chunked_ext_bare_cr
+    te = 'Transfer-Encoding: chunked'
+    assert_invalid "#{GET_PREFIX}#{te}\r\n\r\n5;a\rX\r\nhello\r\n0\r\n\r\n",
+      "Invalid chunk extension"
+  end
+
+  def test_chunked_ext_bare_lf
+    te = 'Transfer-Encoding: chunked'
+    assert_invalid "#{GET_PREFIX}#{te}\r\n\r\n5;\nhello\r\n0\r\n\r\n",
+      "Invalid chunk header: bare LF"
+  end
+
+  def test_chunked_trailer_bare_lf
+    te = 'Transfer-Encoding: chunked'
+    assert_invalid "#{GET_PREFIX}#{te}\r\n\r\n5\r\nhello\r\n0\r\n\n",
+      "Invalid chunk trailer: bare LF"
+  end
 end
 
 # Tests invalid Transfer-Ecoding headers
@@ -787,6 +849,127 @@ class TestRequestTransferEncodingInvalid < TestRequestBase
 
     assert_invalid "#{GET_PREFIX}#{te}\r\n\r\n#{CHUNKED}",
       "Invalid Transfer-Encoding, single value must be chunked: 'gzip'"
+  end
+
+  def test_te_with_content_length
+    headers = "Transfer-Encoding: chunked\r\nContent-Length: 5"
+
+    assert_invalid "#{GET_PREFIX}#{headers}\r\n\r\nhello",
+      "Invalid Transfer-Encoding, cannot be combined with Content-Length"
+  end
+
+  def test_te_empty_value
+    assert_invalid "#{GET_PREFIX}Transfer-Encoding: \r\n\r\n",
+      "Invalid Transfer-Encoding, empty value"
+  end
+end
+
+# Tests RFC 9110/9112 compliance checks
+class TestRequestCompliance < TestRequestBase
+
+  def test_asterisk_with_get_rejected
+    assert_invalid "GET * HTTP/1.1\r\nHost: test.com\r\n\r\n",
+      "Invalid request-target '*' for GET"
+  end
+
+  def test_asterisk_with_options_allowed
+    create_client "OPTIONS * HTTP/1.1\r\nHost: test.com\r\n\r\n"
+    assert_equal '*', @client.env[REQUEST_URI]
+    assert_equal 'OPTIONS', @client.env[REQUEST_METHOD]
+  end
+
+  def test_duplicate_host_same_rejected
+    assert_invalid "GET / HTTP/1.1\r\nHost: test.com\r\nHost: test.com\r\n\r\n",
+      "Invalid Host header"
+  end
+
+  def test_duplicate_host_different_rejected
+    assert_invalid "GET / HTTP/1.1\r\nHost: test.com\r\nHost: other.com\r\n\r\n",
+      "Invalid Host header"
+  end
+
+  def test_host_with_comma_rejected
+    assert_invalid "GET / HTTP/1.1\r\nHost: test.com, other.com\r\n\r\n",
+      "Invalid Host header"
+  end
+
+  def test_host_with_userinfo_rejected
+    assert_invalid "GET / HTTP/1.1\r\nHost: user@test.com\r\n\r\n",
+      "Invalid Host header"
+  end
+
+  def test_host_with_path_rejected
+    assert_invalid "GET / HTTP/1.1\r\nHost: test.com/path\r\n\r\n",
+      "Invalid Host header"
+  end
+
+  def test_non_ascii_url_rejected
+    req = "GET /caf\xC3\xA9 HTTP/1.1\r\nHost: test.com\r\n\r\n".b
+    assert_raises(Puma::HttpParserError) { create_client req }
+  end
+
+  def test_overlong_utf8_url_rejected
+    req = "GET /\xC0\xAF HTTP/1.1\r\nHost: test.com\r\n\r\n".b
+    assert_raises(Puma::HttpParserError) { create_client req }
+  end
+
+  def test_version_leading_zeros_rejected
+    assert_raises(Puma::HttpParserError) do
+      create_client "GET / HTTP/01.01\r\nHost: test.com\r\n\r\n"
+    end
+  end
+
+  def test_invalid_major_version_505
+    assert_raises(Puma::HttpParserError) do
+      create_client "GET / HTTP/9.9\r\nHost: test.com\r\n\r\n"
+    end
+    assert_equal 505, @client.error_status_code
+  end
+
+  def test_h2_preface_505
+    assert_raises(Puma::HttpParserError) do
+      create_client "PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n"
+    end
+    assert_equal 505, @client.error_status_code
+  end
+
+  def test_cr_only_line_ending_rejected
+    assert_raises(Puma::HttpParserError) do
+      create_client "GET / HTTP/1.1\rHost: test.com\r\n\r\n"
+    end
+  end
+
+  def test_no_100_continue_for_http10
+    written = +""
+    req = "POST / HTTP/1.0\r\nHost: test.com\r\nExpect: 100-continue\r\nContent-Length: 5\r\n\r\nhello"
+    create_client(req) do |client|
+      client.io.define_singleton_method(:write_nonblock) { |str, **| written << str; str.bytesize }
+    end
+
+    assert_empty written
+    assert_equal "hello", @client.body.read
+  end
+
+  def test_no_100_continue_before_te_cl_rejection
+    written = +""
+    req = "POST / HTTP/1.1\r\nHost: test.com\r\nExpect: 100-continue\r\nTransfer-Encoding: chunked\r\nContent-Length: 5\r\n\r\nhello"
+    assert_raises(Puma::HttpParserError) do
+      create_client(req) do |client|
+        client.io.define_singleton_method(:write_nonblock) { |str, **| written << str; str.bytesize }
+      end
+    end
+
+    assert_empty written
+  end
+
+  def test_http12_requires_host
+    assert_invalid "GET / HTTP/1.2\r\n\r\n", "Missing Host header"
+  end
+
+  def test_chunked_ext_utf8_non_ascii_does_not_raise_encoding_error
+    req = "POST / HTTP/1.1\r\nHost: test.com\r\nTransfer-Encoding: chunked\r\n\r\n5;ext=\"caf\u00e9\"\r\nhello\r\n0\r\n\r\n"
+    create_client req
+    assert_equal "hello", @client.body.read
   end
 end
 
@@ -843,6 +1026,50 @@ class TestRequestPeerip < TestRequestBase
     create_client("GET / HTTP/1.1\r\nHost: test.com\r\n\r\n", peer_addr: peer_addr)
 
     assert_equal "::1", @client.peerip
+  end
+end
+
+class TestRequestLongRuns < TestRequestBase
+
+  RUN = 40_000
+
+  def create_client(request)
+    io = StringIO.new request
+    io.define_singleton_method(:to_io) { self }
+    io.define_singleton_method :peeraddr, PEER_ADDR
+    @client = Puma::Client.new io, {}
+    @client.supported_http_methods = HTTP_METHODS
+    @client.try_to_finish
+  end
+
+  def assert_quick
+    start = Process.clock_gettime Process::CLOCK_MONOTONIC
+    yield
+    assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - start, :<, 1
+  end
+
+  def test_blanks_inside_transfer_encoding_element
+    assert_quick do
+      assert_raises(Puma::HttpParserError501) do
+        create_client "#{GET_PREFIX}Transfer-Encoding: x#{' ' * RUN}x,chunked\r\n\r\n"
+      end
+    end
+  end
+
+  def test_blanks_after_chunk_size
+    assert_quick do
+      error = assert_raises(Puma::HttpParserError) do
+        create_client "POST / HTTP/1.1\r\nHost: test.com\r\nTransfer-Encoding: chunked\r\n\r\n1#{' ' * RUN}x;a\r\n"
+      end
+      assert_start_with error.message, "Invalid chunk size"
+    end
+  end
+
+  def test_long_token_before_bad_protocol
+    assert_quick do
+      assert_invalid "GET / HTTP/1.1#{'a' * RUN} b\r\nHost: test.com\r\n\r\n",
+        "Invalid HTTP format, parsing fails. Bad protocol b"
+    end
   end
 end
 

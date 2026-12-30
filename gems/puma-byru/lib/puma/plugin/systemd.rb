@@ -13,9 +13,54 @@ Puma::Plugin.create do
 
     launcher.log_writer.log "* Enabling systemd notification integration"
 
+    extend_timeout_usec = Puma::SdNotify.extend_timeout_usec
+    if extend_timeout_usec.positive?
+      extend_timeout_max_usec = Puma::SdNotify.extend_timeout_max_usec
+      extend_sleep_time = extend_timeout_usec / usec_per_sec / 2
+      extend_deadline = monotonic_time + extend_timeout_max_usec / usec_per_sec if extend_timeout_max_usec.positive?
+
+      pipe_r, @extend_stop = IO.pipe
+
+      launcher.log_writer.log "Extending systemd startup timeout every #{extend_sleep_time.round(1)} sec"
+
+      @extend_thread = Thread.new do
+        Puma.set_thread_name "systemd extend"
+        begin
+          loop do
+            break if IO.select([pipe_r], nil, nil, 0)
+
+            usec = extend_timeout_usec
+            if extend_deadline
+              remaining_usec = ((extend_deadline - monotonic_time) * usec_per_sec).ceil
+              break unless remaining_usec.positive?
+
+              usec = [usec, remaining_usec].min
+            end
+
+            begin
+              Puma::SdNotify.extend_timeout(usec)
+            rescue Puma::SdNotify::NotifyError
+              break
+            end
+            break if usec < extend_timeout_usec
+
+            break if IO.select([pipe_r], nil, nil, extend_sleep_time)
+          end
+        ensure
+          pipe_r.close
+        end
+      end
+    end
+
     # hook_events
-    launcher.events.after_booted { Puma::SdNotify.ready }
-    launcher.events.after_stopped { Puma::SdNotify.stopping }
+    launcher.events.after_booted do
+      stop_extending
+      Puma::SdNotify.ready
+    end
+    launcher.events.after_stopped do
+      stop_extending
+      Puma::SdNotify.stopping
+    end
     launcher.events.before_restart { Puma::SdNotify.reloading }
 
     # start watchdog
@@ -59,10 +104,31 @@ Puma::Plugin.create do
 
   private
 
+  def usec_per_sec
+    1_000_000.0
+  end
+
+  def stop_extending
+    stop = @extend_stop
+    thread = @extend_thread
+    @extend_stop = nil
+    @extend_thread = nil
+
+    begin
+      stop&.close
+    rescue IOError
+    end
+    thread&.join
+  end
+
+  def monotonic_time
+    Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  end
+
   def watchdog_sleep_time
     usec = Integer(ENV["WATCHDOG_USEC"])
 
-    sec_f = usec / 1_000_000.0
+    sec_f = usec / usec_per_sec
     # "It is recommended that a daemon sends a keep-alive notification message
     # to the service manager every half of the time returned here."
     sec_f / 2

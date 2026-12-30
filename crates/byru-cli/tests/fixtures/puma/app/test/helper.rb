@@ -13,7 +13,7 @@ if Process.respond_to?(:getrlimit)
 
   if soft_limit < 1024
     warn "WARNING: File descriptor limit is #{soft_limit}, which may cause test failures."
-    warn "Run 'ulimit -n 4096' to increase the limit for the current terminal session. See CONTRIBUTING.md for details."
+    warn "Run 'ulimit -n 4096' to increase the limit for the current terminal session. See governance/CONTRIBUTING.md for details."
     warn ""
   end
 end
@@ -27,7 +27,6 @@ require "minitest/proveit"
 require "minitest/stub_const"
 require "minitest/mock" unless defined?(::Minitest::Mock)
 require "net/http"
-require_relative "helpers/apps"
 require_relative "helpers/test_puma/assertions"
 
 Thread.abort_on_exception = true
@@ -142,7 +141,7 @@ if ENV['CI']
       retry_cntr = 0
       begin
         summary.append(str)
-      rescue IOError # can't write to file, retry once
+      rescue IOError, Errno::EBADF # can't write to file, retry once
         if retry_cntr == 0
           retry_cntr += 1
           sleep 0.2
@@ -158,17 +157,6 @@ module TestSkips
   HAS_FORK = ::Process.respond_to? :fork
   UNIX_SKT_EXIST = Object.const_defined?(:UNIXSocket) && !Puma::IS_WINDOWS
 
-  # GCC_VERSION and UBUNTU_VERSION are both integer 'major' version constants on
-  # Ubuntu/linux systems, nil for other OS's
-  if ENV['ImageOS']&.start_with?('ubuntu') || RUBY_PLATFORM.include?('linux')
-    gcc_first = %x[gcc --version].split("\n").first
-    GCC_VERSION    = gcc_first[/Ubuntu (\d{1,2})/, 1].to_i
-    UBUNTU_VERSION = gcc_first[/ubuntu\d~(\d{1,2})/, 1].to_i
-  else
-    GCC_VERSION    = nil
-    UBUNTU_VERSION = nil
-  end
-
   MSG_FORK = "Kernel.fork isn't available on #{RUBY_ENGINE} on #{RUBY_PLATFORM}"
   MSG_UNIX = "UNIXSockets aren't available on the #{RUBY_PLATFORM} platform"
   MSG_AUNIX = "Abstract UNIXSockets aren't available on the #{RUBY_PLATFORM} platform"
@@ -180,7 +168,6 @@ module TestSkips
   DARWIN = RUBY_PLATFORM.include? 'darwin'
 
   TRUFFLE = RUBY_ENGINE == 'truffleruby'
-  TRUFFLE_HEAD = TRUFFLE && RUBY_DESCRIPTION.include?('-dev-')
 
   # usage: skip_unless_signal_exist? :USR2
   def skip_unless_signal_exist?(sig, bt: caller)
@@ -209,7 +196,6 @@ module TestSkips
         when :unix        then "Skipped if UNIXSocket exists"    if Puma::HAS_UNIX_SOCKET
         when :aunix       then "Skipped if abstract UNIXSocket"  if Puma.abstract_unix_socket?
         when :rack3       then "Skipped if Rack 3.x"             if Rack.release >= '3'
-        when :oldwindows  then "Skipped if old Windows"          if Puma::IS_WINDOWS && RUBY_VERSION < '2.6'
         else nil
       end
       skip(skip_msg, bt) if skip_msg
@@ -241,7 +227,7 @@ Minitest.after_run do
     out = $debugging_info.join.strip
     unless out.empty?
       dash = "\u2500"
-      wid = ENV['GITHUB_ACTIONS'] ? 88 : 90
+      wid = 91
       txt = " Debugging Info #{dash * 2}".rjust wid, dash
       if ENV['GITHUB_ACTIONS']
         puts "", "##[group]#{txt}", out, dash * wid, '', '::[endgroup]'
@@ -317,38 +303,7 @@ module TestTempFile
   end
 end
 
-# This module is modified based on https://github.com/rails/rails/blob/7-1-stable/activesupport/lib/active_support/testing/method_call_assertions.rb
-module MethodCallAssertions
-  def assert_called_on_instance_of(klass, method_name, message = nil, times: 1, returns: nil)
-    times_called = 0
-    klass.send(:define_method, :"stubbed_#{method_name}") do |*|
-      times_called += 1
-
-      returns
-    end
-
-    klass.send(:alias_method, :"original_#{method_name}", method_name)
-    klass.send(:alias_method, method_name, :"stubbed_#{method_name}")
-
-    yield
-
-    error = "Expected #{method_name} to be called #{times} times, but was called #{times_called} times"
-    error = "#{message}.\n#{error}" if message
-
-    assert_equal times, times_called, error
-  ensure
-    klass.send(:alias_method, method_name, :"original_#{method_name}")
-    klass.send(:undef_method, :"original_#{method_name}")
-    klass.send(:undef_method, :"stubbed_#{method_name}")
-  end
-
-  def assert_not_called_on_instance_of(klass, method_name, message = nil, &block)
-    assert_called_on_instance_of(klass, method_name, message, times: 0, &block)
-  end
-end
-
 class PumaTest < Minitest::Test # rubocop:disable Puma/TestsMustUsePumaTest
-  include MethodCallAssertions
   include TestPuma::Assertions
   include TestSkips
   include TestTempFile

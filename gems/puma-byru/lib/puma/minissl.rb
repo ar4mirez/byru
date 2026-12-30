@@ -1,9 +1,6 @@
 # frozen_string_literal: true
 
-begin
-  require 'io/wait' unless Puma::HAS_NATIVE_IO_WAIT
-rescue LoadError
-end
+require 'io/wait' unless Puma::HAS_NATIVE_IO_WAIT
 
 require 'open3'
 # need for Puma::MiniSSL::OPENSSL constants used in `HAS_TLS1_3`
@@ -24,7 +21,6 @@ module Puma
         @socket = socket
         @engine = engine
         @peercert = nil
-        @reuse = nil
         @write_buffer = +''
         @write_owed = 0
         @write_owed_data = nil
@@ -84,13 +80,15 @@ module Puma
         output
       end
 
-      def read_nonblock(size, *_)
-        # *_ is to deal with keyword args that were added
-        # at some point (and being used in the wild)
+      def read_nonblock(size, *_, exception: true)
+        # *_ absorbs the optional positional outbuf argument passed by IO callers
         output = engine_read_all
         return output if output
 
-        raise IO::EAGAINWaitReadable unless flush_write_buffer_nonblock
+        unless flush_write_buffer_nonblock
+          raise IO::EAGAINWaitReadable if exception
+          return :wait_readable
+        end
 
         data = @socket.read_nonblock(size, exception: false)
         if data == :wait_readable || data == :wait_writable
@@ -103,7 +101,8 @@ module Puma
           # In the meantime, we can emulate the correct behavior by
           # capturing :wait_readable & :wait_writable and raising EAGAIN
           # ourselves.
-          raise IO::EAGAINWaitReadable
+          raise IO::EAGAINWaitReadable if exception
+          return :wait_readable
         elsif data.nil?
           raise SSLError.exception "HTTP connection?" if bad_tlsv1_3?
           return nil
@@ -115,7 +114,8 @@ module Puma
 
         queue_ciphertext
         flush_write_buffer_nonblock
-        raise IO::EAGAINWaitReadable
+        raise IO::EAGAINWaitReadable if exception
+        :wait_readable
       end
 
       def write_pending?
@@ -237,13 +237,9 @@ module Puma
         raw = @engine.peercert
         return nil unless raw
 
+        require 'openssl' unless defined?(OpenSSL::X509::Certificate)
         @peercert = OpenSSL::X509::Certificate.new raw
       end
-    end
-
-    if IS_JRUBY
-      OPENSSL_NO_SSL3 = false
-      OPENSSL_NO_TLS1 = false
     end
 
     class Context

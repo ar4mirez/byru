@@ -269,6 +269,16 @@ fn int<'cx>(cx: &mut Context<'cx>, value: Value<'cx>) -> Result<Option<c_int>> {
     })
 }
 
+/// What `engine_read` and `engine_extract` answer: a byte for the kind, then
+/// the bytes. Both are called for every few hundred or thousand bytes of a
+/// connection, so they go without the records the rest is packed in.
+fn tagged<'cx>(cx: &mut Context<'cx>, kind: u8, bytes: &[u8]) -> Value<'cx> {
+    let mut out = Vec::with_capacity(bytes.len() + 1);
+    out.push(kind);
+    out.extend_from_slice(bytes);
+    cx.string_from_bytes(&out)
+}
+
 fn answer<'cx>(cx: &mut Context<'cx>, failure: Option<String>) -> Value<'cx> {
     match failure {
         Some(message) => cx.string(&message),
@@ -278,21 +288,14 @@ fn answer<'cx>(cx: &mut Context<'cx>, failure: Option<String>) -> Value<'cx> {
 
 methods! {
     /// What `Init_mini_ssl` defines as constants: the version OpenSSL's
-    /// headers name, the version the library loaded is, and whether SSL 3,
-    /// TLS 1 and TLS 1.1 were left out of the build, packed as records.
+    /// headers name and the version the library loaded is, packed as records.
     fn ssl_constants(cx, _args) {
         // SAFETY: OpenSSL answers a static string.
         let library = unsafe { CStr::from_ptr(sys::OpenSSL_version(sys::OPENSSL_VERSION)) };
         let mut packer = Packer::default();
         packer.record(
             b'C',
-            &[
-                env!("PUMA_BYRU_OPENSSL_VERSION_TEXT").as_bytes(),
-                library.to_bytes(),
-                env!("PUMA_BYRU_OPENSSL_NO_SSL3").as_bytes(),
-                env!("PUMA_BYRU_OPENSSL_NO_TLS1").as_bytes(),
-                env!("PUMA_BYRU_OPENSSL_NO_TLS1_1").as_bytes(),
-            ],
+            &[env!("PUMA_BYRU_OPENSSL_VERSION_TEXT").as_bytes(), library.to_bytes()],
         );
         Ok(cx.string_from_bytes(packer.bytes()))
     }
@@ -413,7 +416,8 @@ methods! {
     }
 
     /// The `key_pem` block: `PEM_read_bio_PrivateKey` with the password,
-    /// if any, then `SSL_CTX_use_PrivateKey`. Nil, or the message.
+    /// if any, then `SSL_CTX_use_PrivateKey`. Nil, or the message, which
+    /// leaves the key out.
     fn ctx_key_pem(cx, args) {
         let ctx = ctx(cx, args[0])?.ctx;
         let pem = c_string(cx.to_bytes(args[1])?);
@@ -429,8 +433,9 @@ methods! {
             };
             let pkey = sys::PEM_read_bio_PrivateKey(bio, ptr::null_mut(), cb, userdata);
             if sys::SSL_CTX_use_PrivateKey(ctx, pkey) != 1 {
+                sys::EVP_PKEY_free(pkey);
                 BIO_free(bio);
-                Some(file_error("SSL_CTX_use_PrivateKey", &pem))
+                Some(param_error("SSL_CTX_use_PrivateKey", "key_pem"))
             } else {
                 sys::EVP_PKEY_free(pkey);
                 BIO_free(bio);
@@ -608,31 +613,30 @@ methods! {
         Ok(cx.integer(i64::from(used)))
     }
 
-    /// `engine_read`: a record, `D` and the bytes read, `N` for none yet,
+    /// `engine_read`, `tagged`: `D` and the bytes read, `N` for none yet,
     /// `O` for the peer's close (the C's `EOFError`), `E` and the message.
     fn engine_read(cx, args) {
         let ssl = engine(cx, args[0])?.ssl;
         let mut buf = [0u8; 512];
-        let mut packer = Packer::default();
         // SAFETY: the engine's `SSL` reading into `buf`.
-        unsafe {
+        let answer = unsafe {
             sys::ERR_clear_error();
             let bytes = sys::SSL_read(ssl, buf.as_mut_ptr().cast(), buf.len() as c_int);
             let errno = errno();
             if bytes > 0 {
-                packer.record(b'D', &[&buf[..bytes as usize]]);
+                tagged(cx, b'D', &buf[..bytes as usize])
             } else {
                 let error = sys::SSL_get_error(ssl, bytes);
                 if error == sys::SSL_ERROR_WANT_READ {
-                    packer.record(b'N', &[]);
+                    tagged(cx, b'N', &[])
                 } else if error == sys::SSL_ERROR_ZERO_RETURN {
-                    packer.record(b'O', &[]);
+                    tagged(cx, b'O', &[])
                 } else {
-                    packer.record(b'E', &[ssl_error(ssl, bytes, errno).as_bytes()]);
+                    tagged(cx, b'E', ssl_error(ssl, bytes, errno).as_bytes())
                 }
             }
-        }
-        Ok(cx.string_from_bytes(packer.bytes()))
+        };
+        Ok(answer)
     }
 
     /// `engine_write(str)`: the bytes written, nil when OpenSSL wants to
@@ -656,31 +660,30 @@ methods! {
         }
     }
 
-    /// `engine_extract`: a record, `D` and up to 4096 bytes OpenSSL wrote,
+    /// `engine_extract`, `tagged`: `D` and up to 4096 bytes OpenSSL wrote,
     /// `N` for none, `E` and the message.
     fn engine_extract(cx, args) {
         let ssl = engine(cx, args[0])?.ssl;
         let mut buf = [0u8; 4096];
-        let mut packer = Packer::default();
         // SAFETY: the engine's write BIO reading into `buf`.
-        unsafe {
+        let answer = unsafe {
             let write = sys::SSL_get_wbio(ssl);
             let pending = sys::BIO_ctrl(write, BIO_CTRL_PENDING, 0, ptr::null_mut());
             if pending > 0 {
                 let bytes = sys::BIO_read(write, buf.as_mut_ptr().cast(), buf.len() as c_int);
                 let errno = errno();
                 if bytes > 0 {
-                    packer.record(b'D', &[&buf[..bytes as usize]]);
+                    tagged(cx, b'D', &buf[..bytes as usize])
                 } else if BIO_test_flags(write, BIO_FLAGS_SHOULD_RETRY) == 0 {
-                    packer.record(b'E', &[ssl_error(ssl, bytes, errno).as_bytes()]);
+                    tagged(cx, b'E', ssl_error(ssl, bytes, errno).as_bytes())
                 } else {
-                    packer.record(b'N', &[]);
+                    tagged(cx, b'N', &[])
                 }
             } else {
-                packer.record(b'N', &[]);
+                tagged(cx, b'N', &[])
             }
-        }
-        Ok(cx.string_from_bytes(packer.bytes()))
+        };
+        Ok(answer)
     }
 
     /// `engine_shutdown`: true or false as `SSL_shutdown` answers, true

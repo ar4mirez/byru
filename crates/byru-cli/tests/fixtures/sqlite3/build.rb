@@ -8,7 +8,7 @@
 #   `created_at:` requirement dropped as `../resolver/snapshot.sh` drops it,
 #   for the versions `app/Gemfile.lock` locks: Sinatra's set, as
 #   `../sinatra-lock/Gemfile.lock` locks it, whose `.gem`s are in
-#   `../install/gems/`, and sqlite3 2.10.2, every build of it, with
+#   `../install/gems/`, and sqlite3 2.12.0, every build of it, with
 #   mini_portile2 2.8.9, which its `ruby` build depends on. `versions` lists
 #   each as rubygems.org lays it out, its line ending in the MD5 of
 #   `info/<gem>`. sqlite3-byru is not in it: the test builds that gem and
@@ -18,7 +18,7 @@
 #   x86_64-darwin, its remote put back to rubygems.org's, as the test puts
 #   its server's in. Sinatra's gems are pinned at the versions the Sinatra
 #   lockfile locks by starting from that lockfile.
-# - `surface.txt` is `surface.rb`'s output on this Ruby with sqlite3 2.10.2
+# - `surface.txt` is `surface.rb`'s output on this Ruby with sqlite3 2.12.0
 #   installed from rubygems.org into a scratch directory.
 #
 # Opt-in, never run by CI: it needs the network, Ruby and Bundler. The files
@@ -35,12 +35,12 @@ ENV["SOURCE_DATE_EPOCH"] ||= "315619200"
 
 sinatra_lock = File.read(File.join(here, "../sinatra-lock/Gemfile.lock"))
 locked = sinatra_lock.scan(/^    ([a-z0-9_-]+) \(([^)]+)\)$/).to_h
-locked["sqlite3"] = "2.10.2"
+locked["sqlite3"] = "2.12.0"
 locked["mini_portile2"] = "2.8.9"
 
 FileUtils.rm_rf(File.join(here, "index"))
 FileUtils.mkdir_p(File.join(here, "index/info"))
-versions = +"created_at: 2026-11-18T00:00:00Z\n---\n"
+versions = +"created_at: 2026-12-30T00:00:00Z\n---\n"
 locked.sort.each do |name, version|
   body = Net::HTTP.get(URI("https://rubygems.org/info/#{name}"))
   lines = body.lines.select { |line| line.start_with?("#{version} ", "#{version}-") }
@@ -89,7 +89,7 @@ Dir.mktmpdir do |dir|
 end
 
 Dir.mktmpdir do |dir|
-  system("gem", "install", "sqlite3", "--version", "2.10.2", "--install-dir", dir, "--no-document",
+  system("gem", "install", "sqlite3", "--version", "2.12.0", "--install-dir", dir, "--no-document",
     exception: true)
   env = {"GEM_HOME" => dir, "GEM_PATH" => dir}
   output = IO.popen(env, ["ruby", File.join(here, "surface.rb")], err: [:child, :out], &:read)

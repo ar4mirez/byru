@@ -1,20 +1,20 @@
 //! The nio4r-byru gem (#115, docs/package-manager.md, section 6, step 2),
 //! end to end: `gems/nio4r-byru/build.rb`, run by `byru`, builds its
-//! extension with cargo and packages `nio4r-byru-2.7.5.1-<platform>.gem`;
+//! extension with cargo and packages `nio4r-byru-2.8.1.1-<platform>.gem`;
 //! a source on 127.0.0.1 serves it beside rubygems.org's own index lines and
 //! `.gem`s for `fixtures/nio4r/app`, whose `Gemfile.lock` is the one Bundler
-//! 4.0.20 wrote, locking upstream `nio4r 2.7.5` (a source gem, `ruby`) and
+//! 4.0.20 wrote, locking upstream `nio4r 2.8.1` (a source gem, `ruby`) and
 //! the RSpec that runs its suite. `byru install --frozen`, with `nio4r` on
 //! the list of substitutes (`BYRU_SUBSTITUTES`, as Byru's own list holds
 //! no name until the project owns it on rubygems.org), installs the gem in
 //! nio4r's place, upstream's never fetched and the lockfile left byte for
 //! byte as Bundler wrote it.
 //!
-//! Then nio4r's own test suite, upstream's `spec/` at 2.7.5 vendored in
+//! Then nio4r's own test suite, upstream's `spec/` at 2.8.1 vendored in
 //! `fixtures/nio4r/app/spec` (`gems/nio4r-byru/vendor.sh`), runs on it
 //! under rspec-core 3.13.7, installed from the same source, and passes as it
 //! does on CRuby with upstream nio4r; and `fixtures/nio4r/surface.rb`
-//! prints the same as CRuby with upstream nio4r 2.7.5 printed
+//! prints the same as CRuby with upstream nio4r 2.8.1 printed
 //! (`surface.txt`).
 //!
 //! And stock RubyGems and Bundler against the same source, when
@@ -125,7 +125,7 @@ fn build_gem(root: &Path) -> PathBuf {
     let gem = PathBuf::from(printed.lines().last().expect("build.rb names the gem"));
     assert_eq!(
         gem,
-        out.join(format!("nio4r-byru-2.7.5.1-{}.gem", host_platform())),
+        out.join(format!("nio4r-byru-2.8.1.1-{}.gem", host_platform())),
         "{printed}"
     );
     gem
@@ -145,11 +145,11 @@ impl Source {
         let bytes = fs::read(gem).unwrap();
         let platform = host_platform();
         let info = format!(
-            "---\n2.7.5.1-{platform} |checksum:{},ruby:>= 2.6\n",
+            "---\n2.8.1.1-{platform} |checksum:{},ruby:>= 2.6\n",
             hex(&Sha256::digest(&bytes))
         );
         let versions = format!(
-            "{}nio4r-byru 2.7.5.1-{platform} {}\n",
+            "{}nio4r-byru 2.8.1.1-{platform} {}\n",
             fs::read_to_string(fixture().join("index/versions")).unwrap(),
             hex(&Md5::digest(info.as_bytes()))
         );
@@ -298,14 +298,14 @@ fn installed(name: &str) -> (Sandbox, Source, String) {
     let lock = sandbox.read("Gemfile.lock");
     let platform = host_platform();
     // Bundler's lockfile: upstream nio4r, a source gem, nothing of Byru's.
-    assert!(lock.contains("    nio4r (2.7.5)\n"), "{lock}");
+    assert!(lock.contains("    nio4r (2.8.1)\n"), "{lock}");
     assert!(!lock.contains("byru"), "{lock}");
 
     let out = sandbox.install();
     // The output names the locked gem, as for any other.
     assert_eq!(
         ok(&out, "byru install --frozen"),
-        "+ diff-lcs 1.6.2\n+ nio4r 2.7.5\n+ rspec-core 3.13.7\n+ rspec-expectations 3.13.6\n\
+        "+ diff-lcs 1.6.2\n+ nio4r 2.8.1\n+ rspec-core 3.13.7\n+ rspec-expectations 3.13.6\n\
          + rspec-mocks 3.13.9\n+ rspec-support 3.13.8\n"
     );
     assert_eq!(String::from_utf8_lossy(&out.stderr), "");
@@ -321,8 +321,8 @@ fn installed(name: &str) -> (Sandbox, Source, String) {
       "platform": "ruby",
       "substitute": "nio4r-byru",
       "substitute_platform": "{platform}",
-      "substitute_version": "2.7.5.1",
-      "version": "2.7.5"
+      "substitute_version": "2.8.1.1",
+      "version": "2.8.1"
     }}
   ]
 }}
@@ -337,7 +337,7 @@ fn installed(name: &str) -> (Sandbox, Source, String) {
         .collect();
     assert_eq!(
         gems,
-        [format!("/gems/nio4r-byru-2.7.5.1-{platform}.gem")],
+        [format!("/gems/nio4r-byru-2.8.1.1-{platform}.gem")],
         "{:?}",
         source.asked()
     );
@@ -345,7 +345,7 @@ fn installed(name: &str) -> (Sandbox, Source, String) {
 }
 
 /// The install, then nio4r's own suite on the substitute, all of it: every
-/// example passes, as on CRuby with upstream nio4r 2.7.5, but those the
+/// example passes, as on CRuby with upstream nio4r 2.8.1, but those the
 /// suite itself marks pending, and the API answers as CRuby's does.
 #[test]
 fn nio4r_byru_installs_in_nio4rs_place_and_passes_nio4rs_own_suite() {
@@ -369,7 +369,7 @@ p NIO::VERSION, NIO.engine, NIO::Selector.new.backend.class"#,
     assert_eq!(String::from_utf8_lossy(&out.stderr), "");
     assert_eq!(
         ok(&out, "byru run -e"),
-        "nio4r-2.7.5\nnio4r_byru.byru\n\"2.7.5\"\n\"libev\"\nSymbol\n"
+        "nio4r-2.8.1\nnio4r_byru.byru\n\"2.8.1\"\n\"libev\"\nSymbol\n"
     );
 
     // nio4r's suite, as its Rakefile's `rspec` runs it, every file under
@@ -403,9 +403,9 @@ load Gem.bin_path("rspec-core", "rspec")"#,
         Some((counted, rest)) => (counted, rest.trim_start_matches(", ")),
         None => panic!("{summary}\n{report}"),
     };
-    assert_eq!(counted, "112 examples", "{report}");
+    assert_eq!(counted, "129 examples", "{report}");
     // Pending are only the examples the suite itself marks so, which CRuby
-    // with upstream nio4r 2.7.5 reports pending too: UDP has no socket
+    // with upstream nio4r 2.8.1 reports pending too: UDP has no socket
     // blocked on writing, and the TCP one is pending when the kernel drained
     // the socket again before the check, which depends on how fast it was
     // filled (CRuby's loop slowed by 0.1 ms a write fills it for good).
@@ -441,7 +441,7 @@ load Gem.bin_path("rspec-core", "rspec")"#,
     );
     assert_eq!(sandbox.read("Gemfile.lock"), lock);
 
-    // The API as CRuby's nio4r 2.7.5 answers it.
+    // The API as CRuby's nio4r 2.8.1 answers it.
     sandbox.write(
         "surface.rb",
         &fs::read_to_string(fixture().join("surface.rb")).unwrap(),
@@ -468,8 +468,8 @@ load Gem.bin_path("rspec-core", "rspec")"#,
 /// A selector's descriptors are closed with it, or by its finalizer when it
 /// is collected unclosed, and a wait in `select` lets the other threads of
 /// its Ractor run. A regular file, which epoll refuses, is ready on every
-/// run, as libev's `epoll_eperms` make it, with the answers CRuby 4.0.9 and
-/// upstream nio4r 2.7.5 give on Linux. A registration left in epoll by a
+/// run, as libev's `epoll_eperms` make it, with the answers CRuby 4.0.10 and
+/// upstream nio4r 2.8.1 give on Linux. A registration left in epoll by a
 /// descriptor closed before it was deregistered, its description still open
 /// in a `dup`, does not keep `select` from waiting, nor stand for another
 /// IO registered on its reused descriptor number. On every backend, a
@@ -597,7 +597,7 @@ end"#,
 
 /// An IO closed while registered on the `:poll` and `:select` backends,
 /// then selected with and without a block (#864): `fixtures/nio4r/closed.rb`
-/// prints byte for byte what CRuby 4.0.9 with upstream nio4r 2.7.5 printed
+/// prints byte for byte what CRuby 4.0.10 with upstream nio4r 2.8.1 printed
 /// (`closed.txt`), libev's `fd_kill` handing each monitor on the descriptor
 /// `:rw` whatever its interests, and select(2)'s EBADF leaving everything
 /// else out of that run.
@@ -618,8 +618,8 @@ fn an_io_closed_while_registered_is_selected_as_libev_selects_it() {
 
 /// Ready monitors handed over by `select`, in block and array forms, on the
 /// `:poll` and `:select` backends and on `:epoll` where the platform has it
-/// (#871): `fixtures/nio4r/order.rb` prints byte for byte what CRuby 4.0.9
-/// with upstream nio4r 2.7.5 printed (`order.txt`), in libev's order: each
+/// (#871): `fixtures/nio4r/order.rb` prints byte for byte what CRuby 4.0.10
+/// with upstream nio4r 2.8.1 printed (`order.txt`), in libev's order: each
 /// descriptor's watchers fed newest first, by `polls` slot, from the highest
 /// descriptor down, or as epoll returns them, then invoked last fed first.
 #[test]
@@ -689,9 +689,9 @@ fn stock_rubygems_and_bundler_never_pick_the_byru_gem() {
         String::from_utf8_lossy(&out.stderr)
     );
     assert!(!out.status.success(), "{said}");
-    assert!(said.contains("nio4r-2.7.5"), "{said}");
+    assert!(said.contains("nio4r-2.8.1"), "{said}");
     assert!(
-        asked.iter().any(|p| p == "/gems/nio4r-2.7.5.gem"),
+        asked.iter().any(|p| p == "/gems/nio4r-2.8.1.gem"),
         "{asked:?}"
     );
     assert!(!asked.iter().any(|p| p.contains("byru")), "{asked:?}");
@@ -707,7 +707,7 @@ fn stock_rubygems_and_bundler_never_pick_the_byru_gem() {
             "install",
             "nio4r",
             "--version",
-            "2.7.5",
+            "2.8.1",
             "--clear-sources",
             "--no-document",
         ])
@@ -722,7 +722,7 @@ fn stock_rubygems_and_bundler_never_pick_the_byru_gem() {
     assert!(
         asked
             .iter()
-            .any(|p| p.starts_with("/quick/Marshal.4.8/nio4r-2.7.5")),
+            .any(|p| p.starts_with("/quick/Marshal.4.8/nio4r-2.8.1")),
         "{asked:?}"
     );
     assert!(!asked.iter().any(|p| p.contains("byru")), "{asked:?}");

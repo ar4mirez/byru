@@ -47,6 +47,7 @@ class TestPumaServerHijack < PumaTest
     options[:log_writer]  ||= @log_writer
     options[:min_threads] ||= 1
     options[:max_threads] ||= 1
+    options[:date_header] ||= false
     @server = Puma::Server.new block || @app, @events, options
     @bind_port = (@server.add_tcp_listener @host, 0).addr[1]
     @server.run
@@ -160,7 +161,6 @@ class TestPumaServerHijack < PumaTest
   end
 
   def test_partial_hijack_body_closes_body
-    skip 'Not supported with Rack 1.x' if Rack.release.start_with? '1.'
     @available = true
     hdrs = { 'Content-Type' => 'text/plain' }
     body = ::Rack::BodyProxy.new(HIJACK_LAMBDA) { @available = true }
@@ -168,7 +168,6 @@ class TestPumaServerHijack < PumaTest
   end
 
   def test_partial_hijack_header_closes_body_correct_precedence
-    skip 'Not supported with Rack 1.x' if Rack.release.start_with? '1.'
     @available = true
     incorrect_lambda = ->(io) {
       io.syswrite 'incorrect body.call'

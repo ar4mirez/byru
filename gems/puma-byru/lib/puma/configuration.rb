@@ -145,10 +145,12 @@ module Puma
       first_data_timeout: 30,
       force_shutdown_after: -1,
       http_content_length_limit: nil,
+      http_parser: nil,
       shutdown_body_timeout: 25,
       # Number of seconds to wait until the next request before shutting down.
       idle_timeout: nil,
       io_selector_backend: :auto,
+      date_header: true,
       log_requests: false,
       logger: STDOUT,
       # Limits how many requests a keep alive connection can make.
@@ -160,6 +162,7 @@ module Puma
       min_threads: 0,
       mode: :http,
       mutate_stdout_and_stderr_to_sync_on_write: true,
+      nil_rack_input_on_empty_body: false,
       out_of_band: [],
       # Number of seconds for another request within a persistent session.
       persistent_timeout: 65, # PUMA_PERSISTENT_TIMEOUT
@@ -223,7 +226,7 @@ module Puma
     def initialize_copy(other)
       @conf        = nil
       @cli_options = nil
-      @_options     = @_options.dup
+      @_options    = @_options.dup
     end
 
     def flatten

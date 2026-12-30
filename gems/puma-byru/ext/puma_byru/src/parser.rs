@@ -13,11 +13,8 @@
 //! What the C callbacks do to Ruby objects — set a key in the request Hash,
 //! join a duplicate header, keep the body — is Ruby, in
 //! `lib/puma/puma_http11.rb`, replaying the [`Event`]s an `execute` answers
-//! in the order the C made its calls. That includes the one write the C
-//! makes to the String it parses: `snake_upcase_field` rewrites a header
-//! name's bytes in place (`HOST`, `X_FORWARDED_FOR`), which an [`Event::Upcase`]
-//! carries back so that a later `execute` on the same String reads them as
-//! the C's would.
+//! in the order the C made its calls. What the C raises from a callback is
+//! an event too, the last one.
 
 mod tables;
 
@@ -66,14 +63,19 @@ pub enum Event {
     Field(Vec<u8>, Vec<u8>),
     /// `header_done`: the bytes after the header, the body's start.
     Body(Vec<u8>),
-    /// `snake_upcase_char` ran on bytes from this offset, which are now
-    /// these: those it rewrote and any between them.
-    Upcase(usize, Vec<u8>),
     /// `VALIDATE_MAX_LENGTH` raised: the element's name, its limit and the
     /// length it was. The C raised out of `execute` here, so nothing after
     /// it happened, and the state and count stayed as they were before the
-    /// call.
+    /// call; so with the three below.
     TooLong(&'static str, usize, usize),
+    /// `validate_ascii` raised, for a byte over 0x7f in the request URI or
+    /// the fragment.
+    NonAscii,
+    /// `http_field` raised for a `Host`: a second one, or one
+    /// `validate_host` refuses.
+    InvalidHost,
+    /// `rb_str_new` raised for a length under 0: see [`span`].
+    Negative,
 }
 
 /// `puma_parser`'s state, but for the Ruby objects.
@@ -122,21 +124,20 @@ impl Parser {
     }
 
     /// `puma_parser_execute` over `buffer` from `off`, with
-    /// `puma_http11.c`'s callbacks: what they did, as [`Event`]s. A buffer
-    /// is the String's bytes; the caller writes [`Event::Upcase`]'s back.
+    /// `puma_http11.c`'s callbacks: what they did, as [`Event`]s. `has_host`
+    /// is whether the request Hash holds a `HTTP_HOST` already, from an
+    /// earlier call, which makes any `Host` a second one.
     ///
     /// Headers come one [`Event::Field`] a name, in the order each name
     /// first came, its values joined by `", "` as `http_field` joins a
     /// duplicate to the first: a request of eighty thousand header lines is
-    /// a few events, not eighty thousand. The rewritten bytes come as one
-    /// [`Event::Upcase`] spanning them, last, or before an
-    /// [`Event::TooLong`].
+    /// a few events, not eighty thousand.
     ///
     /// # Panics
     ///
     /// If `off` is past the buffer's end, which `HttpParser_execute` raises
     /// for before calling it.
-    pub fn execute(&mut self, buffer: &mut [u8], off: usize) -> Vec<Event> {
+    pub fn execute(&mut self, buffer: &[u8], off: usize, mut has_host: bool) -> Vec<Event> {
         assert!(off <= buffer.len(), "offset past end of buffer");
         let mut out = Out::default();
         let pe = buffer.len();
@@ -192,32 +193,36 @@ impl Parser {
                             0 | 4 => self.mark = p,
                             // start_field
                             1 => self.field_start = p,
-                            // snake_upcase_field
-                            2 => {
-                                snake_upcase_char(&mut buffer[p]);
-                                out.upcased = Some(match out.upcased {
-                                    Some((from, _)) => (from, p + 1),
-                                    None => (p, p + 1),
-                                });
-                            }
+                            // snake_upcase_field: write_value does it
+                            2 => {}
                             // write_field
-                            3 => self.field_len = p - self.field_start,
+                            3 => self.field_len = p.wrapping_sub(self.field_start),
                             // write_value
                             5 => {
-                                let name =
-                                    &buffer[self.field_start..self.field_start + self.field_len];
-                                let value = &buffer[self.mark..p];
-                                if let Some(long) = too_long(name.len(), FIELD_NAME)
-                                    .or_else(|| too_long(value.len(), FIELD_VALUE))
-                                {
-                                    return out.raised(long, buffer);
+                                let end = self.field_start.wrapping_add(self.field_len);
+                                let name = match span(buffer, self.field_start, end, FIELD_NAME) {
+                                    Ok(name) => name,
+                                    Err(long) => return out.raised(long),
+                                };
+                                let value = match span(buffer, self.mark, p, FIELD_VALUE) {
+                                    Ok(value) => value,
+                                    Err(long) => return out.raised(long),
+                                };
+                                let name: Vec<u8> = name.iter().map(snake_upcase).collect();
+                                let value = trim_ows(value);
+                                if name == b"HOST" {
+                                    if has_host || !(value.is_empty() || valid_host(value)) {
+                                        return out.raised(Event::InvalidHost);
+                                    }
+                                    has_host = true;
                                 }
-                                out.field(name, trim_ows(value));
+                                out.field(name, value);
                             }
                             // request_method
-                            6 => out
-                                .events
-                                .push(Event::Method(buffer[self.mark..p].to_vec())),
+                            6 => match buffer.get(self.mark..p) {
+                                Some(method) => out.events.push(Event::Method(method.to_vec())),
+                                None => return out.raised(Event::Negative),
+                            },
                             // request_uri, fragment, request_path, query_string
                             7 | 8 | 10 | 12 => {
                                 let (from, limit, event): (usize, _, fn(Vec<u8>) -> Event) =
@@ -227,18 +232,22 @@ impl Parser {
                                         10 => (self.query_start, QUERY_STRING, Event::Query),
                                         _ => (self.mark, REQUEST_PATH, Event::Path),
                                     };
-                                let bytes = &buffer[from..p];
-                                if let Some(long) = too_long(bytes.len(), limit) {
-                                    return out.raised(long, buffer);
+                                let bytes = match span(buffer, from, p, limit) {
+                                    Ok(bytes) => bytes,
+                                    Err(long) => return out.raised(long),
+                                };
+                                if matches!(action, 7 | 8) && !bytes.is_ascii() {
+                                    return out.raised(Event::NonAscii);
                                 }
                                 out.events.push(event(bytes.to_vec()));
                             }
                             // start_query
                             9 => self.query_start = p,
                             // server_protocol
-                            11 => out
-                                .events
-                                .push(Event::Protocol(buffer[self.mark..p].to_vec())),
+                            11 => match buffer.get(self.mark..p) {
+                                Some(name) => out.events.push(Event::Protocol(name.to_vec())),
+                                None => return out.raised(Event::Negative),
+                            },
                             // done
                             13 => {
                                 self.body_start = p + 1;
@@ -265,7 +274,7 @@ impl Parser {
             self.cs = cs;
         }
         self.nread += p - off;
-        out.done(buffer)
+        out.events
     }
 }
 
@@ -275,59 +284,89 @@ struct Out {
     events: Vec<Event>,
     /// Each header name's [`Event::Field`], by its index in `events`.
     fields: HashMap<Vec<u8>, usize>,
-    /// The first and past-the-last offsets `snake_upcase_char` ran on.
-    upcased: Option<(usize, usize)>,
 }
 
 impl Out {
     /// `http_field`'s value for `name`: the first, or joined to the first.
-    fn field(&mut self, name: &[u8], value: &[u8]) {
-        if let Some(&at) = self.fields.get(name) {
+    fn field(&mut self, name: Vec<u8>, value: &[u8]) {
+        if let Some(&at) = self.fields.get(&name) {
             if let Event::Field(_, joined) = &mut self.events[at] {
                 joined.extend_from_slice(b", ");
                 joined.extend_from_slice(value);
             }
         } else {
-            self.fields.insert(name.to_vec(), self.events.len());
-            self.events
-                .push(Event::Field(name.to_vec(), value.to_vec()));
+            self.fields.insert(name.clone(), self.events.len());
+            self.events.push(Event::Field(name, value.to_vec()));
         }
     }
 
     /// The events, a raise last.
-    fn raised(mut self, long: Event, buffer: &[u8]) -> Vec<Event> {
-        self.upcase(buffer);
-        self.events.push(long);
+    fn raised(mut self, raise: Event) -> Vec<Event> {
+        self.events.push(raise);
         self.events
-    }
-
-    /// The events, done.
-    fn done(mut self, buffer: &[u8]) -> Vec<Event> {
-        self.upcase(buffer);
-        self.events
-    }
-
-    fn upcase(&mut self, buffer: &[u8]) {
-        if let Some((from, to)) = self.upcased.take() {
-            self.events
-                .push(Event::Upcase(from, buffer[from..to].to_vec()));
-        }
     }
 }
 
-/// `VALIDATE_MAX_LENGTH`: the event that raises, when `len` is over.
-fn too_long(len: usize, (name, max): (&'static str, usize)) -> Option<Event> {
-    (len > max).then_some(Event::TooLong(name, max, len))
+/// The bytes from `from` to `to`, or, over `VALIDATE_MAX_LENGTH`'s limit,
+/// the event that raises. An `execute` after one that raised can find a mark
+/// past where it is, as the C moves its marks before it raises: a length
+/// under 0, which the C reads as a `size_t`, over every limit.
+fn span<'a>(
+    buffer: &'a [u8],
+    from: usize,
+    to: usize,
+    (name, max): (&'static str, usize),
+) -> Result<&'a [u8], Event> {
+    let len = to.wrapping_sub(from);
+    buffer
+        .get(from..to)
+        .filter(|_| len <= max)
+        .ok_or(Event::TooLong(name, max, len))
 }
 
-/// `snake_upcase_char`: capitalizes lower-case ASCII, turns dashes into
+/// `snake_upcase_table`: capitalizes lower-case ASCII, turns dashes into
 /// underscores and underscores into commas.
-fn snake_upcase_char(c: &mut u8) {
+fn snake_upcase(c: &u8) -> u8 {
     match *c {
-        b'a'..=b'z' => *c &= !0x20,
-        b'_' => *c = b',',
-        b'-' => *c = b'_',
-        _ => {}
+        b'_' => b',',
+        b'-' => b'_',
+        c => c.to_ascii_uppercase(),
+    }
+}
+
+/// `validate_host`, of a value that is not empty: a bracketed address of
+/// hexadecimal digits, colons and dots, or a name of unreserved characters
+/// and percent escapes; then, optionally, a colon and a port, whose digits
+/// may be missing.
+fn valid_host(host: &[u8]) -> bool {
+    let rest = if let Some(address) = host.strip_prefix(b"[") {
+        let Some(end) = address.iter().position(|&c| c == b']') else {
+            return false;
+        };
+        let valid = |c: &u8| c.is_ascii_hexdigit() || matches!(c, b':' | b'.');
+        if end == 0 || !address[..end].iter().all(valid) {
+            return false;
+        }
+        &address[end + 1..]
+    } else {
+        let end = host.iter().position(|&c| c == b':').unwrap_or(host.len());
+        let mut name = &host[..end];
+        if name.is_empty() {
+            return false;
+        }
+        while let Some((&c, rest)) = name.split_first() {
+            name = match (c, rest) {
+                (b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'.' | b'_' | b'~' | b'-', _) => rest,
+                (b'%', [a, b, rest @ ..]) if a.is_ascii_hexdigit() && b.is_ascii_hexdigit() => rest,
+                _ => return false,
+            };
+        }
+        &host[end..]
+    };
+    match rest {
+        [] => true,
+        [b':', port @ ..] => port.iter().all(u8::is_ascii_digit),
+        _ => false,
     }
 }
 
@@ -348,7 +387,7 @@ mod tests {
     use super::*;
 
     fn run(parser: &mut Parser, text: &str) -> Vec<Event> {
-        parser.execute(&mut text.as_bytes().to_vec(), 0)
+        parser.execute(text.as_bytes(), 0, false)
     }
 
     #[test]
@@ -373,7 +412,6 @@ mod tests {
                 Event::Field(b"X_REAL,IP".to_vec(), b"1.2.3.4".to_vec()),
                 Event::Field(b"HOST".to_vec(), b"h".to_vec()),
                 Event::Body(b"body".to_vec()),
-                Event::Upcase(28, b"X_REAL,IP:  1.2.3.4 \r\nHOST".to_vec()),
             ]
         );
     }
@@ -381,14 +419,12 @@ mod tests {
     #[test]
     fn a_request_in_pieces() {
         let mut parser = Parser::new();
-        let whole = b"GET / HTTP/1.1\r\nHost: h\r\n\r\n".to_vec();
-        let mut buffer = whole[..18].to_vec();
-        let first = parser.execute(&mut buffer, 0);
+        let whole = b"GET / HTTP/1.1\r\nHost: h\r\n\r\n";
+        let first = parser.execute(&whole[..18], 0, false);
         assert_eq!(parser.nread(), 18);
         assert!(!parser.is_finished());
-        assert_eq!(first.last(), Some(&Event::Upcase(16, b"HO".to_vec())));
-        buffer.extend_from_slice(&whole[18..]);
-        let rest = parser.execute(&mut buffer, 18);
+        assert_eq!(first.last(), Some(&Event::Protocol(b"HTTP/1.1".to_vec())));
+        let rest = parser.execute(whole, 18, false);
         assert!(parser.is_finished());
         assert_eq!(parser.nread(), whole.len());
         assert_eq!(
@@ -396,7 +432,6 @@ mod tests {
             vec![
                 Event::Field(b"HOST".to_vec(), b"h".to_vec()),
                 Event::Body(Vec::new()),
-                Event::Upcase(18, b"ST".to_vec()),
             ]
         );
     }
@@ -415,6 +450,73 @@ mod tests {
                 Event::Field(b"B".to_vec(), b"2".to_vec()),
             ]
         );
+    }
+
+    #[test]
+    fn a_host_is_one_valid_host() {
+        for (host, valid) in [
+            ("", true),
+            ("example.com", true),
+            ("a_b~c-d.e:80", true),
+            ("h:", true),
+            ("%41b", true),
+            ("[::1]:80", true),
+            ("[::ffff:1.2.3.4]", true),
+            (":80", false),
+            ("%4", false),
+            ("%4g", false),
+            ("a b", false),
+            ("a/b", false),
+            ("u@h", false),
+            ("h:8o", false),
+            ("h:80:80", false),
+            ("[]", false),
+            ("[::1", false),
+            ("[::g]", false),
+            ("[::1]80", false),
+        ] {
+            let mut parser = Parser::new();
+            let events = run(
+                &mut parser,
+                &format!("GET / HTTP/1.1\r\nHost: {host} \r\n\r\n"),
+            );
+            let raised = events.last() == Some(&Event::InvalidHost);
+            assert_eq!(raised, !valid, "{host:?}");
+            assert_eq!(parser.nread() == 0, raised, "{host:?}");
+        }
+    }
+
+    #[test]
+    fn a_second_host_raises() {
+        let request = "GET / HTTP/1.1\r\nHost: h\r\nA: 1\r\nhost:\r\nB: 2\r\n\r\n";
+        let events = run(&mut Parser::new(), request);
+        assert_eq!(events[5], Event::Field(b"A".to_vec(), b"1".to_vec()));
+        assert_eq!(events[6..], [Event::InvalidHost]);
+        let events = Parser::new().execute(request.as_bytes(), 0, true);
+        assert_eq!(events[4..], [Event::InvalidHost]);
+    }
+
+    #[test]
+    fn a_mark_left_past_the_end_is_a_length_under_0() {
+        let mut parser = Parser::new();
+        let request = b"GET / HTTP/1.1\r\nHost: a b\r\n\r\n";
+        assert!(parser.execute(&request[..2], 0, false).is_empty());
+        let first = parser.execute(request, 2, false);
+        assert_eq!(first.last(), Some(&Event::InvalidHost));
+        assert_eq!(parser.execute(request, 2, false), [Event::Negative]);
+    }
+
+    #[test]
+    fn a_uri_is_ascii_and_a_version_two_digits() {
+        for request in ["GET /\u{e9} HTTP/1.1\r\n", "GET /#\u{e9} HTTP/1.1\r\n"] {
+            let events = run(&mut Parser::new(), request);
+            assert_eq!(events.last(), Some(&Event::NonAscii), "{request:?}");
+        }
+        for version in ["11.1", "1.10", "1.", ".1"] {
+            let mut parser = Parser::new();
+            run(&mut parser, &format!("GET / HTTP/{version}\r\n\r\n"));
+            assert!(parser.has_error(), "{version}");
+        }
     }
 
     #[test]

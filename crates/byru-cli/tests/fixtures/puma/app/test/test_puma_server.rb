@@ -30,7 +30,7 @@ class TestPumaServer < PumaTest
 
     @log_writer = Puma::LogWriter.strings
     @events = Puma::Events.new
-    @server = Puma::Server.new @app, @events, {log_writer: @log_writer}
+    @server = Puma::Server.new @app, @events, {log_writer: @log_writer, date_header: false}
   end
 
   def teardown
@@ -40,11 +40,29 @@ class TestPumaServer < PumaTest
   def server_run(**options, &block)
     options[:log_writer]  ||= @log_writer
     options[:min_threads] ||= 1
+    options[:date_header] ||= false
     @server = Puma::Server.new block || @app, @events, options
     @bind_port = (@server.add_tcp_listener @host, 0).addr[1]
     @server.run
   ensure
     @pool = @server.instance_variable_get(:@thread_pool)
+  end
+
+  def test_nil_rack_input_on_empty_body
+    skip "Rack 3.1 or later" if defined?(::Rack) && Gem::Version.new(::Rack.release) < Gem::Version.new("3.1.0")
+    inputs = []
+    server_run(nil_rack_input_on_empty_body: true) do |env|
+      inputs << env.key?("rack.input")
+      [200, {}, [env["rack.input"]&.read.to_s]]
+    end
+    assert_equal "", send_http_read_response(GET_11).body
+    assert_equal "hello", send_http_read_response("POST / HTTP/1.1\r\nHost: test.com\r\nContent-Length: 5\r\n\r\nhello").body
+    assert_equal [false, true], inputs
+  end
+
+  def test_nil_rack_input_on_empty_body_is_default_in_v9
+    refute_operator Gem::Version.new(Puma::Const::PUMA_VERSION), :>=, Gem::Version.new("9"),
+      "Default nil_rack_input_on_empty_body to true under Rack 3.1+, and raise when it is set to false"
   end
 
   def test_allow_underscore_headers_defaults_to_true_when_option_is_absent
@@ -56,6 +74,45 @@ class TestPumaServer < PumaTest
     assert_equal true, server.instance_variable_get(:@allow_underscore_headers)
   ensure
     server&.stop(true)
+  end
+
+  # Subclasses the default parser and marks each env it fills,
+  # so a test can tell which parser handled a request.
+  class MarkingHttpParser < Puma::HttpParser
+    def initialize(tag = "marking")
+      super()
+      @tag = tag
+    end
+
+    def execute(env, data, start)
+      nread = super
+      env["puma.test.http_parser"] = @tag
+      nread
+    end
+  end
+
+  def test_http_parser_option_parses_with_the_given_class
+    server_run(http_parser: MarkingHttpParser) do |env|
+      [200, {}, [env["puma.test.http_parser"].to_s]]
+    end
+
+    assert_equal "marking", send_http_read_body(GET_11)
+  end
+
+  def test_http_parser_option_parses_with_a_callable_factory
+    server_run(http_parser: -> { MarkingHttpParser.new("factory") }) do |env|
+      [200, {}, [env["puma.test.http_parser"].to_s]]
+    end
+
+    assert_equal "factory", send_http_read_body(GET_11)
+  end
+
+  def test_http_parser_option_defaults_to_puma_http_parser
+    server_run do |env|
+      [200, {}, [env["puma.test.http_parser"].to_s]]
+    end
+
+    assert_equal "", send_http_read_body(GET_11)
   end
 
   def test_http10_req_to_http10_resp
@@ -108,6 +165,26 @@ class TestPumaServer < PumaTest
     assert_equal random_bytes, body
   ensure
     tf&.close
+  end
+
+  def test_file_body_without_read
+    file = tempfile_create("enumerable_body", "first\nsecond\n")
+    file.singleton_class.undef_method(:read)
+    server_run { [200, {}, file] }
+
+    response = send_http_read_response
+    assert_equal "HTTP/1.1 200 OK", response.status
+    assert_equal "first\nsecond\n", response.body
+  end
+
+  def test_file_body_without_size_or_path
+    file = tempfile_create("unsized_body", "first\nsecond\n")
+    file.singleton_class.undef_method(:size, :to_path)
+    server_run { [200, {}, file] }
+
+    response = send_http_read_response
+    assert_equal "HTTP/1.1 200 OK", response.status
+    assert_equal "first\nsecond\n", response.decode_body
   end
 
   def test_file_to_path
@@ -820,8 +897,64 @@ class TestPumaServer < PumaTest
     assert_equal "HTTP/1.1 200 OK", response.status
   end
 
+  def test_timeout_when_headers_dripped_past_first_data_timeout(**options)
+    server_run(first_data_timeout: 1, **options)
+
+    socket = send_http "GET / HTTP/1.1\r\nHost: test.com\r\nX-Drip: "
+    start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+    closed = false
+    8.times do
+      sleep 0.4
+      begin
+        socket << "a"
+      rescue SystemCallError, IOError
+        closed = true
+        break
+      end
+      if socket.wait_readable(0)
+        closed = true
+        break
+      end
+    end
+
+    assert closed, "connection still open after dripping headers for 3.2 s with first_data_timeout 1"
+    assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - start, :<, 2.5
+  end
+
+  def test_timeout_when_headers_dripped_no_queue
+    test_timeout_when_headers_dripped_past_first_data_timeout(queue_requests: false)
+  end
+
+  def test_header_deadline_resets_for_keep_alive_request
+    server_run(first_data_timeout: 1, persistent_timeout: 5)
+
+    socket = send_http "GET / HTTP/1.1\r\n"
+    sleep 0.5
+    socket << "Host: test.com\r\n\r\n"
+    assert_equal "HTTP/1.1 200 OK", socket.read_response.status
+
+    sleep 1.5
+
+    socket << "GET / HTTP/1.1\r\n"
+    sleep 0.5
+    socket << "Host: test.com\r\n\r\n"
+
+    assert_equal "HTTP/1.1 200 OK", socket.read_response.status
+  end
+
+  def test_header_deadline_applies_to_partial_pipelined_request
+    server_run(first_data_timeout: 1, persistent_timeout: 10)
+
+    socket = send_http "GET / HTTP/1.1\r\nHost: test.com\r\n\r\nGET / HTTP/1.1\r\n"
+    assert_equal "HTTP/1.1 200 OK", socket.read_response.status
+
+    assert socket.wait_readable(2.5), "partial pipelined request outlived first_data_timeout"
+    assert_empty socket.read_nonblock(1024, exception: false).to_s
+  end
+
   def test_no_timeout_after_data_received_no_queue
-    @server = Puma::Server.new @app, @events, {log_writer: @log_writer, queue_requests: false}
+    @server = Puma::Server.new @app, @events, {log_writer: @log_writer, queue_requests: false, date_header: false}
     test_no_timeout_after_data_received
   end
 
@@ -1191,6 +1324,50 @@ class TestPumaServer < PumaTest
     assert_equal 0, calls
   end
 
+  def test_origin_server_sends_date_header
+    server_run(date_header: true) { [200, {}, [""]] }
+
+    response = send_http_read_response "GET / HTTP/1.1\r\nHost: example.com\r\nConnection: close\r\n\r\n"
+
+    date = response[/^date: (.+)\r\n/, 1]
+    assert date, "Origin server MUST send a Date header in 2xx responses (RFC 9110 §6.6.1)"
+    assert_equal Time.httpdate(date).httpdate, date, "Date MUST be in IMF-fixdate format (RFC 9110 §5.6.7)"
+    assert_in_delta Time.now.to_i, Time.httpdate(date).to_i, 2, "Date MUST be the current time (RFC 9110 §6.6.1)"
+  end
+
+  def test_origin_server_does_not_duplicate_app_date_header
+    server_run(date_header: true) { [200, {'Date' => 'Sun, 06 Nov 1994 08:49:37 GMT'}, [""]] }
+
+    response = send_http_read_response "GET / HTTP/1.1\r\nHost: example.com\r\nConnection: close\r\n\r\n"
+
+    assert_equal 1, response.scan(/^date:/i).size, "Origin server MUST NOT add a second Date header when the app sends one (RFC 9110 §6.6.1)"
+    assert_includes response, "date: Sun, 06 Nov 1994 08:49:37 GMT\r\n"
+  end
+
+  def test_origin_server_omits_date_header_on_1xx_responses
+    server_run(date_header: true) { [101, {'Upgrade' => 'websocket', 'Connection' => 'Upgrade'}, []] }
+
+    response = send_http_read_response "GET / HTTP/1.1\r\nHost: example.com\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n"
+
+    assert_match %r{\AHTTP/1\.1 101 Switching Protocols\r\n}, response
+    refute_match(/^date:/i, response, "Origin server MUST NOT send a Date header in 1xx responses (RFC 9110 §6.6.1)")
+  end
+
+  def test_cached_date_header_reuses_within_second_and_updates_next_second
+    sec = 1_700_000_000
+    Process.stub(:clock_gettime, ->(_clock, _unit = :float_second) { sec }) do
+      first = @server.send(:cached_date_header)
+      second = @server.send(:cached_date_header)
+      assert_same first, second
+      assert_equal "date: #{Time.at(sec).utc.httpdate}\r\n", first
+
+      sec += 1
+      third = @server.send(:cached_date_header)
+      refute_same first, third
+      assert_equal "date: #{Time.at(sec).utc.httpdate}\r\n", third
+    end
+  end
+
   def test_chunked_request
     body = nil
     content_length = nil
@@ -1210,6 +1387,44 @@ class TestPumaServer < PumaTest
     assert_nil transfer_encoding
   end
 
+  def test_chunked_body_uses_stringio_for_small_bodies
+    body_class = nil
+    server_run { |env|
+      input = env['rack.input']
+      body_class = input.class
+      [200, {}, [""]]
+    }
+
+    response = send_http_read_response "GET / HTTP/1.1\r\nHost: test.com\r\nConnection: close\r\nTransfer-Encoding: gzip,chunked\r\n\r\n1\r\nh\r\n4\r\nello\r\n0\r\n\r\n"
+
+    assert_equal "HTTP/1.1 200 OK\r\nconnection: close\r\ncontent-length: 0\r\n\r\n", response
+    assert_equal StringIO, body_class
+  end
+
+  def test_chunked_body_moves_to_tempfile_past_max_body
+    body_class = nil
+    body = nil
+    content_length = nil
+    server_run { |env|
+      input = env['rack.input']
+      body_class = input.class
+      body = input.read
+      content_length = env['CONTENT_LENGTH']
+      [200, {}, [""]]
+    }
+
+    request_body = "a" * (Puma::Const::MAX_BODY + 1)
+    chunks = request_body.scan(/.{1,#{Puma::Const::MAX_BODY / 2 + 1}}/m)
+    encoded = chunks.map { |c| "#{c.bytesize.to_s(16)}\r\n#{c}\r\n" }.join
+    response = send_http_read_response "GET / HTTP/1.1\r\nHost: test.com\r\nConnection: close\r\n" \
+      "Transfer-Encoding: chunked\r\n\r\n#{encoded}0\r\n\r\n"
+
+    assert_equal "HTTP/1.1 200 OK\r\nconnection: close\r\ncontent-length: 0\r\n\r\n", response
+    assert_equal File, body_class
+    assert_equal request_body, body
+    assert_equal request_body.bytesize.to_s, content_length
+  end
+
   # See also test_chunked_keep_alive_two_back_to_back
   def test_two_back_to_back_chunked_have_different_tempfile
     body = nil
@@ -1225,7 +1440,10 @@ class TestPumaServer < PumaTest
       [200, {}, [""]]
     }
 
-    chunked_req = "GET / HTTP/1.1\r\nHost: test.com\r\nTransfer-Encoding: gzip,chunked\r\n\r\n1\r\nh\r\n4\r\nello\r\n0\r\n\r\n"
+    request_body = "a" * (Puma::Const::MAX_BODY + 1)
+    chunks = request_body.scan(/.{1,#{Puma::Const::MAX_BODY / 2 + 1}}/m)
+    encoded = chunks.map { |c| "#{c.bytesize.to_s(16)}\r\n#{c}\r\n" }.join
+    chunked_req = "GET / HTTP/1.1\r\nHost: test.com\r\nTransfer-Encoding: gzip,chunked\r\n\r\n#{encoded}0\r\n\r\n"
 
     skt = send_http chunked_req
 
@@ -1233,8 +1451,8 @@ class TestPumaServer < PumaTest
     path1 = req_body_path
 
     assert_equal "HTTP/1.1 200 OK\r\ncontent-length: 0\r\n\r\n", response
-    assert_equal "hello", body
-    assert_equal "5", content_length
+    assert_equal request_body, body
+    assert_equal (Puma::Const::MAX_BODY + 1).to_s, content_length
     assert_nil transfer_encoding
 
     skt << chunked_req
@@ -1243,8 +1461,8 @@ class TestPumaServer < PumaTest
 
     # same as above
     assert_equal "HTTP/1.1 200 OK\r\ncontent-length: 0\r\n\r\n", response
-    assert_equal "hello", body
-    assert_equal "5", content_length
+    assert_equal request_body, body
+    assert_equal (Puma::Const::MAX_BODY + 1).to_s, content_length
     assert_nil transfer_encoding
 
     refute_equal path1, path2
@@ -1259,7 +1477,7 @@ class TestPumaServer < PumaTest
       [200, {}, [""]]
     }
 
-    header = "GET / HTTP/1.1\r\nHost: test.com\r\nConnection: close\r\nContent-Length: 200\r\nTransfer-Encoding: chunked\r\n\r\n"
+    header = "GET / HTTP/1.1\r\nHost: test.com\r\nConnection: close\r\nTransfer-Encoding: chunked\r\n\r\n"
 
     chunk_header_size = 6 # 4fb8\r\n
     # Current implementation reads one chunk of CHUNK_SIZE, then more chunks of size 4096.
@@ -1290,7 +1508,7 @@ class TestPumaServer < PumaTest
     max_chunk_header_size = Puma::Client::MAX_CHUNK_HEADER_SIZE
 
     # send valid request except for extension_header larger than limit
-    header = "GET / HTTP/1.1\r\nHost: test.com\r\nConnection: close\r\nContent-Length: 200\r\nTransfer-Encoding: chunked\r\n\r\n"
+    header = "GET / HTTP/1.1\r\nHost: test.com\r\nConnection: close\r\nTransfer-Encoding: chunked\r\n\r\n"
     response = send_http_read_response "#{header}1;t=#{'x' * (max_chunk_header_size + 2)}\r\n1\r\nh\r\n4\r\nello\r\n0\r\n\r\n"
 
     assert_equal "HTTP/1.1 400 Bad Request\r\nconnection: close\r\ncontent-length: 0\r\n\r\n", response
@@ -1328,6 +1546,69 @@ class TestPumaServer < PumaTest
     rescue Errno::EPIPE, Errno::ECONNABORTED, Errno::ECONNRESET
     end
     assert_equal 4, completed_loops
+  end
+
+  def test_chunked_request_rejects_invalid_chunk_data_terminator_when_split_across_reads
+    server_run { |env|
+      env['rack.input'].read
+      [200, {}, [""]]
+    }
+
+    header = "PUT /path HTTP/1.1\r\nHost: test.com\r\nConnection: close\r\nTransfer-Encoding: chunked\r\n\r\n"
+
+    cases = [
+      ["delivered in one read", "5\r\nhelloXX0\r\n\r\n", nil],
+      ["split inside the chunk data", "5\r\nhel", "loXX0\r\n\r\n"],
+      ["split right after the chunk data", "5\r\nhello", "XX0\r\n\r\n"],
+      ["one-byte chunk split after its data", "1\r\na", "XX0\r\n\r\n"],
+    ]
+
+    cases.each do |label, part1, part2|
+      socket = send_http "#{header}#{part1}"
+      if part2
+        sleep 0.2
+        socket << part2
+      end
+      response = socket.read_response
+
+      assert_match %r{\AHTTP/1\.1 400 }, response,
+        "#{label}: chunk data must be followed by CRLF"
+    end
+
+    data = "A" * (Puma::Const::CHUNK_SIZE + 1)
+    socket = send_http "#{header}#{data.bytesize.to_s(16)}\r\n#{data}"
+    sleep 0.2
+    socket << "XX0\r\n\r\n"
+    response = socket.read_response
+
+    assert_match %r{\AHTTP/1\.1 400 }, response,
+      "large chunk split before its terminator: chunk data must be followed by CRLF"
+  end
+
+  def test_chunked_request_rejects_invalid_chunk_data_terminator_when_read_ends_inside_terminator
+    server_run { |env|
+      env['rack.input'].read
+      [200, {}, [""]]
+    }
+
+    header = "PUT /path HTTP/1.1\r\nHost: test.com\r\nConnection: close\r\nTransfer-Encoding: chunked\r\n\r\n"
+
+    cases = [
+      ["5\r\nhelloX", nil],
+      ["5\r\nhello\r", "Y0\r\n\r\n"],
+    ]
+
+    cases.each do |part1, part2|
+      socket = send_http "#{header}#{part1}"
+      if part2
+        sleep 0.2
+        socket << part2
+      end
+      response = socket.read_response
+
+      assert_match %r{\AHTTP/1\.1 400 }, response,
+        "#{part1.inspect} + #{part2.inspect}: chunk data must be followed by CRLF"
+    end
   end
 
   def test_chunked_request_pause_before_value
@@ -1658,6 +1939,44 @@ class TestPumaServer < PumaTest
     assert_equal "HTTP/1.1 200 OK\r\ncontent-length: 0\r\n\r\n", response
     assert_equal "goodbye", body
     assert_equal "7", content_length
+  end
+
+  def test_chunked_body_streams_do_not_starve_other_requests
+    server_run
+    parked = send_http "GET / HTTP/1.1\r\nHost: a\r\n\r\n"
+    assert_equal "http", parked.read_response.body
+
+    script = <<~'RUBY'
+      require "socket"
+      head = "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n"
+      blob = "1\r\nX\r\n" * 10_000
+      socks = Array.new(8) { TCPSocket.new(ARGV[0], Integer(ARGV[1])).tap { |s| s.write head + blob } }
+      puts "started"
+      $stdout.flush
+      sent = Hash.new(0)
+      loop do
+        IO.select(nil, socks)[1].each do |s|
+          n = s.write_nonblock(blob.byteslice(sent[s]..), exception: false)
+          sent[s] = (sent[s] + n) % blob.bytesize if n.is_a?(Integer)
+        end
+      end
+    RUBY
+    flood = IO.popen [Gem.ruby, "-e", script, @host, @bind_port.to_s]
+    assert_equal "started\n", flood.gets
+    sleep 1
+
+    parked << "GET / HTTP/1.1\r\nHost: a\r\n\r\n"
+    assert_equal "http", parked.read_response(timeout: 5).body
+    assert_equal "http", send_http_read_response("GET / HTTP/1.1\r\nHost: a\r\n\r\n", timeout: 5).body
+    assert_nil Process.wait(flood.pid, Process::WNOHANG), "the chunked body streams stopped early"
+  ensure
+    if flood
+      begin
+        Process.kill :KILL, flood.pid
+      rescue Errno::ESRCH
+      end
+      flood.close
+    end
   end
 
   def test_chunked_keep_alive_twenty_back_to_back
@@ -2023,6 +2342,74 @@ class TestPumaServer < PumaTest
     stop_thread&.join(2) || stop_thread&.kill
   end
 
+  def test_shutdown_finishes_started_keep_alive_request
+    reactor_stopped = Queue.new
+    finish_shutdown = Queue.new
+    on_continue = lambda do |_env|
+      @server.stop
+      reactor_stopped.pop
+      nil
+    end
+    server_run(min_threads: 2, continue_callback: on_continue) { [204, {}, []] }
+    @server.define_singleton_method(:graceful_shutdown) do
+      reactor_stopped << true
+      finish_shutdown.pop
+      super()
+    end
+
+    request = GET_11 + "POST / HTTP/1.1\r\nHost: a\r\nExpect: 100-continue\r\nContent-Length: 512\r\n\r\n" + "x" * 512
+    @server.define_singleton_method(:new_client) do |io, listener|
+      io.ungetbyte(io.read(request.bytesize))
+      io.define_singleton_method(:read_nonblock) do |len, *args|
+        super([len, GET_11.bytesize].min, *args)
+      end
+      super(io, listener)
+    end
+
+    response = send_http(request).read
+    assert_equal 2, response.scan("HTTP/1.1 204 No Content").size
+  ensure
+    finish_shutdown << true
+  end
+
+  def test_shutdown_between_reactor_enqueue_and_wakeup_runs_request_once
+    posts = Queue.new
+    server_run(min_threads: 2) do |env|
+      if env["REQUEST_METHOD"] == "POST"
+        posts << env["rack.input"].read
+        sleep 0.5
+      end
+      [204, {}, []]
+    end
+    server = @server
+    reactor = server.instance_variable_get(:@reactor)
+    enqueued = Queue.new
+    reactor.define_singleton_method(:add) do |client|
+      begin
+        Thread.current[:partial_request] = !client.can_close?
+        super(client)
+      ensure
+        Thread.current[:partial_request] = false
+      end
+    end
+    reactor.instance_variable_get(:@selector).define_singleton_method(:wakeup) do
+      if Thread.current[:partial_request]
+        server.stop
+        sleep 0.01 until closed?
+        enqueued << true
+        sleep 0.01 until posts.size == 1
+      end
+      super()
+    end
+
+    socket = send_http GET_11 + "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 5\r\n\r\nab"
+    enqueued.pop
+    socket << "cde"
+    server.thread.join 10
+
+    assert_equal ["abcde"], Array.new(posts.size) { posts.pop }
+  end
+
   def test_shutdown_body_timeout_limits_trickled_body
     app_called = false
     server_run(first_data_timeout: 10, shutdown_body_timeout: 0.25) do
@@ -2030,24 +2417,34 @@ class TestPumaServer < PumaTest
       [204, {}, []]
     end
 
-    socket = send_http "POST / HTTP/1.1\r\nHost: test.com\r\nContent-Type: text/plain\r\nContent-Length: 100000\r\n\r\na"
-    chunked = send_http "POST / HTTP/1.1\r\nHost: test.com\r\nTransfer-Encoding: chunked\r\n\r\n1\r\na\r\n"
+    expect_continue = "Expect: 100-continue\r\n"
+    await_continue = ->(client) do
+      response = "HTTP/1.1 100 Continue\r\n\r\n"
+      assert_equal response, Timeout.timeout(2) { client.read(response.bytesize) }
+    end
+
+    socket = send_http "POST / HTTP/1.1\r\nHost: test.com\r\n#{expect_continue}Content-Type: text/plain\r\nContent-Length: 100000\r\n\r\na"
+    chunked = send_http "POST / HTTP/1.1\r\nHost: test.com\r\n#{expect_continue}Transfer-Encoding: chunked\r\n\r\n1\r\na\r\n"
+    [socket, chunked].each(&await_continue)
+
+    trickle = -> do
+      socket << "a"
+      chunked << "1\r\na\r\n"
+    end
+    trickle.call
     trickler = Thread.new do
       loop do
         sleep 0.05
-        socket << "a"
-        chunked << "1\r\na\r\n"
+        trickle.call
       end
     rescue IOError, SystemCallError
     end
 
-    sleep 0.1
-    stop_thread = Thread.new { @server.stop(true) }
-
-    assert stop_thread.join(2), "server did not stop after shutdown_body_timeout elapsed"
+    @server.stop
+    assert @server.thread.join(2), "server did not stop after shutdown_body_timeout elapsed"
     refute app_called
 
-    trickler.kill
+    trickler.kill.join
     socket.close
     chunked.close
     server_run(first_data_timeout: 10, shutdown_body_timeout: 0.25, queue_requests: false) do
@@ -2055,32 +2452,45 @@ class TestPumaServer < PumaTest
       [204, {}, []]
     end
 
-    silent = send_http "POST / HTTP/1.1\r\nHost: test.com\r\nContent-Length: 100000\r\n\r\na"
-    late = send_http "POST / HTTP/1.1\r\nHost: test.com\r\nContent-Length: 5\r\n\r\nh"
-    late_writer = Thread.new do
-      sleep 0.5
-      late << "ello"
-    rescue IOError, SystemCallError
+    silent = send_http "POST / HTTP/1.1\r\nHost: test.com\r\n#{expect_continue}Content-Length: 100000\r\n\r\na"
+    await_continue.call(silent)
+
+    monotonic_time = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
+    checked_idle_deadline = false
+    granted_idle_grace = false
+    @server.define_singleton_method(:new_client) do |io, listener|
+      client = super(io, listener)
+      client.define_singleton_method(:check_deadline) do |&deadline|
+        if !checked_idle_deadline && deadline.call && !io.wait_readable(0)
+          checked_idle_deadline = true
+          super(&monotonic_time)
+          granted_idle_grace = true
+        else
+          super(&deadline)
+        end
+      end
+      client
     end
 
-    sleep 0.1
-    stop_thread = Thread.new { @server.stop(true) }
+    idle = send_http "POST / HTTP/1.1\r\nHost: test.com\r\n#{expect_continue}Content-Length: 5\r\n\r\nh"
+    await_continue.call(idle)
 
-    assert stop_thread.join(2), "server did not stop after shutdown_body_timeout elapsed"
+    stop_started_at = monotonic_time.call
+    @server.stop
+    expected_deadline = (stop_started_at + 0.25)..(monotonic_time.call + 0.25)
+    assert @server.thread.join(2), "server did not stop after shutdown_body_timeout elapsed"
     assert_equal "HTTP/1.1 408 Request Timeout", silent.read_response(timeout: 2).status
-    assert_equal "HTTP/1.1 408 Request Timeout", late.read_response(timeout: 2).status
+    assert_equal "HTTP/1.1 408 Request Timeout", idle.read_response(timeout: 2).status
     refute app_called
+    assert_includes expected_deadline, @server.shutdown_body_limit
+    assert checked_idle_deadline, "the incomplete body did not reach the idle deadline check"
+    refute granted_idle_grace, "an unreadable body was allowed to continue past the deadline"
   ensure
     trickler&.kill
-    late_writer&.join(2) || late_writer&.kill
-    begin
-      socket&.close
-      chunked&.close
-      silent&.close
-      late&.close
+    [socket, chunked, silent, idle].compact.each do |client|
+      client.close unless client.closed?
     rescue IOError, SystemCallError
     end
-    stop_thread&.join(2) || stop_thread&.kill
   end
 
   def test_shutdown_body_timeout_limits_continuously_streamed_chunked_body
@@ -2221,15 +2631,26 @@ class TestPumaServer < PumaTest
     stop_thread&.join(2) || stop_thread&.kill
   end
 
-  def test_zero_first_data_timeout_reads_complete_body_without_queue
+  def test_zero_first_data_timeout_reads_complete_body(queue_requests: true, chunked: false)
+    body = "a" * 512 * 1024
+    request = "POST / HTTP/1.1\r\nHost: test.com\r\n" + if chunked
+      "Transfer-Encoding: chunked\r\n\r\n#{body.bytesize.to_s(16)}\r\n#{body}\r\n0\r\n\r\n"
+    else
+      "Content-Length: #{body.bytesize}\r\n\r\n#{body}"
+    end
     body_sizes = []
-    server_run(queue_requests: false, first_data_timeout: 0) do |env|
+    server_run(queue_requests: queue_requests, first_data_timeout: 0) do |env|
       body_sizes << env["rack.input"].read.bytesize
       [204, {}, []]
     end
 
-    body = "a" * 256 * 1024
-    socket = send_http "POST / HTTP/1.1\r\nHost: test.com\r\nContent-Length: #{body.bytesize}\r\n\r\n#{body}"
+    @server.define_singleton_method(:new_client) do |io, listener|
+      io.ungetbyte(io.read(request.bytesize))
+      super(io, listener)
+    end
+
+    socket = new_socket
+    socket << request
 
     assert_equal "HTTP/1.1 204 No Content", socket.read_response(timeout: 3).status
     assert_equal [body.bytesize], body_sizes
@@ -2240,23 +2661,41 @@ class TestPumaServer < PumaTest
     end
   end
 
-  def test_shutdown_body_timeout_bounds_many_streamed_chunked_bodies
-    server_run(first_data_timeout: 10, shutdown_body_timeout: 0.25) { [204, {}, []] }
+  def test_zero_first_data_timeout_reads_complete_body_without_queue
+    test_zero_first_data_timeout_reads_complete_body(queue_requests: false)
+  end
 
-    chunk = "#{(64 * 1024).to_s(16)}\r\n#{'a' * 64 * 1024}\r\n"
-    sockets = Array.new(4) { send_http "POST / HTTP/1.1\r\nHost: test.com\r\nTransfer-Encoding: chunked\r\n\r\n" }
+  def test_zero_first_data_timeout_reads_complete_chunked_body
+    test_zero_first_data_timeout_reads_complete_body(chunked: true)
+  end
+
+  def test_shutdown_body_timeout_bounds_many_streamed_chunked_bodies
+    chunk_size = Puma::Const::CHUNK_SIZE
+    chunk = "#{chunk_size.to_s(16)}\r\n#{'a' * chunk_size}\r\n"
+    headers = "POST / HTTP/1.1\r\nHost: test.com\r\nTransfer-Encoding: chunked\r\n"
+    assert_shared_shutdown_body_cutoff("#{headers}\r\n", chunk)
+
+    server_thread = server_run(first_data_timeout: 10, shutdown_body_timeout: 0) { [204, {}, []] }
+    sockets = Array.new(4) { send_http "#{headers}Expect: 100-continue\r\n\r\n" }
+    sockets.each do |socket|
+      assert_equal "HTTP/1.1 100 Continue", socket.read_response.status
+    end
+
+    streaming = Queue.new
     streamers = sockets.map do |socket|
       Thread.new do
+        socket.write chunk
+        streaming << true
         loop { socket.write chunk }
       rescue IOError, SystemCallError
       end
     end
 
-    sleep 0.2
+    Timeout.timeout(5) { sockets.size.times { streaming.pop } }
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    stop_thread = Thread.new { @server.stop(true) }
+    @server.stop
 
-    assert stop_thread.join(3), "server did not stop while chunked bodies were streamed"
+    assert server_thread.join(3), "server did not stop while chunked bodies were streamed"
     assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 1.5
   ensure
     streamers&.each(&:kill)
@@ -2264,7 +2703,52 @@ class TestPumaServer < PumaTest
       socket.close
     rescue IOError, SystemCallError
     end
-    stop_thread&.join(2) || stop_thread&.kill
+  end
+
+  private def assert_shared_shutdown_body_cutoff(request, chunk)
+    server = Puma::Server.new(@app, @events, log_writer: @log_writer, shutdown_body_timeout: 0.25)
+    queued = []
+    server.instance_variable_set(:@thread_pool, queued)
+
+    clients = []
+    2.times do
+      io = StringIO.new
+      io.write request
+      io.rewind
+      io.define_singleton_method(:to_io) { self }
+      io.define_singleton_method(:wait_readable) { |_| !eof? }
+      client = Puma::Client.new(io, {"REMOTE_ADDR" => HOST.ip})
+      client.supported_http_methods = :any
+      client.set_timeout 10
+      clients << client
+      refute client.try_to_finish
+      io.string << chunk << "0\r\n\r\n"
+    end
+    early, late = clients
+
+    clock_gettime = Process.method(:clock_gettime)
+    test_thread = Thread.current
+    now = 0.0
+    clock = lambda do |*args|
+      Thread.current == test_thread && args == [Process::CLOCK_MONOTONIC] ? now : clock_gettime.call(*args)
+    end
+    Process.stub(:clock_gettime, clock) do
+      server.stop
+      now = 0.75
+      refute server.send(:reactor_wakeup, early)
+      assert server.send(:reactor_wakeup, early)
+      assert_equal [early], queued
+      assert early.ready
+      assert_nil early.reactor_error
+
+      now = 1.5
+      assert server.send(:reactor_wakeup, late)
+      assert_equal [early], queued, "late upload was accepted after the shared shutdown cutoff"
+      assert_predicate late.io, :closed?
+      assert_includes late.io.string, "HTTP/1.1 408 Request Timeout"
+    end
+  ensure
+    clients&.each(&:close)
   end
 
   def test_zero_first_data_timeout_still_applies_shutdown_body_timeout
@@ -2587,7 +3071,7 @@ class TestPumaServer < PumaTest
   def test_custom_io_selector
     backend = NIO::Selector.backends.first
 
-    @server = Puma::Server.new @app, @events, {log_writer: @log_writer, :io_selector_backend => backend}
+    @server = Puma::Server.new @app, @events, {log_writer: @log_writer, :io_selector_backend => backend, date_header: false}
     @server.run
 
     selector = @server.instance_variable_get(:@reactor).instance_variable_get(:@selector)
@@ -2664,6 +3148,24 @@ class TestPumaServer < PumaTest
     refute served, 'Connection accepted after stop command was served'
   end
 
+  def test_accepts_while_io_bound_request_runs_without_queue_requests
+    wait = Queue.new
+
+    server_run(queue_requests: false, max_threads: 1, max_io_threads: 1) do |env|
+      if env['PATH_INFO'] == '/io'
+        env['puma.mark_as_io_bound'].call
+        wait.pop
+      end
+      [200, {}, ["DONE"]]
+    end
+
+    send_http "GET /io HTTP/1.0\r\n\r\n"
+
+    assert_match 'DONE', send_http(GET_10).read_body(timeout: 2)
+  ensure
+    wait.close
+  end
+
   def test_remote_address_header
     server_run(remote_address: :header, remote_address_header: 'HTTP_X_REMOTE_IP') do |env|
       [200, {}, [env['REMOTE_ADDR']]]
@@ -2686,6 +3188,34 @@ class TestPumaServer < PumaTest
 
     body = send_http_read_resp_body "GET http://test.com/public HTTP/1.1\r\nHost: test.com\r\nRequest-Path: /admin\r\n\r\n"
     assert_equal '|/public', body
+  end
+
+  def test_absolute_form_ftp_percent_encoded_slash_preserves_path_info
+    server_run { |env| [200, {}, [env['PATH_INFO'].to_s]] }
+
+    body = send_http_read_resp_body "GET ftp://example.com/%2Fadmin HTTP/1.1\r\nHost: test.com\r\n\r\n"
+    assert_equal '/%2Fadmin', body
+  end
+
+  def test_absolute_form_ftp_double_slash_preserves_path_info
+    server_run { |env| [200, {}, [env['PATH_INFO'].to_s]] }
+
+    body = send_http_read_resp_body "GET ftp://example.com//admin HTTP/1.1\r\nHost: test.com\r\n\r\n"
+    assert_equal '//admin', body
+  end
+
+  def test_absolute_form_ftp_uppercase_scheme_preserves_path_info
+    server_run { |env| [200, {}, [env['PATH_INFO'].to_s]] }
+
+    body = send_http_read_resp_body "GET FTP://example.com/%2Fadmin HTTP/1.1\r\nHost: test.com\r\n\r\n"
+    assert_equal '/%2Fadmin', body
+  end
+
+  def test_absolute_form_http_preserves_path_info_and_query_string
+    server_run { |env| [200, {}, ["#{env['PATH_INFO']}|#{env['QUERY_STRING']}"]] }
+
+    body = send_http_read_resp_body "GET http://example.com/admin?x=1 HTTP/1.1\r\nHost: test.com\r\n\r\n"
+    assert_equal '/admin|x=1', body
   end
 
   # see https://github.com/sinatra/sinatra/blob/main/examples/stream.ru
@@ -3021,8 +3551,8 @@ class TestPumaServer < PumaTest
     assert_equal "h", body
   end
 
-  # test to check if content-length is ignored when 'transfer-encoding: chunked'
-  # is used.  See also test_large_chunked_request
+  # test to check that combining Content-Length and Transfer-Encoding is rejected
+  # with 400 Bad Request per RFC 9112 §6.3 to prevent request smuggling.
   def test_cl_and_te_smuggle
     body = nil
     server_run { |env|
@@ -3050,9 +3580,23 @@ class TestPumaServer < PumaTest
 
     response = send_http_read_response req
 
-    assert_includes body, "GET /404 HTTP/1.1\r\n"
-    assert_includes body, "Content-Length: 144\r\n"
-    assert_equal 1, response.scan("HTTP/1.1 200 OK").size
+    assert_nil body
+    assert_equal 1, response.scan("HTTP/1.1 400 Bad Request").size
+  end
+
+  def test_cl_and_te_closes_connection
+    requests = Queue.new
+    server_run do |env|
+      requests << [env['PATH_INFO'], env['rack.input'].read]
+      [200, {}, ['OK']]
+    end
+
+    socket = send_http "POST /first HTTP/1.1\r\nHost: test.com\r\nContent-Length: 5\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n0\r\n\r\n#{GET_11}"
+    response = socket.read_all
+
+    assert_equal ['400'], response.scan(/HTTP\/1\.1 (\d{3})/).flatten
+    assert_includes response.downcase, "connection: close\r\n"
+    assert_predicate requests, :empty?
   end
 
   queue_request_options = [true, false]
@@ -3149,6 +3693,20 @@ class TestPumaServer < PumaTest
     assert_equal 3, @pool&.spawned
   end
 
+  def test_plugin_control_update_thread_pool_min_max_preserves_defaults
+    server_run(min_threads: 1, max_threads: 5)
+    control = Puma::ServerPluginControl.new(@server)
+
+    control.update_thread_pool_min_max(min: 2, max: 8)
+    control.update_thread_pool_min_max
+
+    assert_empty @log_writer.stdout.string
+    assert_equal 2, @server.min_threads
+    assert_equal 2, @pool.min
+    assert_equal 8, @server.max_threads
+    assert_equal 8, @pool.max
+  end
+
   def test_update_thread_pool_min_max_warns_if_min_greater_than_max
     server_run(min_threads: 1, max_threads: 1, auto_trim_time: 1)
 
@@ -3185,5 +3743,82 @@ class TestPumaServer < PumaTest
     assert_equal 0, @pool.min
     assert_equal 5, @server.max_threads
     assert_equal 0, @server.min_threads
+  end
+
+  def test_update_thread_pool_min_max_shrinks_busy_pool
+    started = Queue.new
+    release = Queue.new
+    exited = Queue.new
+
+    @app = ->(_env) do
+      started << true
+      release.pop
+      [200, {}, ["ok"]]
+    end
+
+    server_run(
+      min_threads: 1,
+      max_threads: 4,
+      auto_trim_time: 1,
+      before_thread_exit: [{ id: nil, block: proc { exited << true }, cluster_only: false }]
+    )
+
+    req_ary = send_http_array 6
+    4.times { started.pop }
+    Timeout.timeout(2) { sleep 0.01 until @pool.backlog == 2 }
+
+    assert_equal 4, @pool.spawned
+    assert_equal 2, @pool.backlog
+
+    @server.update_thread_pool_min_max(max: 2)
+
+    2.times { release << true }
+    Timeout.timeout(2) { sleep 0.01 until @pool.spawned == 2 }
+
+    assert_equal 2, @pool.spawned
+    assert_equal 2, @pool.backlog
+    assert_equal 2, exited.size
+
+    4.times { release << true }
+    responses = req_ary.map(&:read_response)
+
+    assert_equal 6, responses.size
+    assert responses.all? { |r| r.status == "HTTP/1.1 200 OK" }
+    assert_equal 2, @pool.spawned
+    assert_equal 0, @pool.backlog
+  ensure
+    6.times { release << true }
+  end
+
+  def test_update_thread_pool_min_max_shrinks_idle_fixed_pool
+    server_run(min_threads: 4, max_threads: 4, auto_trim_time: 1)
+
+    refute @pool.instance_variable_get(:@auto_trim)
+    assert_equal 4, @pool.spawned
+
+    @server.update_thread_pool_min_max(min: 2, max: 2)
+    Timeout.timeout(2) { sleep 0.01 until @pool.spawned == 2 }
+
+    assert_equal 2, @pool.spawned
+    assert_equal 2, @pool.waiting
+  end
+
+  def test_http10_keep_alive_closes_when_body_length_is_unknown
+    body = Object.new
+    body.define_singleton_method(:each) { |&blk| blk.call "hello" }
+    server_run { |env| [200, {}, body] }
+    socket = send_http "GET / HTTP/1.0\r\nConnection: keep-alive\r\n\r\n"
+    response = socket.read_response
+    assert_equal "HTTP/1.0 200 OK\r\n\r\nhello", response
+    assert socket.wait_readable(3), "connection was kept alive after a body of unknown length"
+    assert_raises(EOFError) { socket.sysread 1 }
+  end
+
+  def test_http10_keep_alive_is_kept_when_body_length_is_known
+    server_run { |env| [200, {}, ["hello"]] }
+    socket = send_http "GET / HTTP/1.0\r\nConnection: keep-alive\r\n\r\n"
+    assert_equal "HTTP/1.0 200 OK\r\nconnection: keep-alive\r\ncontent-length: 5\r\n\r\nhello", socket.read_response
+    assert_equal "HTTP/1.0 200 OK\r\nconnection: keep-alive\r\ncontent-length: 5\r\n\r\nhello",
+      socket.req_write("GET / HTTP/1.0\r\nConnection: keep-alive\r\n\r\n").read_response
   end
 end

@@ -62,7 +62,7 @@ fn init(cx: &mut Context<'_>) -> Result<()> {
         ("parser_new", 0, parser_new),
         ("parser_free", 1, parser_free),
         ("parser_init", 1, parser_init),
-        ("parser_execute", 3, parser_execute),
+        ("parser_execute", 4, parser_execute),
         ("parser_nread", 1, parser_nread),
         ("parser_error?", 1, parser_has_error),
         ("parser_finished?", 1, parser_is_finished),
@@ -146,21 +146,22 @@ methods! {
         Ok(cx.nil())
     }
 
-    /// `puma_parser_execute(parser, data, from)` with `puma_http11.c`'s
-    /// callbacks, as records: `M`, `U`, `F`, `P`, `Q` and `V` the request
-    /// line's elements, `H` a header's name and value, `B` the body, `X` an
-    /// offset in `data` and the upcased bytes written there, and `E` the
-    /// name, limit and length of an element `VALIDATE_MAX_LENGTH` raised
-    /// for, last. The Ruby side has checked `from` is inside `data`.
+    /// `puma_parser_execute(parser, data, from, has_host)` with
+    /// `puma_http11.c`'s callbacks, as records: `M`, `U`, `F`, `P`, `Q` and
+    /// `V` the request line's elements, `H` a header's name and value, `B`
+    /// the body, and what one raised for, last: `E` the name, limit and
+    /// length of an element too long, `A` a URI that is not ASCII, `O` an
+    /// invalid `Host` and `N` a length under 0. The Ruby side has checked `from` is inside `data`.
     fn parser_execute(cx, args) {
         let boxed = parser(cx, args[0])?;
-        let mut data = cx.to_bytes(args[1])?;
+        let data = cx.to_bytes(args[1])?;
         let from = usize::try_from(cx.to_i64(args[2])?)
             .ok()
             .filter(|&from| from < data.len())
             .ok_or_else(|| Error::new("ArgumentError", "start outside the data"))?;
+        let has_host = cx.is_truthy(args[3]);
         let mut packer = Packer::default();
-        for event in boxed.parser.execute(&mut data, from) {
+        for event in boxed.parser.execute(&data, from, has_host) {
             match event {
                 Event::Method(v) => packer.record(b'M', &[&v]),
                 Event::Uri(v) => packer.record(b'U', &[&v]),
@@ -170,9 +171,9 @@ methods! {
                 Event::Protocol(v) => packer.record(b'V', &[&v]),
                 Event::Field(name, value) => packer.record(b'H', &[&name, &value]),
                 Event::Body(v) => packer.record(b'B', &[&v]),
-                Event::Upcase(at, bytes) => {
-                    packer.record(b'X', &[at.to_string().as_bytes(), &bytes]);
-                }
+                Event::NonAscii => packer.record(b'A', &[]),
+                Event::InvalidHost => packer.record(b'O', &[]),
+                Event::Negative => packer.record(b'N', &[]),
                 Event::TooLong(name, max, len) => packer.record(
                     b'E',
                     &[name.as_bytes(), max.to_string().as_bytes(), len.to_string().as_bytes()],

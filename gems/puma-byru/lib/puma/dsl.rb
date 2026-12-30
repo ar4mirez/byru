@@ -134,7 +134,6 @@ module Puma
 
     def _load_from(path)
       if path
-        @path = path
         instance_eval(File.read(path), path, 1)
       end
     ensure
@@ -144,7 +143,6 @@ module Puma
     def _offer_plugins
       @plugins.each do |o|
         if o.respond_to? :config
-          @options.shift
           o.config self
         end
       end
@@ -219,7 +217,13 @@ module Puma
     # @example
     #   activate_control_app 'unix:///var/run/pumactl.sock', { no_token: true }
     # @example
-    #   activate_control_app 'unix:///var/run/pumactl.sock', { no_token: true, data_only: true}
+    #   activate_control_app 'unix:///var/run/pumactl.sock', { no_token: true, data_only: true }
+    # @example
+    #   activate_control_app 'unix:///var/run/pumactl.sock', { auth_token: '12345', data_token: '67890' }
+    # @example
+    #   activate_control_app 'unix:///var/run/pumactl.sock', { auth_token: '12345', data_token: 'none' }
+    # @example
+    #   activate_control_app 'unix:///var/run/pumactl.sock', { auth_token: '12345', data_token: :none }
     #
     def activate_control_app(url="auto", opts={})
       if url == "auto"
@@ -243,6 +247,7 @@ module Puma
       end
 
       @options[:control_auth_token] = auth_token
+      @options[:control_data_token] = opts[:data_token] if opts[:data_token]
       @options[:control_url_umask] = opts[:umask] if opts[:umask]
       @options[:control_data_only] = opts[:data_only] if opts[:data_only]
     end
@@ -335,6 +340,12 @@ module Puma
     end
 
     # Define how long the TCP socket stays open when no data has been received.
+    #
+    # This is also the maximum time a client may take to send its request line
+    # and headers (and PROXY protocol line, if enabled), even if it keeps
+    # sending data. The deadline starts when Puma begins reading each request.
+    # While reading the request body, this timeout restarts whenever data is
+    # received.
     #
     # The default is 30 seconds.
     #
@@ -1225,7 +1236,6 @@ module Puma
     #
     # @note Cluster mode only.
     # @note This is incompatible with +preload_app!+.
-    # @note This is only supported for RubyGems 2.2+.
     #
     # @example
     #   prune_bundler
@@ -1266,7 +1276,7 @@ module Puma
     # @example
     #   extra_runtime_dependencies ['puma_worker_killer', 'puma-heroku']
     #
-    # @see Puma::Launcher#extra_runtime_deps_directories
+    # @see Puma::Launcher::BundlePruner#extra_runtime_deps_paths
     #
     def extra_runtime_dependencies(answer = [])
       @options[:extra_runtime_dependencies] = Array(answer)
@@ -1317,7 +1327,7 @@ module Puma
     # @example
     #   worker_timeout 60
     #
-    # @see Puma::Cluster::Worker#ping_timeout
+    # @see Puma::Cluster::WorkerHandle#ping_timeout
     #
     def worker_timeout(timeout)
       timeout = Integer(timeout)
@@ -1339,7 +1349,7 @@ module Puma
     # @example
     #   worker_boot_timeout 60
     #
-    # @see Puma::Cluster::Worker#ping_timeout
+    # @see Puma::Cluster::WorkerHandle#ping_timeout
     #
     def worker_boot_timeout(timeout)
       @options[:worker_boot_timeout] = Integer(timeout)
@@ -1354,7 +1364,7 @@ module Puma
     # @example
     #   worker_shutdown_timeout 90
     #
-    # @see Puma::Cluster::Worker#term
+    # @see Puma::Cluster::WorkerHandle#term
     #
     def worker_shutdown_timeout(timeout)
       @options[:worker_shutdown_timeout] = Integer(timeout)
@@ -1388,15 +1398,15 @@ module Puma
       @options[:worker_culling_strategy] = strategy
     end
 
-    # When `true`, a worker thread that receives a client with an
-    # incomplete request body hands the client to a Reactor thread
+    # When `true`, a thread that receives a client with an
+    # incomplete request body hands the client to the Reactor thread
     # and returns to the pool. The Reactor re-enqueues the client
-    # once the body has been received. This frees workers from
+    # once the body has been received. This frees threads from
     # blocking on slow client sends and enables HTTP keep-alive. A
-    # worker must still receive each client first, so this does
+    # thread must still receive each client first, so this does
     # not queue new connections when the pool is saturated.
     #
-    # When `false`, no Reactor runs. A worker thread reads each
+    # When `false`, no Reactor runs. A thread reads each
     # request synchronously and remains occupied for the duration
     # of the client's request send, and HTTP keep-alive is
     # disabled. Consider running Puma behind a reverse proxy such
@@ -1448,7 +1458,7 @@ module Puma
     # @note Interpreters with forking support only.
     #
     # @see Puma::Server#handle_servers
-    # @see Puma::ThreadPool#wait_for_less_busy_worker
+    # @see Puma::ClusterAcceptLoopDelay
     #
     def wait_for_less_busy_worker(val=0.005)
       @options[:wait_for_less_busy_worker] = val.to_f
@@ -1625,6 +1635,18 @@ module Puma
       @options[:allow_underscore_headers] = allowed
     end
 
+    # Add a +Date+ response header (RFC 9110 §6.6.1) when the application
+    # does not set one.
+    #
+    # The default is +true+.
+    #
+    # @example
+    #   date_header false
+    #
+    def date_header(enabled = true)
+      @options[:date_header] = enabled
+    end
+
     # Specify the backend for the IO selector.
     #
     # Provided values will be passed directly to +NIO::Selector.new+, with the
@@ -1674,6 +1696,40 @@ module Puma
     #
     def http_content_length_limit(limit)
       @options[:http_content_length_limit] = limit
+    end
+
+    # Leave +rack.input+ unset for requests with no body, as Rack 3.1 allows,
+    # instead of setting it to an empty stream. Apps then need to check for
+    # +nil+ before reading it. Has no effect with Rack before 3.1, which
+    # requires +rack.input+.
+    #
+    # The default is +false+.
+    #
+    # @example
+    #   nil_rack_input_on_empty_body
+    #
+    def nil_rack_input_on_empty_body(enabled = true)
+      @options[:nil_rack_input_on_empty_body] = enabled
+    end
+
+    # The class or callable factory used to parse HTTP requests, instead of the
+    # default `Puma::HttpParser` from Puma's `puma_http11` extension.
+    #
+    # Pass a class (instantiated with +new+ per connection), a callable object
+    # responding to +call+, or a block that returns a new parser instance.
+    # The parser instance must follow the same interface as `Puma::HttpParser`.
+    #
+    # The default is +nil+, which uses `Puma::HttpParser`.
+    #
+    # @example With a parser class
+    #   require "puma/http1"
+    #   http_parser Puma::HTTP1::Parser
+    #
+    # @example With a block factory
+    #   http_parser { MyParser.new(max_header_size: 8192) }
+    #
+    def http_parser(parser = nil, &block)
+      @options[:http_parser] = parser || block
     end
 
     # Supported http methods, which will replace `Puma::Const::SUPPORTED_HTTP_METHODS`.

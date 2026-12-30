@@ -3,7 +3,7 @@
 #   byru run gems/sqlite3-byru/build.rb [options]
 #   ruby gems/sqlite3-byru/build.rb [options]
 #
-# writes `sqlite3-byru-2.10.2.1-<platform>.gem`: cargo builds the
+# writes `sqlite3-byru-2.12.0.1-<platform>.gem`: cargo builds the
 # extension (`ext/sqlite3_byru`, a workspace member), and a copy of this
 # directory with the library at `lib/sqlite3/sqlite3_byru.byru` is
 # packaged by RubyGems' own `Gem::Package.build`, from

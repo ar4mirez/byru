@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # The nio4r gem's C extension (`ext/nio4r/{selector,monitor,bytebuffer}.c`
-# at 2.7.5), in Ruby, over the readiness calls of `NIO::Byru`, the gem's
+# at 2.8.1), in Ruby, over the readiness calls of `NIO::Byru`, the gem's
 # `.byru` extension (`ext/nio4r_byru`). Upstream's `lib/nio.rb` requires
 # this file where CRuby loads `nio4r_ext.so`; the rest of `lib/` is
 # upstream's, unchanged.
@@ -160,6 +160,11 @@ module NIO
       @__queue_io__ = IO.for_fd(queue, autoclose: false) if queue
       @__backend__ = backend
       @__closed__ = false
+      # How many runs, one inside another's block, are using the loop.
+      @__running__ = 0
+      # The monitors handed over since a run last ended: one count for every
+      # run, so a run inside another's block takes the outer one's too.
+      @__ready_count__ = 0
       @__wakeup_fired__ = false
       # The descriptors watched: each one's monitors, and, on kqueue, the
       # interests the queue has for it.
@@ -183,9 +188,12 @@ module NIO
       # Whether epoll's kernel state is to be made again on the next run.
       @__postfork__ = false
       @__slots__ = []
-      # Monitors whose watcher stopped while a run handed events over, which
-      # `ev_io_stop`'s `clear_pending` takes off the pending queue.
-      @__stopped__ = nil
+      # libev's pending queue: the monitors events were fed to, and each
+      # one's event until it is handed over or its watcher stops. What a
+      # block leaves here, by raising or by selecting again, the next run or
+      # the one inside it hands over first.
+      @__pending__ = []
+      @__revents__ = {}
       # Each descriptor's generation, which the queue holds beside it, as
       # libev's `egen`: a registration with another is a stray.
       @__gens__ = Hash.new(0)
@@ -200,16 +208,23 @@ module NIO
       @__backend__
     end
 
+    # The monitor adds itself to the selector.
     def register(io, interests)
+      Monitor.new(io, interests, self)
+    end
+
+    # NIO_Selector_add_monitor: register `monitor` on `io`, then have it
+    # start watching.
+    def __add_monitor__(io, monitor)
       __synchronize__ do
         raise IOError, "selector is closed" if @__closed__
         if @__selectables__.key?(io)
           raise ArgumentError, "this IO is already registered with selector"
         end
-        monitor = Monitor.new(io, interests, self)
-        @__selectables__[monitor.io] = monitor
-        monitor
+        @__selectables__[io] = monitor
+        monitor.__start__(self)
       end
+      nil
     end
 
     def deregister(io)
@@ -247,12 +262,24 @@ module NIO
       nil
     end
 
+    # Closed by a block given to `select`, the loop is still being used, so
+    # what it holds is freed when the run ends. A run a signal handler closes
+    # it under is woken, as the signal interrupts libev's system call.
     def close
       __synchronize__ do
-        Byru.shutdown(@__state__)
         @__closed__ = true
+        if @__running__.zero?
+          Byru.shutdown(@__state__)
+        else
+          @__state__[2].write_nonblock("\0", exception: false)
+        end
         nil
       end
+    end
+
+    # `selector->closed`, for a monitor: read without the lock.
+    def __closed__?
+      @__closed__
     end
 
     def closed?
@@ -271,7 +298,8 @@ module NIO
     # is told on the next run (`fd_change`), except kqueue, told at once.
     def __watch__(monitor, fd, mask)
       return if @__closed__
-      @__stopped__[monitor] = true if @__stopped__
+      # `ev_io_stop`'s `clear_pending`.
+      @__revents__.delete(monitor)
       monitors = @__fds__.fetch(fd, {}).dup
       monitors.delete(monitor)
       monitors[monitor] = mask unless mask.zero?
@@ -377,9 +405,11 @@ module NIO
     # then hand each ready monitor to the block, or push it on `ready`. The
     # count of monitors, or nil when none was ready and no wakeup came.
     def __run__(timeout, ready, &block)
+      @__running__ += 1
       @__wakeup_fired__ = false
       timeout = timeout.nil? ? nil : Byru.num2dbl(timeout)
       deadline = timeout && Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+      __invoke__(ready, &block)
       count = 0
       loop do
         count = __collect__(ready, &block)
@@ -394,10 +424,14 @@ module NIO
         count = __collect__(ready, &block)
         break
       end
+      count = @__ready_count__
+      @__ready_count__ = 0
       return count if count.positive? || @__wakeup_fired__
       nil
     ensure
       @__wakeup_fired__ = false
+      @__running__ -= 1
+      Byru.shutdown(@__state__) if @__closed__ && @__running__.zero?
     end
 
     # What a wait waits on: the queue's descriptor, or every open IO being
@@ -453,7 +487,6 @@ module NIO
           end
         end
       end
-      pending = {}
       events.each do |fd, got|
         monitors = @__fds__[fd] or next
         killed = got & Byru::INVALID != 0
@@ -467,23 +500,26 @@ module NIO
         end
         monitors.to_a.reverse_each do |monitor, mask|
           revents = killed ? got : got & mask
+          next if revents.zero?
           # ev_feed_event: one already pending keeps its place.
-          pending[monitor] = pending.fetch(monitor, 0) | revents unless revents.zero?
+          @__pending__ << monitor unless @__revents__.key?(monitor)
+          @__revents__[monitor] = @__revents__.fetch(monitor, 0) | revents
         end
       end
-      __invoke__(pending.to_a.reverse, ready, &block)
+      __invoke__(ready, &block)
     end
 
-    # ev_invoke_pending: each monitor its event, unless its watcher stopped
-    # since it was fed; the count of monitors.
-    def __invoke__(pending, ready)
+    # ev_invoke_pending: each monitor its event, the last fed first, unless
+    # its watcher stopped since or the block closed the selector; the count
+    # of monitors.
+    def __invoke__(ready)
       count = 0
-      outer = @__stopped__
-      @__stopped__ = {}
-      pending.each do |monitor, revents|
-        next if @__stopped__.key?(monitor)
+      while (monitor = @__pending__.pop)
+        revents = @__revents__.delete(monitor)
+        next if revents.nil? || @__closed__
         monitor.__readiness__ = revents
         count += 1
+        @__ready_count__ += 1
         if ready
           ready << monitor
         else
@@ -491,9 +527,6 @@ module NIO
         end
       end
       count
-    ensure
-      outer&.merge!(@__stopped__)
-      @__stopped__ = outer
     end
 
     # epoll_poll's walk of `epoll_eperms` from the last: one still marked and
@@ -585,7 +618,9 @@ module NIO
   # was ready for last.
   class Monitor
     def initialize(io, interests, selector)
-      mask = Byru::INTERESTS[Byru.symbol(interests)]
+      interests = Byru.symbol(interests)
+      raise "monitor is already initialized" if @__initialized__
+      mask = Byru::INTERESTS[interests]
       unless mask
         raise ArgumentError, "invalid event type #{interests.inspect} (must be :r, :w, or :rw)"
       end
@@ -594,10 +629,8 @@ module NIO
       @__revents__ = 0
       @__io__ = io
       @__interests__ = interests
-      @__selector__ = selector
-      @__loop__ = selector
-      selector.__watch__(self, @__fd__, mask)
-      nil
+      @__initialized__ = true
+      selector.__add_monitor__(io, self)
     end
 
     def close(*args)
@@ -667,6 +700,13 @@ module NIO
     end
     alias_method :writeable?, :writable?
 
+    # The selector's, once it has registered this monitor: NIO_Monitor_start.
+    def __start__(selector)
+      @__selector__ = selector
+      @__loop__ = selector
+      selector.__watch__(self, @__fd__, @__interests_mask__)
+    end
+
     # The selector's: what an event found this monitor ready for.
     def __readiness__=(revents)
       @__revents__ = revents
@@ -689,6 +729,7 @@ module NIO
     # NIO_Monitor_update_interests.
     def __update_interests__(mask)
       raise EOFError, "monitor is closed" if closed?
+      raise IOError, "selector is closed" if @__loop__.__closed__?
       unless @__interests_mask__ == mask
         @__loop__.__watch__(self, @__fd__, mask)
         @__interests_mask__ = mask
@@ -711,10 +752,9 @@ module NIO
     SIGNED = Byru.char_signed?
 
     def initialize(capacity)
-      @__capacity__ = Byru.num2int(capacity)
-      if @__capacity__.negative?
-        raise NoMemoryError, "failed to allocate memory"
-      end
+      capacity = Byru.num2int(capacity)
+      raise ArgumentError, "negative capacity given" if capacity.negative?
+      @__capacity__ = capacity
       @__buffer__ = "\0".b * @__capacity__
       clear
       self
@@ -800,7 +840,7 @@ module NIO
       bytes = Byru.read(fd, nbytes)
       if Integer === bytes
         return 0 if bytes == -Errno::EAGAIN::Errno
-        Byru.check(bytes, "write")
+        Byru.check(bytes, "read")
       end
       __splice__(@__position__, bytes)
       @__position__ += bytes.bytesize

@@ -3,15 +3,9 @@
 require_relative 'detect'
 require_relative 'io_buffer'
 require_relative 'client_env'
+require_relative 'http_parser_error'
 require_relative 'null_io'
 require 'tempfile'
-
-if Puma::IS_JRUBY
-  # We have to work around some OpenSSL buffer/io-readiness bugs
-  # so we pull it in regardless of if the user is binding
-  # to an SSL socket
-  require 'openssl'
-end
 
 module Puma
 
@@ -57,16 +51,24 @@ module Puma
     # this tests all values but the last, which must be chunked
     ALLOWED_TRANSFER_ENCODING = %w[compress deflate gzip].freeze
 
-    # chunked body validation
+    # chunked body validation (RFC 9112 §7.1, §7.1.1)
     CHUNK_SIZE_VALID = /\A\h+\z/.freeze
+    CHUNK_EXT_TCHAR = /[!#$%&'*+\-.^_`|~0-9A-Za-z]/.freeze
+    CHUNK_EXT_TOKEN = /#{CHUNK_EXT_TCHAR}+/.freeze
+    CHUNK_EXT_QUOTED = /"(?:[\t \x21\x23-\x5B\x5D-\x7E\x80-\xFF]|\\[\t \x21-\x7E\x80-\xFF])*"/n.freeze
+    CHUNK_EXT_VALID = /\A(?:[ \t]*;[ \t]*#{CHUNK_EXT_TOKEN}(?:[ \t]*=[ \t]*(?:#{CHUNK_EXT_TOKEN}|#{CHUNK_EXT_QUOTED}))?)+\z/n.freeze
     CHUNK_VALID_ENDING = Const::LINE_END
     CHUNK_VALID_ENDING_SIZE = CHUNK_VALID_ENDING.bytesize
+    BARE_LF = /(?<!\r)\n/.freeze
+    private_constant :CHUNK_EXT_TCHAR, :CHUNK_EXT_TOKEN, :CHUNK_EXT_QUOTED, :CHUNK_EXT_VALID, :BARE_LF
 
     # The maximum number of bytes we'll buffer looking for a valid
     # chunk header, and the maximum size of a trailer section.
     MAX_CHUNK_HEADER_SIZE = 4096
 
     SHUTDOWN_READ_GRACE = 1
+
+    EAGER_READ_LIMIT = 4
 
     # The maximum amount of excess data the client sends
     # using chunk size extensions before we abort the connection.
@@ -76,11 +78,6 @@ module Puma
     CONTENT_LENGTH_VALUE_INVALID = /[^\d]/.freeze
 
     TE_ERR_MSG = 'Invalid Transfer-Encoding'
-
-    # See:
-    # https://httpwg.org/specs/rfc9110.html#rfc.section.5.6.1.1
-    # https://httpwg.org/specs/rfc9112.html#rfc.section.6.1
-    STRIP_OWS = /\A[ \t]+|[ \t]+\z/
 
     # The object used for a request with no body. All requests with
     # no body share this one object since it has no state.
@@ -94,27 +91,30 @@ module Puma
                 :allow_underscore_headers, :continue_callback
 
     attr_accessor :remote_addr_header, :listener, :env_set_http_version,
-                  :reactor_error
+                  :reactor_error, :empty_rack_input
 
-    def initialize(io, env=nil)
+    def initialize(io, env=nil, http_parser: nil)
       @io = io
       @to_io = io.to_io
       @io_buffer = IOBuffer.new
       @proto_env = env
       @env = env&.dup
 
-      @parser = HttpParser.new
+      http_parser ||= Puma.default_http_parser
+      @parser = http_parser.respond_to?(:call) ? http_parser.call : http_parser.new
       @parsed_bytes = 0
       @read_header = true
       @read_proxy = false
       @ready = false
 
       @body = nil
+      @empty_rack_input = EmptyBody
       @body_read_start = nil
       @buffer = nil
       @tempfile = nil
 
       @timeout_at = nil
+      @header_deadline = nil
 
       @requests_served = 0
       @hijacked = false
@@ -142,7 +142,6 @@ module Puma
       @read_buffer = String.new # rubocop: disable Performance/UnfreezeString
     end
 
-    # Remove in Puma 7?
     def closed?
       @to_io.closed?
     end
@@ -174,6 +173,14 @@ module Puma
       @timeout_at = Process.clock_gettime(Process::CLOCK_MONOTONIC) + val
     end
 
+    def set_read_timeout(val)
+      set_timeout(val)
+      return if in_data_phase
+
+      @header_deadline ||= @timeout_at
+      @timeout_at = @header_deadline
+    end
+
     # Number of seconds until the timeout elapses.
     # @!attribute [r] timeout
     def timeout
@@ -193,6 +200,7 @@ module Puma
       @in_last_chunk = false
       @http_content_length_limit_exceeded = nil
       @error_status_code = nil
+      @header_deadline = nil
     end
 
     # only used with back-to-back requests contained in the buffer
@@ -307,7 +315,8 @@ module Puma
 
     def eagerly_finish(&deadline)
       return true if @ready
-      while !write_pending? && @to_io.wait_readable(0)
+      EAGER_READ_LIMIT.times do
+        break unless !write_pending? && @to_io.wait_readable(0)
         read = @bytes_read
         return true if try_to_finish(&deadline)
         check_deadline(&deadline) if deadline
@@ -318,12 +327,13 @@ module Puma
 
     def finish(timeout, &deadline)
       return if @ready
-      set_timeout timeout
+      set_read_timeout timeout
       read = @bytes_read
       until try_to_finish(&deadline)
         if @bytes_read > read
-          set_timeout timeout
+          set_read_timeout timeout
           read = @bytes_read
+          timeout! if !in_data_phase && self.timeout == 0
         elsif self.timeout == 0
           timeout!
         end
@@ -360,6 +370,12 @@ module Puma
     def parser_execute
       ret = @parser.execute(@env, @buffer, @parsed_bytes)
 
+      if (proto = @env[SERVER_PROTOCOL]) && proto != HTTP_11 && !proto.start_with?('HTTP/1.')
+        @error_status_code = 505
+        @env[HTTP_CONNECTION] = CLOSE
+        raise HttpParserError, "HTTP Version Not Supported: #{proto}"
+      end
+
       if @env[REQUEST_METHOD] && @supported_http_methods != :any && !@supported_http_methods.key?(@env[REQUEST_METHOD])
         raise HttpParserError501, "#{@env[REQUEST_METHOD]} method is not supported"
       end
@@ -390,12 +406,14 @@ module Puma
         raise e, "Invalid HTTP format, parsing fails. Bad query #{query}"
       elsif !@env.key? SERVER_PROTOCOL
         # protocol is bad
-        text = request_line[/[^ ]*\z/]
+        text = request_line.rpartition(' ').last
         raise HttpParserError, "Invalid HTTP format, parsing fails. Bad protocol #{text}"
-      elsif !headers.empty?
+      elsif headers && !headers.empty?
         # headers are bad
         hdrs = headers.split("\r\n").map { |h| h.gsub "\n", '\n'}.join "\n"
         raise HttpParserError, "Invalid HTTP format, parsing fails. Bad headers\n#{hdrs}"
+      else
+        raise e
       end
     end
 
@@ -525,7 +543,46 @@ module Puma
 
       @body_read_start = Process.clock_gettime(Process::CLOCK_MONOTONIC, :float_millisecond)
 
-      if @env[HTTP_EXPECT] == CONTINUE
+      te = @env[TRANSFER_ENCODING2]
+      cl = @env[CONTENT_LENGTH]
+
+      if te
+        if @env.key?(CONTENT_LENGTH)
+          @error_status_code = 400
+          @env[HTTP_CONNECTION] = CLOSE
+          raise HttpParserError, "#{TE_ERR_MSG}, cannot be combined with Content-Length"
+        end
+        if te.empty?
+          @error_status_code = 400
+          @env[HTTP_CONNECTION] = CLOSE
+          raise HttpParserError, "#{TE_ERR_MSG}, empty value"
+        end
+        te_lwr = te.downcase
+        if te.include? ','
+          te_ary = te_lwr.split(',').map { |te| strip_ows(te) }
+          te_count = te_ary.count CHUNKED
+          te_valid = te_ary[0..-2].all? { |e| ALLOWED_TRANSFER_ENCODING.include? e }
+          if te_count > 1
+            raise HttpParserError   , "#{TE_ERR_MSG}, multiple chunked: '#{te}'"
+          elsif te_ary.last != CHUNKED
+            raise HttpParserError   , "#{TE_ERR_MSG}, last value must be chunked: '#{te}'"
+          elsif !te_valid
+            raise HttpParserError501, "#{TE_ERR_MSG}, unknown value: '#{te}'"
+          end
+        elsif te_lwr != CHUNKED
+          if ALLOWED_TRANSFER_ENCODING.include? te_lwr
+            raise HttpParserError   , "#{TE_ERR_MSG}, single value must be chunked: '#{te}'"
+          else
+            raise HttpParserError501, "#{TE_ERR_MSG}, unknown value: '#{te}'"
+          end
+        end
+      elsif cl && (CONTENT_LENGTH_VALUE_INVALID.match?(cl) || cl.empty?)
+        @error_status_code = 400
+        @env[HTTP_CONNECTION] = 'close'
+        raise HttpParserError, "Invalid Content-Length: #{cl.inspect}"
+      end
+
+      if @env[HTTP_EXPECT] == CONTINUE && @env[SERVER_PROTOCOL] != HTTP_10
         if @continue_callback && (response = @continue_callback.call(@env))
           reject_continue response
         end
@@ -536,44 +593,14 @@ module Puma
 
       parser_body = @parser.body
 
-      te = @env[TRANSFER_ENCODING2]
       if te
-        te_lwr = te.downcase
-        if te.include? ','
-          te_ary = te_lwr.split(',').each { |te| te.gsub!(STRIP_OWS, "") }
-          te_count = te_ary.count CHUNKED
-          te_valid = te_ary[0..-2].all? { |e| ALLOWED_TRANSFER_ENCODING.include? e }
-          if te_count > 1
-            raise HttpParserError   , "#{TE_ERR_MSG}, multiple chunked: '#{te}'"
-          elsif te_ary.last != CHUNKED
-            raise HttpParserError   , "#{TE_ERR_MSG}, last value must be chunked: '#{te}'"
-          elsif !te_valid
-            raise HttpParserError501, "#{TE_ERR_MSG}, unknown value: '#{te}'"
-          end
-          @env.delete TRANSFER_ENCODING2
-          return setup_chunked_body parser_body
-        elsif te_lwr == CHUNKED
-          @env.delete TRANSFER_ENCODING2
-          return setup_chunked_body parser_body
-        elsif ALLOWED_TRANSFER_ENCODING.include? te_lwr
-          raise HttpParserError     , "#{TE_ERR_MSG}, single value must be chunked: '#{te}'"
-        else
-          raise HttpParserError501  , "#{TE_ERR_MSG}, unknown value: '#{te}'"
-        end
+        @env.delete TRANSFER_ENCODING2
+        return setup_chunked_body parser_body
       end
 
       @chunked_body = false
 
-      cl = @env[CONTENT_LENGTH]
-
-      if cl
-        # cannot contain characters that are not \d, or be empty
-        if CONTENT_LENGTH_VALUE_INVALID.match?(cl) || cl.empty?
-          @error_status_code = 400
-          @env[HTTP_CONNECTION] = 'close'
-          raise HttpParserError, "Invalid Content-Length: #{cl.inspect}"
-        end
-      else
+      unless cl
         @buffer = parser_body.empty? ? nil : parser_body
         @body = EmptyBody
         set_ready
@@ -667,31 +694,30 @@ module Puma
     end
 
     def read_chunked_body(&deadline)
-      while true
-        begin
-          chunk = @io.read_nonblock(CHUNK_SIZE, @read_buffer)
-        rescue IO::WaitReadable
-          return false
-        rescue SystemCallError, IOError
-          raise ConnectionError, "Connection error detected during read"
-        end
-
-        # No chunk means a closed socket
-        unless chunk
-          @body.close
-          @buffer = nil
-          set_ready
-          raise EOFError
-        end
-
-        @bytes_read += chunk.bytesize
-        if decode_chunk(chunk)
-          @env[CONTENT_LENGTH] = @chunked_content_length.to_s
-          return true
-        end
-
-        check_deadline(&deadline) if deadline
+      begin
+        chunk = @io.read_nonblock(CHUNK_SIZE, @read_buffer)
+      rescue IO::WaitReadable
+        return false
+      rescue SystemCallError, IOError
+        raise ConnectionError, "Connection error detected during read"
       end
+
+      # No chunk means a closed socket
+      unless chunk
+        @body.close
+        @buffer = nil
+        set_ready
+        raise EOFError
+      end
+
+      @bytes_read += chunk.bytesize
+      if decode_chunk(chunk)
+        @env[CONTENT_LENGTH] = @chunked_content_length.to_s
+        return true
+      end
+
+      check_deadline(&deadline) if deadline
+      false
     end
 
     def check_deadline
@@ -710,12 +736,12 @@ module Puma
       @partial_part_left = 0
       @prev_chunk = ""
       @excess_cr = 0
-
-      @body = Tempfile.create(Const::PUMA_TMP_BASE)
-      File.unlink @body.path unless IS_WINDOWS
-      @body.binmode
-      @tempfile = @body
+      @tempfile = nil
       @chunked_content_length = 0
+
+      # The body[0,0] trick is to get an empty string in the same
+      # encoding as body.
+      @body = StringIO.new body[0,0]
 
       if decode_chunk(body)
         @env[CONTENT_LENGTH] = @chunked_content_length.to_s
@@ -725,17 +751,41 @@ module Puma
 
     # @version 5.0.0
     def write_chunk(str)
-      if @http_content_length_limit&.< @chunked_content_length + str.bytesize
+      remain = @chunked_content_length + str.bytesize
+
+      if @http_content_length_limit&.< remain
         raise_above_http_content_limit
       end
 
+      # The length of a chunked body is unknown up front, so it starts in memory
+      # and moves to a Tempfile once it grows past MAX_BODY, similar to Content-Length.
+      if @tempfile.nil? && remain > MAX_BODY
+        @tempfile = Tempfile.create(Const::PUMA_TMP_BASE)
+        File.unlink @tempfile.path unless IS_WINDOWS
+        @tempfile.binmode
+        @tempfile.write @body.string
+        @body = @tempfile
+        @env[RACK_INPUT] = @body
+      end
+
       @chunked_content_length += @body.write(str)
+    end
+
+    def check_chunk_ending(str, left)
+      (left - CHUNK_VALID_ENDING_SIZE...left).each do |i|
+        next if i < 0 || i >= str.bytesize
+
+        unless str.getbyte(i) == CHUNK_VALID_ENDING.getbyte(i - left + CHUNK_VALID_ENDING_SIZE)
+          raise HttpParserError, "Chunk size mismatch"
+        end
+      end
     end
 
     def decode_chunk(chunk)
       return finish_last_chunk(@prev_chunk + chunk) if @in_last_chunk
 
       if @partial_part_left > 0
+        check_chunk_ending(chunk, @partial_part_left)
         if @partial_part_left <= chunk.size
           if @partial_part_left > 2
             write_chunk(chunk[0..(@partial_part_left-3)]) # skip the \r\n
@@ -767,11 +817,19 @@ module Puma
       while !io.eof?
         line = io.gets
         if line.end_with?(CHUNK_VALID_ENDING)
-          # Puma doesn't process chunk extensions, but should parse if they're
-          # present, which is the reason for the semicolon regex
-          chunk_hex = line.strip[/\A[^;]+/]
-          unless CHUNK_SIZE_VALID.match? chunk_hex
-            err_msg = chunk_hex && !chunk_hex.empty? ?
+          header = line.b.byteslice(0, line.bytesize - CHUNK_VALID_ENDING_SIZE)
+          if semi = header.index(';')
+            chunk_hex = rstrip_ows(header.byteslice(0, semi))
+            chunk_ext = header.byteslice(semi, header.bytesize - semi)
+            unless CHUNK_EXT_VALID.match?(chunk_ext)
+              raise HttpParserError, "Invalid chunk extension"
+            end
+          else
+            chunk_hex = header
+          end
+
+          unless CHUNK_SIZE_VALID.match?(chunk_hex)
+            err_msg = !chunk_hex.empty? ?
               "Invalid chunk size: '#{chunk_hex}'" :
               "Chunk size cannot be empty or nil"
             raise HttpParserError, err_msg
@@ -800,7 +858,8 @@ module Puma
 
           len += 2
 
-          part = io.read(len)
+          # StringIO#read takes a C long, so don't ask for more than is buffered
+          part = io.read([len, io.size].min)
 
           unless part
             @partial_part_left = len
@@ -821,9 +880,12 @@ module Puma
             write_chunk(part)
             @partial_part_left = len - part.size
           when got == len - 1 # edge where we get just \r but not \n
+            check_chunk_ending(part, len)
             write_chunk(part[0..-2])
             @partial_part_left = len - part.size
           end
+        elsif line.end_with?("\n")
+          raise HttpParserError, "Invalid chunk header: bare LF"
         else
           if @prev_chunk.size + line.size >= MAX_CHUNK_HEADER_SIZE
             raise HttpParserError, "maximum size of chunk header exceeded"
@@ -842,10 +904,21 @@ module Puma
     # CRLF*2. Puma does not surface trailers, so we skip past them. Bytes
     # past the terminator belong to the next pipelined request.
     def finish_last_chunk(rest)
+      rest = rest.b
       if rest.start_with?(CHUNK_VALID_ENDING)
         trailer_end = CHUNK_VALID_ENDING_SIZE
+      elsif rest.start_with?("\n")
+        @env[HTTP_CONNECTION] = CLOSE
+        raise HttpParserError, "Invalid chunk trailer: bare LF"
       elsif idx = rest.index(CHUNK_VALID_ENDING * 2)
+        if BARE_LF.match?(rest.byteslice(0, idx))
+          @env[HTTP_CONNECTION] = CLOSE
+          raise HttpParserError, "Invalid chunk trailer: bare LF"
+        end
         trailer_end = idx + CHUNK_VALID_ENDING_SIZE * 2
+      elsif BARE_LF.match?(rest)
+        @env[HTTP_CONNECTION] = CLOSE
+        raise HttpParserError, "Invalid chunk trailer: bare LF"
       elsif rest.bytesize < MAX_CHUNK_HEADER_SIZE
         @prev_chunk = rest
         return false
@@ -861,6 +934,26 @@ module Puma
       @buffer = nil if @buffer.empty?
       set_ready
       true
+    end
+
+    # See:
+    # https://httpwg.org/specs/rfc9110.html#rfc.section.5.6.1.1
+    # https://httpwg.org/specs/rfc9112.html#rfc.section.6.1
+    def strip_ows(str)
+      str = rstrip_ows(str)
+      start = 0
+      start += 1 while ows?(str.getbyte(start))
+      str.byteslice(start, str.bytesize - start)
+    end
+
+    def rstrip_ows(str)
+      len = str.bytesize
+      len -= 1 while len > 0 && ows?(str.getbyte(len - 1))
+      str.byteslice(0, len)
+    end
+
+    def ows?(byte)
+      byte == 0x20 || byte == 0x09
     end
 
     def set_ready

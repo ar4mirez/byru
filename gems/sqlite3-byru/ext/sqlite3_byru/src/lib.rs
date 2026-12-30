@@ -10,15 +10,40 @@
 //! finalizer) frees it. A call that can fail answers SQLite's result code;
 //! the message is the connection's `errmsg`, read next.
 //!
+//! A busy handler written in Ruby is SQLite asking for Ruby in the middle of
+//! a call, and `byru-ext` cannot call a method, nor could an exception
+//! unwind through SQLite's C frames. So while a connection has one, a call
+//! that can reach it runs on a stack of its own ([`run`], a `corosensei`
+//! coroutine on the same OS thread, as `Byru::FFI` runs C that calls a
+//! closure). When SQLite calls the handler, [`busy`] suspends that stack and
+//! the method answers [`WAITING`]; Ruby calls the handler, an ordinary send,
+//! and `stmt_resume` switches back with its answer, so SQLite goes on from
+//! where it asked. A call is always run to its end, never unwound: when the
+//! handler left by an exception, `throw` or `break`, `stmt_give_up` answers
+//! SQLite "stop waiting" until the call returns.
+//!
+//! Between a call's suspension and its end the connection is as SQLite left
+//! it, its mutex held by the OS thread the call runs on. That thread may use
+//! the connection, as in a handler on CRuby; another is refused
+//! (`SQLite3::BusyException`) where it would wait for the mutex holding the
+//! Ractor's lock, and so for ever. A waiting statement is refused to
+//! everyone, and closing the connection waits for the call's end ([`Link`]).
+//!
 //! ponytail: a handle is an address, so a forged or freed one passed back
 //! is undefined behavior, which a tag in each box only catches when the
 //! address still holds a box. Only `sqlite3_native.rb` passes them, from
 //! instance variables a finalizer frees after. Upgrade: an object with
 //! native data and a free function in `byru-ext`, as CRuby's typed data.
 
+use std::cell::{Cell, RefCell};
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
+use std::mem::ManuallyDrop;
+use std::rc::Rc;
+use std::thread::ThreadId;
 
 use byru_ext::{Context, Error, Result, Value};
+use corosensei::stack::DefaultStack;
+use corosensei::{Coroutine, CoroutineResult, Yielder};
 use libsqlite3_sys as ffi;
 
 byru_ext::extension!(init);
@@ -42,13 +67,19 @@ const DB_TAG: u64 = 0x5350_494e_454c_4442;
 /// What a [`Stmt`] box starts with.
 const STMT_TAG: u64 = 0x5350_494e_454c_5354;
 
+/// What a method that ran a SQLite call answers when the call waits for the
+/// Ruby busy handler: no result code is negative.
+const WAITING: i64 = -1;
+
+/// The size of a call's own stack: what a thread gets by default on Linux.
+/// Mapped lazily, so the untouched part costs nothing.
+const STACK_SIZE: usize = 8 << 20;
+
 /// A connection: null before `db_open` and after `db_close`.
 struct Db {
     tag: u64,
     raw: *mut ffi::sqlite3,
-    /// The message of the last call whose error SQLite does not leave in
-    /// `errmsg`: `sqlite3_load_extension`'s.
-    message: Option<Vec<u8>>,
+    link: Rc<Link>,
 }
 
 /// A statement: null before `stmt_prepare`, after `stmt_finalize`, and for
@@ -58,6 +89,281 @@ struct Stmt {
     raw: *mut ffi::sqlite3_stmt,
     /// The byte offset in the prepared SQL where the first statement ended.
     tail: usize,
+    /// The message of `db_load_extension`, whose error SQLite does not leave
+    /// in `errmsg`.
+    message: Option<Vec<u8>>,
+    /// The connection it was prepared on, which it outlives.
+    link: Rc<Link>,
+    /// Its SQLite call that waits for the busy handler.
+    waiting: Option<Waiting>,
+}
+
+/// What a connection and its statements share: what SQLite's busy handler
+/// is handed, so it lives as long as any of them.
+struct Link {
+    /// Whether the connection is open: its statements may still be used once
+    /// it is closed, but its handler is not called again.
+    open: Cell<bool>,
+    /// Whether SQLite's one busy handler slot holds [`busy`]. A `PRAGMA
+    /// busy_timeout` takes the slot without this knowing, which costs a call
+    /// a stack it does not need and nothing else.
+    handler: Cell<bool>,
+    /// The call SQLite is running on a stack of its own, null outside one.
+    running: Cell<*const Running>,
+    /// Where each call waiting for the handler runs.
+    waiting: RefCell<Vec<Place>>,
+    /// A connection closed while calls waited, for the last to close.
+    closing: Cell<*mut ffi::sqlite3>,
+    /// Statements freed while a call of another thread waited, for the last
+    /// to finalize: the collector frees on whichever thread it runs.
+    orphans: RefCell<Vec<*mut ffi::sqlite3_stmt>>,
+    /// The stack of the last call to end, for the next.
+    spare: RefCell<Option<DefaultStack>>,
+}
+
+/// An OS thread of a process: who holds SQLite's mutex while a call waits.
+/// In a child `fork` made meanwhile nobody can give it back, the thread that
+/// forked included, whose id the mutex knows it by has changed.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Place {
+    process: u32,
+    thread: ThreadId,
+}
+
+impl Place {
+    fn current() -> Place {
+        Place {
+            process: std::process::id(),
+            thread: std::thread::current().id(),
+        }
+    }
+}
+
+/// Ruby's answer to a waiting call.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Answer {
+    Again,
+    Stop,
+    /// The handler did not answer and is not to be called again in this call.
+    GiveUp,
+}
+
+type Call = Coroutine<Answer, c_int, Done, DefaultStack>;
+
+/// A call on its own stack, from its start to its end; on that stack.
+struct Running {
+    yielder: *const Yielder<Answer, c_int>,
+    given_up: Cell<bool>,
+}
+
+/// A call suspended in [`busy`].
+struct Waiting {
+    /// Never dropped while suspended, which would unwind SQLite's frames.
+    call: ManuallyDrop<Call>,
+    /// What SQLite handed the handler: how often it was called for this lock.
+    count: c_int,
+    place: Place,
+    /// Whether Ruby has read `count`, and so may be in the handler.
+    asked: bool,
+}
+
+/// What a SQLite call left: its result code, and what is its statement's to
+/// keep.
+struct Done {
+    rc: c_int,
+    made: Made,
+}
+
+enum Made {
+    Nothing,
+    /// `sqlite3_prepare_v2`'s statement and tail.
+    Statement(*mut ffi::sqlite3_stmt, usize),
+    /// `sqlite3_load_extension`'s message.
+    Message(Option<Vec<u8>>),
+}
+
+impl From<c_int> for Done {
+    fn from(rc: c_int) -> Done {
+        Done {
+            rc,
+            made: Made::Nothing,
+        }
+    }
+}
+
+impl Link {
+    fn new() -> Rc<Link> {
+        Rc::new(Link {
+            open: Cell::new(false),
+            handler: Cell::new(false),
+            running: Cell::new(std::ptr::null()),
+            waiting: RefCell::new(Vec::new()),
+            closing: Cell::new(std::ptr::null_mut()),
+            orphans: RefCell::new(Vec::new()),
+            spare: RefCell::new(None),
+        })
+    }
+
+    /// Refuse a use of the connection that could not work: while a call of
+    /// another OS thread, which holds SQLite's mutex, waits for the busy
+    /// handler.
+    fn usable(&self) -> Result<()> {
+        if self.waits_elsewhere() {
+            return Err(Error::new(
+                "SQLite3::BusyException",
+                "the connection is waiting in its busy handler on another thread",
+            ));
+        }
+        Ok(())
+    }
+
+    /// Whether a call of another OS thread waits, and has SQLite's mutex.
+    fn waits_elsewhere(&self) -> bool {
+        let waiting = self.waiting.borrow();
+        !waiting.is_empty() && {
+            let current = Place::current();
+            waiting.iter().any(|&place| place != current)
+        }
+    }
+
+    /// Finalize and close what was let go of while calls waited, once none
+    /// does.
+    fn finish_close(&self) {
+        if self.waiting.borrow().is_empty() {
+            for raw in self.orphans.take() {
+                // SAFETY: a statement `stmt_free` took, finalized once.
+                unsafe { ffi::sqlite3_finalize(raw) };
+            }
+            let raw = self.closing.replace(std::ptr::null_mut());
+            if !raw.is_null() {
+                // SAFETY: a connection `close` took, which nothing else will
+                // close.
+                unsafe { sqlite3_close_v2(raw) };
+            }
+        }
+    }
+}
+
+/// SQLite's busy handler while the connection has one in Ruby: suspend the
+/// call until Ruby has run it. Zero, stop waiting, where Ruby cannot: in a
+/// call not on a stack of its own (a finalizer's), once the connection is
+/// closed, and once the call is given up.
+unsafe extern "C" fn busy(link: *mut c_void, count: c_int) -> c_int {
+    // SAFETY: the connection's `Link`, alive as long as it is; `running` is
+    // the call this runs in, on its own stack.
+    unsafe {
+        let link = &*link.cast::<Link>();
+        let running = link.running.get();
+        if running.is_null() || !link.open.get() || (*running).given_up.get() {
+            return 0;
+        }
+        link.running.set(std::ptr::null());
+        let answer = (*(*running).yielder).suspend(count);
+        link.running.set(running);
+        if answer == Answer::GiveUp {
+            (*running).given_up.set(true);
+        }
+        c_int::from(answer == Answer::Again && link.open.get())
+    }
+}
+
+/// Run `call`, a SQLite call for `stmt` on its connection: its result code,
+/// or [`WAITING`] when the Ruby busy handler is to be called.
+fn run(stmt: &mut Stmt, call: impl FnOnce() -> Done + 'static) -> Result<i64> {
+    let link = &stmt.link;
+    if !link.handler.get() || !link.open.get() {
+        let done = call();
+        return Ok(finished(stmt, done));
+    }
+    let stack = match link.spare.take() {
+        Some(stack) => stack,
+        None => DefaultStack::new(STACK_SIZE).map_err(|error| {
+            Error::new(
+                "NoMemoryError",
+                format!("no stack for a SQLite call: {error}"),
+            )
+        })?,
+    };
+    let shared = Rc::as_ptr(link);
+    let call = Call::with_stack(stack, move |yielder: &Yielder<Answer, c_int>, _| {
+        // SAFETY: `stmt` holds its link until the call has ended.
+        let link = unsafe { &*shared };
+        let running = Running {
+            yielder,
+            given_up: Cell::new(false),
+        };
+        link.running.set(&raw const running);
+        let done = call();
+        link.running.set(std::ptr::null());
+        done
+    });
+    Ok(drive(stmt, ManuallyDrop::new(call), Answer::Again))
+}
+
+/// Run `stmt`'s `call` on until it ends or waits again.
+fn drive(stmt: &mut Stmt, mut call: ManuallyDrop<Call>, answer: Answer) -> i64 {
+    match call.resume(answer) {
+        CoroutineResult::Yield(count) => {
+            let place = Place::current();
+            stmt.link.waiting.borrow_mut().push(place);
+            stmt.waiting = Some(Waiting {
+                call,
+                count,
+                place,
+                asked: false,
+            });
+            WAITING
+        }
+        CoroutineResult::Return(done) => {
+            let stack = ManuallyDrop::into_inner(call).into_stack();
+            stmt.link.spare.replace(Some(stack));
+            let rc = finished(stmt, done);
+            stmt.link.finish_close();
+            rc
+        }
+    }
+}
+
+/// Keep what a call left in `stmt`; its result code.
+fn finished(stmt: &mut Stmt, done: Done) -> i64 {
+    match done.made {
+        Made::Nothing => {}
+        Made::Statement(raw, tail) => {
+            stmt.raw = raw;
+            stmt.tail = tail;
+        }
+        Made::Message(message) => stmt.message = message,
+    }
+    i64::from(done.rc)
+}
+
+/// Hand `answer` to `stmt`'s waiting call and run it on. In a child forked
+/// from inside the handler it never runs again ([`Place`]): its stack is
+/// left as it is, the statement is closed and it answers `SQLITE_BUSY`.
+fn resume(stmt: &mut Stmt, answer: Answer) -> Result<i64> {
+    let current = Place::current();
+    let Some(waiting) = stmt
+        .waiting
+        .take_if(|waiting| waiting.place.thread == current.thread)
+    else {
+        return Err(Error::new(
+            "SQLite3::Exception",
+            "no SQLite call of this thread is waiting for a busy handler",
+        ));
+    };
+    if waiting.place != current {
+        stmt.raw = std::ptr::null_mut();
+        // The stack that stays has the link's address.
+        std::mem::forget(Rc::clone(&stmt.link));
+        return Ok(i64::from(ffi::SQLITE_BUSY));
+    }
+    {
+        let mut places = stmt.link.waiting.borrow_mut();
+        if let Some(index) = places.iter().position(|&place| place == current) {
+            places.swap_remove(index);
+        }
+    }
+    Ok(drive(stmt, waiting.call, answer))
 }
 
 /// One method of `SQLite3::Byru`: `$cx`, and the arguments as `$args`.
@@ -94,18 +400,18 @@ fn init(cx: &mut Context<'_>) -> Result<()> {
         ("db_errcode", 1, db_errcode),
         ("db_errmsg", 1, db_errmsg),
         ("db_error_offset", 1, db_error_offset),
-        ("db_message", 1, db_message),
         ("db_changes", 1, db_changes),
         ("db_total_changes", 1, db_total_changes),
         ("db_last_insert_rowid", 1, db_last_insert_rowid),
         ("db_autocommit", 1, db_autocommit),
         ("db_busy_timeout", 2, db_busy_timeout),
+        ("db_busy_handler", 2, db_busy_handler),
         ("db_extended_result_codes", 2, db_extended_result_codes),
         ("db_interrupt", 1, db_interrupt),
         ("db_filename", 2, db_filename),
         ("db_disable_dqs", 1, db_disable_dqs),
         ("db_enable_load_extension", 2, db_enable_load_extension),
-        ("db_load_extension", 2, db_load_extension),
+        ("db_load_extension", 3, db_load_extension),
         ("stmt_new", 0, stmt_new),
         ("stmt_free", 1, stmt_free),
         ("stmt_prepare", 3, stmt_prepare),
@@ -113,6 +419,10 @@ fn init(cx: &mut Context<'_>) -> Result<()> {
         ("stmt_finalize", 1, stmt_finalize),
         ("stmt_open?", 1, stmt_is_open),
         ("stmt_step", 1, stmt_step),
+        ("stmt_waits", 1, stmt_waits),
+        ("stmt_resume", 2, stmt_resume),
+        ("stmt_give_up", 2, stmt_give_up),
+        ("stmt_message", 1, stmt_message),
         ("stmt_reset", 1, stmt_reset),
         ("stmt_clear_bindings", 1, stmt_clear_bindings),
         ("stmt_busy", 1, stmt_busy),
@@ -221,12 +531,14 @@ fn handle<'cx, T>(cx: &mut Context<'cx>, boxed: Box<T>) -> Value<'cx> {
 }
 
 /// `sqlite3_close_v2`: a connection with statements still open is closed
-/// once the last is finalized.
+/// once the last is finalized, and one with calls waiting for its busy
+/// handler, which SQLite is still using, once the last of those has ended.
 fn close(db: &mut Db) {
-    if !db.raw.is_null() {
-        // SAFETY: an open connection, which nothing uses after this.
-        unsafe { sqlite3_close_v2(db.raw) };
-        db.raw = std::ptr::null_mut();
+    let raw = std::mem::replace(&mut db.raw, std::ptr::null_mut());
+    if !raw.is_null() {
+        db.link.open.set(false);
+        db.link.closing.set(raw);
+        db.link.finish_close();
     }
 }
 
@@ -248,8 +560,23 @@ fn prepared(stmt: &Stmt) -> Result<*mut ffi::sqlite3_stmt> {
             "cannot use a closed statement",
         ))
     } else {
+        idle(stmt)?;
         Ok(stmt.raw)
     }
+}
+
+/// Refuse a statement whose own call waits for the busy handler, which
+/// SQLite is in the middle of running, and one whose connection is not
+/// [`Link::usable`].
+fn idle(stmt: &Stmt) -> Result<()> {
+    stmt.link.usable()?;
+    if stmt.waiting.is_some() {
+        return Err(Error::new(
+            "SQLite3::Exception",
+            "cannot use a statement while it is waiting in a busy handler",
+        ));
+    }
+    Ok(())
 }
 
 /// The open connection in `db`, which the Ruby side only asks for once it
@@ -261,6 +588,7 @@ fn open(db: &Db) -> Result<*mut ffi::sqlite3> {
             "cannot use a closed database",
         ))
     } else {
+        db.link.usable()?;
         Ok(db.raw)
     }
 }
@@ -374,7 +702,7 @@ methods! {
 
     /// `db_new`: an empty connection box's handle.
     fn db_new(cx, _args) {
-        let db = Box::new(Db { tag: DB_TAG, raw: std::ptr::null_mut(), message: None });
+        let db = Box::new(Db { tag: DB_TAG, raw: std::ptr::null_mut(), link: Link::new() });
         Ok(handle(cx, db))
     }
 
@@ -406,6 +734,9 @@ methods! {
                 vfs.as_ref().map_or(std::ptr::null(), |v| v.as_ptr()),
             )
         };
+        // Its own, since a closed connection's statements keep theirs.
+        db.link = Link::new();
+        db.link.open.set(true);
         Ok(code(cx, rc))
     }
 
@@ -419,9 +750,14 @@ methods! {
     /// `db_discard(db)`: let go of a connection carried across a `fork`
     /// without the writes closing it would make, as the sqlite3 gem's
     /// `discard_db` does: release its memory, close its files, and forget
-    /// it, never calling `sqlite3_close`.
+    /// it, never calling `sqlite3_close`. One with a call waiting for its
+    /// busy handler is only forgotten: each of those calls would wait for a
+    /// mutex nobody holds any more ([`Place`]), as `discard_db` does.
     fn db_discard(cx, args) {
         let db = db(cx, args[0])?;
+        if db.link.waits_elsewhere() {
+            db.raw = std::ptr::null_mut();
+        }
         if !db.raw.is_null() {
             // SAFETY: an open connection; each file pointer SQLite answers
             // is its own open file, closed once, and the connection is never
@@ -441,6 +777,7 @@ methods! {
             }
             db.raw = std::ptr::null_mut();
         }
+        db.link.open.set(false);
         Ok(cx.nil())
     }
 
@@ -473,16 +810,6 @@ methods! {
         // SAFETY: an open connection.
         let offset = unsafe { ffi::sqlite3_error_offset(raw) };
         Ok(cx.integer(i64::from(offset)))
-    }
-
-    /// `db_message(db)`: the message of the last `db_load_extension` that
-    /// failed, or nil.
-    fn db_message(cx, args) {
-        let message = db(cx, args[0])?.message.take();
-        Ok(match message {
-            Some(bytes) => cx.string_from_bytes(&bytes),
-            None => cx.nil(),
-        })
     }
 
     /// `db_changes(db)`: `sqlite3_changes`.
@@ -518,12 +845,32 @@ methods! {
         Ok(cx.boolean(autocommit))
     }
 
-    /// `db_busy_timeout(db, ms)`: `sqlite3_busy_timeout`.
+    /// `db_busy_timeout(db, ms)`: `sqlite3_busy_timeout`, which takes the
+    /// busy handler's slot.
     fn db_busy_timeout(cx, args) {
-        let raw = open(db(cx, args[0])?)?;
+        let db = db(cx, args[0])?;
+        let raw = open(db)?;
         let ms = c_int_of(cx, args[1])?;
         // SAFETY: an open connection.
         let rc = unsafe { ffi::sqlite3_busy_timeout(raw, ms) };
+        db.link.handler.set(false);
+        Ok(code(cx, rc))
+    }
+
+    /// `db_busy_handler(db, on)`: `sqlite3_busy_handler`, with [`busy`], which
+    /// asks Ruby, or with none.
+    fn db_busy_handler(cx, args) {
+        let db = db(cx, args[0])?;
+        let raw = open(db)?;
+        let on = cx.is_truthy(args[1]);
+        let handler: Option<unsafe extern "C" fn(*mut c_void, c_int) -> c_int> =
+            if on { Some(busy) } else { None };
+        // SAFETY: an open connection; its link outlives it, held by `db`
+        // and by each statement that keeps a closed connection alive.
+        let rc = unsafe {
+            ffi::sqlite3_busy_handler(raw, handler, Rc::as_ptr(&db.link).cast_mut().cast())
+        };
+        db.link.handler.set(on);
         Ok(code(cx, rc))
     }
 
@@ -536,11 +883,14 @@ methods! {
         Ok(code(cx, rc))
     }
 
-    /// `db_interrupt(db)`: `sqlite3_interrupt`.
+    /// `db_interrupt(db)`: `sqlite3_interrupt`, which takes no mutex and is
+    /// for another thread to call, a waiting one's connection included.
     fn db_interrupt(cx, args) {
-        let raw = open(db(cx, args[0])?)?;
-        // SAFETY: an open connection.
-        unsafe { ffi::sqlite3_interrupt(raw) };
+        let raw = db(cx, args[0])?.raw;
+        if !raw.is_null() {
+            // SAFETY: an open connection.
+            unsafe { ffi::sqlite3_interrupt(raw) };
+        }
         Ok(cx.nil())
     }
 
@@ -575,36 +925,59 @@ methods! {
         Ok(code(cx, rc))
     }
 
-    /// `db_load_extension(db, path)`: `sqlite3_load_extension` with its
-    /// default entry point; its message, if it fails, is `db_message`'s.
+    /// `db_load_extension(stmt, db, path)`: `sqlite3_load_extension` with its
+    /// default entry point, as a call of the empty statement `stmt`, whose
+    /// `stmt_message` is its message if it fails.
     fn db_load_extension(cx, args) {
-        let db = db(cx, args[0])?;
+        let stmt = stmt(cx, args[0])?;
+        let db = db(cx, args[1])?;
         let raw = open(db)?;
-        let path = c_string(cx, args[1])?;
-        let mut message: *mut c_char = std::ptr::null_mut();
-        // SAFETY: an open connection, a NUL-terminated path, and a place for
-        // a message SQLite allocates, freed here once copied.
-        let rc = unsafe {
-            let rc = ffi::sqlite3_load_extension(raw, path.as_ptr(), std::ptr::null(), &raw mut message);
-            if !message.is_null() {
-                db.message = Some(CStr::from_ptr(message).to_bytes().to_vec());
+        idle(stmt)?;
+        let path = c_string(cx, args[2])?;
+        stmt.link = Rc::clone(&db.link);
+        let rc = run(stmt, move || {
+            let mut message: *mut c_char = std::ptr::null_mut();
+            // SAFETY: an open connection, a NUL-terminated path, and a place
+            // for a message SQLite allocates, freed here once copied.
+            unsafe {
+                let rc = ffi::sqlite3_load_extension(raw, path.as_ptr(), std::ptr::null(), &raw mut message);
+                let text = (!message.is_null()).then(|| CStr::from_ptr(message).to_bytes().to_vec());
                 ffi::sqlite3_free(message.cast());
+                Done { rc, made: Made::Message(text) }
             }
-            rc
-        };
-        Ok(code(cx, rc))
+        })?;
+        Ok(cx.integer(rc))
     }
 
     /// `stmt_new`: an empty statement box's handle.
     fn stmt_new(cx, _args) {
-        let stmt = Box::new(Stmt { tag: STMT_TAG, raw: std::ptr::null_mut(), tail: 0 });
+        let stmt = Box::new(Stmt {
+            tag: STMT_TAG,
+            raw: std::ptr::null_mut(),
+            tail: 0,
+            message: None,
+            link: Link::new(),
+            waiting: None,
+        });
         Ok(handle(cx, stmt))
     }
 
     /// `stmt_free(stmt)`: finalize the statement and free its box. Its
     /// holder's finalizer calls it; nothing uses the handle after.
+    ///
+    /// A call of its own still waiting was abandoned, by a fiber never
+    /// resumed. It is given up here if this is its OS thread; if not, only
+    /// that thread could give SQLite's mutex back, so the box stays, and with
+    /// it the connection.
     fn stmt_free(cx, args) {
         let stmt = stmt(cx, args[0])?;
+        if stmt.waiting.is_some() && resume(stmt, Answer::GiveUp).is_err() {
+            return Ok(cx.nil());
+        }
+        if !stmt.raw.is_null() && stmt.link.waits_elsewhere() {
+            let raw = std::mem::replace(&mut stmt.raw, std::ptr::null_mut());
+            stmt.link.orphans.borrow_mut().push(raw);
+        }
         finalize(stmt);
         stmt.tag = 0;
         // SAFETY: a box `stmt_new` made, freed once.
@@ -612,28 +985,78 @@ methods! {
         Ok(cx.nil())
     }
 
+    /// `stmt_waits(stmt)`: what SQLite handed the busy handler the
+    /// statement's call waits for, how often it was called for this lock.
+    fn stmt_waits(cx, args) {
+        let count = stmt(cx, args[0])?.waiting.as_mut().map_or(0, |waiting| {
+            waiting.asked = true;
+            waiting.count
+        });
+        Ok(cx.integer(i64::from(count)))
+    }
+
+    /// `stmt_resume(stmt, again)`: hand the busy handler's answer to the
+    /// statement's waiting call; what that call then answers.
+    fn stmt_resume(cx, args) {
+        let answer = if cx.is_truthy(args[1]) { Answer::Again } else { Answer::Stop };
+        let rc = resume(stmt(cx, args[0])?, answer)?;
+        Ok(cx.integer(rc))
+    }
+
+    /// `stmt_give_up(stmt, asked)`: run the statement's waiting call to its
+    /// end without its busy handler, which left without an answer. `asked`
+    /// is whether the caller went as far as `stmt_waits`: one that did not
+    /// was refused, inside the handler of a call that did and goes on.
+    fn stmt_give_up(cx, args) {
+        let asked = cx.is_truthy(args[1]);
+        let stmt = stmt(cx, args[0])?;
+        let current = std::thread::current().id();
+        if stmt.waiting.as_ref().is_some_and(|w| w.place.thread == current && (asked || !w.asked)) {
+            resume(stmt, Answer::GiveUp)?;
+        }
+        Ok(cx.nil())
+    }
+
+    /// `stmt_message(stmt)`: the message of the `db_load_extension` that
+    /// failed, or nil.
+    fn stmt_message(cx, args) {
+        let message = stmt(cx, args[0])?.message.take();
+        Ok(match message {
+            Some(bytes) => cx.string_from_bytes(&bytes),
+            None => cx.nil(),
+        })
+    }
+
     /// `stmt_prepare(stmt, db, sql)`: `sqlite3_prepare_v2` of the first
     /// statement in `sql`; `stmt_tail` is where it ended.
     fn stmt_prepare(cx, args) {
         let stmt = stmt(cx, args[0])?;
-        let raw = open(db(cx, args[1])?)?;
+        let db = db(cx, args[1])?;
+        let raw = open(db)?;
+        idle(stmt)?;
         let sql = cx.to_bytes(args[2])?;
         let Ok(len) = c_int::try_from(sql.len()) else {
             return Ok(code(cx, ffi::SQLITE_TOOBIG));
         };
         finalize(stmt);
-        let mut tail: *const c_char = std::ptr::null();
-        // SAFETY: an open connection, `len` bytes of SQL, and places for the
-        // statement and the tail, which points into `sql`.
-        let rc = unsafe {
-            ffi::sqlite3_prepare_v2(raw, sql.as_ptr().cast(), len, &raw mut stmt.raw, &raw mut tail)
-        };
-        stmt.tail = if tail.is_null() {
-            sql.len()
-        } else {
-            (tail as usize).saturating_sub(sql.as_ptr() as usize).min(sql.len())
-        };
-        Ok(code(cx, rc))
+        stmt.link = Rc::clone(&db.link);
+        // `sql` is the call's own copy, which no Ruby run meanwhile changes.
+        let rc = run(stmt, move || {
+            let mut prepared: *mut ffi::sqlite3_stmt = std::ptr::null_mut();
+            let mut tail: *const c_char = std::ptr::null();
+            // SAFETY: an open connection, `len` bytes of SQL, and places for
+            // the statement and the tail, which points into `sql`.
+            let rc = unsafe {
+                ffi::sqlite3_prepare_v2(raw, sql.as_ptr().cast(), len, &raw mut prepared, &raw mut tail)
+            };
+            let tail = if tail.is_null() {
+                sql.len()
+            } else {
+                (tail as usize).saturating_sub(sql.as_ptr() as usize).min(sql.len())
+            };
+            Done { rc, made: Made::Statement(prepared, tail) }
+        })?;
+        Ok(cx.integer(rc))
     }
 
     /// `stmt_tail(stmt)`: the byte offset where the prepared statement
@@ -643,11 +1066,15 @@ methods! {
         Ok(cx.integer(i64::try_from(tail).unwrap_or(i64::MAX)))
     }
 
-    /// `stmt_finalize(stmt)`: `sqlite3_finalize`.
+    /// `stmt_finalize(stmt)`: `sqlite3_finalize`, which commits what a
+    /// statement not run to its end wrote, and so can wait.
     fn stmt_finalize(cx, args) {
         let stmt = stmt(cx, args[0])?;
-        finalize(stmt);
-        Ok(cx.nil())
+        idle(stmt)?;
+        let raw = std::mem::replace(&mut stmt.raw, std::ptr::null_mut());
+        // SAFETY: a prepared statement or null, which nothing uses after this.
+        let rc = run(stmt, move || unsafe { ffi::sqlite3_finalize(raw) }.into())?;
+        Ok(cx.integer(rc))
     }
 
     /// `stmt_open?(stmt)`: whether there is a prepared statement.
@@ -658,18 +1085,21 @@ methods! {
 
     /// `stmt_step(stmt)`: `sqlite3_step`.
     fn stmt_step(cx, args) {
-        let raw = prepared(stmt(cx, args[0])?)?;
+        let stmt = stmt(cx, args[0])?;
+        let raw = prepared(stmt)?;
         // SAFETY: a prepared statement.
-        let rc = unsafe { ffi::sqlite3_step(raw) };
-        Ok(code(cx, rc))
+        let rc = run(stmt, move || unsafe { ffi::sqlite3_step(raw) }.into())?;
+        Ok(cx.integer(rc))
     }
 
-    /// `stmt_reset(stmt)`: `sqlite3_reset`.
+    /// `stmt_reset(stmt)`: `sqlite3_reset`, which can wait as
+    /// `stmt_finalize` can.
     fn stmt_reset(cx, args) {
-        let raw = prepared(stmt(cx, args[0])?)?;
+        let stmt = stmt(cx, args[0])?;
+        let raw = prepared(stmt)?;
         // SAFETY: a prepared statement.
-        let rc = unsafe { ffi::sqlite3_reset(raw) };
-        Ok(code(cx, rc))
+        let rc = run(stmt, move || unsafe { ffi::sqlite3_reset(raw) }.into())?;
+        Ok(cx.integer(rc))
     }
 
     /// `stmt_clear_bindings(stmt)`: `sqlite3_clear_bindings`.

@@ -1,21 +1,21 @@
 # The puma gem for Byru (#116, docs/package-manager.md, section 6, step
-# 2): upstream Puma 8.1.2's Ruby API and executables, its `lib/` and `bin/`
+# 2): upstream Puma 8.2.1's Ruby API and executables, its `lib/` and `bin/`
 # unchanged, its C half in Ruby (`lib/puma/puma_http11.rb`) over a `.byru`
 # extension built with `byru-ext` (`ext/puma_byru`): the HTTP parser,
 # Ragel's machine of upstream's grammar, and MiniSSL's calls on the
 # system's OpenSSL 3.
 #
-# `byru install` installs it in place of a locked `puma 8.1.2`; its
+# `byru install` installs it in place of a locked `puma 8.2.1`; its
 # version is that version and a revision, and it needs what upstream needs,
 # nio4r. Like a precompiled gem it ships its extension built and lists no
 # `extensions`, so `build.rb`, which builds the extension and the `.gem` for
 # this machine's platform, sets `platform` and adds the library to `files`.
 Gem::Specification.new do |s|
   s.name = "puma-byru"
-  s.version = "8.1.2.1"
+  s.version = "8.2.1.1"
   s.summary = "The puma gem's Ruby API for Byru, on a byru-ext extension"
-  s.description = "Byru's substitute for puma 8.1.2: `byru install` installs it in place " \
-                  "of a locked puma 8.1.2, and `require \"puma\"` and `puma` run it. It runs only " \
+  s.description = "Byru's substitute for puma 8.2.1: `byru install` installs it in place " \
+                  "of a locked puma 8.2.1, and `require \"puma\"` and `puma` run it. It runs only " \
                   "on Byru."
   s.authors = ["Byru"]
   s.licenses = ["MIT", "BSD-3-Clause"]

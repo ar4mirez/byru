@@ -13,8 +13,31 @@ duplicates: [41, true, false, 41, "", {"REQUEST_METHOD" => "GET", "REQUEST_PATH"
 into existing: [29, true, false, 29, "", {"HTTP_COOKIE" => "a, b", "REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1"}]
 whitespace: [46, true, false, 46, "", {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1", "HTTP_X_PAD" => "v  v", "HTTP_X_EMPTY" => ""}]
 tab value: [26, true, false, 26, "", {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1", "HTTP_X" => "a\tb"}]
-snake: [{"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1", "HTTP_X_A,B_C" => "v"}, "GET / HTTP/1.1\r\nX_A,B_C: v\r\n\r\n"]
+snake: [{"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1", "HTTP_X_A,B_C" => "v"}, "GET / HTTP/1.1\r\nx-a_b-c: v\r\n\r\n"]
 frozen data: {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1", "HTTP_X_Y" => "v"}
+host "": [26, true, false, 26, "", {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1", "HTTP_HOST" => ""}]
+host "h": [27, true, false, 27, "", {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1", "HTTP_HOST" => "h"}]
+host "h:": [28, true, false, 28, "", {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1", "HTTP_HOST" => "h:"}]
+host "a_b~c-d.e:80": [38, true, false, 38, "", {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1", "HTTP_HOST" => "a_b~c-d.e:80"}]
+host "%41b": [30, true, false, 30, "", {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1", "HTTP_HOST" => "%41b"}]
+host "[::1]:80": [34, true, false, 34, "", {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1", "HTTP_HOST" => "[::1]:80"}]
+host ":80": [Puma::HttpParserError, "Invalid Host header", false, false, 0, {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1"}]
+host "%4g": [Puma::HttpParserError, "Invalid Host header", false, false, 0, {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1"}]
+host "a b": [Puma::HttpParserError, "Invalid Host header", false, false, 0, {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1"}]
+host "u@h": [Puma::HttpParserError, "Invalid Host header", false, false, 0, {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1"}]
+host "h:8o": [Puma::HttpParserError, "Invalid Host header", false, false, 0, {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1"}]
+host "[]": [Puma::HttpParserError, "Invalid Host header", false, false, 0, {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1"}]
+host "[::1": [Puma::HttpParserError, "Invalid Host header", false, false, 0, {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1"}]
+host "[::g]": [Puma::HttpParserError, "Invalid Host header", false, false, 0, {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1"}]
+host "[::1]80": [Puma::HttpParserError, "Invalid Host header", false, false, 0, {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1"}]
+host "h, h": [Puma::HttpParserError, "Invalid Host header", false, false, 0, {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1"}]
+two hosts: [Puma::HttpParserError, "Invalid Host header", false, false, 0, {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1", "HTTP_HOST" => "h", "HTTP_A" => "1"}]
+host into existing: [Puma::HttpParserError, "Invalid Host header", false, false, 0, {"HTTP_HOST" => "h", "REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1", "HTTP_A" => "1"}]
+high fragment: [Puma::HttpParserError, "Invalid HTTP format, non-ASCII byte in request URI", false, false, 0, {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/"}]
+version 11.1: [Puma::HttpParserError, "Invalid HTTP format, parsing fails. Are you trying to open an SSL connection to a non-SSL Puma?", false, true, 12, {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/"}]
+version 1.10: [Puma::HttpParserError, "Invalid HTTP format, parsing fails. Are you trying to open an SSL connection to a non-SSL Puma?", false, true, 14, {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/"}]
+version 1.: [Puma::HttpParserError, "Invalid HTTP format, parsing fails. Are you trying to open an SSL connection to a non-SSL Puma?", false, true, 13, {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/"}]
+version 2.0: [18, true, false, 18, "", {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/2.0"}]
 partial: [25, false, false, 25, nil, {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1", "HTTP_HOST" => "h"}]
 partial line: [7, false, false, 7, nil, {"REQUEST_METHOD" => "GET"}]
 lowercase method: [Puma::HttpParserError, "Invalid HTTP format, parsing fails. Are you trying to open an SSL connection to a non-SSL Puma?", false, true, 0, {}]
@@ -23,7 +46,7 @@ bad protocol: [Puma::HttpParserError, "Invalid HTTP format, parsing fails. Are y
 bare lf: [Puma::HttpParserError, "Invalid HTTP format, parsing fails. Are you trying to open an SSL connection to a non-SSL Puma?", false, true, 14, {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/"}]
 space in name: [Puma::HttpParserError, "Invalid HTTP format, parsing fails. Are you trying to open an SSL connection to a non-SSL Puma?", false, true, 19, {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1"}]
 ctl in value: [Puma::HttpParserError, "Invalid HTTP format, parsing fails. Are you trying to open an SSL connection to a non-SSL Puma?", false, true, 20, {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/", "REQUEST_URI" => "/", "SERVER_PROTOCOL" => "HTTP/1.1"}]
-high bytes: [26, true, false, 26, "", {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/\xC3\xA9", "REQUEST_URI" => "/\xC3\xA9", "SERVER_PROTOCOL" => "HTTP/1.1", "HTTP_X" => "\xFF"}]
+high bytes: [Puma::HttpParserError, "Invalid HTTP format, non-ASCII byte in request URI", false, false, 0, {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/\xC3\xA9"}]
 unwise path: [Puma::HttpParserError, "Invalid HTTP format, parsing fails. Are you trying to open an SSL connection to a non-SSL Puma?", false, true, 5, {"REQUEST_METHOD" => "GET"}]
 unwise query: [23, true, false, 23, "", {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/a", "QUERY_STRING" => "{b}", "REQUEST_URI" => "/a?{b}", "SERVER_PROTOCOL" => "HTTP/1.1"}]
 ssl to plain: [Puma::HttpParserError, "Invalid HTTP format, parsing fails. Are you trying to open an SSL connection to a non-SSL Puma?", false, true, 0, {}]
@@ -38,14 +61,14 @@ header: [112018, true, false, 112018, ""]
 start at end: Puma::HttpParserError: "Requested start is after data buffer end."
 start past end: Puma::HttpParserError: "Requested start is after data buffer end."
 empty data: Puma::HttpParserError: "Requested start is after data buffer end."
-in pieces: [[[5, false], [17, false], [23, false], [31, false], [50, true]], {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/a", "QUERY_STRING" => "b", "REQUEST_URI" => "/a?b", "SERVER_PROTOCOL" => "HTTP/1.1", "HTTP_HOST" => "h", "HTTP_X_LONG_NAME" => "value"}, "GET /a?b HTTP/1.1\r\nHOST: h\r\nX_LONG_NAME: value\r\n\r\nrest", "rest"]
+in pieces: [[[5, false], [17, false], [23, false], [31, false], [50, true]], {"REQUEST_METHOD" => "GET", "REQUEST_PATH" => "/a", "QUERY_STRING" => "b", "REQUEST_URI" => "/a?b", "SERVER_PROTOCOL" => "HTTP/1.1", "HTTP_HOST" => "h", "HTTP_X_LONG_NAME" => "value"}, "GET /a?b HTTP/1.1\r\nHost: h\r\nX-Long-Name: value\r\n\r\nrest", "rest"]
 reused: Puma::HttpParserError: "Invalid HTTP format, parsing fails. Are you trying to open an SSL connection to a non-SSL Puma?"
 after error: [true, false, 8, "Invalid HTTP format, parsing fails. Are you trying to open an SSL connection to a non-SSL Puma?"]
 dup: [0, false, nil, 18, "b"]
 execute types: 18
 subreaper: true
 ssl classes: [StandardError, Object, Object]
-ssl versions: [true, true, #<Encoding:BINARY (ASCII-8BIT)>, true, false, false]
+ssl versions: [true, true, #<Encoding:BINARY (ASCII-8BIT)>, [:OPENSSL_LIBRARY_VERSION, :OPENSSL_VERSION]]
 check: nil
 engine new: TypeError: "allocator undefined for Puma::MiniSSL::Engine"
 engine allocate: TypeError: "allocator undefined for Puma::MiniSSL::Engine"
@@ -57,6 +80,8 @@ bad key: "Puma::MiniSSL::SSLError: SSL_CTX_use_PrivateKey_file: error..."
 bad ciphers: true
 pem: true
 bad pem: "Puma::MiniSSL::SSLError: PEM_read_bio_X509: error..."
+bad key pem: ["Puma::MiniSSL::SSLError: SSL_CTX_use_PrivateKey: error...", true, false]
+other key pem: "Puma::MiniSSL::SSLError: SSL_CTX_use_PrivateKey: error..."
 engine: [true, nil, nil, nil, ["TLSv1.3", "PINIT"], true, []]
 engine garbage: [25, "Puma::MiniSSL::SSLError: OpenSSL error: error..."]
 engine inject types: TypeError: "no implicit conversion of Integer into String"
