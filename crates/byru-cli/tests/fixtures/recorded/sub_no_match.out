@@ -1,0 +1,67 @@
+sub: 2328 rows, b73a1b33d1984ec83076f9aef63445d8
+gsub: 2328 rows, 653a86d44ed597b24690ed7e884b0636
+sub!: 2328 rows, 80f5592e9172dd4eac8d421ef3172bbf
+gsub!: 2328 rows, 3cb4f77365e8cc2e9bb9bd5b46fe2ffb
+-- the last match
+[[], nil, nil, nil, nil, nil, []]
+[[], nil, nil, nil, nil, nil, []]
+[[], nil, nil, nil, nil, nil, []]
+[[], nil, nil, nil, nil, nil, []]
+[[], nil, nil, nil, nil, nil, []]
+[[], nil, nil, nil, nil, nil, []]
+[[], nil, nil, nil, nil, nil, []]
+[[], nil, nil, nil, nil, nil, []]
+[[], nil, nil, nil, nil, nil, []]
+[[], nil, nil, nil, nil, nil, []]
+[[], nil, nil, nil, nil, nil, []]
+[[], nil, nil, nil, nil, nil, []]
+[[], nil, nil, nil, nil, nil, []]
+[[], nil, nil, nil, nil, nil, []]
+[[], nil, nil, nil, nil, nil, []]
+[[], nil, nil, nil, nil, nil, []]
+[["l"], "l", nil, nil, "he", "lo", ["l"]]
+[["l"], "l", nil, nil, "hel", "o", ["l"]]
+[["l"], "l", nil, nil, "he", "lo", ["l"]]
+[["l"], "l", nil, nil, "hel", "o", ["l"]]
+[["l"], "l", nil, nil, "he", "lo", ["l"]]
+[["l"], "l", nil, nil, "hel", "o", ["l"]]
+[["l"], "l", nil, nil, "he", "lo", ["l"]]
+[["l"], "l", nil, nil, "hel", "o", ["l"]]
+[["ll", "l", "l"], "ll", "l", "l", "he", "o", ["ll", "l", "l"]]
+[["ll", "l", "l"], "ll", "l", "l", "he", "o", ["ll", "l", "l"]]
+[["ll", "l", "l"], "ll", "l", "l", "he", "o", ["ll", "l", "l"]]
+[["ll", "l", "l"], "ll", "l", "l", "he", "o", ["ll", "l", "l"]]
+[["ll", "l", "l"], "ll", "l", "l", "he", "o", ["ll", "l", "l"]]
+[["ll", "l", "l"], "ll", "l", "l", "he", "o", ["ll", "l", "l"]]
+[["ll", "l", "l"], "ll", "l", "l", "he", "o", ["ll", "l", "l"]]
+[["ll", "l", "l"], "ll", "l", "l", "he", "o", ["ll", "l", "l"]]
+[[""], "", nil, nil, "", "hello", [""]]
+[[""], "", nil, nil, "hello", "", [""]]
+[[""], "", nil, nil, "", "hello", [""]]
+[[""], "", nil, nil, "hello", "", [""]]
+[[""], "", nil, nil, "", "hello", [""]]
+[[""], "", nil, nil, "hello", "", [""]]
+[[""], "", nil, nil, "", "hello", [""]]
+[[""], "", nil, nil, "hello", "", [""]]
+[[nil, nil], nil, nil]
+[[nil, nil], nil, nil]
+[]
+[]
+["l0", "l1"]
+-- frozen, given and asked
+false
+FrozenError: can't modify frozen String: "abc"
+FrozenError: can't modify frozen String: "abc"
+ArgumentError: wrong number of arguments (given 1, expected 2)
+TypeError: no implicit conversion of Integer into String
+TypeError: no implicit conversion of Integer into String
+TypeError: no implicit conversion of nil into String
+text.to_str pattern.to_str text.to_str pattern.to_str pattern.to_str "abc"
+"axc"
+TypeError: can't convert Asked to String (Asked#to_str gives Integer)
+to_hash to_hash "abc"
+"a2c"
+abc
+abcd
+10000
+10001

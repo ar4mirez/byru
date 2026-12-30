@@ -177,3 +177,9 @@ fn paths_answer_as_ruby_does() {
 fn paths_in_a_directory_that_is_not_utf_8_answer_as_ruby_does() {
     prints_what_ruby_does("paths_directory");
 }
+
+/// `sub` and `gsub` where nothing matches, and `$~` after (#131).
+#[test]
+fn a_substitution_without_a_match_answers_as_ruby_does() {
+    prints_what_ruby_does("sub_no_match");
+}
