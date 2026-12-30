@@ -51,8 +51,12 @@ module Kernel
       raise LoadError, "cannot infer basepath"
     end
     real = __fs_realpath__(file)
-    file = real if String === real
-    Kernel.__require__(File.absolute_path(name, File.dirname(file)))
+    # A real path's directory is normal as it is.
+    known = String === real
+    path = File.__expand__(name, nil, File.__dirname__(known ? real : file)) do |dir|
+      known ? dir : File.__expand__(dir, nil, nil)
+    end
+    Kernel.__require__(path)
   end
 
   def load(name, wrap = false)
