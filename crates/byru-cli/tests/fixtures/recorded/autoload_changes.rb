@@ -73,9 +73,12 @@ puts "-- $LOADED_FEATURES"
   show("#{form} bare entry") { M.autoload(c, f[n]); [st(c), ref(c)] }
   n, c = mk; $" << "#{n}.so"
   show("#{form} so entry") { M.autoload(c, f[n]); [st(c), ref(c)] }
-  n, c = mk; $" << "#{D}/a/#{n}.so"
+  # Through the load path CRuby takes only the platform's own extension: `.so`
+  # on Linux, `.bundle` on macOS.
+  so = RbConfig::CONFIG["DLEXT"]
+  n, c = mk; $" << "#{D}/a/#{n}.#{so}"
   show("#{form} so entry in a") { M.autoload(c, f[n]); [st(c), ref(c)] }
-  show("  .so name") { fresh; M.autoload(c, "#{n}.so"); [st(c), ref(c)] }
+  show("  .so name") { fresh; M.autoload(c, "#{n}.#{so}"); [st(c), ref(c)] }
 end
 puts "-- missing"
 fresh; show("missing") { M.autoload(:Zz1, "zz_missing"); [st(:Zz1), ref(:Zz1), st(:Zz1), M.send(:remove_const, :Zz1), st(:Zz1)] }
