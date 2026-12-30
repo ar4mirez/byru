@@ -44,10 +44,9 @@ at the release Ruby bundles. Its C half is Byru's lib/bigdecimal/byru.rb,
 embedded in the binary. One file is patched: bigdecimal.rb requires
 bigdecimal/byru in place of bigdecimal.so when RUBY_ENGINE is "byru".
 
-In place of Ruby's own prism.rb and prism/, the prism gem's lib/ at the
-release of the Prism library Byru parses with, which is the C half its
-Ruby half reads serialized trees from (the repository's lib/prism/prism.rb,
-embedded in the binary). Its prism.gemspec is in prism/, where ruby/ruby
+In place of Ruby's own prism.rb and prism/, the prism gem's lib/. Its C
+library is in the repository's crates/byru-parse/vendor/prism/, from the same
+package, and its extension is lib/prism/prism.rb, embedded in the binary. Its prism.gemspec is in prism/, where ruby/ruby
 keeps it. One file is patched: prism.rb loads the C extension when
 RUBY_ENGINE is "byru" as well as "ruby", rather than prism/ffi.rb, the
 FFI backend, which is left out.
