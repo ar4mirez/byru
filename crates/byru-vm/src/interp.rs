@@ -35,6 +35,7 @@
 //! parked fiber's vectors are a root source of their own
 //! (`FiberTable::each_root`).
 
+use std::num::NonZero;
 use std::os::unix::ffi::OsStringExt as _;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -451,7 +452,7 @@ struct Call {
     /// The class this frame's method was found on, and the name it was found
     /// under. `None` for a body that is not a method — the top level, a class
     /// body — where `super` has nowhere to start (#187).
-    owner: Option<ClassId>,
+    owner: Option<Owner>,
     /// See [`Call::owner`].
     defined_as: Option<SymbolId>,
     /// What a `TracePoint` sees of this frame (#127): [`FRAME_METHOD`] for
@@ -480,6 +481,44 @@ struct Call {
 // What every call pushes and every return pops stays within the 128 bytes the
 // loop's frame writes were measured at (see `Rare`).
 const _: () = assert!(std::mem::size_of::<Call>() <= 128);
+
+/// Where a running method was found: what a `super` in its body goes on from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Owner {
+    /// The class or module that defines it.
+    pub(crate) class: ClassId,
+    /// Which of the places `class` has in the receiver's ancestor chain the
+    /// method was found at, from 1. A send finds the first, so only a `super`
+    /// that reached a module the chain has twice is at another (#131). Never
+    /// zero, which leaves an `Option<Owner>` as small as a class's own.
+    place: NonZero<u16>,
+}
+
+impl From<ClassId> for Owner {
+    fn from(class: ClassId) -> Owner {
+        Owner {
+            class,
+            place: NonZero::<u16>::MIN,
+        }
+    }
+}
+
+impl Owner {
+    /// Where `super` on `receiver` goes on from when the definition this
+    /// method stands in for is `class`'s: from the same place, unless it is
+    /// another's, whose next place after this one it is then.
+    fn resumed_at(self, scope: &mut HandleScope<'_>, receiver: Value, class: ClassId) -> Owner {
+        if class == self.class {
+            return self;
+        }
+        class_of(scope, receiver).map_or(class.into(), |id| Owner {
+            class,
+            place: scope
+                .classes()
+                .place_after(id, self.class, self.place, class),
+        })
+    }
+}
 
 /// The parts of a [`Call`] that only some frames ever set — a `catch`, a
 /// `rescue` or an `ensure` running in it, a refusal boundary, a native's
@@ -1965,9 +2004,21 @@ fn reflect_native(
                     _ => class_of(scope, object),
                 };
                 start.and_then(|class| {
-                    scope
-                        .classes()
-                        .lookup_super(class, origin.owner, origin.name)
+                    // ponytail: from the owner's first place in the chain,
+                    // since a `Method` does not keep which it was found at;
+                    // `super_method` of a method of a module that is there
+                    // twice answers the second one over and over. A slot for
+                    // the place in `core/method.rb`'s `Method` is the way out.
+                    let classes = scope.classes();
+                    let first = NonZero::<u16>::MIN;
+                    let place = if origin.owner == owner {
+                        first
+                    } else {
+                        classes.place_after(class, owner, first, origin.owner)
+                    };
+                    classes
+                        .lookup_super(class, origin.owner, place, origin.name)
+                        .map(|(method, _)| method)
                 })
             } else if arg(1) == Value::NIL {
                 class_of(scope, object)
@@ -4917,11 +4968,13 @@ fn run<'h>(
                         // definition, private ones included.
                         let found = match (frames[top].owner, frames[top].defined_as) {
                             (Some(owner), Some(name)) => {
-                                let origin = scope.classes().super_origin(owner, name);
-                                class_of(scope, frames[top].receiver).is_some_and(|class| {
+                                let origin = scope.classes().super_origin(owner.class, name);
+                                let receiver = frames[top].receiver;
+                                let from = owner.resumed_at(scope, receiver, origin.owner);
+                                class_of(scope, receiver).is_some_and(|class| {
                                     scope
                                         .classes()
-                                        .lookup_super(class, origin.owner, origin.name)
+                                        .lookup_super(class, from.class, from.place, origin.name)
                                         .is_some()
                                 })
                             }
@@ -5043,10 +5096,10 @@ fn run<'h>(
                         // An entry that stands in for another definition —
                         // `public :m` on an inherited `m`, an alias — resumes
                         // from that definition, under its own name.
-                        let origin = scope.classes().super_origin(owner, name);
+                        let origin = scope.classes().super_origin(owner.class, name);
                         call.name = origin.name;
                         call.target = Target::Super {
-                            owner: origin.owner,
+                            owner: owner.resumed_at(scope, call.receiver, origin.owner),
                         };
                         // `super` reaches a private method the way a receiverless
                         // call does.
@@ -5993,7 +6046,7 @@ enum Target {
     Block(Value),
     /// `super`: resolve `name` from one step past `owner` in the receiver's
     /// ancestor chain, rather than from the top of it.
-    Super { owner: ClassId },
+    Super { owner: Owner },
     /// A `Method` object's call (#27): the definition it captured from
     /// `owner`, whatever the receiver's class resolves the name to now and
     /// whatever `owner` has redefined it as since.
@@ -6053,7 +6106,7 @@ struct Pending {
     /// Filled by `dispatch` from the resolved `Method`, so it is the *running*
     /// method's identity rather than the call site's: `alias` and
     /// `define_method` make those two different things.
-    owner: Option<ClassId>,
+    owner: Option<Owner>,
     /// See [`Pending::owner`]. Both or neither.
     defined_as: Option<SymbolId>,
 }
@@ -6557,7 +6610,7 @@ fn push_direct(
             home: id,
             breaks: 0,
             errinfo_on_entry,
-            owner: Some(plan.owner),
+            owner: Some(plan.owner.into()),
             defined_as: Some(plan.name),
             // A method's body: see `trace_mark`.
             trace: FRAME_METHOD,
@@ -8163,6 +8216,8 @@ fn dispatch<'h>(
         }
         Target::Method | Target::Super { .. } | Target::At { .. } => {
             let class = class_of(scope, call.receiver).ok_or_else(|| no_class(call.receiver))?;
+            // See `Owner::place`.
+            let mut place = NonZero::<u16>::MIN;
             let found = match call.target {
                 Target::At { owner, body, cref } => Some(Method {
                     owner,
@@ -8176,7 +8231,13 @@ fn dispatch<'h>(
                 // use the inline caches: those key off the receiver's class and
                 // serial alone. Rare enough next to an ordinary send that the
                 // chain walk is the whole implementation.
-                Target::Super { owner } => scope.classes().lookup_super(class, owner, call.name),
+                Target::Super { owner } => scope
+                    .classes()
+                    .lookup_super(class, owner.class, owner.place, call.name)
+                    .map(|(method, at)| {
+                        place = at;
+                        method
+                    }),
                 // The inline cache, in front of the per-class method cache,
                 // which is itself in front of the chain walk. A hit is two
                 // integer compares against a `Vec` entry; the probe it skips is
@@ -8272,7 +8333,10 @@ fn dispatch<'h>(
                         // method was actually found on, under the name it was
                         // found by — not the call site's name, which `alias`
                         // and `define_method` make a different thing.
-                        owner: Some(method.owner),
+                        owner: Some(Owner {
+                            class: method.owner,
+                            place,
+                        }),
                         defined_as: Some(call.name),
                         ..call
                     };
@@ -8319,7 +8383,10 @@ fn dispatch<'h>(
                     // found on, under the name it was found by.
                     let block = local_body(scope, block, owner)?;
                     let call = Pending {
-                        owner: Some(method.owner),
+                        owner: Some(Owner {
+                            class: method.owner,
+                            place,
+                        }),
                         defined_as: Some(call.name),
                         ..call
                     };
@@ -9294,7 +9361,7 @@ fn make_proc<'h>(
     lambda: bool,
     cref: CrefId,
     home: u64,
-    method: (Option<ClassId>, Option<SymbolId>),
+    method: (Option<Owner>, Option<SymbolId>),
 ) -> Value {
     // Read first: a body interned before is found without the class lock's
     // write, which would park every other Ractor (#119).
@@ -9325,7 +9392,8 @@ fn make_proc<'h>(
     );
     let (owner, defined_as) = method;
     let owner = owner.map_or(Value::NIL, |owner| {
-        Value::fixnum(owner.index() as i64).expect("a class index is a fixnum")
+        let packed = owner.class.index() as i64 | i64::from(owner.place.get()) << 32;
+        Value::fixnum(packed).expect("a class index and a place are a fixnum")
     });
     let defined_as = defined_as.map_or(Value::NIL, |name| {
         Value::fixnum(i64::from(name.0)).expect("a symbol id is a fixnum")
@@ -9339,15 +9407,18 @@ fn make_proc<'h>(
 pub(crate) fn proc_method(
     scope: &HandleScope<'_>,
     block: Value,
-) -> (Option<ClassId>, Option<SymbolId>) {
-    let read = |slot: usize| {
-        scope
-            .slot_of(block, slot)
-            .as_fixnum()
-            .and_then(|n| u32::try_from(n).ok())
-    };
-    let owner = read(PROC_OWNER).map(ClassId::from_index);
-    let defined_as = read(PROC_DEFINED_AS).map(SymbolId);
+) -> (Option<Owner>, Option<SymbolId>) {
+    let read = |slot: usize| scope.slot_of(block, slot).as_fixnum();
+    // As `make_proc` packs it.
+    let owner = read(PROC_OWNER).and_then(|packed| {
+        Some(Owner {
+            class: ClassId::from_index(u32::try_from(packed & 0xFFFF_FFFF).ok()?),
+            place: NonZero::new(u16::try_from(packed >> 32).ok()?)?,
+        })
+    });
+    let defined_as = read(PROC_DEFINED_AS)
+        .and_then(|n| u32::try_from(n).ok())
+        .map(SymbolId);
     match (owner, defined_as) {
         (Some(owner), Some(name)) => (Some(owner), Some(name)),
         _ => (None, None),
@@ -9494,7 +9565,12 @@ fn backtrace_of(scope: &mut HandleScope<'_>, frames: &[Call]) -> Backtrace {
             Shown::As(owner, method) => Some((owner, method, false)),
             Shown::Under(owner, method) => Some((owner, method, true)),
         };
-        let key = (&raw const *frame.iseq, insn, frame.owner, native);
+        let key = (
+            &raw const *frame.iseq,
+            insn,
+            frame.owner.map(|owner| owner.class),
+            native,
+        );
         let index = match known.get(&key) {
             Some(&index) => index,
             None => {
@@ -9577,7 +9653,7 @@ fn frame_label(scope: &mut HandleScope<'_>, frame: &Call) -> String {
     // was written in, which the compiler already made its `Iseq`'s name.
     let written = &*frame.iseq.name;
     let base = match frame.owner {
-        Some(owner) => qualified_method_name(scope, owner, written),
+        Some(owner) => qualified_method_name(scope, owner.class, written),
         None => written.to_owned(),
     };
     match frame.iseq.block_level {
@@ -14829,7 +14905,7 @@ fn native_call<'h>(
                         // `new`, so the owner has to be set here too — the
                         // `dispatch` arm that usually does it is not on this
                         // path.
-                        owner: Some(method.owner),
+                        owner: Some(method.owner.into()),
                         defined_as: Some(initialize),
                         ..call
                     };
@@ -15626,7 +15702,9 @@ fn native_call<'h>(
                         implicit_self: true,
                         variable_call: false,
                         public_only: false,
-                        target: Target::Super { owner },
+                        target: Target::Super {
+                            owner: owner.into(),
+                        },
                         owner: None,
                         defined_as: None,
                         ..call
@@ -16420,6 +16498,11 @@ fn native_call<'h>(
             stack.push(value);
             Ok(None)
         }
+        Native::JsonRun => {
+            let value = json_run(scope, &call)?;
+            stack.push(value);
+            Ok(None)
+        }
         Native::JsonFloat => {
             let Some(f) = call
                 .args
@@ -16459,7 +16542,11 @@ fn native_call<'h>(
             }
             let mut out = Vec::with_capacity(bytes.len() + 2);
             out.push(b'"');
-            crate::json::escape(&bytes, flags & 1 != 0, flags & 2 != 0, &mut out);
+            if flags & 4 != 0 {
+                crate::json3::escape(&bytes, flags & 2 != 0, &mut out);
+            } else {
+                crate::json::escape(&bytes, flags & 1 != 0, flags & 2 != 0, &mut out);
+            }
             out.push(b'"');
             let class = class_handle(scope, Builtin::String);
             let value = string_alloc(scope, class, &out, crate::strings::UTF_8);
@@ -16984,6 +17071,7 @@ fn native_call<'h>(
             let cref = caller.map_or(CrefId::ROOT, |frame| frame.cref);
             let owner = caller
                 .and_then(|frame| frame.owner)
+                .map(|owner| owner.class)
                 .filter(|&owner| !scope.classes().is_singleton(owner));
             let base = owner.unwrap_or_else(|| scope.classes().cref_base(cref));
             let value = scope.class_object(base);
@@ -17090,7 +17178,9 @@ fn native_call<'h>(
                     // `Iseq` is named after. A `define_method` body is a Proc
                     // whose `Iseq` is named after where it was written, so its
                     // name is the one it was defined as.
-                    let body = scope.lookup_method(owner, called).map(|method| method.body);
+                    let body = scope
+                        .lookup_method(owner.class, called)
+                        .map(|method| method.body);
                     match body.and_then(|body| scope.definitions().get(body)) {
                         Some(Definition::Iseq(iseq)) => Value::symbol(symbol(&iseq.name)),
                         _ => Value::symbol(called),
@@ -21225,6 +21315,7 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
             Native::PrismVersion,
         ),
         (Builtin::Kernel, &["__json_where__"], Native::JsonWhere),
+        (Builtin::Kernel, &["__json_run__"], Native::JsonRun),
         (Builtin::Kernel, &["__json_float__"], Native::JsonFloat),
         (Builtin::Kernel, &["__json_escape__"], Native::JsonEscape),
         (
@@ -27018,7 +27109,7 @@ fn trace_raise<'h>(
         let entry = &frames[at + 1];
         let from = TraceFrom {
             receiver: entry.receiver,
-            owner: entry.owner,
+            owner: entry.owner.map(|owner| owner.class),
             name: entry.defined_as,
         };
         frames[at].rare_mut().trace_raise = Some(CoreRaise { exception, from });
@@ -27109,7 +27200,11 @@ fn trace_push<'h>(
     let (receiver, owner, method) = match event.from {
         Some(from) => (from.receiver, from.owner, from.name),
         None if event.event == TRACE_CLASS => (frame.receiver, None, None),
-        None => (frame.receiver, frame.owner, frame.defined_as),
+        None => (
+            frame.receiver,
+            frame.owner.map(|owner| owner.class),
+            frame.defined_as,
+        ),
     };
     // `method_id` is the name the body was defined under, `callee_id` the
     // one it was called by: an alias's are its original and itself.
@@ -27336,7 +27431,7 @@ fn stamp_allocations(scope: &mut HandleScope<'_>, frames: &[Call], at: usize) {
     let site = crate::heap::AllocationSite {
         path: frame.iseq.path.clone().unwrap_or_else(|| Arc::from("")),
         line: frame.iseq.line_at(frame.pc.saturating_sub(1)).unwrap_or(0),
-        class: frames[method].owner,
+        class: frames[method].owner.map(|owner| owner.class),
         method: frames[method].defined_as,
         generation,
     };
@@ -28026,7 +28121,7 @@ fn capture_binding(
     let line = frame.iseq.line_at(frame_insn(frames, index)).unwrap_or(0);
     let owner = frame
         .owner
-        .map_or(Value::NIL, |owner| scope.class_object(owner));
+        .map_or(Value::NIL, |owner| scope.class_object(owner.class));
     let method = frame.defined_as.map_or(Value::NIL, Value::symbol);
     let visibility = match default_at(frames, index) {
         ScopeDefault::Public => 0,
@@ -28517,7 +28612,16 @@ fn binding_eval(
     // `super` and `__method__` inside the string answer for the method the
     // binding was taken in.
     let owner = scope.slot(handle, BINDING_OWNER);
-    let owner = class_id_of(scope, owner);
+    // ponytail: a binding keeps the class and not its place (`Owner::place`),
+    // which is read off the method's frame while that runs. A binding that
+    // outlives the method goes on from the first place, which is another only
+    // for a module the receiver's ancestors have twice; a slot is the way out.
+    let owner = class_id_of(scope, owner).map(|class| {
+        frame_of(frames, home)
+            .and_then(|frame| frame.owner)
+            .filter(|owner| owner.class == class)
+            .unwrap_or(class.into())
+    });
     let defined_as = scope.slot(handle, BINDING_METHOD).as_symbol();
     let pending = Pending {
         cache: None,
@@ -29347,6 +29451,8 @@ fn json_parse(scope: &mut HandleScope<'_>, call: &Pending) -> Result<Value, Erro
         raw_objects,
         raw_floats,
         marks,
+        earlier_frames: Value::NIL,
+        earlier_values: Value::NIL,
         bad_symbol: None,
         error: None,
     };
@@ -29435,6 +29541,10 @@ struct JsonSink<'a, 'h> {
     raw_objects: bool,
     raw_floats: bool,
     marks: Vec<Value>,
+    /// The Arrays an earlier run of a json 3 parse left its frames (four
+    /// Fixnums each) and its values in; nil without one.
+    earlier_frames: Value,
+    earlier_values: Value,
     /// A key `symbolize_names` could not intern: its bytes are not UTF-8,
     /// which `rb_str_intern` refuses with an EncodingError.
     bad_symbol: Option<Vec<u8>>,
@@ -29571,6 +29681,239 @@ impl crate::json::Sink for JsonSink<'_, '_> {
     }
 }
 
+/// Keys are Symbols or deduplicated Strings, each alive for the whole parse,
+/// so equal keys are one object.
+impl crate::json3::Store for JsonSink<'_, '_> {
+    fn refused(&self) -> bool {
+        self.bad_symbol.is_some()
+    }
+
+    fn earlier_frame(&mut self, index: usize) -> Option<crate::json3::Frame> {
+        let numbers = array_elements_of(self.scope, self.earlier_frames)?;
+        let start = index.checked_mul(4)?;
+        let mut frame = [0; 4];
+        for (number, value) in frame.iter_mut().zip(numbers.get(start..start + 4)?) {
+            *number = value.as_fixnum()?;
+        }
+        crate::json3::Frame::unpack(frame)
+    }
+
+    fn earlier_values(&mut self, from: usize, to: usize) -> Vec<Value> {
+        array_elements_of(self.scope, self.earlier_values)
+            .and_then(|values| values.get(from..to))
+            .map(<[Value]>::to_vec)
+            .unwrap_or_default()
+    }
+}
+
+/// The flags `lib/json/byru/parser3.rb` passes `__json_run__`.
+mod json3_flag {
+    pub const ALLOW_NAN: i64 = 1;
+    pub const ALLOW_TRAILING_COMMA: i64 = 2;
+    pub const ALLOW_CONTROL_CHARACTERS: i64 = 4;
+    pub const SYMBOLIZE_NAMES: i64 = 8;
+    pub const FREEZE: i64 = 16;
+    pub const ALLOW_DUPLICATE_KEY: i64 = 32;
+    pub const ALLOW_COMMENTS: i64 = 64;
+    pub const ALLOW_INVALID_ESCAPE: i64 = 128;
+    /// Stop at each number a `decimal_class` is to make.
+    pub const DECIMAL: i64 = 256;
+    /// Stop at each value and each close, for `on_load`.
+    pub const ON_LOAD: i64 = 512;
+    pub const RESUMABLE: i64 = 1024;
+}
+
+/// `Kernel#__json_run__(source, state, max_nesting, flags)`: a run of json
+/// 3's parser (`json3.rs`) over `source`, a UTF-8 String.
+///
+/// With `state` nil the whole document is parsed from its start, and an
+/// answer of `[0, value]` is its value. Otherwise `state` is `[cursor,
+/// frames, values, token, scan]`, what the last run left, `token` and `scan`
+/// nil unless it was suspended inside a token. The answer is `[kind,
+/// payload, cursor, below, frames, held, values, token, scan]`: keep the
+/// first `below` frames and the first `held` values and put these after
+/// them. The kinds, with their payloads:
+///
+/// - 0, the document is complete
+/// - 1, suspended at the end of the input
+/// - 2, a value or key for `on_load`
+/// - 3, the text of a number for the `decimal_class`
+/// - 4, the container on top has closed
+/// - 5, a `ParserError`: `[format, offset]`
+/// - 6, a `NestingError`: the depth
+/// - 7, a duplicate key: `[key, offset]`
+/// - 8, a key no Symbol can be made of
+#[inline(never)]
+fn json_run(scope: &mut HandleScope<'_>, call: &Pending) -> Result<Value, Error> {
+    use crate::json3::{self, Machine, Stop};
+    let refuse = |operands| Error::NoDispatch {
+        op: "__json_run__",
+        operands,
+    };
+    let source = call.args.first().copied().unwrap_or(Value::NIL);
+    if !is_string(scope, source) {
+        return Err(refuse("a source that is not a String"));
+    }
+    let max_nesting = int_arg(call, 2)
+        .and_then(|n| usize::try_from(n).ok())
+        .ok_or(refuse("a max_nesting that is not a size"))?;
+    let flags = int_arg(call, 3).ok_or(refuse("flags that are not a Fixnum"))?;
+    let flag = |bit| flags & bit != 0;
+    let config = json3::Config {
+        max_nesting,
+        allow_nan: flag(json3_flag::ALLOW_NAN),
+        allow_trailing_comma: flag(json3_flag::ALLOW_TRAILING_COMMA),
+        allow_comments: flag(json3_flag::ALLOW_COMMENTS),
+        allow_control_characters: flag(json3_flag::ALLOW_CONTROL_CHARACTERS),
+        allow_invalid_escape: flag(json3_flag::ALLOW_INVALID_ESCAPE),
+        allow_duplicate_key: flag(json3_flag::ALLOW_DUPLICATE_KEY),
+        stop_at_values: flag(json3_flag::ON_LOAD),
+        stop_at_floats: flag(json3_flag::DECIMAL),
+        resumable: flag(json3_flag::RESUMABLE),
+    };
+    let mut inner = scope.nested();
+    let string = inner.root(source);
+    let total = crate::strings::bytesize(&mut inner, string);
+    let mut sink = JsonSink {
+        scope: &mut inner,
+        symbolize: flag(json3_flag::SYMBOLIZE_NAMES),
+        freeze: flag(json3_flag::FREEZE),
+        freeze_strings: flag(json3_flag::FREEZE),
+        raw_objects: false,
+        raw_floats: false,
+        marks: Vec::new(),
+        earlier_frames: Value::NIL,
+        earlier_values: Value::NIL,
+        bad_symbol: None,
+        error: None,
+    };
+    let state = call.args.get(1).copied().unwrap_or(Value::NIL);
+    let mut machine;
+    let stop;
+    if state == Value::NIL {
+        let input = crate::strings::bytes(sink.scope, string);
+        machine = Machine::new(input, config);
+        stop = machine.run(&mut sink);
+        if stop == Stop::Done && sink.error.is_none() {
+            let value = machine.values.first().copied().unwrap_or(Value::NIL);
+            let done = Value::fixnum(0).unwrap_or(Value::NIL);
+            return Ok(new_array(sink.scope, &[done, value]));
+        }
+    } else {
+        let state = array_elements(sink.scope, state)
+            .filter(|state| state.len() == 5)
+            .ok_or(refuse("a state that is not five values"))?;
+        let size = |value: Value| value.as_fixnum().and_then(|n| usize::try_from(n).ok());
+        let cursor = size(state[0])
+            .filter(|&cursor| cursor <= total)
+            .ok_or(refuse("a cursor outside the source"))?;
+        sink.earlier_frames = state[1];
+        sink.earlier_values = state[2];
+        machine = Machine::new(Vec::new(), config);
+        machine.frames.clear();
+        machine.cursor = cursor;
+        machine.below = array_elements_of(sink.scope, state[1]).map_or(0, <[Value]>::len) / 4;
+        machine.held = array_elements_of(sink.scope, state[2]).map_or(0, <[Value]>::len);
+        machine.resume = size(state[3])
+            .zip(size(state[4]))
+            .filter(|&(token, scan)| cursor <= token && token <= scan && scan <= total);
+        let unfinished = machine.resume.and_then(|(token, scan)| {
+            json3::still_unfinished(
+                &crate::strings::live(sink.scope, string)[cursor..],
+                token - cursor,
+                scan - cursor,
+                config.allow_control_characters,
+            )
+            .map(|read| (token, cursor + read))
+        });
+        if unfinished.is_some() {
+            machine.resume = unfinished;
+            stop = Stop::Suspended;
+        } else {
+            // A first window with room for the token that was cut short, then
+            // twice as much each time the machine reaches the end of one.
+            let mut room = 1024 + machine.resume.map_or(0, |(_, scan)| scan - cursor);
+            stop = loop {
+                let start = machine.cursor;
+                let end = total.min(start.saturating_add(room));
+                machine.window = crate::strings::live(sink.scope, string)[start..end].to_vec();
+                machine.base = start;
+                machine.whole = end == total;
+                let stop = machine.run(&mut sink);
+                if stop != Stop::Suspended || machine.whole {
+                    break stop;
+                }
+                room = room.saturating_mul(2);
+            };
+        }
+    }
+    if let Some(error) = sink.error.take() {
+        return Err(error);
+    }
+    let refused = sink.bad_symbol.take();
+    let scope = &mut inner;
+    let fixnum = |n: usize| {
+        i64::try_from(n)
+            .ok()
+            .and_then(Value::fixnum)
+            .unwrap_or(Value::NIL)
+    };
+    let text = |scope: &mut HandleScope<'_>, bytes: &[u8], encoding: u8| {
+        let class = class_handle(scope, Builtin::String);
+        let value = string_alloc(scope, class, bytes, encoding);
+        scope.root(value);
+        value
+    };
+    let (kind, payload) = match stop {
+        Stop::Done => (0, Value::NIL),
+        Stop::Suspended => (1, Value::NIL),
+        Stop::Value(value) => (2, value),
+        Stop::Decimal { start, end } => {
+            // `rb_str_new`: the text is BINARY.
+            let number = crate::strings::live(scope, string)[start..end].to_vec();
+            (3, text(scope, &number, crate::strings::BINARY))
+        }
+        Stop::Close => (4, Value::NIL),
+        Stop::Syntax { format, at } => {
+            let format = text(scope, format.as_bytes(), crate::strings::UTF_8);
+            (5, new_array(scope, &[format, fixnum(at)]))
+        }
+        Stop::Nesting { depth } => (6, fixnum(depth)),
+        Stop::Duplicate { key, offset } => (7, new_array(scope, &[key, fixnum(offset)])),
+        Stop::Refused => {
+            let name = refused.unwrap_or_default();
+            (8, text(scope, &name, crate::strings::UTF_8))
+        }
+    };
+    let payload = scope.root(payload);
+    let frames: Vec<Value> = machine
+        .frames
+        .iter()
+        .flat_map(|frame| frame.pack())
+        .map(|n| Value::fixnum(n).unwrap_or(Value::NIL))
+        .collect();
+    let frames = new_array(scope, &frames);
+    let frames = scope.root(frames);
+    let values = new_array(scope, &machine.values);
+    let values = scope.root(values);
+    let (token, scan) = match (stop, machine.resume) {
+        (Stop::Suspended, Some((token, scan))) => (fixnum(token), fixnum(scan)),
+        _ => (Value::NIL, Value::NIL),
+    };
+    let parts = [
+        fixnum(kind),
+        scope.get(payload),
+        fixnum(machine.cursor),
+        fixnum(machine.below),
+        scope.get(frames),
+        fixnum(machine.held),
+        scope.get(values),
+        token,
+        scan,
+    ];
+    Ok(new_array(scope, &parts))
+}
+
 /// `Kernel#__json_generate__(obj, buffer, depth, config)` (#742): what
 /// `generate_json` writes for `obj`, at nesting `depth`, appended to `buffer`.
 ///
@@ -29622,6 +29965,8 @@ fn json_generate(scope: &mut HandleScope<'_>, call: &Pending) -> Result<Value, E
         pairs: symbol("@__pairs__"),
         script_safe: config[0].as_fixnum().is_some_and(|f| f & 1 != 0),
         ascii_only: config[0].as_fixnum().is_some_and(|f| f & 2 != 0),
+        tag_safe: config[0].as_fixnum().is_some_and(|f| f & 4 != 0),
+        indent_lines: config[0].as_fixnum().is_some_and(|f| f & 8 != 0),
         max_nesting,
         indent: layout(2),
         space: layout(3),
@@ -29650,6 +29995,10 @@ struct JsonGenerator {
     pairs: SymbolId,
     script_safe: bool,
     ascii_only: bool,
+    /// json 3's `script_safe`.
+    tag_safe: bool,
+    /// json 3's indentation, which only follows a newline.
+    indent_lines: bool,
     max_nesting: i64,
     indent: Option<Vec<u8>>,
     space: Option<Vec<u8>>,
@@ -29726,7 +30075,11 @@ impl JsonGenerator {
             return None;
         }
         out.push(b'"');
-        crate::json::escape(bytes, self.script_safe, self.ascii_only, out);
+        if self.tag_safe {
+            crate::json3::escape(bytes, self.ascii_only, out);
+        } else {
+            crate::json::escape(bytes, self.script_safe, self.ascii_only, out);
+        }
         out.push(b'"');
         Some(())
     }
@@ -29783,7 +30136,10 @@ impl JsonGenerator {
         Some(depth)
     }
 
-    fn indent(&self, depth: i64, out: &mut Vec<u8>) {
+    fn indent(&self, depth: i64, newline: &Option<Vec<u8>>, out: &mut Vec<u8>) {
+        if self.indent_lines && newline.is_none() {
+            return;
+        }
         if let Some(indent) = &self.indent {
             for _ in 0..depth {
                 out.extend_from_slice(indent);
@@ -29828,7 +30184,7 @@ impl JsonGenerator {
             if let Some(nl) = &self.object_nl {
                 out.extend_from_slice(nl);
             }
-            self.indent(depth, out);
+            self.indent(depth, &self.object_nl, out);
             if symbols {
                 // `Symbol#name`; one that is not ASCII is left to Ruby,
                 // which knows the encoding it was made in.
@@ -29851,7 +30207,7 @@ impl JsonGenerator {
         }
         if let Some(nl) = &self.object_nl {
             out.extend_from_slice(nl);
-            self.indent(depth - 1, out);
+            self.indent(depth - 1, &self.object_nl, out);
         }
         out.push(b'}');
         Some(())
@@ -29884,12 +30240,12 @@ impl JsonGenerator {
                     out.extend_from_slice(nl);
                 }
             }
-            self.indent(depth, out);
+            self.indent(depth, &self.array_nl, out);
             self.value(scope, element, depth, recursion + 1, out)?;
         }
         if let Some(nl) = &self.array_nl {
             out.extend_from_slice(nl);
-            self.indent(depth - 1, out);
+            self.indent(depth - 1, &self.array_nl, out);
         }
         out.push(b']');
         Some(())

@@ -23,6 +23,14 @@
 //! a different patch version is silent, a different minor version warns, and
 //! a different major version fails the install before anything is written,
 //! because the gem's Ruby half may expect a different primitive surface.
+//!
+//! `json` is shipped at two major versions, and the lock's pin picks the one
+//! an app gets ([`closest`]). The standard library's is json 2, which every
+//! program without a pin has. The Ruby half of json 3 is the packaged gem's,
+//! in the standard library's `gems/` and off the load path ([`Builtin::packaged`]).
+//! The GEM_HOME's `lib/` is empty for it too, since CRuby reads the same
+//! GEM_HOME and has a json of its own: activating the gem on Byru is what
+//! puts Byru's ahead of the standard library's (`lib/rubygems/defaults/byru.rb`).
 
 use std::path::{Path, PathBuf};
 
@@ -34,6 +42,34 @@ use crate::resolver::Spec;
 pub struct Builtin {
     pub name: &'static str,
     pub version: &'static str,
+    /// Whether its Ruby half is in `stdlib/gems/` rather than where every
+    /// program's `require` finds it.
+    pub packaged: bool,
+}
+
+impl Builtin {
+    /// Its version, to compare with a locked one.
+    pub fn version(&self) -> Version {
+        Version::new(self.version).expect("a built-in's version is a version")
+    }
+
+    /// The `lib/` of a [`Builtin::packaged`] one.
+    pub fn packaged_lib(&self) -> Option<PathBuf> {
+        let full_name = format!("{}-{}", self.name, self.version);
+        self.packaged
+            .then(|| crate::stdlib::gem_directory(&full_name))
+            .flatten()
+            .map(|dir| dir.join("lib"))
+    }
+}
+
+/// A built-in every program can require.
+const fn standard(name: &'static str, version: &'static str) -> Builtin {
+    Builtin {
+        name,
+        version,
+        packaged: false,
+    }
 }
 
 /// The built-in gems a lockfile's pin is substituted for, each at the version
@@ -58,67 +94,40 @@ pub struct Builtin {
 /// another version could not load here: its C half is a CRuby extension, and
 /// the backend it has for other engines needs the `ffi` gem, which is one too.
 pub const BUILTINS: &[Builtin] = &[
-    Builtin {
-        name: "bigdecimal",
-        version: "4.0.1",
-    },
-    Builtin {
-        name: "date",
-        version: "3.5.1",
-    },
-    Builtin {
-        name: "digest",
-        version: "3.2.1",
-    },
-    Builtin {
-        name: "etc",
-        version: "1.4.6",
-    },
-    Builtin {
-        name: "fcntl",
-        version: "1.3.0",
-    },
-    Builtin {
-        name: "fiddle",
-        version: "1.1.8",
-    },
-    Builtin {
-        name: "io-console",
-        version: "0.8.2",
-    },
+    standard("bigdecimal", "4.0.1"),
+    standard("date", "3.5.1"),
+    standard("digest", "3.2.1"),
+    standard("etc", "1.4.6"),
+    standard("fcntl", "1.3.0"),
+    standard("fiddle", "1.1.8"),
+    standard("io-console", "0.8.2"),
+    standard("json", "2.18.0"),
     Builtin {
         name: "json",
-        version: "2.18.0",
+        version: "3.3.2",
+        packaged: true,
     },
-    Builtin {
-        name: "openssl",
-        version: "4.0.2",
-    },
-    Builtin {
-        name: "prism",
-        version: "2.3.0",
-    },
-    Builtin {
-        name: "psych",
-        version: "5.3.1",
-    },
-    Builtin {
-        name: "stringio",
-        version: "3.2.0",
-    },
-    Builtin {
-        name: "strscan",
-        version: "3.1.6",
-    },
-    Builtin {
-        name: "zlib",
-        version: "3.2.3",
-    },
+    standard("openssl", "4.0.2"),
+    standard("prism", "2.3.0"),
+    standard("psych", "5.3.1"),
+    standard("stringio", "3.2.0"),
+    standard("strscan", "3.1.6"),
+    standard("zlib", "3.2.3"),
 ];
 
-/// The built-in gem named `name`, if Byru ships one.
-pub fn find(name: &str) -> Option<Builtin> {
-    BUILTINS.iter().copied().find(|b| b.name == name)
+/// Every version Byru ships of the gem named `name`, oldest first.
+pub fn versions(name: &str) -> impl Iterator<Item = Builtin> {
+    BUILTINS.iter().copied().filter(move |b| b.name == name)
+}
+
+/// The built-in that stands in for `locked` of the gem named `name`, if Byru
+/// ships that gem: the one of its major version, or the nearest when there is
+/// none, which [`skew`] then refuses: the next one up, or the newest.
+pub fn closest(name: &str, locked: &Version) -> Option<Builtin> {
+    versions(name)
+        .find(|b| skew(locked, &b.version()) != Skew::Major)
+        .or_else(|| versions(name).find(|b| b.version() > *locked))
+        .or_else(|| versions(name).last())
 }
 
 /// How far a locked version is from the built-in's.
@@ -158,12 +167,13 @@ pub fn skew(locked: &Version, shipped: &Version) -> Skew {
 /// The directory `gems/<full name>` is a copy of for a built-in: Byru's own,
 /// under its home, with an empty `lib/`, so the gem's require path is there
 /// and adds nothing to what `require` finds.
-pub fn gem_dir(home: &Path, builtin: Builtin) -> PathBuf {
+fn gem_dir(home: &Path, builtin: Builtin) -> PathBuf {
     home.join("builtin")
         .join(format!("{}-{}", builtin.name, builtin.version))
 }
 
-/// Make [`gem_dir`] and its `lib/`.
+/// The directory `gems/<full name>` is a copy of for a built-in, made if it
+/// is not there.
 pub fn make_gem_dir(home: &Path, builtin: Builtin) -> std::io::Result<PathBuf> {
     let dir = gem_dir(home, builtin);
     std::fs::create_dir_all(dir.join("lib"))?;
@@ -300,9 +310,24 @@ mod tests {
 
     #[test]
     fn only_the_listed_gems_are_built_ins() {
-        assert_eq!(find("json").map(|b| b.version), Some("2.18.0"));
-        assert_eq!(find("bigdecimal").map(|b| b.version), Some("4.0.1"));
-        assert_eq!(find("racc"), None);
+        let one = |name, locked| closest(name, &v(locked)).map(|b| b.version);
+        assert_eq!(one("bigdecimal", "4.0.1"), Some("4.0.1"));
+        assert_eq!(one("bigdecimal", "3.1.0"), Some("4.0.1"));
+        assert_eq!(one("racc", "1.8.1"), None);
+    }
+
+    #[test]
+    fn the_lock_picks_the_major_version_of_json() {
+        let json = |locked| closest("json", &v(locked)).unwrap();
+        assert_eq!(json("2.18.0").version, "2.18.0");
+        assert_eq!(json("2.9.1").version, "2.18.0");
+        assert_eq!(json("3.0.0.rc1").version, "3.3.2");
+        assert_eq!(json("3.3.2").version, "3.3.2");
+        assert!(json("3.3.2").packaged && !json("2.18.0").packaged);
+        for (neither, nearest) in [("1.8.6", "2.18.0"), ("4.0.0", "3.3.2")] {
+            assert_eq!(json(neither).version, nearest);
+            assert_eq!(skew(&v(neither), &json(neither).version()), Skew::Major);
+        }
     }
 
     #[test]
@@ -319,7 +344,7 @@ mod tests {
             required_rubygems_version: Requirement::default(),
             checksum: None,
         };
-        let yaml = gemspec_yaml(&spec, find("json").unwrap());
+        let yaml = gemspec_yaml(&spec, closest("json", &spec.version).unwrap());
         let loaded = crate::gem_spec::from_yaml(yaml.as_bytes()).unwrap();
         loaded.verify().unwrap();
         assert_eq!(loaded.full_name().unwrap(), "json-2.19.1");

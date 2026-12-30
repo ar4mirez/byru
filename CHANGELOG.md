@@ -64,6 +64,17 @@ reads.
 
 ### Added
 
+- **An app whose lockfile names json 3 installs and runs**
+  ([#131](https://github.com/ar4mirez/byru/issues/131)). `rails new` locks
+  json 3, and `byru install` stopped there, the built-in json being 2.18.0. Byru
+  now has json 3.3.2 beside it, and an app gets the major version its lockfile
+  names, with that version's behavior: json 3 refuses duplicate keys, comments
+  and unknown options unless told otherwise, has `JSON::ResumableParser`,
+  `sort_keys`, `rfc8785` and `ParserError#json_path`, and no longer has
+  `create_additions`. An app that locks json 2, and a program with no lockfile,
+  run 2.18.0 as before. Another json 3 installs with a warning that 3.3.2 runs
+  in its place. json 4 is refused.
+
 - **Regexps in UTF-16 and UTF-32, and matches with no step limit**
   ([#130](https://github.com/ar4mirez/rosicler/issues/130)). A pattern in
   UTF-16LE, UTF-16BE, UTF-32LE or UTF-32BE matches a String in that encoding,

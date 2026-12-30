@@ -44,6 +44,11 @@ at the release Ruby bundles. Its C half is Byru's lib/bigdecimal/byru.rb,
 embedded in the binary. One file is patched: bigdecimal.rb requires
 bigdecimal/byru in place of bigdecimal.so when RUBY_ENGINE is "byru".
 
+Beside it, in gems/, the packaged gem json 3's lib/ and licenses, verbatim:
+what an app whose lockfile names json 3 loads in place of json.rb and json/.
+It is on the load path only once such an app activates json.
+Its C half is Byru's lib/json/byru/, embedded in the binary.
+
 In place of Ruby's own prism.rb and prism/, the prism gem's lib/. Its C
 library is in the repository's crates/byru-parse/vendor/prism/, from the same
 package, and its extension is lib/prism/prism.rb, embedded in the binary. Its prism.gemspec is in prism/, where ruby/ruby
@@ -60,6 +65,10 @@ FFI backend, which is left out.
     tag       v2.18.0
     commit    1cdd2122d537d93b32d554dd013f607148291ba4
     files     json.rb, json/
+
+    upstream  https://rubygems.org/downloads/json-3.3.2.gem
+    sha256    c0bb984ea82012f44b89384d10769b0898030c1068acc5f1cd1b4f2d7ff17759
+    files     gems/json-3.3.2/
 
     upstream  https://github.com/ruby/io-console.git
     tag       v0.8.2
@@ -91,9 +100,9 @@ FFI backend, which is left out.
 
 Licenses are upstream's, in LICENSE/. LEGAL records the per-file terms for the
 files here from ruby/ruby that are not under Ruby's own license; each gem's own
-are in LICENSE/<gem>/.
+are in LICENSE/<gem>/, or beside its lib/ in gems/.
 
 Do not edit anything under stdlib/ by hand. CI diffs this tree against the tags
 above and fails on any difference. To update, edit RUBY_TAG, WEBRICK_TAG,
-JSON_TAG, IO_CONSOLE_TAG, OPENSSL_TAG, PSYCH_TAG, PRISM_VERSION,
-FIDDLE_VERSION or BIGDECIMAL_VERSION in scripts/vendor-stdlib.sh and run it.
+JSON_TAG, JSON3_VERSION, IO_CONSOLE_TAG, OPENSSL_TAG, PSYCH_TAG,
+PRISM_VERSION, FIDDLE_VERSION or BIGDECIMAL_VERSION in scripts/vendor-stdlib.sh and run it.

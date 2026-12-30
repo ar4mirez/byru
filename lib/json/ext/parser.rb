@@ -22,6 +22,15 @@
 # seen any value, where the C parser has already called it on every value
 # before the error. Only a proc with side effects can tell. The upgrade is a
 # native that calls back into Ruby as it parses.
+#
+# An app that locks json 3 has that major's Ruby half, and the parser it was
+# written for is another file.
+require "json/common"
+if JSON::VERSION.start_with?("3.")
+  require "json/byru/parser3"
+  return
+end
+
 module JSON
   module Ext
     class ParserConfig

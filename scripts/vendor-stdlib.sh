@@ -68,7 +68,15 @@
 # Byru's `lib/bigdecimal/byru.rb`, embedded, which `bigdecimal.rb` is
 # patched to load (see `patch_bigdecimal`).
 #
-# To bump: edit RUBY_TAG, WEBRICK_TAG, JSON_TAG, IO_CONSOLE_TAG, OPENSSL_TAG,
+# json is here twice. An app whose lockfile names json 3 gets that major
+# version, whose Ruby half is not the one Ruby bundles, so the packaged gem's
+# `lib/` and its licenses are in `gems/json-<version>/`, unmodified and off
+# the load path until such an app activates json
+# (`lib/rubygems/defaults/byru.rb`). Its C half is Byru's
+# `lib/json/byru/`, embedded.
+#
+# To bump: edit RUBY_TAG, WEBRICK_TAG, JSON_TAG, JSON3_VERSION (with
+# JSON3_SHA256, and the version in `builtin_gem.rs`), IO_CONSOLE_TAG, OPENSSL_TAG,
 # PSYCH_TAG, PRISM_VERSION (with PRISM_SHA256), FIDDLE_VERSION (with
 # FIDDLE_SHA256) or BIGDECIMAL_VERSION (with BIGDECIMAL_SHA256), run this
 # script, commit `stdlib/` and `crates/byru-parse/vendor/` in their own
@@ -88,6 +96,11 @@ WEBRICK_REPO="https://github.com/ruby/webrick.git"
 # built-in is the version Byru claims to be.
 JSON_TAG="v2.18.0"
 JSON_REPO="https://github.com/ruby/json.git"
+# The json an app that locks json 3 gets, and the package's SHA-256 as
+# rubygems.org publishes it.
+JSON3_VERSION="3.3.2"
+JSON3_SHA256="c0bb984ea82012f44b89384d10769b0898030c1068acc5f1cd1b4f2d7ff17759"
+JSON3_URL="https://rubygems.org/downloads/json-$JSON3_VERSION.gem"
 # The io-console Ruby 4.0 bundles (its gemspec in ext/io/console at RUBY_TAG).
 IO_CONSOLE_TAG="v0.8.2"
 IO_CONSOLE_REPO="https://github.com/ruby/io-console.git"
@@ -215,6 +228,9 @@ fetch_gem psych "$PSYCH_REPO" "$PSYCH_TAG" "${PSYCH_LICENSES[@]}"
 psych_sha="$(git -C "$work/psych" rev-parse 'FETCH_HEAD^{commit}')"
 rm "$work/psych/lib/psych_jars.rb"
 
+# json 3 is under the same terms, with the same files to say so.
+JSON3_FILES=(lib COPYING BSDL LEGAL)
+
 # prism is MIT-licensed. A `.gem` is a tar of a gzipped `data.tar.gz`; only
 # its `lib/`, `src/`, `include/`, `prism.gemspec` and license are wanted.
 PRISM_LICENSES=(LICENSE.md)
@@ -235,6 +251,11 @@ fetch_package() {
     exit 1
   fi
 }
+
+echo "fetching json $JSON3_VERSION from rubygems.org"
+fetch_package json3 "$JSON3_URL" "$JSON3_SHA256"
+tar -xf "$work/json3-gem/json3.gem" -C "$work/json3-gem" data.tar.gz
+tar -xzf "$work/json3-gem/data.tar.gz" -C "$work/json3" "${JSON3_FILES[@]}"
 
 echo "fetching prism $PRISM_VERSION from rubygems.org"
 fetch_package prism "$PRISM_URL" "$PRISM_SHA256"
@@ -438,6 +459,13 @@ rm -rf "$staged/prism.rb" "$staged/prism"
 lay_over prism "${PRISM_LICENSES[@]}"
 lay_over fiddle "${FIDDLE_LICENSES[@]}"
 lay_over bigdecimal "${BIGDECIMAL_LICENSES[@]}"
+# Beside the library rather than laid over it.
+if [[ -e "$staged/gems" ]]; then
+  echo "::error::ruby/ruby's lib/ has a gems/, which would clash with the packaged gems" >&2
+  exit 1
+fi
+mkdir -p "$staged/gems"
+cp -R "$work/json3" "$staged/gems/json-$JSON3_VERSION"
 cat > "$staged/UPSTREAM" <<EOF
 Ruby's pure-Ruby standard library, vendored verbatim but for the patches below.
 
@@ -485,6 +513,11 @@ at the release Ruby bundles. Its C half is Byru's lib/bigdecimal/byru.rb,
 embedded in the binary. One file is patched: bigdecimal.rb requires
 bigdecimal/byru in place of bigdecimal.so when RUBY_ENGINE is "byru".
 
+Beside it, in gems/, the packaged gem json 3's lib/ and licenses, verbatim:
+what an app whose lockfile names json 3 loads in place of json.rb and json/.
+It is on the load path only once such an app activates json.
+Its C half is Byru's lib/json/byru/, embedded in the binary.
+
 In place of Ruby's own prism.rb and prism/, the prism gem's lib/. Its C
 library is in the repository's crates/byru-parse/vendor/prism/, from the same
 package, and its extension is lib/prism/prism.rb, embedded in the binary. Its prism.gemspec is in prism/, where ruby/ruby
@@ -501,6 +534,10 @@ FFI backend, which is left out.
     tag       $JSON_TAG
     commit    $json_sha
     files     json.rb, json/
+
+    upstream  $JSON3_URL
+    sha256    $JSON3_SHA256
+    files     gems/json-$JSON3_VERSION/
 
     upstream  $IO_CONSOLE_REPO
     tag       $IO_CONSOLE_TAG
@@ -532,12 +569,12 @@ FFI backend, which is left out.
 
 Licenses are upstream's, in LICENSE/. LEGAL records the per-file terms for the
 files here from ruby/ruby that are not under Ruby's own license; each gem's own
-are in LICENSE/<gem>/.
+are in LICENSE/<gem>/, or beside its lib/ in gems/.
 
 Do not edit anything under stdlib/ by hand. CI diffs this tree against the tags
 above and fails on any difference. To update, edit RUBY_TAG, WEBRICK_TAG,
-JSON_TAG, IO_CONSOLE_TAG, OPENSSL_TAG, PSYCH_TAG, PRISM_VERSION,
-FIDDLE_VERSION or BIGDECIMAL_VERSION in scripts/vendor-stdlib.sh and run it.
+JSON_TAG, JSON3_VERSION, IO_CONSOLE_TAG, OPENSSL_TAG, PSYCH_TAG,
+PRISM_VERSION, FIDDLE_VERSION or BIGDECIMAL_VERSION in scripts/vendor-stdlib.sh and run it.
 EOF
 
 if $check_only; then
@@ -547,9 +584,9 @@ if $check_only; then
   # place to add one, with the reason next to it.
   if diff -r -q "$staged" "$stdlib" && diff -r -q "$staged_c" "$prism_c"; then
     files="$(find "$stdlib" -name '*.rb' | wc -l | tr -d ' ')"
-    echo "stdlib/ matches ruby/ruby $RUBY_TAG, ruby/webrick $WEBRICK_TAG, ruby/json $JSON_TAG, ruby/io-console $IO_CONSOLE_TAG, ruby/openssl $OPENSSL_TAG, ruby/psych $PSYCH_TAG, prism $PRISM_VERSION, fiddle $FIDDLE_VERSION and bigdecimal $BIGDECIMAL_VERSION ($files .rb files)"
+    echo "stdlib/ matches ruby/ruby $RUBY_TAG, ruby/webrick $WEBRICK_TAG, ruby/json $JSON_TAG, json $JSON3_VERSION, ruby/io-console $IO_CONSOLE_TAG, ruby/openssl $OPENSSL_TAG, ruby/psych $PSYCH_TAG, prism $PRISM_VERSION, fiddle $FIDDLE_VERSION and bigdecimal $BIGDECIMAL_VERSION ($files .rb files)"
   else
-    echo "::error::stdlib/ or crates/byru-parse/vendor/prism/ has drifted from ruby/ruby $RUBY_TAG ($sha), ruby/webrick $WEBRICK_TAG, ruby/json $JSON_TAG, ruby/io-console $IO_CONSOLE_TAG, ruby/openssl $OPENSSL_TAG, ruby/psych $PSYCH_TAG, prism $PRISM_VERSION, fiddle $FIDDLE_VERSION or bigdecimal $BIGDECIMAL_VERSION" >&2
+    echo "::error::stdlib/ or crates/byru-parse/vendor/prism/ has drifted from ruby/ruby $RUBY_TAG ($sha), ruby/webrick $WEBRICK_TAG, ruby/json $JSON_TAG, json $JSON3_VERSION, ruby/io-console $IO_CONSOLE_TAG, ruby/openssl $OPENSSL_TAG, ruby/psych $PSYCH_TAG, prism $PRISM_VERSION, fiddle $FIDDLE_VERSION or bigdecimal $BIGDECIMAL_VERSION" >&2
     echo "run scripts/vendor-stdlib.sh and commit the result" >&2
     exit 1
   fi
@@ -560,5 +597,5 @@ else
   mkdir -p "$(dirname "$prism_c")"
   mv "$staged_c" "$prism_c"
   files="$(find "$stdlib" -name '*.rb' | wc -l | tr -d ' ')"
-  echo "vendored ruby/ruby $RUBY_TAG, ruby/webrick $WEBRICK_TAG, ruby/json $JSON_TAG, ruby/io-console $IO_CONSOLE_TAG, ruby/openssl $OPENSSL_TAG, ruby/psych $PSYCH_TAG, prism $PRISM_VERSION, fiddle $FIDDLE_VERSION and bigdecimal $BIGDECIMAL_VERSION into stdlib/ ($files .rb files)"
+  echo "vendored ruby/ruby $RUBY_TAG, ruby/webrick $WEBRICK_TAG, ruby/json $JSON_TAG, json $JSON3_VERSION, ruby/io-console $IO_CONSOLE_TAG, ruby/openssl $OPENSSL_TAG, ruby/psych $PSYCH_TAG, prism $PRISM_VERSION, fiddle $FIDDLE_VERSION and bigdecimal $BIGDECIMAL_VERSION into stdlib/ ($files .rb files)"
 fi

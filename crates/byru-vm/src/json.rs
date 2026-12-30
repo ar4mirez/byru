@@ -883,7 +883,7 @@ impl<V: Copy> Parser<'_, V> {
 
 /// `convert_UTF32_to_UTF8`: a code point as UTF-8, surrogates included, as
 /// the C parser writes them.
-fn utf8(ch: u32, out: &mut Vec<u8>) {
+pub(crate) fn utf8(ch: u32, out: &mut Vec<u8>) {
     if ch <= 0x7F {
         out.push(ch as u8);
     } else if ch <= 0x07FF {
@@ -905,7 +905,7 @@ fn utf8(ch: u32, out: &mut Vec<u8>) {
 
 /// A number's text as `rb_cstr_to_dbl` reads it: correctly rounded, the
 /// grammar having already checked it is a JSON number.
-fn decimal(text: &[u8]) -> f64 {
+pub(crate) fn decimal(text: &[u8]) -> f64 {
     std::str::from_utf8(text)
         .ok()
         .and_then(|s| s.parse::<f64>().ok())

@@ -1323,11 +1323,12 @@ impl Session {
         // a major version apart fails the install as it was.
         let (builtins, to_install): (Vec<Spec>, Vec<Spec>) = to_fetch
             .into_iter()
-            .partition(|s| builtin_gem::find(&s.name).is_some());
+            .partition(|s| builtin_gem::closest(&s.name, &s.version).is_some());
         let mut refused = false;
         let mut gemspecs = Vec::with_capacity(builtins.len());
         for spec in &builtins {
-            let builtin = builtin_gem::find(&spec.name).expect("partitioned on it");
+            let builtin =
+                builtin_gem::closest(&spec.name, &spec.version).expect("partitioned on it");
             match gem_spec::from_yaml(builtin_gem::gemspec_yaml(spec, builtin).as_bytes()).and_then(
                 |s| {
                     s.verify()
@@ -1341,9 +1342,7 @@ impl Session {
                     refused = true;
                 }
             }
-            let shipped = gem_version::Version::new(builtin.version)
-                .expect("a built-in's version is a version");
-            match builtin_gem::skew(&spec.version, &shipped) {
+            match builtin_gem::skew(&spec.version, &builtin.version()) {
                 builtin_gem::Skew::Patch => {}
                 builtin_gem::Skew::Minor => eprintln!(
                     "byru: {}: warning: {lock_name} pins {} {}, and Byru runs its built-in {} \
@@ -1355,6 +1354,9 @@ impl Session {
                     builtin.version
                 ),
                 builtin_gem::Skew::Major => {
+                    let shipped: Vec<_> = builtin_gem::versions(&spec.name)
+                        .map(|b| b.version)
+                        .collect();
                     self.fail(format!(
                         "{lock_name} pins {} {}, and Byru's built-in {} is {}: a different major \
                          version, whose Ruby half may expect other primitives than Byru's; \
@@ -1362,7 +1364,7 @@ impl Session {
                         spec.name,
                         version_of(spec),
                         builtin.name,
-                        builtin.version,
+                        shipped.join(" or "),
                         spec.name,
                         format!("~> {}", builtin.version)
                     ));
@@ -1374,7 +1376,8 @@ impl Session {
             return Err(Stop(ExitCode::FAILURE));
         }
         for (spec, gemspec) in builtins.iter().zip(gemspecs) {
-            let builtin = builtin_gem::find(&spec.name).expect("partitioned on it");
+            let builtin =
+                builtin_gem::closest(&spec.name, &spec.version).expect("partitioned on it");
             let gem_dir = builtin_gem::make_gem_dir(&self.home, builtin)
                 .and_then(std::path::absolute)
                 .map_err(|err| self.fail(format!("{}: {err}", spec.full_name())))?;
@@ -1631,6 +1634,11 @@ impl Session {
         // and the standard library hold now.
         let mut roots = report.require_dirs.clone();
         roots.extend(crate::stdlib::directory());
+        roots.extend(
+            builtins
+                .iter()
+                .filter_map(|spec| builtin_gem::closest(&spec.name, &spec.version)?.packaged_lib()),
+        );
         let map = self
             .root
             .join(".byru")
@@ -2025,7 +2033,7 @@ const SUBSTITUTIONS: &str = "substitutions.json";
 /// Written every time, so it is what this install did.
 fn write_substitutions(root: &Path, builtins: &[Spec], natives: &[Native]) -> std::io::Result<()> {
     let builtin = builtins.iter().filter_map(|spec| {
-        let builtin = builtin_gem::find(&spec.name)?;
+        let builtin = builtin_gem::closest(&spec.name, &spec.version)?;
         Some((
             spec.full_name(),
             serde_json::json!({

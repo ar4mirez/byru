@@ -4,8 +4,9 @@
 //! `~/.byru/stdlib/<version>-<digest>/` (`$BYRU_HOME` in place of
 //! `~/.byru` when set): the library in its `lib/`, which every run puts on
 //! `$LOAD_PATH` after the program's own `-I` and `RUBYLIB` ones, where CRuby
-//! has its `rubylibdir`, and Bundler's executable in its `libexec/`, where
-//! Bundler looks for it (#71). The digest is the archive's, so a binary
+//! has its `rubylibdir`, Bundler's executable in its `libexec/`, where
+//! Bundler looks for it (#71), and in its `gems/` the built-in gems whose
+//! Ruby half only an app that locks them loads ([`gem_directory`]). The digest is the archive's, so a binary
 //! never reads a copy another build extracted.
 //!
 //! First runs may race, so a copy is written to a directory of its own and
@@ -31,6 +32,12 @@ pub fn directory() -> Option<PathBuf> {
         Ok(()) => Some(target.join("lib")),
         Err(_) => target.is_dir().then(|| target.join("lib")),
     }
+}
+
+/// Where the extracted `stdlib/gems/<full_name>/` is.
+pub fn gem_directory(full_name: &str) -> Option<PathBuf> {
+    let dir = directory()?.with_file_name("gems").join(full_name);
+    dir.is_dir().then_some(dir)
 }
 
 fn extract(root: &Path, target: &Path) -> std::io::Result<()> {

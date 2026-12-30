@@ -733,6 +733,10 @@ pub enum Native {
     /// `[value, failure, warnings]` for `lib/json/ext/parser.rb` to raise and
     /// warn from; `flags` and `marks` are described there.
     JsonParse,
+    /// `Kernel#__json_run__(source, state, max_nesting, flags)`: json 3's
+    /// parser, `json3.rs`, from where `state` says it stopped or from the
+    /// start, up to the next thing `lib/json/byru/parser3.rb` has to do.
+    JsonRun,
     /// `Kernel#__json_where__(source, offset)`: `[line, column, fragment]`
     /// for byte `offset` of `source`, as json's parser reports a position,
     /// for an error the Ruby half raises over an object it built itself.
