@@ -389,6 +389,8 @@ struct Call {
     /// Both measured on ruby 4.0.6. A block takes the value from the frame it
     /// was written in — the one its `home` link already names — and a method
     /// body starts public, which is the whole difference between those lines.
+    /// Read it through [`default_at`], which finds the body of a block whose
+    /// home is not the body it was written in.
     scope_default: ScopeDefault,
     /// The lexical scope this frame's code was written in: the enclosing
     /// `class`/`module` chain, which is what a bare constant resolves against.
