@@ -13,7 +13,7 @@
 //! The GEM_HOME gets the locked identity, as a Byru-native substitute's
 //! would: `specifications/<full name>.gemspec` with the locked name, version
 //! and platform and the lockfile's runtime dependencies, no extensions and no
-//! executables, and `gems/<full name>` a symlink to a directory of Byru's
+//! executables, and `gems/<full name>` a copy of a directory of Byru's
 //! own whose `lib/` is empty. `Bundler.setup` therefore finds the gem the lock
 //! names and activates it, and `require` finds the built-in where it always
 //! does: an embedded `lib/<name>.rb` before the load path, the standard
@@ -145,7 +145,7 @@ pub fn skew(locked: &Version, shipped: &Version) -> Skew {
     }
 }
 
-/// The directory `gems/<full name>` leads to for a built-in: Byru's own,
+/// The directory `gems/<full name>` is a copy of for a built-in: Byru's own,
 /// under its home, with an empty `lib/`, so the gem's require path is there
 /// and adds nothing to what `require` finds.
 pub fn gem_dir(home: &Path, builtin: Builtin) -> PathBuf {

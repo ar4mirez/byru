@@ -194,9 +194,14 @@ puts Gem.loaded_specs.values.reject { |s| s.name == "bundler" }.map(&:full_name)
         ok(&out, "byru run -e")
     }
 
-    /// Where `gems/<full name>` in the GEM_HOME leads.
+    /// The directory `gems/<full name>` in the GEM_HOME is a copy of, by its
+    /// marker.
     fn link_target(&self, full_name: &str) -> PathBuf {
-        fs::read_link(self.gem_home().join("gems").join(full_name)).unwrap()
+        let dir = self.gem_home().join("gems").join(full_name);
+        assert!(!dir.is_symlink());
+        let marker = fs::read_to_string(dir.join(".byru-gem")).unwrap();
+        let from = marker.lines().find_map(|line| line.strip_prefix("from "));
+        PathBuf::from(from.expect("the marker names what was copied"))
     }
 
     /// The names under one of the GEM_HOME's directories.
@@ -283,7 +288,7 @@ fn a_listed_gem_is_installed_as_its_substitute_and_the_lock_is_untouched() {
     assert_eq!(sandbox.read("Gemfile.lock"), lock, "the lockfile changed");
     assert_eq!(sandbox.read(".byru/substitutions.json"), WIDGET_SUBSTITUTED);
 
-    // The substitute, under the locked identity: `widget-1.0.0` leads to
+    // The substitute, under the locked identity: `widget-1.0.0` has
     // widget-byru 1.0.0.2's files, and nothing is named widget-byru.
     let sha = checksum("widget-byru", "1.0.0.2");
     assert!(

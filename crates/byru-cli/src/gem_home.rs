@@ -1,5 +1,5 @@
-//! A project's GEM_HOME, linked from the global store (#82,
-//! docs/package-manager.md, "Global store").
+//! A project's GEM_HOME, made from the global store (#82,
+//! docs/package-manager.md, "GEM_HOME").
 //!
 //! `.byru/gem_home/` is laid out as `gem install --install-dir` lays one
 //! out, so `Gem::Specification`, `Bundler.setup` and every gem-aware library
@@ -7,43 +7,57 @@
 //!
 //! ```text
 //! build_info/ cache/ doc/ extensions/ plugins/   Gem.ensure_gem_subdirectories
-//! gems/<full name>               a symlink to the store entry's gem/, or to
-//!                                a git or path gem's directory (#88)
+//! gems/<full name>               a copy of the store entry's gem/ (gem_dir.rs),
+//!                                or a symlink to a path gem's directory, or to
+//!                                a git gem's in bundler/gems/ (#88)
 //! specifications/<full name>.gemspec
 //!                                a real file: Gem::Installer#write_spec's text
 //! bin/<executable>               Gem::Installer#app_script_text, run by byru
-//! bundler/gems/<base>-<rev>      a symlink to a git source's checkout, where
-//!                                Bundler looks for it (link_checkouts)
+//! bundler/gems/<base>-<rev>      a copy of a git source's checkout, where
+//!                                Bundler looks for it
 //! ruby/<ver>/, byru/<ver>/       where Bundler reads it (scope_view)
+//! .byru-links, .byru-lock        the symlinks in gems/ Byru made; the lock an
+//!                                install holds
 //! ```
 //!
-//! Linking is idempotent: what is already right is left alone (a warm
-//! install writes nothing), and what a previous link made for a gem no
-//! longer asked for is removed. Nothing it did not make is touched: a
-//! symlink in `gems/` is a link's, as `gem install` makes directories
-//! there, and nothing else is removed but the gemspec and stubs it wrote. Every
-//! file and symlink is made beside its place and renamed into it, so a
-//! reader never sees half of one. Every gem's gemspec is read before
-//! anything is written, so a gem RubyGems would refuse leaves the GEM_HOME
-//! as it was.
+//! A gem is a real directory, so `require`, which records a file under its
+//! real path as CRuby does, records it under `Gem.path`.
 //!
-//! Two differences from `gem install`, both because the store already holds
-//! what they would: `cache/` is left empty, since the `.gem` is not kept once
-//! unpacked, and a gem's own files are shared through the symlink rather than
-//! copied. And extensions are not built (`byru install` links the built-in
-//! gems in place of theirs, #83, and a listed gem's Byru-native substitute
-//! in place of it, #112, each as a [`LocalLink`]). `byru install` fails on
-//! a stored gem that has some ([`unbuilt_extensions`], #898); elsewhere (`byru
-//! fetch --gem-home`, `byru x`, a git or path gem) such a gem is linked with a
-//! warning, and RubyGems will say its extensions are not built.
+//! Linking is idempotent: what is already right is left alone (a warm
+//! install writes nothing, and reads one small file per gem to know), and
+//! what a previous link made for a gem no longer asked for is removed.
+//! Nothing it did not make is touched: a directory is a link's when it has
+//! its marker (`gem_dir::MARKER`), a symlink in `gems/` when `.byru-links` has
+//! it, and nothing else is removed but the gemspec and stubs it wrote. A
+//! marked directory goes with whatever was changed in it, as RubyGems and
+//! Bundler remove one. Every directory, file and symlink is made beside its
+//! place and renamed into it, so a reader never sees half of one, and
+//! every directory is complete before the first is renamed. Every gem's
+//! gemspec is read before anything is written, so a gem RubyGems would
+//! refuse leaves the GEM_HOME as it was.
+//!
+//! A GEM_HOME from before gems were copied has symlinks for all its gems and
+//! no `.byru-links`. Until a link that succeeds writes one, every symlink in
+//! `gems/` is Byru's, as it was then, so a link stopped halfway is finished
+//! by the next.
+//!
+//! A difference from `gem install`: `cache/` is left empty, since the store
+//! does not keep the `.gem` once unpacked. And extensions are not built (`byru
+//! install` puts the built-in gems in place of theirs, #83, and a listed gem's
+//! Byru-native substitute in place of it, #112, each as a [`LocalLink`]).
+//! `byru install` fails on a stored gem that has some
+//! ([`unbuilt_extensions`], #898); elsewhere (`byru fetch --gem-home`, `byru
+//! x`, a git or path gem) such a gem is linked with a warning, and RubyGems
+//! will say its extensions are not built.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt;
 use std::fs;
 use std::io;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 
+use crate::gem_dir::{self, Found, Marker};
 use crate::gem_spec;
 use crate::gem_store::{self, GemId};
 
@@ -67,6 +81,15 @@ const SUBDIRECTORIES: [&str; 8] = [
 /// Names a file or symlink is made under before it is renamed into place.
 const TMP_PREFIX: &str = ".byru-tmp-";
 
+/// The symlinks in `gems/` that Byru made, as JSON: each full name and the
+/// symlink's text, or both texts while a link replaces one with the other.
+const LINKS: &str = ".byru-links";
+
+/// The file an install locks while it writes.
+const LOCK: &str = ".byru-lock";
+
+type Links = BTreeMap<String, BTreeSet<String>>;
+
 #[derive(Debug)]
 pub enum Error {
     /// The stored gemspec is one RubyGems would refuse to load.
@@ -79,7 +102,7 @@ pub enum Error {
         gem: String,
         metadata: String,
     },
-    /// Something not made by a link is where a link would go.
+    /// Something Byru did not make is where a gem would go.
     Occupied(PathBuf),
     /// A git or path gem's gemspec is one RubyGems would refuse.
     Local {
@@ -98,7 +121,7 @@ impl fmt::Display for Error {
             }
             Error::Occupied(path) => write!(
                 f,
-                "{}: already there, and not a link Byru made",
+                "{}: already there, and Byru did not make it, so it is not replaced; move it away to install",
                 path.display()
             ),
             Error::Local { gem, message } => write!(f, "{gem}: {message}"),
@@ -112,7 +135,7 @@ impl std::error::Error for Error {}
 /// What linking one gem did.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
-    /// Something was written: the link, the gemspec or a bin stub.
+    /// Something was written: the gem, its gemspec or a bin stub.
     Linked,
     /// Everything was already in place.
     Current,
@@ -135,7 +158,7 @@ pub struct Report {
     pub removed: Vec<String>,
     /// What RubyGems would warn about, and what Byru does not do yet.
     pub warnings: Vec<String>,
-    /// Each gem's `full_require_paths`, in the store, in order: what the
+    /// Each gem's `full_require_paths`, as real paths, in order: what the
     /// require map lists (#66).
     pub require_dirs: Vec<PathBuf>,
     /// Each gem asked for, by name, with the executables it has a stub for,
@@ -146,19 +169,41 @@ pub struct Report {
 /// One gem ready to link: everything read and generated, nothing written.
 struct Plan {
     full_name: String,
-    gem_dir: PathBuf,
+    place: Place,
     gemspec: String,
     stubs: Vec<(String, String)>,
 }
 
-/// A gem of a git or path source (#88), linked where its source has it: its
-/// gemspec evaluated, so nothing of it is read from a store entry.
+/// What a gem or a checkout is in the GEM_HOME.
+enum Place {
+    /// A copy of the directory `from`, these files of it made executable.
+    Copy {
+        from: PathBuf,
+        executables: Vec<PathBuf>,
+    },
+    /// A symlink with this text.
+    Link(PathBuf),
+}
+
+/// A directory or symlink to put at `at`, and what is there now.
+struct Change<'a> {
+    at: PathBuf,
+    place: &'a Place,
+    found: Found,
+}
+
+/// A gem whose gemspec is given rather than read from a store entry: one of
+/// a git or path source (#88), a built-in's stand-in (#83) or a substitute
+/// (#112).
 #[derive(Debug, Clone)]
 pub struct LocalLink {
     pub full_name: String,
     pub name: String,
-    /// `full_gem_path`: the directory of its gemspec.
+    /// The directory of its gemspec.
     pub gem_dir: PathBuf,
+    /// Whether `gem_dir` is Byru's own and is copied. A path gem is read
+    /// where it is, and a git gem in its checkout's copy.
+    pub copied: bool,
     /// `to_ruby_for_cache`, written to `specifications/`.
     pub gemspec: String,
     pub require_paths: Vec<String>,
@@ -185,22 +230,32 @@ pub fn unbuilt_extensions(gems: &[(GemId, PathBuf)]) -> Result<Vec<String>, Erro
     Ok(unbuilt)
 }
 
-/// Link each stored gem, given with its store entry, into `home`, and remove
+/// Put each stored gem, given with its store entry, into `home`, and remove
 /// what an earlier link made for gems not given.
 pub fn link(home: &Path, gems: &[(GemId, PathBuf)]) -> Result<Report, Error> {
-    link_all(home, gems, &[])
+    link_all(home, gems, &[], &[])
 }
 
-/// [`link`], with the gems of git and path sources beside the stored ones:
-/// `gems/<full name>` leads to the gem's own directory, so a path gem is
-/// read where it is and never copied.
+/// [`link`], with the gems of git and path sources, the built-ins and the
+/// substitutes beside the stored ones, and each git source's checkout, given
+/// with the name Bundler gives it (`<base name>-<12 digits of the revision>`,
+/// `Source::Git#install_path`): it is copied to `bundler/gems/`, where
+/// Bundler reading this GEM_HOME looks for the one it would have made, and
+/// its gems are symlinks into the copy. A checkout Bundler itself made there
+/// is left alone, and used. Sources that differ only in their glob, ref or
+/// submodules have one name, and so one directory: the first checkout given
+/// with it is the one copied. A path gem is read where it is, through a
+/// symlink.
 pub fn link_all(
     home: &Path,
     gems: &[(GemId, PathBuf)],
     local: &[LocalLink],
+    checkouts: &[(String, PathBuf)],
 ) -> Result<Report, Error> {
     let mut report = Report::default();
     let mut plans = Vec::new();
+    let gems_dir = home.join("gems");
+    let checkouts_dir = home.join(BUNDLER_DIR).join("gems");
     for (id, entry) in gems {
         let spec = read_spec(id, entry)?;
         let gem = id.full_name();
@@ -218,30 +273,19 @@ pub fn link_all(
             });
         }
         let gemspec = spec.to_ruby_for_cache().map_err(spec_error)?;
-        let gem_dir = entry.join("gem");
+        let from = entry.join("gem");
         for path in spec.require_paths().map_err(spec_error)? {
-            report.require_dirs.push(gem_dir.join(path));
+            report
+                .require_dirs
+                .push(gems_dir.join(&full_name).join(path));
         }
         let name = spec.name().map_err(spec_error)?;
         let bindir = spec.bindir().map_err(spec_error)?;
-        let mut stubs = Vec::new();
-        for exe in spec.executables().map_err(spec_error)? {
-            let bin_path = match &bindir {
-                Some(dir) => gem_dir.join(dir).join(&exe),
-                None => gem_dir.join(&exe),
-            };
-            // `Gem::Installer#generate_bin` skips an executable the gem does
-            // not have.
-            if !bin_path.exists() || !inside(&bin_path, &gem_dir) {
-                continue;
-            }
-            make_executable(&bin_path)?;
-            stubs.push((exe.clone(), app_script_text(byru_vm::ENGINE, &name, &exe)));
-        }
-        report.executables.push((
-            name.clone(),
-            stubs.iter().map(|(exe, _)| exe.clone()).collect(),
-        ));
+        let listed = spec.executables().map_err(spec_error)?;
+        let (stubs, executables) = stubs(&name, bindir.as_deref(), &listed, &from);
+        report
+            .executables
+            .push((name, stubs.iter().map(|(exe, _)| exe.clone()).collect()));
         if !spec.extensions().map_err(spec_error)?.is_empty() {
             report.warnings.push(format!(
                 "{full_name} has extensions, which Byru does not build: RubyGems will not activate it"
@@ -249,30 +293,56 @@ pub fn link_all(
         }
         plans.push(Plan {
             full_name,
-            gem_dir,
+            place: Place::Copy { from, executables },
             gemspec,
             stubs,
         });
     }
-    for gem in local {
-        let gem_dir = gem.gem_dir.clone();
-        for path in &gem.require_paths {
-            report.require_dirs.push(gem_dir.join(path));
-        }
-        let mut stubs = Vec::new();
-        for exe in &gem.executables {
-            let bin_path = match &gem.bindir {
-                Some(dir) => gem_dir.join(dir).join(exe),
-                None => gem_dir.join(exe),
+    let mut names = HashSet::new();
+    let copied_checkouts: Vec<(&str, Place)> = checkouts
+        .iter()
+        .filter(|(name, _)| names.insert(name.as_str()))
+        .map(|(name, from)| {
+            let place = Place::Copy {
+                from: from.clone(),
+                executables: Vec::new(),
             };
-            if !bin_path.exists() || !inside(&bin_path, &gem_dir) {
-                continue;
-            }
-            make_executable(&bin_path)?;
-            stubs.push((
-                exe.clone(),
-                app_script_text(byru_vm::ENGINE, &gem.name, exe),
-            ));
+            (name.as_str(), place)
+        })
+        .collect();
+    // The executables of the gems read through a symlink.
+    let mut in_place = Vec::new();
+    for gem in local {
+        let (stubs, executables) = stubs(
+            &gem.name,
+            gem.bindir.as_deref(),
+            &gem.executables,
+            &gem.gem_dir,
+        );
+        let checkout = checkouts.iter().find_map(|(name, from)| {
+            let inner = gem.gem_dir.strip_prefix(from).ok()?;
+            Some(Path::new(name).join(inner))
+        });
+        let (place, real) = if gem.copied {
+            let from = gem.gem_dir.clone();
+            (
+                Place::Copy { from, executables },
+                gems_dir.join(&gem.full_name),
+            )
+        } else {
+            let (link, real) = match checkout {
+                // Relative, so the project can be moved.
+                Some(path) => (
+                    Path::new("..").join(BUNDLER_DIR).join("gems").join(&path),
+                    checkouts_dir.join(path),
+                ),
+                None => (gem.gem_dir.clone(), gem.gem_dir.clone()),
+            };
+            in_place.extend(executables.iter().map(|exe| real.join(exe)));
+            (Place::Link(link), real)
+        };
+        for path in &gem.require_paths {
+            report.require_dirs.push(real.join(path));
         }
         report.executables.push((
             gem.name.clone(),
@@ -292,17 +362,83 @@ pub fn link_all(
         }
         plans.push(Plan {
             full_name: gem.full_name.clone(),
-            gem_dir,
+            place,
             gemspec: gem.gemspec.clone(),
             stubs,
         });
     }
 
+    fs::create_dir_all(home).map_err(|e| Error::Io(home.to_owned(), e))?;
+    let lock = home.join(LOCK);
+    let _lock = gem_dir::lock(&lock).map_err(|e| Error::Io(lock, e))?;
+    let links = read_links(home);
+    let made_link = |name: &str, text: &Path| {
+        links.as_ref().is_none_or(|links| {
+            links
+                .get(name)
+                .is_some_and(|texts| texts.contains(&*text.to_string_lossy()))
+        })
+    };
+
+    // What is not there yet, and whether it may go there, before anything
+    // is made.
+    let mut changes = Vec::new();
+    for (name, place) in &copied_checkouts {
+        let at = checkouts_dir.join(name);
+        match change(at, name, place, |_, text| into_git_store(text)) {
+            Ok(change) => changes.extend(change),
+            // Bundler's own checkout of that revision.
+            Err(Error::Occupied(_)) => {}
+            Err(e) => return Err(e),
+        }
+    }
+    for plan in &plans {
+        let at = gems_dir.join(&plan.full_name);
+        changes.extend(change(at, &plan.full_name, &plan.place, made_link)?);
+    }
+
+    sweep(home);
     for sub in SUBDIRECTORIES {
         let dir = home.join(sub);
         fs::create_dir_all(&dir).map_err(|e| Error::Io(dir.clone(), e))?;
         sweep(&dir);
     }
+    if !checkouts.is_empty() {
+        fs::create_dir_all(&checkouts_dir).map_err(|e| Error::Io(checkouts_dir.clone(), e))?;
+    }
+    sweep(&checkouts_dir);
+
+    let mut seq = 0;
+    let new_links: Links = plans
+        .iter()
+        .filter_map(|plan| match &plan.place {
+            Place::Link(target) => {
+                let text = target.to_string_lossy().into_owned();
+                Some((plan.full_name.clone(), [text].into()))
+            }
+            Place::Copy { .. } => None,
+        })
+        .collect();
+    // Before the symlinks are made, so each is known for Byru's whenever
+    // this stops, the one replaced and the one that replaces it; those that
+    // are gone are taken out at the end. With no record yet, every symlink
+    // still is Byru's, and stays so until this is done.
+    if let Some(links) = &links {
+        let mut both = links.clone();
+        for (name, texts) in &new_links {
+            both.entry(name.clone()).or_default().extend(texts.clone());
+        }
+        write_links(home, &both, &mut seq)?;
+    }
+    put(&changes, &mut seq)?;
+    for path in in_place {
+        match gem_dir::make_executable(&path) {
+            // Gone from a checkout's copy, which is the project's to edit.
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+            made => made.map_err(|e| Error::Io(path, e))?,
+        }
+    }
+
     // A later gem's executable replaces an earlier one's, so only its stub
     // is written.
     let mut stub_owner: HashMap<&str, (&str, &str)> = HashMap::new();
@@ -319,12 +455,10 @@ pub fn link_all(
             }
         }
     }
+    let placed: HashSet<&Path> = changes.iter().map(|change| &*change.at).collect();
     let mut wanted: HashSet<String> = HashSet::new();
-    let mut seq = 0;
     for plan in &plans {
-        let mut changed = false;
-        let link = home.join("gems").join(&plan.full_name);
-        changed |= place_symlink(&link, &plan.gem_dir, &mut seq)?;
+        let mut changed = placed.contains(&*gems_dir.join(&plan.full_name));
         let gemspec = home
             .join("specifications")
             .join(format!("{}.gemspec", plan.full_name));
@@ -347,60 +481,184 @@ pub fn link_all(
         .into_iter()
         .map(|(exe, (_, text))| (exe, text))
         .collect();
-    report.removed = prune(home, &wanted, &stubs)?;
+    report.removed = prune(home, &wanted, &stubs, made_link, &mut seq)?;
+    let names: HashSet<String> = checkouts.iter().map(|(name, _)| name.clone()).collect();
+    for (_, at, found) in unwanted(&checkouts_dir, &names, |_, text| into_git_store(text))? {
+        retire(&at, &found, &mut seq)?;
+    }
+    write_links(home, &new_links, &mut seq)?;
     Ok(report)
 }
 
-/// Make `home/bundler/gems/` hold a symlink to each git source's checkout
-/// under the name Bundler gives it (`<base name>-<12 digits of the
-/// revision>`, `Source::Git#install_path`), so Bundler reading this GEM_HOME
-/// finds the checkout it would have made; and remove the symlinks there
-/// that lead into a store and are not wanted any more. Anything else there,
-/// such as a checkout Bundler itself made, is left alone.
-pub fn link_checkouts(home: &Path, checkouts: &[(String, PathBuf)]) -> Result<(), Error> {
-    let dir = home.join(BUNDLER_DIR).join("gems");
-    if checkouts.is_empty() && !dir.is_dir() {
-        return Ok(());
-    }
-    fs::create_dir_all(&dir).map_err(|e| Error::Io(dir.clone(), e))?;
-    sweep(&dir);
-    let mut seq = 0;
-    for (name, target) in checkouts {
-        let link = dir.join(name);
-        match fs::symlink_metadata(&link) {
-            Ok(meta) if !meta.file_type().is_symlink() => continue,
-            _ => {}
+/// The bin stub of each of `executables` the gem in `gem_dir` has, and the
+/// file it runs, relative to `gem_dir`. `Gem::Installer#generate_bin` skips
+/// an executable the gem does not have.
+fn stubs(
+    name: &str,
+    bindir: Option<&str>,
+    executables: &[String],
+    gem_dir: &Path,
+) -> (Vec<(String, String)>, Vec<PathBuf>) {
+    let mut stubs = Vec::new();
+    let mut files = Vec::new();
+    for exe in executables {
+        let file = Path::new(bindir.unwrap_or_default()).join(exe);
+        let path = gem_dir.join(&file);
+        if path.exists() && inside(&path, gem_dir) {
+            stubs.push((exe.clone(), app_script_text(byru_vm::ENGINE, name, exe)));
+            files.push(file);
         }
-        place_symlink(&link, target, &mut seq)?;
     }
-    for entry in fs::read_dir(&dir)
-        .map_err(|e| Error::Io(dir.clone(), e))?
-        .flatten()
-    {
-        let name = entry.file_name().to_string_lossy().into_owned();
-        if checkouts.iter().any(|(n, _)| *n == name) {
+    (stubs, files)
+}
+
+/// What to do so that `at` is `place`: nothing when it is, and
+/// [`Error::Occupied`] when something Byru did not make is there. `made_link`
+/// says whether Byru made a symlink, by its name and text.
+fn change<'a>(
+    at: PathBuf,
+    name: &str,
+    place: &'a Place,
+    made_link: impl Fn(&str, &Path) -> bool,
+) -> Result<Option<Change<'a>>, Error> {
+    let found = gem_dir::look(&at).map_err(|e| Error::Io(at.clone(), e))?;
+    let current = match (&found, place) {
+        (Found::Made(made), Place::Copy { from, .. }) => made.entry == Marker::of(from).entry,
+        (Found::Link(text), Place::Link(target)) => text == target,
+        _ => false,
+    };
+    if current {
+        return Ok(None);
+    }
+    if !byrus(&found, name, made_link) && found != Found::Nothing {
+        return Err(Error::Occupied(at));
+    }
+    Ok(Some(Change { at, place, found }))
+}
+
+/// Whether Byru made what is in the GEM_HOME under `name`: a directory with
+/// a marker, or a symlink `made_link` answers for.
+fn byrus(found: &Found, name: &str, made_link: impl Fn(&str, &Path) -> bool) -> bool {
+    match found {
+        Found::Nothing | Found::Foreign => false,
+        Found::Made(_) => true,
+        Found::Link(text) => made_link(name, text),
+    }
+}
+
+/// Whether a symlink in `bundler/gems/` is Byru's, from before checkouts were
+/// copied: it leads to one in a store.
+fn into_git_store(text: &Path) -> bool {
+    let parts: Vec<_> = text.components().map(|part| part.as_os_str()).collect();
+    parts
+        .windows(4)
+        .any(|w| w[0] == "store" && w[1] == "git" && w[3] == "checkout")
+}
+
+/// Make every change: all the copies beside their places first, so one that
+/// fails leaves the GEM_HOME as it was, then each into its place.
+fn put(changes: &[Change<'_>], seq: &mut u64) -> Result<(), Error> {
+    let staged: Vec<PathBuf> = changes.iter().map(|c| tmp_beside(&c.at, seq)).collect();
+    let copies: Vec<gem_dir::Copy> = changes
+        .iter()
+        .zip(&staged)
+        .filter_map(|(change, to)| match change.place {
+            Place::Copy { from, executables } => Some(gem_dir::Copy {
+                from: from.clone(),
+                to: to.clone(),
+                executables: executables.clone(),
+            }),
+            Place::Link(_) => None,
+        })
+        .collect();
+    let made = gem_dir::copy_all(&copies)
+        .map_err(|(path, e)| Error::Io(path, e))
+        .and_then(|()| {
+            for (change, staged) in changes.iter().zip(&staged) {
+                if let Place::Link(target) = change.place {
+                    std::os::unix::fs::symlink(target, staged)
+                        .map_err(|e| Error::Io(staged.clone(), e))?;
+                }
+                retire(&change.at, &change.found, seq)?;
+                fs::rename(staged, &change.at).map_err(|e| Error::Io(change.at.clone(), e))?;
+            }
+            Ok(())
+        });
+    if made.is_err() {
+        for staged in &staged {
+            gem_store::remove(staged);
+        }
+    }
+    made
+}
+
+/// Remove what Byru made at `at`: a symlink, never what it leads to, or a
+/// directory, renamed first so that no reader sees half of it.
+fn retire(at: &Path, found: &Found, seq: &mut u64) -> Result<(), Error> {
+    let io = |e| Error::Io(at.to_owned(), e);
+    match found {
+        Found::Nothing => Ok(()),
+        Found::Link(_) => fs::remove_file(at).map_err(io),
+        Found::Foreign => Err(Error::Occupied(at.to_owned())),
+        Found::Made(_) => {
+            let old = tmp_beside(at, seq);
+            fs::rename(at, &old).map_err(io)?;
+            gem_store::remove(&old);
+            Ok(())
+        }
+    }
+}
+
+/// What Byru made in `dir` that is not `wanted`.
+fn unwanted(
+    dir: &Path,
+    wanted: &HashSet<String>,
+    made_link: impl Fn(&str, &Path) -> bool,
+) -> Result<Vec<(String, PathBuf, Found)>, Error> {
+    let entries = match fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(Error::Io(dir.to_owned(), e)),
+    };
+    let mut out = Vec::new();
+    for entry in entries.flatten() {
+        let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
+            continue;
+        };
+        if wanted.contains(&name) || name.starts_with(TMP_PREFIX) {
             continue;
         }
-        let path = entry.path();
-        let into_store = fs::read_link(&path).is_ok_and(|target| {
-            target
-                .components()
-                .collect::<Vec<_>>()
-                .windows(2)
-                .any(|w| w[0].as_os_str() == "store" && w[1].as_os_str() == "git")
-        });
-        if into_store {
-            fs::remove_file(&path).map_err(|e| Error::Io(path, e))?;
+        let at = entry.path();
+        let found = gem_dir::look(&at).map_err(|e| Error::Io(at.clone(), e))?;
+        if byrus(&found, &name, &made_link) {
+            out.push((name, at, found));
         }
     }
-    Ok(())
+    Ok(out)
+}
+
+/// [`LINKS`], `None` for a GEM_HOME no link has finished in since gems are
+/// copied, and empty for one whose record cannot be read.
+fn read_links(home: &Path) -> Option<Links> {
+    match fs::read(home.join(LINKS)) {
+        Ok(text) => Some(serde_json::from_slice(&text).unwrap_or_default()),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => None,
+        Err(_) => Some(Links::new()),
+    }
+}
+
+fn write_links(home: &Path, links: &Links, seq: &mut u64) -> Result<(), Error> {
+    let mut text = serde_json::to_vec_pretty(links).expect("strings are JSON");
+    text.push(b'\n');
+    place_file(&home.join(LINKS), &text, None, seq).map(|_| ())
 }
 
 /// Make `home` readable at `home/<scope>` too, as Bundler reads a
 /// `BUNDLE_PATH` (docs/cli.md, "Bundler running on Byru"): Bundler's
 /// `Settings::Path#path` is the path joined with `Bundler.ruby_scope`,
 /// `<RUBY_ENGINE>/<RbConfig ruby_version>`, so `ruby/4.0.0` for CRuby and
-/// `byru/4.0.0` for Bundler running on Byru. Each of the GEM_HOME's
+/// `byru/4.0.0` on Byru, where the vendored Bundler is patched to read `home`
+/// itself when it finds this view. Each of the GEM_HOME's
 /// subdirectories gets a relative symlink there, `<scope>/gems` to
 /// `../../gems` and so on, so every reader sees the one GEM_HOME and a
 /// gem one of them installs the others see; a symlink to the scope's own
@@ -546,19 +804,6 @@ fn inside(path: &Path, dir: &Path) -> bool {
     }
 }
 
-/// `Gem::Installer#generate_bin` makes each executable executable: its mode
-/// gains `0o111`. The file is the store's, and the change is the same for
-/// every project that links the gem.
-fn make_executable(path: &Path) -> Result<(), Error> {
-    let meta = fs::metadata(path).map_err(|e| Error::Io(path.to_owned(), e))?;
-    let mode = meta.permissions().mode() & 0o7777;
-    if mode & 0o111 != 0o111 {
-        fs::set_permissions(path, fs::Permissions::from_mode(mode | 0o111))
-            .map_err(|e| Error::Io(path.to_owned(), e))?;
-    }
-    Ok(())
-}
-
 /// The bin stub `Gem::Installer#app_script_text` writes for `exe` of the gem
 /// `name`, with `--env-shebang`'s first line naming `ruby_name`,
 /// `RbConfig::CONFIG["ruby_install_name"]`: `byru` on Byru (docs/cli.md),
@@ -625,30 +870,6 @@ fn tmp_beside(path: &Path, seq: &mut u64) -> PathBuf {
     path.with_file_name(format!("{TMP_PREFIX}{}-{n}-{name}", std::process::id()))
 }
 
-/// Make `link` a symlink to `target`, unless it already is one. Whatever is
-/// there must be a symlink: a link replaces only what a link made, and
-/// `gem install` makes directories.
-fn place_symlink(link: &Path, target: &Path, seq: &mut u64) -> Result<bool, Error> {
-    match fs::symlink_metadata(link) {
-        Ok(meta) if meta.file_type().is_symlink() => {
-            let current = fs::read_link(link).map_err(|e| Error::Io(link.to_owned(), e))?;
-            if current == target {
-                return Ok(false);
-            }
-        }
-        Ok(_) => return Err(Error::Occupied(link.to_owned())),
-        Err(e) if e.kind() == io::ErrorKind::NotFound => {}
-        Err(e) => return Err(Error::Io(link.to_owned(), e)),
-    }
-    let tmp = tmp_beside(link, seq);
-    std::os::unix::fs::symlink(target, &tmp).map_err(|e| Error::Io(tmp.clone(), e))?;
-    fs::rename(&tmp, link).map_err(|e| {
-        let _ = fs::remove_file(&tmp);
-        Error::Io(link.to_owned(), e)
-    })?;
-    Ok(true)
-}
-
 /// Make `path` a file holding `contents` (with `mode`, else the umask's),
 /// unless it already is one.
 fn place_file(
@@ -696,35 +917,25 @@ fn sweep(dir: &Path) {
             && pid != me
             && !gem_store::running(pid)
         {
-            let _ = fs::remove_file(entry.path());
+            gem_store::remove(&entry.path());
         }
     }
 }
 
-/// Remove each gem an earlier link made that is not `wanted`: its symlink,
-/// its gemspec, and the bin stubs a link wrote for it, when they are still
-/// the ones a link writes and no gem the GEM_HOME still has owns them.
-/// Returns their full names, sorted.
+/// Remove each gem an earlier link made that is not `wanted`: its gemspec,
+/// the bin stubs a link wrote for it, when they are still the ones a link
+/// writes and no gem the GEM_HOME still has owns them, and last its directory
+/// or symlink, so one stopped halfway is still known for Byru's. Returns
+/// their full names, sorted.
 fn prune(
     home: &Path,
     wanted: &HashSet<String>,
     stubs: &HashMap<&str, &str>,
+    made_link: impl Fn(&str, &Path) -> bool,
+    seq: &mut u64,
 ) -> Result<Vec<String>, Error> {
-    let gems = home.join("gems");
-    let entries = fs::read_dir(&gems).map_err(|e| Error::Io(gems.clone(), e))?;
-    let mut removed = Vec::new();
-    for entry in entries.flatten() {
-        let Some(full_name) = entry.file_name().to_str().map(str::to_owned) else {
-            continue;
-        };
-        if wanted.contains(&full_name) || full_name.starts_with(TMP_PREFIX) {
-            continue;
-        }
-        let path = entry.path();
-        if fs::read_link(&path).is_err() {
-            continue;
-        }
-        fs::remove_file(&path).map_err(|e| Error::Io(path.clone(), e))?;
+    let gone = unwanted(&home.join("gems"), wanted, made_link)?;
+    for (full_name, ..) in &gone {
         let gemspec = home
             .join("specifications")
             .join(format!("{full_name}.gemspec"));
@@ -733,10 +944,9 @@ fn prune(
             Err(e) if e.kind() == io::ErrorKind::NotFound => {}
             Err(e) => return Err(Error::Io(gemspec, e)),
         }
-        removed.push(full_name);
     }
     // A stub a link wrote whose gem the GEM_HOME no longer has.
-    if !removed.is_empty() {
+    if !gone.is_empty() {
         let bin = home.join("bin");
         for entry in fs::read_dir(&bin)
             .map_err(|e| Error::Io(bin.clone(), e))?
@@ -748,13 +958,18 @@ fn prune(
             if stubs.contains_key(exe.as_str()) {
                 continue;
             }
-            let gone = fs::read_to_string(entry.path()).is_ok_and(|text| {
+            let orphan = fs::read_to_string(entry.path()).is_ok_and(|text| {
                 stub_gem(&text, byru_vm::ENGINE, &exe).is_some_and(|name| !installed(home, &name))
             });
-            if gone {
+            if orphan {
                 let _ = fs::remove_file(entry.path());
             }
         }
+    }
+    let mut removed = Vec::new();
+    for (full_name, at, found) in gone {
+        retire(&at, &found, seq)?;
+        removed.push(full_name);
     }
     removed.sort();
     Ok(removed)

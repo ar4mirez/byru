@@ -17,6 +17,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
+use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _, symlink};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::{Arc, Mutex};
@@ -257,6 +258,8 @@ impl Sandbox {
         ] {
             command.env_remove(var);
         }
+        // A submodule from a `file:` URL, which git refuses unless told.
+        command.env("GIT_ALLOW_PROTOCOL", "file:http:https");
         command.output().expect("byru runs")
     }
 
@@ -269,7 +272,8 @@ impl Sandbox {
         self.write("Gemfile", &self.bundlers("Gemfile"));
     }
 
-    /// The GEM_HOME's `gems/`, each entry with where its symlink leads.
+    /// The GEM_HOME's `gems/`, each entry with its symlink's text, empty for
+    /// a directory.
     fn linked(&self) -> Vec<(String, PathBuf)> {
         let mut names: Vec<(String, PathBuf)> =
             fs::read_dir(self.project().join(".byru/gem_home/gems"))
@@ -357,20 +361,30 @@ fn a_git_and_a_path_source_install_and_lock() {
     let linked = sandbox.linked();
     let names: Vec<&str> = linked.iter().map(|(n, _)| n.as_str()).collect();
     assert_eq!(names, ["gadget-0.1.0", "shared-2.0.0", "widget-1.0.0"]);
-    assert_eq!(linked[2].1, checkout);
+    let copy = sandbox.project().join(format!(
+        ".byru/gem_home/bundler/gems/repo-{}",
+        &revision[..12]
+    ));
+    assert_eq!(
+        linked[2].1,
+        Path::new("../bundler/gems").join(copy.file_name().unwrap())
+    );
     let gemspec = fs::read_to_string(checkout.join("widget.gemspec")).unwrap();
     assert!(
         gemspec.starts_with("# -*- encoding: utf-8 -*-\n# stub: widget 1.0.0 ruby lib\n"),
         "{gemspec}"
     );
     assert!(gemspec.contains("s.files = [\"lib/widget.rb\".freeze, \"lib/widget/version.rb\".freeze, \"widget.gemspec\".freeze]"), "{gemspec}");
+    // A copy of it, a real directory as Bundler's own is, with its `.git`.
+    assert!(!copy.is_symlink() && copy.join(".git").is_dir());
+    let marker = fs::read_to_string(copy.join(".byru-gem")).unwrap();
+    assert!(
+        marker.ends_with(&format!("\nfrom {}\n", checkout.display())),
+        "{marker}"
+    );
     assert_eq!(
-        fs::read_link(sandbox.project().join(format!(
-            ".byru/gem_home/bundler/gems/repo-{}",
-            &revision[..12]
-        )))
-        .unwrap(),
-        checkout
+        fs::read_to_string(copy.join("widget.gemspec")).unwrap(),
+        gemspec
     );
     // The path gem is read where it is: linked to its directory, and
     // nothing of it in the store.
@@ -704,4 +718,236 @@ fn a_gemfile_with_no_rubygems_source_installs_its_path_gem() {
         err.contains("Could not find gem 'shared' in locally installed gems."),
         "{err}"
     );
+}
+
+#[test]
+fn a_path_gem_an_earlier_byru_linked_is_moved_bumped_and_removed() {
+    let sandbox = Sandbox::new("earlier");
+    let gem_home = sandbox.project().join(".byru/gem_home");
+    let old = sandbox.root.join("gadget");
+    let install = |gemfile: &str| {
+        sandbox.write("Gemfile", gemfile);
+        ok(&sandbox.byru(&["install"]), "byru install")
+    };
+    // The GEM_HOME as an earlier Byru left it: the same symlink, gemspec and
+    // stub, and no record of them.
+    let earlier = || {
+        install("gem \"gadget\", path: \"../gadget\"\n");
+        fs::remove_file(gem_home.join(".byru-links")).unwrap();
+        assert_eq!(sandbox.linked(), [("gadget-0.1.0".to_owned(), old.clone())]);
+        assert!(gem_home.join("bin/gadget").is_file());
+    };
+    let untouched = || {
+        for file in ["lib/gadget.rb", "exe/gadget", "gadget.gemspec"] {
+            assert_eq!(
+                fs::read(old.join(file)).unwrap(),
+                fs::read(fixtures().join("gadget").join(file)).unwrap(),
+                "{file}"
+            );
+        }
+    };
+
+    let moved = sandbox.root.join("moved");
+    copy_dir(&old, &moved);
+    earlier();
+    install("gem \"gadget\", path: \"../moved\"\n");
+    assert_eq!(sandbox.linked(), [("gadget-0.1.0".to_owned(), moved)]);
+    untouched();
+
+    let bumped = sandbox.root.join("bumped");
+    copy_dir(&old, &bumped);
+    let gemspec = fs::read_to_string(bumped.join("gadget.gemspec")).unwrap();
+    assert!(gemspec.contains("0.1.0"), "{gemspec}");
+    fs::write(
+        bumped.join("gadget.gemspec"),
+        gemspec.replace("0.1.0", "0.2.0"),
+    )
+    .unwrap();
+    earlier();
+    install("gem \"gadget\", path: \"../bumped\"\n");
+    assert_eq!(sandbox.linked(), [("gadget-0.2.0".to_owned(), bumped)]);
+    assert!(
+        !gem_home
+            .join("specifications/gadget-0.1.0.gemspec")
+            .exists()
+    );
+    assert!(gem_home.join("bin/gadget").is_file());
+    untouched();
+
+    earlier();
+    install("");
+    assert_eq!(sandbox.linked(), []);
+    assert!(
+        !gem_home
+            .join("specifications/gadget-0.1.0.gemspec")
+            .exists()
+    );
+    assert!(!gem_home.join("bin/gadget").exists());
+    untouched();
+}
+
+/// A repository of two gems, `left/` and `right/`, each with an executable
+/// not marked so, and a submodule at `shared/`.
+fn two_gems(sandbox: &Sandbox) {
+    const DATE: &str = "2026-01-01T00:00:00Z";
+    let commit = |dir: &Path| {
+        git(dir, &["add", "-A"], DATE);
+        git(
+            dir,
+            &["-c", "commit.gpgsign=false", "commit", "-q", "-m", "gems"],
+            DATE,
+        );
+    };
+    let init = ["-c", "init.defaultBranch=main", "init", "-q"];
+    let shared = sandbox.root.join("shared");
+    fs::create_dir_all(&shared).unwrap();
+    fs::write(shared.join("shared.txt"), "from the submodule\n").unwrap();
+    git(&shared, &init, DATE);
+    commit(&shared);
+    let repo = sandbox.root.join("repo");
+    git(&repo, &init, DATE);
+    for name in ["left", "right"] {
+        let dir = repo.join(name);
+        fs::create_dir_all(dir.join("lib")).unwrap();
+        fs::create_dir_all(dir.join("exe")).unwrap();
+        fs::write(dir.join("exe").join(name), "puts 1\n").unwrap();
+        fs::write(
+            dir.join(format!("lib/{name}.rb")),
+            format!("puts \"{name}\"\n"),
+        )
+        .unwrap();
+        fs::write(
+            dir.join(format!("{name}.gemspec")),
+            format!(
+                "Gem::Specification.new do |s|\n  s.name = \"{name}\"\n  s.version = \"1.0.0\"\n  \
+                 s.summary = \"One of two\"\n  s.authors = [\"Byru\"]\n  \
+                 s.files = [\"lib/{name}.rb\", \"exe/{name}\"]\n  s.bindir = \"exe\"\n  \
+                 s.executables = [\"{name}\"]\nend\n"
+            ),
+        )
+        .unwrap();
+    }
+    let url = format!("file://{}", shared.display());
+    git(
+        &repo,
+        &[
+            "-c",
+            "protocol.file.allow=always",
+            "submodule",
+            "--quiet",
+            "add",
+            &url,
+            "shared",
+        ],
+        DATE,
+    );
+    commit(&repo);
+}
+
+/// The one directory of `bundler/gems/`.
+fn one_checkout(sandbox: &Sandbox) -> PathBuf {
+    let dir = sandbox.project().join(".byru/gem_home/bundler/gems");
+    let found: Vec<PathBuf> = fs::read_dir(dir)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .collect();
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(!found[0].is_symlink());
+    found[0].clone()
+}
+
+/// `left` and `right` are both in the one checkout, load and can be
+/// executed, and another install leaves that checkout as it is.
+fn both_gems_of_one_checkout(sandbox: &Sandbox, case: &str) {
+    let copy = one_checkout(sandbox);
+    let script = "require \"left\"; require \"right\"; \
+                  puts $LOADED_FEATURES.grep(/(left|right)\\.rb$/).all? { |f| f.start_with?(Gem.dir) }";
+    let both = || {
+        assert_eq!(
+            ok(&sandbox.byru(&["run", "-e", script]), case),
+            "left\nright\ntrue\n"
+        );
+        for name in ["left", "right"] {
+            let exe = copy.join(name).join("exe").join(name);
+            let mode = fs::metadata(&exe).unwrap().permissions().mode();
+            assert_eq!(mode & 0o111, 0o111, "{case}: {name}");
+        }
+    };
+    both();
+    let inode = fs::metadata(&copy).unwrap().ino();
+    let lock = sandbox.read("Gemfile.lock");
+    assert_eq!(ok(&sandbox.byru(&["install"]), case), "Nothing to change\n");
+    assert_eq!(one_checkout(sandbox), copy);
+    assert_eq!(fs::metadata(&copy).unwrap().ino(), inode, "{case}: copied");
+    assert_eq!(sandbox.read("Gemfile.lock"), lock);
+    both();
+}
+
+#[test]
+fn two_globs_of_one_repository_share_a_checkout() {
+    let sandbox = Sandbox::new("globs");
+    two_gems(&sandbox);
+    let repo = sandbox.repo_url();
+    let line =
+        |name: &str| format!("gem \"{name}\", git: \"{repo}\", glob: \"{name}/*.gemspec\"\n");
+    let gemfile = line("left") + &line("right");
+    sandbox.write("Gemfile", &gemfile);
+    assert_eq!(
+        ok(&sandbox.byru(&["install"]), "byru install"),
+        "+ left 1.0.0\n+ right 1.0.0\n"
+    );
+    both_gems_of_one_checkout(&sandbox, "a fresh project");
+
+    // As Byru left it before checkouts were copied.
+    let gem_home = sandbox.project().join(".byru/gem_home");
+    let copy = one_checkout(&sandbox);
+    let stored = fs::read_dir(sandbox.home().join("store/git"))
+        .unwrap()
+        .map(|e| e.unwrap().path().join("checkout"))
+        .find(|path| path.is_dir())
+        .unwrap();
+    fs::remove_dir_all(&copy).unwrap();
+    symlink(&stored, &copy).unwrap();
+    for name in ["left", "right"] {
+        let link = gem_home.join(format!("gems/{name}-1.0.0"));
+        fs::remove_file(&link).unwrap();
+        symlink(stored.join(name), link).unwrap();
+    }
+    fs::remove_file(gem_home.join(".byru-links")).unwrap();
+    ok(&sandbox.byru(&["install"]), "byru install over symlinks");
+    both_gems_of_one_checkout(&sandbox, "a GEM_HOME of symlinks");
+
+    // The second gem comes when the checkout is there already.
+    fs::remove_dir_all(sandbox.project().join(".byru")).unwrap();
+    fs::remove_file(sandbox.project().join("Gemfile.lock")).unwrap();
+    sandbox.write("Gemfile", &line("left"));
+    ok(&sandbox.byru(&["install"]), "byru install of one");
+    sandbox.write("Gemfile", &gemfile);
+    ok(&sandbox.byru(&["install"]), "byru install of the other");
+    both_gems_of_one_checkout(&sandbox, "a gem added");
+}
+
+#[test]
+fn a_source_with_submodules_shares_its_checkout_with_one_without() {
+    let sandbox = Sandbox::new("submodules");
+    two_gems(&sandbox);
+    let repo = sandbox.repo_url();
+    let with =
+        format!("gem \"left\", git: \"{repo}\", glob: \"left/*.gemspec\", submodules: true\n");
+    let without = format!("gem \"right\", git: \"{repo}\", glob: \"right/*.gemspec\"\n");
+    for (case, gemfile) in [
+        ("submodules first", format!("{with}{without}")),
+        ("submodules last", format!("{without}{with}")),
+    ] {
+        let _ = fs::remove_dir_all(sandbox.project().join(".byru"));
+        let _ = fs::remove_file(sandbox.project().join("Gemfile.lock"));
+        sandbox.write("Gemfile", &gemfile);
+        ok(&sandbox.byru(&["install"]), case);
+        both_gems_of_one_checkout(&sandbox, case);
+        assert_eq!(
+            fs::read_to_string(one_checkout(&sandbox).join("shared/shared.txt")).unwrap(),
+            "from the submodule\n",
+            "{case}"
+        );
+    }
 }

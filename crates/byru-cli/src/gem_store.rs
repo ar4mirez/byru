@@ -6,7 +6,7 @@
 //!
 //! ```text
 //! store/gems/<name>-<version>-<platform>-<sha256>/
-//!   gem/        data.tar.gz unpacked: what a GEM_HOME's gems/<full name> links to
+//!   gem/        data.tar.gz unpacked: what a GEM_HOME's gems/<full name> is a copy of
 //!   metadata    the gemspec, as YAML, from metadata.gz
 //! ```
 //!
@@ -406,7 +406,7 @@ pub(crate) fn running(pid: u32) -> bool {
 }
 
 /// Remove a file or a directory tree, if it is there.
-fn remove(path: &Path) {
+pub(crate) fn remove(path: &Path) {
     match fs::symlink_metadata(path) {
         Ok(meta) if meta.is_dir() => {
             let _ = fs::remove_dir_all(path);

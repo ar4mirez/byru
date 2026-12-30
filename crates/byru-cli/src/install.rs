@@ -1232,6 +1232,7 @@ impl Session {
             full_name: upstream.full_name(),
             name: upstream.name.clone(),
             gem_dir,
+            copied: true,
             gemspec,
             require_paths,
             bindir: Some(bindir),
@@ -1278,6 +1279,7 @@ impl Session {
                 full_name: gem.full_name(),
                 name: gem.spec.name.clone(),
                 gem_dir: gem.gem_dir.clone(),
+                copied: false,
                 gemspec: gem.gemspec.clone(),
                 require_paths: gem.require_paths.clone(),
                 bindir: gem.bindir.clone(),
@@ -1285,22 +1287,34 @@ impl Session {
                 extensions: gem.extensions.clone(),
             });
         }
-        // Where Bundler looks for each git source's checkout.
-        let checkouts: Vec<(String, PathBuf)> = self
+        // Where Bundler looks for each git source's checkout. One with its
+        // submodules has all that one without has, so it goes first.
+        let mut checkouts: Vec<(bool, (String, PathBuf))> = self
             .prepared
             .sources
             .iter()
             .zip(&self.locals.read)
             .filter_map(
                 |(source, read)| match (&source.kind, &read.revision, &read.checkout) {
-                    (Declared::Git { uri, .. }, Some(revision), Some(checkout)) => Some((
-                        local_source::bundler_checkout_name(uri, revision),
-                        checkout.clone(),
+                    (
+                        Declared::Git {
+                            uri, submodules, ..
+                        },
+                        Some(revision),
+                        Some(checkout),
+                    ) => Some((
+                        submodules.is_none(),
+                        (
+                            local_source::bundler_checkout_name(uri, revision),
+                            checkout.clone(),
+                        ),
                     )),
                     _ => None,
                 },
             )
             .collect();
+        checkouts.sort_by_key(|(plain, _)| *plain);
+        let checkouts: Vec<_> = checkouts.into_iter().map(|(_, named)| named).collect();
 
         // A gem Byru ships as a built-in is not fetched: the built-in
         // stands in for it (#83, docs/package-manager.md, section 6). Its
@@ -1368,6 +1382,7 @@ impl Session {
                 full_name: spec.full_name(),
                 name: spec.name.clone(),
                 gem_dir,
+                copied: true,
                 gemspec,
                 require_paths: vec!["lib".to_owned()],
                 bindir: None,
@@ -1590,9 +1605,8 @@ impl Session {
             .into_iter()
             .map(|(gem, entry)| (gem, absolute(&entry)))
             .collect();
-        let report = gem_home::link_all(&gem_home_dir, &stored, &local_links)
+        let report = gem_home::link_all(&gem_home_dir, &stored, &local_links, &checkouts)
             .map_err(|err| self.fail(err))?;
-        gem_home::link_checkouts(&gem_home_dir, &checkouts).map_err(|err| self.fail(err))?;
         for warning in &report.warnings {
             eprintln!("byru: {}: warning: {warning}", self.command);
         }

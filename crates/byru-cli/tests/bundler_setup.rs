@@ -176,13 +176,18 @@ fn ok(out: &Output, what: &str) -> String {
 }
 
 /// What `app.rb` prints, booted by a Bundler running on `engine`: the same
-/// gems either way, read through the GEM_HOME's view for that engine.
+/// gems either way, read in the GEM_HOME itself on Byru, whose Bundler knows
+/// one (`scripts/vendor-stdlib.sh`), and through its view on CRuby.
 fn app_output(engine: &str) -> String {
+    let path = match engine {
+        "byru" => ".byru/gem_home".to_owned(),
+        _ => format!(".byru/gem_home/{engine}/4.0.0"),
+    };
     format!(
         "visit 1\nvisit 2\nrack 3.2.8, rack-session 2.1.2\n\
          base64-0.3.0 rack-3.2.8 rack-session-2.1.2\n\
          base64 bundler rack rack-session\n\
-         .byru/gem_home/{engine}/4.0.0\n"
+         {path}\n"
     )
 }
 
@@ -195,7 +200,8 @@ fn bundler_setup_boots_the_app_byru_install_installed() {
         sandbox.read(".bundle/config"),
         "---\nBUNDLE_PATH: \".byru/gem_home\"\n"
     );
-    // Where each engine's Bundler reads that path: the GEM_HOME itself,
+    // Where each engine's Bundler reads that path, though Byru's own
+    // reads the GEM_HOME itself: the same directories,
     // but for CRuby's `bin/` (`gem_executables_run_on_byru_...`).
     let gem_home = sandbox.project().join(".byru/gem_home");
     for engine in ["ruby", "byru"] {
@@ -347,4 +353,139 @@ fn bundler_setup_loads_the_platforms_ruby_gems_byru_installed() {
         "byru true false\nbase64-0.3.0 rack-3.2.8 tilt-2.9.0\n"
     );
     assert_eq!(String::from_utf8_lossy(&out.stderr), "");
+}
+
+/// Where a gem's files say they are: `__FILE__`, `__dir__`, `caller`, a
+/// backtrace, a `require_relative`, `$LOADED_FEATURES`, beside what RubyGems
+/// and Bundler say, each path written from the gem's `full_gem_path`.
+const PATHS: &str = r##"
+require "bundler/setup"
+require "rack"
+require "rack/builder"
+require "rack/session/cookie"
+
+SPEC = Gem.loaded_specs.fetch("rack")
+SESSION = Gem.loaded_specs.fetch("rack-session")
+def show(path) = path.sub(SPEC.full_gem_path, "RACK").sub(SESSION.full_gem_path, "SESSION")
+
+puts Gem.path.any? { |dir| SPEC.full_gem_path == "#{dir}/gems/rack-3.2.8" }
+puts SPEC.gem_dir == SPEC.full_gem_path, SPEC.loaded_from.start_with?(SPEC.base_dir)
+puts Bundler.load.specs.find { |s| s.name == "rack" }.full_gem_path == SPEC.full_gem_path
+puts File.realpath(SPEC.full_gem_path) == SPEC.full_gem_path
+puts show(Rack::HERE[0]), show(Rack::HERE[1])
+puts show(Rack::Builder.instance_method(:initialize).source_location[0])
+Rack::Builder.new { puts show(caller_locations.find { |l| l.path.include?("/builder.rb") }.path) }
+Rack::Builder.new { puts show(caller.grep(%r{/builder\.rb:})[0][/\A[^:]+/]) }
+begin
+  Rack::Builder.new { raise "here" }
+rescue => e
+  puts show(e.backtrace.grep(%r{/builder\.rb:})[0][/\A[^:]+/])
+  puts show(e.backtrace_locations.find { |l| l.path.include?("/builder.rb") }.absolute_path)
+end
+puts $LOADED_FEATURES.grep(%r{/rack-session-[^/]+/}).map { |path| show(path) }.sort.first(2)
+puts $LOADED_FEATURES.grep(%r{/gems/rack}).all? { |f| Gem.path.any? { |dir| f.start_with?("#{dir}/gems/") } }
+"##;
+
+const PATHS_OUTPUT: &str = "\
+true
+true
+true
+true
+true
+RACK/lib/rack/version.rb
+RACK/lib/rack
+RACK/lib/rack/builder.rb
+RACK/lib/rack/builder.rb
+RACK/lib/rack/builder.rb
+RACK/lib/rack/builder.rb
+RACK/lib/rack/builder.rb
+SESSION/lib/rack/session/abstract/id.rb
+SESSION/lib/rack/session/constants.rb
+true
+";
+
+/// `PATHS` in the project, whose rack is in `gem_home`: a line added to it
+/// says where it is, since rack asks for its own `__dir__` nowhere.
+fn paths(sandbox: &Sandbox, gem_home: &Path, run: impl Fn(&[&str]) -> Output) -> String {
+    let version = gem_home.join("gems/rack-3.2.8/lib/rack/version.rb");
+    let text = fs::read_to_string(&version).unwrap();
+    fs::write(
+        &version,
+        format!("{text}\nmodule Rack; HERE = [__FILE__, __dir__]; end\n"),
+    )
+    .unwrap();
+    fs::write(sandbox.project().join("paths.rb"), PATHS).unwrap();
+    ok(&run(&["paths.rb"]), "paths.rb")
+}
+
+#[test]
+fn a_gems_files_are_where_rubygems_says_the_gem_is() {
+    let sandbox = Sandbox::new("bundler-setup", "paths");
+    sandbox.install();
+    let gem_home = sandbox.project().join(".byru/gem_home");
+    let out = paths(&sandbox, &gem_home, |args| {
+        sandbox.byru(&[&["run"], args].concat())
+    });
+    assert_eq!(out, PATHS_OUTPUT);
+    // Without Bundler, RubyGems reads the same directories.
+    let script = r##"require "rack"; spec = Gem.loaded_specs["rack"]
+puts Rack::HERE[0] == "#{spec.full_gem_path}/lib/rack/version.rb", spec.full_gem_path == "#{Gem.dir}/gems/rack-3.2.8""##;
+    let out = sandbox.byru(&["run", "-e", script]);
+    assert_eq!(ok(&out, "byru run -e"), "true\ntrue\n");
+}
+
+/// The same on CRuby, with the gems installed by its own RubyGems where its
+/// Bundler looks for them: the output above is CRuby's.
+#[test]
+fn cruby_says_the_same_of_the_gems_rubygems_installs() {
+    if std::env::var_os("BYRU_CRUBY_BUNDLER").is_none() {
+        eprintln!("skipped: set BYRU_CRUBY_BUNDLER to run CRuby's bundle against the project");
+        return;
+    }
+    let sandbox = Sandbox::new("bundler-setup", "paths-cruby");
+    fs::create_dir_all(sandbox.project().join(".bundle")).unwrap();
+    fs::write(
+        sandbox.project().join(".bundle/config"),
+        "---\nBUNDLE_PATH: \"vendor\"\n",
+    )
+    .unwrap();
+    let gem_home = sandbox.project().join("vendor/ruby/4.0.0");
+    let mut gem = sandbox.command("gem");
+    gem.args(["install", "--local", "--ignore-dependencies"])
+        .args(["--no-document", "--install-dir"])
+        .arg(&gem_home);
+    for name in ["base64-0.3.0", "rack-3.2.8", "rack-session-2.1.2"] {
+        gem.arg(fixtures().join(format!("install/gems/{name}.gem")));
+    }
+    ok(&gem.output().expect("CRuby's gem runs"), "gem install");
+    let out = paths(&sandbox, &gem_home, |args| {
+        sandbox.cruby_bundle(&[&["exec", "ruby"], args].concat())
+    });
+    assert_eq!(out, PATHS_OUTPUT);
+}
+
+/// Active Support's `BacktraceCleaner` leaves out the frames of the gems
+/// under `Gem.path`: its own tests of `clean_locations` pass with the gems
+/// `byru install` installs, minitest's frames among those of each test.
+#[test]
+fn active_supports_backtrace_cleaner_knows_the_installed_gems() {
+    let sandbox = Sandbox::new("backtrace-cleaner", "backtrace-cleaner");
+    ok(&sandbox.byru(&["install", "--frozen"]), "byru install");
+
+    let app = fixtures().join("activesupport/app/activesupport");
+    let out = sandbox
+        .command(BYRU)
+        .env("PARALLEL_WORKERS", "1")
+        .arg("run")
+        .arg(format!("-I{}", app.join("lib").display()))
+        .arg(format!("-I{}", app.join("test").display()))
+        .arg(app.join("test/backtrace_cleaner_test.rb"))
+        .args(["--name", "/BacktraceCleanerCleanLocationsTest/"])
+        .output()
+        .expect("byru runs");
+    let stdout = ok(&out, "backtrace_cleaner_test.rb");
+    assert!(
+        stdout.contains("5 runs, ") && stdout.contains(" 0 failures, 0 errors, 0 skips"),
+        "{stdout}"
+    );
 }

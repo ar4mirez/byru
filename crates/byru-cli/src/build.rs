@@ -629,7 +629,7 @@ impl Gems {
 
         // `bundler/gems/`: a git gem's checkout, where Bundler looks for it.
         // ponytail: its files are copied twice, here and under `gems/`, as
-        // both are symlinks to the one checkout. Upgrade, if payloads with
+        // the one is a symlink into the other. Upgrade, if payloads with
         // git gems show it: one copy, with the other entry a hard link in
         // the tar.
         let mut made = false;
@@ -656,11 +656,12 @@ impl Gems {
     }
 }
 
-/// A gem's files are all its own but a repository's `.git` and a project's
-/// `.byru`, which a path gem's directory may have.
+/// A gem's files are all its own but a repository's `.git`, a project's
+/// `.byru`, which a path gem's directory may have, and the marker of a
+/// directory `byru install` made.
 fn gem_file(path: &Path, _is_dir: bool, _parent: Seen) -> Option<Seen> {
     let name = path.file_name()?;
-    (name != ".git" && name != ".byru").then_some(Seen::Kept)
+    (name != ".git" && name != ".byru" && name != crate::gem_dir::MARKER).then_some(Seen::Kept)
 }
 
 /// A directory's entries, by name; none when it cannot be read.

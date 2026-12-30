@@ -27,10 +27,11 @@
 #
 #   curl          the `.gem` files `byru install` fetched, 32 at a time
 #   cold          an empty store and no index cache, a fresh project: every
-#                 gem downloaded, verified, unpacked and linked
-#   warm          every gem already in the store, a fresh project: links,
-#                 gemspecs, bin stubs and the require map written, nothing
-#                 fetched (the lockfile's CHECKSUMS name each store entry)
+#                 gem downloaded, verified, unpacked and copied
+#   warm          every gem already in the store, a fresh project: the gems
+#                 copied (blocks shared where the filesystem can), gemspecs,
+#                 bin stubs and the require map written, nothing fetched (the
+#                 lockfile's CHECKSUMS name each store entry)
 #   again         the same project installed a second time: nothing to change
 #   bundle cold   `bundle install` with an empty BUNDLE_PATH and home of its
 #                 own, extensions compiled
@@ -151,22 +152,14 @@ timed() {
   { time "$@" > /dev/null 2>&1; } 2>&1
 }
 
-byru_cold_once() {
-  rm -rf -- "$BYRU_HOME/store" "$BYRU_HOME/index" "$app/.byru"
-  (cd "$app" && "$byru" install)
-}
+# What each case starts from is made before its clock is: removing the last
+# run's project takes time of its own.
+byru_cold_before() { rm -rf -- "$BYRU_HOME/store" "$BYRU_HOME/index" "$app/.byru"; }
+byru_warm_before() { rm -rf -- "$app/.byru"; }
+byru_once() { (cd "$app" && "$byru" install); }
 
-byru_warm_once() {
-  rm -rf -- "$app/.byru"
-  (cd "$app" && "$byru" install)
-}
-
-byru_again_once() {
-  (cd "$app" && "$byru" install)
-}
-
+curl_before() { rm -rf -- "$work/curl" && mkdir "$work/curl"; }
 curl_once() {
-  rm -rf -- "$work/curl" && mkdir "$work/curl"
   local args=() i=0 url
   for url in "${urls[@]}"; do
     args+=(-o "$work/curl/$i.gem" "$url")
@@ -175,23 +168,19 @@ curl_once() {
   curl --parallel --parallel-max 32 -sSfL "${args[@]}"
 }
 
-bundle_cold_once() {
-  rm -rf -- "$work/bundle"
-  (cd "$app" && env "${bundle_env[@]}" bundle install --quiet)
-}
-
-bundle_again_once() {
-  (cd "$app" && env "${bundle_env[@]}" bundle install --quiet)
-}
+bundle_cold_before() { rm -rf -- "$work/bundle"; }
+bundle_once() { (cd "$app" && env "${bundle_env[@]}" bundle install --quiet); }
 
 out="$work/results.tsv"
 
-# Time `runs` runs of one function and append its case line: the median wall,
-# the fastest wall and the median CPU, in seconds.
+# Time `runs` runs of one function, each after an untimed `before`, and append
+# its case line: the median wall, the fastest wall and the median CPU, in
+# seconds.
 measure() {
-  local label="$1" fn="$2" line real user sys walls=() cpus=()
+  local label="$1" fn="$2" before="${3:-true}" line real user sys walls=() cpus=()
   echo "== $label" >&2
   for _ in $(seq "$runs"); do
+    "$before"
     line="$(timed "$fn")" || { echo "bench/install.sh: $label failed" >&2; "$fn" >&2 || true; return 1; }
     read -r real user sys <<< "$line"
     walls+=("$real")
@@ -211,7 +200,8 @@ measure() {
 }
 
 # One cold install first, untimed: what it fetched is what curl fetches.
-if ! byru_cold_once > "$work/install.log" 2>&1; then
+byru_cold_before
+if ! byru_once > "$work/install.log" 2>&1; then
   cat "$work/install.log" >&2
   echo "bench/install.sh: byru install of $lock failed" >&2
   exit 1
@@ -221,7 +211,8 @@ linked=0
 for gem in "$app"/.byru/gem_home/gems/*; do
   linked=$((linked + 1))
   # A gem from the store, not a built-in: `<full name>` is its `.gem`'s name.
-  if [[ "$(readlink "$gem")" == "$BYRU_HOME/store/gems/"* ]]; then
+  # What a gem's directory is a copy of is in the file Byru marks it with.
+  if grep -qF "from $BYRU_HOME/store/gems/" "$gem/.byru-gem" 2> /dev/null; then
     urls+=("https://rubygems.org/gems/$(basename "$gem").gem")
   fi
 done
@@ -244,13 +235,13 @@ relative="${lock#"$repo_root"/}"
   printf '#\tcase\tmedian wall\tfastest wall\tmedian cpu\n'
 } > "$out"
 
-measure "curl, the same .gem files" curl_once
-measure "byru install, cold" byru_cold_once
-measure "$warm_case" byru_warm_once
-measure "byru install, again" byru_again_once
+measure "curl, the same .gem files" curl_once curl_before
+measure "byru install, cold" byru_once byru_cold_before
+measure "$warm_case" byru_once byru_warm_before
+measure "byru install, again" byru_once
 if command -v bundle > /dev/null; then
-  measure "bundle install, cold" bundle_cold_once
-  measure "bundle install, again" bundle_again_once
+  measure "bundle install, cold" bundle_once bundle_cold_before
+  measure "bundle install, again" bundle_once
 fi
 
 render "$out"

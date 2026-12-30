@@ -253,7 +253,7 @@ module Bundler
     Path = Struct.new(:explicit_path, :system_path) do
       def path
         path = base_path
-        path = File.join(path, Bundler.ruby_scope) unless use_system_gems?
+        path = File.join(path, Bundler.ruby_scope) unless use_system_gems? || (RUBY_ENGINE == "byru" && File.symlink?(File.expand_path("#{path}/#{Bundler.ruby_scope}/gems", Bundler.root)))
         path
       end
 

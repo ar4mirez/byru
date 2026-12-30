@@ -353,6 +353,20 @@ patch_rubygems() {
 }
 patch_rubygems "$work/ruby/lib/rubygems.rb"
 
+# Bundler reads an explicit BUNDLE_PATH's gems from `<path>/<engine>/<version>`.
+# In the GEM_HOME `byru install` makes, which is one for every engine, that
+# directory holds only symlinks back into the path (docs/cli.md, "Bundler
+# running on Byru"). `require` records a file under its real path, so with
+# `Gem.path` the scope, no gem's `__FILE__` would start with it, and Rails'
+# backtrace cleaner would know no gem's frame. On Byru such a path is read as
+# itself; any other keeps its scope.
+patch_bundler() {
+  patch_line "$1" \
+    '        path = File.join(path, Bundler.ruby_scope) unless use_system_gems?' \
+    '        path = File.join(path, Bundler.ruby_scope) unless use_system_gems? || (RUBY_ENGINE == "byru" && File.symlink?(File.expand_path("#{path}/#{Bundler.ruby_scope}/gems", Bundler.root)))'
+}
+patch_bundler "$work/ruby/lib/bundler/settings.rb"
+
 # Assemble what `stdlib/` should look like, then either install it or diff
 # against it. Building it once and comparing keeps the two modes honest: the
 # check tests the same tree the vendor step would write.
@@ -412,8 +426,10 @@ Ruby's pure-Ruby standard library, vendored verbatim but for the patches below.
               libexec/bundle (to libexec/, Bundler's executable,
               extracted beside the library rather than in it)
 
-One file of it is patched: rubygems.rb takes CRuby's branch when RUBY_ENGINE
-is "byru", which leaves Kernel#warn as the engine has it.
+Two files of it are patched: rubygems.rb takes CRuby's branch when RUBY_ENGINE
+is "byru", which leaves Kernel#warn as the engine has it, and
+bundler/settings.rb reads a GEM_HOME \`byru install\` made as it is, not through
+its symlinks for Bundler.
 
 Laid over it, also verbatim, the lib/ of three gems that are not in Ruby's
 lib/: webrick, which left the standard library, and json and io-console,
