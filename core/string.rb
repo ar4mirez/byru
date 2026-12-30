@@ -1937,19 +1937,30 @@ class String
       end
       return result.force_encoding(own)
     end
+    source = __copy__
+    # A String that is not there is seen without a Regexp made of it.
+    if !(Regexp === pattern) && __absent__(pattern = __pattern_text__(pattern))
+      $~ = nil unless quiet
+      return source
+    end
     pattern = __quoted_pattern__(pattern)
+    # Every match in one reading of the String, for a global substitution the
+    # engine can do that for.
+    all = global ? pattern.__match_all__(source) : nil
+    match = all.nil? ? pattern.__match__(source, 0) : all.__aref__(0)
+    if match.nil?
+      $~ = nil unless quiet
+      return source
+    end
     # A replacement with no backslash in it is itself, which is most of them:
     # asked once, not once a match. By the byte, which UTF-16 has one of too.
     literal = !template.nil? && template.__byte_index__("\\", 0, false).nil?
     template = template.__copy__ unless template.nil? || literal
-    source = __copy__
     out = String.new(encoding: __encoding__)
     copied = 0
-    # Every match in one reading of the String, for a global substitution the
-    # engine can do that for. What lies between two matches is copied as it
-    # is, which is also what carries the character after an empty match. In
-    # bytes: past ASCII a character's index is a walk from the start.
-    all = global ? pattern.__match_all__(source) : nil
+    # What lies between two matches is copied as it is, which is also what
+    # carries the character after an empty match. In bytes: past ASCII a
+    # character's index is a walk from the start.
     unless all.nil?
       all.each do |match|
         on_match&.call
@@ -1979,10 +1990,8 @@ class String
     size = source.__length__
     at = 0
     last_match = nil
-    while at <= size
-      match = pattern.__match__(source, at)
+    until match.nil?
       $~ = match unless quiet
-      break if match.nil?
       last_match = match
       on_match&.call
       out << source[copied, match.begin(0) - copied]
@@ -2005,11 +2014,18 @@ class String
       else
         at = match.end(0)
       end
-      break unless global
+      break unless global && at <= size
+      match = pattern.__match__(source, at)
     end
     out << source[copied..] if copied <= size
     $~ = last_match if global && !quiet
     out
+  end
+
+  # Whether `text` is nowhere in the receiver, by its bytes. False where the
+  # two do not combine or `text` is broken, which the search itself answers.
+  def __absent__(text)
+    !__compatible__(text).nil? && text.__valid_encoding__ && __byte_index__(text, 0).nil?
   end
 
   # What a template says is ASCII, so one in UTF-16 or UTF-32 is read as the
@@ -2847,8 +2863,11 @@ class String
     end
   end
 
+  # The plain formats, over Integers and Strings, are the primitive's
+  # (`crates/byru-vm/src/format.rs`); it answers nil for any other, having
+  # called nothing.
   def self.__format__(format, args)
-    Formatter.new(format, args).run
+    __format_plain__(format, args) || Formatter.new(format, args).run
   end
 end
 

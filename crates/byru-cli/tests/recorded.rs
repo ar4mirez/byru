@@ -155,3 +155,31 @@ fn an_autoload_that_raises_leaves_the_constant_an_autoload() {
     prints_what_ruby_does("autoload_raise");
     prints_what_ruby_does_compiled("autoload_raise");
 }
+
+/// `format` and `String#%` over what the engine writes in one pass and the
+/// forms on every side of that (#131).
+#[test]
+fn format_answers_as_ruby_does() {
+    prints_what_ruby_does("format_plain");
+}
+
+/// `File.dirname`, `absolute_path`, `expand_path` and `path` over every small
+/// path there is, and `require_relative` over what it is given (#131).
+#[test]
+fn paths_answer_as_ruby_does() {
+    prints_what_ruby_does("paths_plain");
+}
+
+/// The same in a working directory whose name is not UTF-8, which macOS
+/// refuses to make.
+#[cfg(target_os = "linux")]
+#[test]
+fn paths_in_a_directory_that_is_not_utf_8_answer_as_ruby_does() {
+    prints_what_ruby_does("paths_directory");
+}
+
+/// `sub` and `gsub` where nothing matches, and `$~` after (#131).
+#[test]
+fn a_substitution_without_a_match_answers_as_ruby_does() {
+    prints_what_ruby_does("sub_no_match");
+}

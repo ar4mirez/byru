@@ -22,10 +22,10 @@ class File < IO
   end
 
   def self.__path_check__(path)
-    unless path.encoding.ascii_compatible?
+    unless path.__encoding_index__ <= 2 || path.__encoding__.ascii_compatible?
       raise Encoding::CompatibilityError, "path name must be ASCII-compatible (#{path.encoding}): #{path.inspect}"
     end
-    raise ArgumentError, "path name contains null byte" if path.include?("\0")
+    raise ArgumentError, "path name contains null byte" if path.__byte_index__("\0", 0, false)
     path
   end
 
@@ -111,6 +111,7 @@ class File < IO
 
   def self.dirname(path, level = 1)
     path = __path__(path)
+    return __dirname__(path) if Integer === level && level == 1
     # A C integer, so a level is anything with a `to_int`.
     level = Integer.__c_long__(level)
     raise ArgumentError, "negative level: #{level}" if level < 0
@@ -123,14 +124,21 @@ class File < IO
     path
   end
 
+  # By the byte: a `/` is a separator in every encoding a path may have.
+  # The answer is in the path's own, "/" and "." included. Measured.
   def self.__dirname__(path)
-    stripped = path.__quiet_sub__(%r{/+\z}, "")
-    return path.start_with?("/") ? "/" : "." if stripped.empty?
-    slash = stripped.rindex("/")
-    return "." if slash.nil?
-    dir = stripped[0, slash].__quiet_sub__(%r{/+\z}, "")
+    stop = path.__bytesize__
+    return ".".b.__force_encoding__(path.__encoding_index__) if stop == 0
+    stop -= 1 while stop > 0 && path.__getbyte__(stop - 1) == 47
+    return path.__byteslice__(0, 1) if stop == 0
+    stop = path.__byte_rindex__("/", stop - 1, false)
+    return ".".b.__force_encoding__(path.__encoding_index__) if stop.nil?
+    stop -= 1 while stop > 0 && path.__getbyte__(stop - 1) == 47
+    return path.__byteslice__(0, 1) if stop == 0
     # Repeated leading separators are one. Measured.
-    dir.empty? ? "/" : dir.__quiet_sub__(%r{\A/+}, "/")
+    start = 0
+    start += 1 while path.__getbyte__(start) == 47 && path.__getbyte__(start + 1) == 47
+    path.__byteslice__(start, stop - start)
   end
 
   def self.extname(path)
@@ -146,7 +154,7 @@ class File < IO
 
   def self.expand_path(path, dir = nil)
     path = __path__(path)
-    if path.start_with?("~")
+    if path.__getbyte__(0) == 126
       slash = path.index("/")
       user = slash.nil? ? path[1..] : path[1...slash]
       home = __fs_string__(user.empty? ? Dir.home : Dir.home(user))
@@ -166,18 +174,27 @@ class File < IO
   # it: an absolute path's own, else what `fs_enc_check` makes of it and the
   # directory, which is in the filesystem encoding when it is the working one.
   def self.__expand__(path, encoding, dir)
-    if path.start_with?("/")
+    if path.__getbyte__(0) == 47
       expanded = path
-    elsif dir.nil?
-      cwd = __fs_string__(Dir.pwd)
-      encoding = __fs_enc_check__(path, cwd)
-      expanded = join(cwd, path)
     else
-      base = yield(dir)
-      encoding = __fs_enc_check__(base, path)
+      if dir.nil?
+        base = __fs_string__(Dir.pwd)
+        encoding = __fs_enc_check__(path, base)
+        normal = __normal__(base)
+      else
+        base = yield(dir)
+        encoding = __fs_enc_check__(base, path)
+        normal = true
+      end
+      # With a plain name after a normal directory all of it is. Only a root,
+      # `/` or `//`, ends in a separator.
+      if normal && Kernel.__plain_path__?(path)
+        root = base.__getbyte__(base.__bytesize__ - 1) == 47
+        return (root ? base + path : base + "/" + path).__force_encoding__(encoding.__index__)
+      end
       expanded = join(base, path)
     end
-    __normalize__(expanded).force_encoding(encoding || path.encoding)
+    __normalize__(expanded).__force_encoding__(encoding ? encoding.__index__ : path.__encoding_index__)
   end
 
   # A path the system handed back, in the filesystem encoding as CRuby tags
@@ -198,12 +215,10 @@ class File < IO
   # Measured: the run of separators a path starts with is kept as written,
   # `//a` and `////a` included, until a `..` climbs back past it.
   def self.__normalize__(path)
-    # Already normal, with no repeated separator, no `.` or `..` and no
-    # trailing separator, a copy of it is the result: one regexp search, not
-    # a step per component, which made `expand_path` of a long path cost its
-    # length many times over (#49). Searched as bytes, so a broken path is
-    # looked at as the split below looks at it.
-    return path.dup if path.start_with?("/") && !path.b.match?(%r{//|/\.\.?(?:/|\z)|./\z})
+    # Already normal, a copy of it is the result: a few searches, not a step
+    # per component, which made `expand_path` of a long path cost its length
+    # many times over (#49).
+    return path.__copy__ if __normal__(path)
     lead = %r{\A/+}.__match__(path)
     root = lead.nil? ? "/" : lead[0]
     parts = []
@@ -217,6 +232,22 @@ class File < IO
       end
     end
     root + parts.join("/")
+  end
+
+  # Whether an absolute path has no repeated separator, no `.` or `..` and no
+  # separator at its end. By the byte, so a broken path is looked at too.
+  def self.__normal__(path)
+    size = path.__bytesize__
+    return false unless path.__getbyte__(0) == 47 && (size == 1 || path.__getbyte__(size - 1) != 47)
+    return false if path.__byte_index__("//", 0, false)
+    at = 0
+    while (at = path.__byte_index__("/.", at, false))
+      after = path.__getbyte__(at + 2)
+      after = path.__getbyte__(at + 3) if after == 46
+      return false if after.nil? || after == 47
+      at += 2
+    end
+    true
   end
 
   def self.realpath(path, dir = nil)
@@ -498,7 +529,7 @@ class File < IO
 
   # --- what a path names -------------------------------------------------------
 
-  def self.path(path) = __path__(path).dup
+  def self.path(path) = __path__(path).__dup__
 
   def self.split(path)
     path = __path__(path)
