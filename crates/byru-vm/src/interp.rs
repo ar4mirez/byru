@@ -17445,6 +17445,12 @@ fn native_call<'h>(
             stack.push(Value::NIL);
             Ok(None)
         }
+        Native::AutoloadNamed => {
+            let name = call.args.first().and_then(|v| v.as_symbol());
+            let named = name.is_some_and(|name| scope.autoloads(name));
+            stack.push(if named { Value::TRUE } else { Value::FALSE });
+            Ok(None)
+        }
         Native::FreezeGlobal => {
             for name in call.args.iter().filter_map(|v| v.as_symbol()) {
                 scope.freeze_global(name);
@@ -20462,6 +20468,11 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
             Builtin::Kernel,
             &["__mark_autoloads__"],
             Native::MarkAutoloads,
+        ),
+        (
+            Builtin::Kernel,
+            &["__autoload_named__?"],
+            Native::AutoloadNamed,
         ),
         (
             Builtin::Kernel,

@@ -591,6 +591,9 @@ pub enum Native {
     /// autoload for `name`, or with `added` false one fewer, so reads of it
     /// check for one that shadows what they found only while one exists.
     MarkAutoloads,
+    /// `Kernel#__autoload_named__?(name)`: whether any module holds an
+    /// autoload for `name`, by the count `__mark_autoloads__` keeps.
+    AutoloadNamed,
     /// `Kernel#__ruby_constants__`: `RUBY_VERSION` and its neighbours, as a
     /// flat `[name, value, ...]` Array, from the constants `--version` prints.
     RubyConstants,

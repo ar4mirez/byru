@@ -196,6 +196,7 @@ class Module
           found = __reflect_const_lookup__(base, symbol, inherit ? :qualified : false, true)
           # Unlike `A::B` it sees a private constant, as `const_get` does.
           found = base.__send__(:__const_again__, symbol, :path, []) if found.nil? && inherit
+          found = nil if __autoload_named__?(symbol) && base.__send__(:__autoload_awaited__, symbol, inherit ? :path : :own)
           # A miss is an autoload's turn first, then `const_missing`.
           base = found.nil? ? base.__send__(:__const_missing__, symbol, inherit ? :path : :own, []) : found[0]
         end
@@ -205,22 +206,28 @@ class Module
     end
     symbol = __const_name__(name)
     found = __reflect_const_lookup__(self, symbol, inherit, true)
-    unless found.nil? || __autoload_awaited__(symbol, inherit)
+    unless found.nil? || (__autoload_named__?(symbol) && __autoload_awaited__(symbol, inherit ? :inherit : :own))
       __const_deprecation__(symbol)
       return found[0]
     end
     __const_missing__(symbol, inherit ? :inherit : :own, [])
   end
 
-  # Whether a constant found here was assigned by a file another thread is
-  # still autoloading, which this thread waits for (#709). Only asked once
-  # some autoload has run.
-  def __autoload_awaited__(symbol, inherit)
-    return false unless Module.instance_variable_get(:@__autoloaded__)
-    owners = inherit ? ancestors : [self]
-    owners += [Object] if inherit && instance_of?(Module)
-    owners.any? { |owner| owner.__autoloading_elsewhere__(symbol) }
+  # Whether the constant this look-up finds is one another thread is still
+  # autoloading, which this thread waits for (#709). A module further out may
+  # be loading one of the same name, which is not this one. What a plain
+  # `require` of the file assigned is no autoload's, and is answered as it is.
+  # Only asked while some module holds an autoload for `symbol`
+  # (`__autoload_named__?`), which it does until the file has loaded.
+  def __autoload_awaited__(symbol, how)
+    __const_owners__(how, []).each do |owner|
+      assigned = !__reflect_const_lookup__(owner, symbol, false).nil?
+      return !assigned || owner.__autoload_holding__?(symbol) if owner.__autoloading_elsewhere__(symbol)
+      return false if assigned
+    end
+    false
   end
+  private :__autoload_awaited__
 
   def const_missing(name)
     full = equal?(Object) ? name.to_s : "#{inspect}::#{name}"
@@ -233,11 +240,15 @@ class Module
     unless path.nil?
       top, parts = __const_path__(path)
       base = top ? Object : self
+      # The last one is only asked about: reading it would run its autoload,
+      # or wait for another thread that is.
+      last = parts.pop
+      return true if last.nil?
       parts.each do |part|
         return false unless base.is_a?(Module) && base.const_defined?(part, inherit)
         base = base.const_get(part, inherit)
       end
-      return true
+      return base.is_a?(Module) && base.const_defined?(last, inherit)
     end
     symbol = __const_name__(name)
     return true unless __reflect_const_lookup__(self, symbol, inherit).nil?
@@ -433,9 +444,13 @@ class Module
   # load runs, and `[value, source_location]` between a load that failed and
   # the next.
 
-  def __autoload_running__(symbol)
+  def __autoload_holding__?(symbol)
     held = @__autoload_held__
-    !held.nil? && true.equal?(held[symbol]) && !__autoloading_elsewhere__(symbol)
+    !held.nil? && true.equal?(held[symbol])
+  end
+
+  def __autoload_running__(symbol)
+    __autoload_holding__?(symbol) && !__autoloading_elsewhere__(symbol)
   end
 
   # A load of `symbol` starts: put back what the last one left.
@@ -478,7 +493,6 @@ class Module
   def __autoload_take__(symbol, referred)
     __autoload_suspend__(symbol) if __autoloading_elsewhere__(symbol)
     (@__autoloading__ ||= {})[symbol] = __thread_current__
-    Module.instance_variable_set(:@__autoloaded__, true)
     __autoload_resume__(symbol) if referred
   end
 
@@ -498,7 +512,6 @@ class Module
       return false
     end
     (@__autoloading__ ||= {})[symbol] = thread
-    Module.instance_variable_set(:@__autoloaded__, true)
     __autoload_resume__(symbol) if referred
     Kernel.__autoload_wake__(self, symbol)
     true

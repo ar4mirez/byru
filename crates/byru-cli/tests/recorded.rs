@@ -182,6 +182,15 @@ fn a_thread_waiting_for_an_autoload_does_not_hold_up_its_load() {
     prints_what_ruby_does_compiled("autoload_waiting");
 }
 
+/// A constant another thread is still autoloading, read by a nested name:
+/// `const_get("A::B")` waits for the load at each segment, as `A::B` does, and
+/// `const_defined?("A::B")` neither waits nor loads (#131).
+#[test]
+fn a_nested_name_waits_for_an_autoload_in_another_thread() {
+    prints_what_ruby_does("autoload_nested");
+    prints_what_ruby_does_compiled("autoload_nested");
+}
+
 /// An autoload whose `require` is the program's own, and defines the constant
 /// without loading a file, is waited for until that `require` returns (#131).
 #[test]
