@@ -90,7 +90,8 @@ module Kernel
   def self.__builtin_feature__(name)
     core = __core_features__[name]
     return [__core_feature_path__(core), :core] if core
-    shipped = name.end_with?(".so") ? name[0, name.length - 3] : name
+    size = name.__bytesize__
+    shipped = size > 3 && name.__byteslice__(size - 3, 3) == ".so" ? name.__byteslice__(0, size - 3) : name
     source = __library__(shipped)
     return [shipped + ".so", :gem, source] unless source.nil?
     return ["rbconfig/sizeof.so", :sizeof] if name == "rbconfig/sizeof"
@@ -132,7 +133,7 @@ module Kernel
         $LOADED_FEATURES.push(feature)
         return true
       end
-      return false if $LOADED_FEATURES.include?(feature)
+      return false if __feature_recorded__?(feature)
       $LOADED_FEATURES.push(feature)
       if kind == :gem
         begin
@@ -144,7 +145,6 @@ module Kernel
       end
       return true
     end
-    features = $LOADED_FEATURES
     loaders = (@__loaders__ ||= {})
     me = __thread_current__
     path = nil
@@ -171,9 +171,8 @@ module Kernel
     end
     # The same file by another name, through a symlink: loaded once.
     __sync_features__
-    realpaths = @__realpaths__
     real = @__realpath_map__[path] || __realpath_of__(path)
-    return false if realpaths.key?(real)
+    return false if __realpath_loaded__?(real)
     # While the file runs it is only in `loaders`, which is how a `require`
     # of it from within answers false rather than recursing. It is recorded
     # once it has loaded, so after the files it required, as CRuby's
@@ -190,8 +189,7 @@ module Kernel
       end
       # Not reached by a load that did not finish — an exception, or a
       # `throw` out of the file — so the next `require` runs it again.
-      features.push(path)
-      __provided__(path, real)
+      __provide_feature__(path, real)
       __autoload_feature_done__(autoloads, path)
       loaded = true
     ensure
@@ -305,11 +303,8 @@ module Kernel
   # name as given and also as "load path entry/name.ext" for the load path as
   # it is now (`__feature_p__`). Only a name nothing provides is searched for,
   # each extension across the whole load path before the next (`__search__`).
-  # ponytail: a linear scan of `$LOADED_FEATURES` per `require` (#39's D1),
-  # where CRuby keeps a `features_index` by short name. With the require map
-  # (#66) passing over the load path, it is the largest part of what
-  # `bench/require_map.rb` still spends in `require`, about a third of the
-  # run. Upgrade: the index, kept beside `@__features_snapshot__`.
+  # The entries a name could match come from an index of the list
+  # (`__features_named__`), as CRuby's `features_index` gives them.
 
   # The extensions a name without one is tried with, in order: Ruby, then a
   # Byru extension, then a CRuby one, which is found only to say so.
@@ -402,61 +397,63 @@ module Kernel
   # entry also matches as "load path entry/feature.ext", for the load path
   # as it is now, so `require "foo"` finds the `foo.rb` an entry gave.
   def self.__feature_p__(feature, ext, rb, expanded)
+    len = feature.__bytesize__
+    type = nil
     if ext
-      len = feature.length - ext.length
+      len -= ext.__bytesize__
       type = rb ? :r : :s
-    else
-      len = feature.length
-      type = nil
     end
     # A name with its extension, matched only as given, is provided exactly
-    # when an entry is that name: what the scan below comes to, in one look.
+    # when an entry is that name: what the look below comes to, in one step.
     if expanded && ext
-      return [type, nil] if $LOADED_FEATURES.include?(feature)
-      return __loading_p__(feature, ext, len, type, expanded)
+      return [type, nil] if __feature_recorded__?(feature)
+      return __loading_p__(feature, feature.__byteslice__(0, len), ext, len, type, expanded)
     end
-    base = feature[0, len]
+    base = ext ? feature.__byteslice__(0, len) : feature
+    __sync_features__
     # The entries CRuby's index lists under `feature`, in its order: for a
     # name without an extension, those ending in `.rb` come first.
-    candidates = __features_containing__(feature).select { |entry| __feature_candidate__(entry, feature) }
-    candidates = candidates.partition { |entry| entry.end_with?(".rb") }.flatten(1) if ext.nil?
+    candidates = __features_named__(feature)
+    if ext.nil? && candidates.length > 1
+      candidates = candidates.partition { |entry| __ext_of__(entry) == ".rb" }.flatten(1)
+    end
     load_path = nil
     candidates.each do |entry|
-      next if entry.length < len
-      if entry.start_with?(base)
-        rest = entry[len..]
-      else
+      size = entry.__bytesize__
+      next if size < len
+      at = 0
+      unless entry.__byteslice__(0, len) == base
         next if expanded
-        load_path ||= __expanded_load_path__
-        prefix = __loaded_feature_path__(entry, feature, len, type, load_path)
+        load_path ||= __load_path_set__
+        prefix = __loaded_feature_path__(entry, feature, base, len, type, load_path)
         next if prefix.nil?
         # After one entry matches through the load path, only the name as
         # given does: CRuby's "distractor" rule.
         expanded = true
-        rest = entry[(prefix.length + 1 + len)..]
+        at = prefix.__bytesize__ + 1
       end
+      rest = entry.__byteslice__(at + len, size - at - len)
       if rest.empty?
         next if ext
         return [:u, nil]
       end
-      next unless rest.start_with?(".")
-      return [:s, nil] if (!rb || !ext) && __so_exts__.include?(rest)
       return [:r, nil] if (rb || !ext) && rest == ".rb"
+      return [:s, nil] if (!rb || !ext) && __so_exts__.include?(rest)
     end
-    __loading_p__(feature, ext, len, type, expanded)
+    __loading_p__(feature, base, ext, len, type, expanded)
   end
 
   # The rest of `rb_feature_p`, for a feature `$LOADED_FEATURES` does not
   # provide: whether a file some thread is part-way through loading will, as
   # `[kind, path]`. The keys are copied, since another thread may start or
   # end a load while they are looked at.
-  def self.__loading_p__(feature, ext, len, type, expanded)
+  def self.__loading_p__(feature, base, ext, len, type, expanded)
     loaders = @__loaders__
     return nil if loaders.nil? || loaders.empty?
     unless expanded
-      load_path = __expanded_load_path__
+      load_path = __load_path_set__
       loaders.keys.each do |path|
-        next if __loaded_feature_path__(path, feature, len, type, load_path).nil?
+        next if __loaded_feature_path__(path, feature, base, len, type, load_path).nil?
         return [type || :u, path]
       end
     end
@@ -469,47 +466,60 @@ module Kernel
     nil
   end
 
+  # Names are matched by their bytes from here on, as `load.c` matches them:
+  # a "/" or a "." is one byte in any encoding a path may have.
+
   # Whether CRuby's `features_index` lists `entry` under `key`: `key` is
   # `entry`, or what follows one of its separators, with or without the
   # extension `entry` ends in.
   def self.__feature_candidate__(entry, key)
-    return true if entry == key || entry.end_with?("/" + key)
-    dot = entry.rindex(".")
-    return false if dot.nil? || dot == 0 || entry.index("/", dot)
-    bare = entry[0, dot]
-    bare == key || bare.end_with?("/" + key)
+    size = entry.__bytesize__
+    len = key.__bytesize__
+    return false if size < len
+    return true if __path_ends_in__(entry, size, key, len)
+    dot = entry.__byte_rindex__(".", size)
+    return false if dot.nil? || dot == 0 || dot < len || entry.__byte_index__("/", dot)
+    __path_ends_in__(entry, dot, key, len)
+  end
+
+  # Whether the first `size` bytes of `path` are `name`, `len` bytes long, or
+  # end in it after a separator.
+  def self.__path_ends_in__(path, size, name, len)
+    at = size - len
+    (at == 0 || (at > 0 && path.getbyte(at - 1) == 47)) && path.__byteslice__(at, len) == name
   end
 
   # CRuby's `loaded_feature_path`: the load path entry `name` is
   # "entry/feature.ext" under, with an extension `type` accepts, or nil.
-  def self.__loaded_feature_path__(name, feature, len, type, load_path)
-    vlen = name.length
-    return nil if vlen < len + 1
-    base = feature[0, len]
-    if feature.include?(".") && name.end_with?(base)
-      plen = vlen - len
-    else
-      dot = name.rindex(".")
-      slash = name.rindex("/")
-      return nil if dot.nil? || dot == 0 || (slash && slash > dot)
-      return nil if dot < len || name[dot - len, len] != base
-      plen = dot - len
+  # `base` is `feature` without its own extension, `len` bytes long, and
+  # `load_path` the set `__load_path_set__` answers.
+  def self.__loaded_feature_path__(name, feature, base, len, type, load_path)
+    size = name.__bytesize__
+    return nil if size < len + 1
+    at = size - len
+    unless feature.__byte_index__(".", 0) && name.__byteslice__(at, len) == base
+      dot = name.__byte_rindex__(".", size)
+      return nil if dot.nil? || dot == 0 || dot < len || name.__byte_index__("/", dot)
+      at = dot - len
+      return nil unless name.__byteslice__(at, len) == base
     end
-    return nil if plen > 0 && name[plen - 1] != "/"
-    rest = name[(plen + len)..]
-    return nil if type == :s && rest != __dlext__ && rest != ".byru"
-    return nil if type == :r && rest != ".rb"
-    plen -= 1 if plen > 0
-    prefix = name[0, plen]
-    load_path.include?(prefix) ? prefix : nil
+    return nil if at > 0 && name.getbyte(at - 1) != 47
+    unless type.nil?
+      rest = name.__byteslice__(at + len, size - at - len)
+      return nil if type == :s && rest != __dlext__ && rest != ".byru"
+      return nil if type == :r && rest != ".rb"
+    end
+    prefix = name.__byteslice__(0, at > 0 ? at - 1 : 0)
+    load_path.key?(prefix) ? prefix : nil
   end
 
   # The extension `name` ends in: from its last `.`, unless a separator
   # follows it.
   def self.__ext_of__(name)
-    dot = name.rindex(".")
-    return nil if dot.nil? || name.index("/", dot)
-    name[dot..]
+    size = name.__bytesize__
+    dot = name.__byte_rindex__(".", size)
+    return nil if dot.nil? || name.__byte_index__("/", dot)
+    name.__byteslice__(dot, size - dot)
   end
 
   # CRuby's expanded load path: each `$LOAD_PATH` entry made absolute and
@@ -520,7 +530,11 @@ module Kernel
   def self.__expanded_load_path__
     load_path = $LOAD_PATH
     expanded = @__expanded_load_path__
-    if expanded.nil? || !(@__load_path_snapshot__ == load_path)
+    # Compared by identity: a String entry is frozen, and any other is
+    # expanded again below.
+    snapshot = @__load_path_snapshot__
+    if expanded.nil? || snapshot.length != load_path.length ||
+       load_path.__shared_prefix__(snapshot) != snapshot.length
       relative = non_cache = false
       expanded = load_path.map do |entry|
         if String === entry
@@ -547,6 +561,18 @@ module Kernel
     @__expanded_load_path__ = expanded.freeze
   end
 
+  # The expanded load path as a set, made again when it is.
+  def self.__load_path_set__
+    expanded = __expanded_load_path__
+    unless expanded.equal?(@__load_path_set_of__)
+      set = {}
+      expanded.each { |dir| set[dir] = true }
+      @__load_path_set__ = set
+      @__load_path_set_of__ = expanded
+    end
+    @__load_path_set__
+  end
+
   # The cached expansion, with the String entries the block picks and every
   # other entry expanded again.
   def self.__reexpand_load_path__(load_path, expanded)
@@ -566,75 +592,140 @@ module Kernel
     File.__in_path_encoding__(File.__fs_string__(real), path.encoding)
   end
 
-  # The `$LOADED_FEATURES` entries `feature` is part of, in order. The scan
-  # is a search of the entries joined into one string, so an entry costs a
-  # look at its bytes rather than a block call; only one that contains
-  # `feature` is handed back to be matched. The joined copy is there for
-  # speed: with the plain `select` scan, a Ruby block per entry, the
-  # `bench/bytecode_cache.rb` warm run took about 970 ms, against about 525 ms
-  # with the copy and about 500 ms before this lookup. It is still the linear
-  # scan above, with no index (the `ponytail:` above).
-  def self.__features_containing__(feature)
-    __sync_features__
-    text = @__features_text__
-    return $LOADED_FEATURES.select { |entry| String === entry && entry.include?(feature) } if text.nil?
-    key = feature.b
-    at = text.index(key)
-    return [] if at.nil?
-    features = @__features_snapshot__
-    found = []
-    index = 0
-    counted = 0
-    until at.nil?
-      index += text.byteslice(counted, at - counted).count("\0")
-      entry = features[index]
-      found << entry if String === entry
-      counted = text.index("\0", at)
-      break if counted.nil?
-      at = text.index(key, counted + 1)
-    end
-    found
+  # --- The index of `$LOADED_FEATURES` ---
+  #
+  # What `require` keeps beside the list, brought up to date by
+  # `__sync_features__` before each look:
+  #
+  # - `@__features_snapshot__`, the entries the rest was made from;
+  # - `@__features_index__`, the entries by what their last component is
+  #   without its extension: one String, or an Array of them in the list's
+  #   order;
+  # - `@__realpath_map__`, each entry's realpath, which is also the set of
+  #   entries, and `@__realpaths__`, the realpaths that are not the entry's
+  #   own name, which few are. Between them they are CRuby's set of
+  #   realpaths, so one file required under two names through symlinks loads
+  #   once (`__realpath_loaded__?`).
+  #
+  # CRuby's `features_index` lists an entry under every name that could ask
+  # for it, two for each directory it is in. One name an entry is enough
+  # here, since what a look-up finds is matched whole
+  # (`__feature_candidate__`), and keeps the index to one key a file.
+
+  # The `$LOADED_FEATURES` entries CRuby's index lists under `feature`, in
+  # their order. `__sync_features__` has run.
+  def self.__features_named__(feature)
+    base = __basename_of__(feature)
+    index = @__features_index__
+    found = __candidates__(index[base], feature)
+    # An entry whose own name is `base` is under what `base` is without its
+    # extension.
+    dot = base.__byte_rindex__(".", base.__bytesize__)
+    return found if dot.nil?
+    whole = __candidates__(index[base.__byteslice__(0, dot)], feature)
+    return found if whole.empty?
+    return whole if found.empty?
+    found.concat(whole)
+    @__features_snapshot__.select { |entry| String === entry && found.include?(entry) }
   end
 
-  # What `require` keeps beside `$LOADED_FEATURES`, worked out again when it
-  # changes other than by `require`: a copy to tell that by, the entries
-  # joined with NULs for `__features_containing__` (nil when one holds a NUL
-  # itself), and CRuby's realpath set, so one file required under two names
-  # through symlinks loads once. Each entry's realpath is kept from the last
-  # build, as CRuby keeps it.
+  def self.__candidates__(entries, feature)
+    return [] if entries.nil?
+    return __feature_candidate__(entries, feature) ? [entries] : [] if String === entries
+    entries.select { |entry| __feature_candidate__(entry, feature) }
+  end
+
+  # What follows the last separator of `name`, as bytes.
+  def self.__basename_of__(name)
+    size = name.__bytesize__
+    slash = name.__byte_rindex__("/", size)
+    slash.nil? ? name.b : name.__byteslice__(slash + 1, size - slash - 1).b
+  end
+
+  # Bring the index up to the list as it is. The list is a plain Array the
+  # program may change, so each look compares it with the snapshot, entry by
+  # entry and by identity (`__shared_prefix__`). That is enough because an
+  # entry cannot change: as CRuby does, one that is not frozen is replaced
+  # in the list by a frozen copy. Entries added at the end are added to the
+  # index; any other change makes it again, with the realpaths of the last
+  # one, as CRuby's rebuild keeps them.
+  #
+  # Like the rest of the core library it runs whole, with no other thread
+  # between its steps, so the four are always of one list.
   def self.__sync_features__
     features = $LOADED_FEATURES
-    return if @__realpaths__ && @__features_snapshot__ == features
-    previous = @__realpath_map__ || {}
-    map = {}
-    realpaths = {}
-    text = "".b
-    features.each_with_index do |entry, i|
-      text << "\0" unless i == 0
-      next unless String === entry
-      text << entry.b
-      real = previous[entry] || __realpath_of__(entry)
-      map[entry] = real
-      realpaths[real] = true
+    snapshot = @__features_snapshot__
+    known = 0
+    unless snapshot.nil?
+      known = features.__shared_prefix__(snapshot)
+      if known == snapshot.length
+        return if known == features.length
+      else
+        known = 0
+      end
     end
-    text = nil if text.count("\0") != [features.length - 1, 0].max
-    @__features_snapshot__ = features.dup
-    @__features_text__ = text
-    @__realpath_map__ = map
-    @__realpaths__ = realpaths
+    reals = @__realpath_map__ || {}
+    if known == 0
+      @__features_snapshot__ = []
+      @__features_index__ = {}
+      @__realpath_map__ = {}
+      @__realpaths__ = {}
+    end
+    while known < features.length
+      entry = features[known]
+      if String === entry
+        features[known] = entry = entry.__dup__.freeze unless entry.frozen?
+        __index_feature__(entry, reals[entry] || __realpath_of__(entry))
+      else
+        @__features_snapshot__.push(entry)
+      end
+      known += 1
+    end
   end
 
-  # `path`, just pushed onto `$LOADED_FEATURES` by `require`, recorded in
-  # what `__sync_features__` keeps.
-  def self.__provided__(path, real)
-    text = @__features_text__
-    unless text.nil?
-      text << "\0" unless @__features_snapshot__.empty?
-      text << path.b
+  # Add `entry`, a frozen String and the next in `$LOADED_FEATURES`, to the
+  # index.
+  def self.__index_feature__(entry, real)
+    base = __basename_of__(entry)
+    dot = base.__byte_rindex__(".", base.__bytesize__)
+    # A dot that starts the entry starts a name, not an extension.
+    base = base.__byteslice__(0, dot) unless dot.nil? || (dot == 0 && base.__bytesize__ == entry.__bytesize__)
+    index = @__features_index__
+    under = index[base]
+    if under.nil?
+      index[base] = entry
+    elsif String === under
+      index[base] = [under, entry]
+    else
+      under.push(entry)
     end
-    @__features_snapshot__.push(path)
-    @__realpath_map__[path] = real
-    @__realpaths__[real] = true
+    if real == entry
+      @__realpath_map__[entry] = entry
+    else
+      @__realpath_map__[entry] = real
+      @__realpaths__[real] = true
+    end
+    @__features_snapshot__.push(entry)
+  end
+
+  # Whether `$LOADED_FEATURES` has `path` itself.
+  def self.__feature_recorded__?(path)
+    __sync_features__
+    @__realpath_map__.key?(path)
+  end
+
+  # Whether some entry of `$LOADED_FEATURES` is the file `real`, by any name.
+  # `__sync_features__` has run.
+  def self.__realpath_loaded__?(real)
+    @__realpaths__.key?(real) || @__realpath_map__[real] == real
+  end
+
+  # CRuby's `rb_provide_feature`: record `path`, which `require` has loaded
+  # and nothing else holds.
+  def self.__provide_feature__(path, real)
+    __sync_features__
+    $LOADED_FEATURES.push(path.freeze)
+    __index_feature__(path, real)
   end
 
   # A feature recorded without a directory, as the provided ones are, is not
@@ -669,7 +760,7 @@ module Kernel
   # A path relative to the working directory on purpose is looked for there.
   def self.__search__(name, exts = [""])
     if __explicit__(name)
-      path = File.expand_path(name)
+      path = name.getbyte(0) == 47 && __plain_path__?(name) ? name : File.expand_path(name)
       exts.each do |ext|
         return [ext, path + ext] if File.file?(path + ext)
       end
@@ -683,13 +774,32 @@ module Kernel
       # on disk. Without a map, every entry is.
       at = __require_map_scan__(dirs, file, 0)
       until at.nil?
-        return [ext, File.expand_path(file, dirs[-at - 1])] if at < 0
-        path = File.expand_path(file, dirs[at])
+        return [ext, __in_directory__(file, dirs[-at - 1])] if at < 0
+        path = __in_directory__(file, dirs[at])
         return [ext, path] if File.file?(path)
         at = __require_map_scan__(dirs, file, at + 1)
       end
     end
     nil
+  end
+
+  # `File.expand_path(file, dir)` for `dir` in the expanded load path. Nearly
+  # every feature is a plain name, and its path is the two put together: no
+  # more than that is done for one, since a `require` that loads a file does
+  # it several times, and an `autoload` as often.
+  def self.__in_directory__(file, dir)
+    return File.expand_path(file, dir) unless dir.encoding.equal?(file.encoding) && __plain_path__?(file)
+    dir == "/" ? dir + file : dir + "/" + file
+  end
+
+  # Whether `File.expand_path` has nothing to do to `path` but put a
+  # directory in front of a relative one: no empty, `.` or `..` component
+  # and no separator at the end. A component that only starts with a `.` is
+  # left to it too.
+  def self.__plain_path__?(path)
+    size = path.__bytesize__
+    size > 0 && path.getbyte(0) != 46 && path.getbyte(size - 1) != 47 &&
+      path.__byte_index__("//", 0).nil? && path.__byte_index__("/.", 0).nil?
   end
 
   # The `self` of a wrapped `load`: a stand-in for `main`, with the wrapper
@@ -712,7 +822,13 @@ module Kernel
 
   # An absolute path, or one relative to the working directory on purpose.
   def self.__explicit__(name)
-    name.start_with?("/", "./", "../", "~") || name == "." || name == ".."
+    case name.getbyte(0)
+    when 47, 126 then true # "/", "~"
+    when 46 # "."
+      second = name.getbyte(1)
+      second.nil? || second == 47 || (second == 46 && ((third = name.getbyte(2)).nil? || third == 47))
+    else false
+    end
   end
 end
 

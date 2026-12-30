@@ -15223,6 +15223,26 @@ fn native_call<'h>(
             stack.push(bool_value(found));
             Ok(None)
         }
+        Native::ArraySharedPrefix => {
+            let other = call.args.first().copied().unwrap_or(Value::NIL);
+            // By `heap_kind`, not `array_slice_of`, which answers None for an
+            // Array whose class the scope does not have remembered:
+            // `$LOAD_PATH` has a singleton class.
+            let shared = if heap_kind(scope, call.receiver) == Some(HeapKind::Array)
+                && heap_kind(scope, other) == Some(HeapKind::Array)
+            {
+                let ours = array_elements_of(scope, call.receiver).unwrap_or_default();
+                let theirs = array_elements_of(scope, other).unwrap_or_default();
+                ours.iter()
+                    .zip(theirs)
+                    .take_while(|(ours, theirs)| ours == theirs)
+                    .count()
+            } else {
+                0
+            };
+            stack.push(Value::fixnum(shared as i64).expect("a length is a fixnum"));
+            Ok(None)
+        }
         Native::ArrayPop => {
             let handle = expect_array(scope, call.receiver, "pop")?;
             frozen_check(scope, call.receiver)?;
@@ -19476,6 +19496,11 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
         ),
         (Builtin::Array, &["pop"], Native::ArrayPop),
         (Builtin::Array, &["__holds__?"], Native::ArrayHolds),
+        (
+            Builtin::Array,
+            &["__shared_prefix__"],
+            Native::ArraySharedPrefix,
+        ),
         (Builtin::Array, &["shift", "__shift__"], Native::ArrayShift),
         // Frozen is checked even when there is nothing to add, as CRuby's
         // `rb_ary_modify_check` does for `unshift()`.

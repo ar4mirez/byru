@@ -62,6 +62,16 @@ reads.
   that Ruby 4.0 runs, `a = foo 1 or b` among them, and `Prism.parse` and
   `Ripper` do too.
 
+- **`require` finds what is already loaded through an index**
+  ([#131](https://github.com/ar4mirez/byru/issues/131)). It searched the whole
+  of `$LOADED_FEATURES` at each call, so a program with many files paid more
+  for every one. A warm boot of a new Rails 8.1 app takes about half the time
+  it did. `$LOADED_FEATURES` and `$LOAD_PATH` can be changed as before, and the
+  next `require` sees it. As on CRuby, a String in `$LOADED_FEATURES` that is
+  not frozen is replaced by a frozen copy at the next `require`. A name with
+  bytes outside ASCII in the BINARY encoding is looked up, where `require`
+  raised `Encoding::CompatibilityError`.
+
 ### Added
 
 - **Active Record runs on SQLite, and the sqlite3, puma and nio4r builds match

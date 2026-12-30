@@ -326,7 +326,7 @@ class Module
       nil
     end
     if feature
-      return nil if $LOADED_FEATURES.include?(feature)
+      return nil if Kernel.__feature_recorded__?(feature)
       return nil if Kernel.instance_variable_get(:@__loaders__)&.key?(feature)
     end
     entries = instance_variable_get(:@__autoloads__) || instance_variable_set(:@__autoloads__, {})
@@ -371,7 +371,7 @@ class Module
     path = __autoload_entry__(symbol)
     return nil if path.nil?
     spent = @__autoload_spent__
-    return nil if spent&.key?(symbol) && $LOADED_FEATURES.include?(spent[symbol])
+    return nil if spent&.key?(symbol) && Kernel.__feature_recorded__?(spent[symbol])
     loading = @__autoloading__
     unless loading.nil? || !loading.key?(symbol)
       return loading[symbol] == __thread_current__ ? nil : path
