@@ -830,7 +830,12 @@ class Date
 
   def strftime(format = "%F")
     format = String.__coerce__(format)
-    out = __strftime__(format)
+    # Each part between NULs is a format of its own, with its own limit.
+    out = if format.include?("\0")
+            format.b.split("\0", -1).map { |part| __strftime__(part) }.join("\0")
+          else
+            __strftime__(format)
+          end
     out.force_encoding(format.ascii_only? ? Encoding::US_ASCII : format.encoding)
   end
 
@@ -846,7 +851,11 @@ class Date
     i = 0
     n = format.bytesize
     bytes = format.b
+    # The size of the buffer the C code gives up at, once a width is long
+    # enough for that to matter: a kilobyte for each byte of the format.
+    limit = nil
     while i < n
+      raise Errno::ERANGE, bytes if limit && out.bytesize >= limit - 1
       c = bytes.getbyte(i)
       unless c == 37 # %
         out << bytes.byteslice(i, 1)
@@ -867,6 +876,13 @@ class Date
         i += 1
       end
       width = digits.to_i unless digits.empty?
+      if width && width > 1_000
+        if limit.nil?
+          limit = 1_024
+          limit *= 2 while limit < 1_024 * n
+        end
+        raise Errno::ERANGE, bytes if width > limit || width > 2_147_483_647
+      end
       colons = 0
       while i < n && bytes.byteslice(i, 1) == ":"
         colons += 1
@@ -898,6 +914,9 @@ class Date
       else
         out << piece
       end
+      # A number may fill the buffer to its last byte, and a text may not.
+      number = STRFTIME_NUMBERS.key?(conversion) || STRFTIME_COMPOSITES.key?(conversion) || "YG".include?(conversion) if limit
+      raise Errno::ERANGE, bytes if limit && out.bytesize > limit - (number ? 1 : 2)
     end
     out
   end
@@ -960,8 +979,8 @@ class Date
       text
     when "z" then __strftime_zone__(flags, width, colons)
     when "Z" then __text__(__zone__.dup, flags.delete("^"), width)
-    when "n" then "\n"
-    when "t" then "\t"
+    when "n" then __pad__(+"\n", width, " ", flags)
+    when "t" then __pad__(+"\t", width, " ", flags)
     when "%" then __pad__(+"%", width, " ", flags)
     end
   end
@@ -1981,11 +2000,11 @@ class DateTime < Date
   end
 
   def __fraction__(n)
-    n = Integer.__index__(n)
+    n = Integer.__c_long__(n)
     n > 0 ? ".%#{n}N" : ""
   end
 
-  def iso8601(n = 0) = strftime("%Y-%m-%dT%H:%M:%S#{__fraction__(n)}%:z")
+  def iso8601(n = 0) = strftime("%Y-%m-%d") + strftime("T%H:%M:%S#{__fraction__(n)}%:z")
   def httpdate = new_offset(0).strftime("%a, %d %b %Y %T GMT")
   alias xmlschema iso8601
   def rfc3339(n = 0) = iso8601(n)

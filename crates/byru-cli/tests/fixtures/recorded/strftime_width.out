@@ -1,0 +1,622 @@
+-- every directive
+"%2147483648Y." Time: "%2147483648Y."
+"%2147483648Y." DateTime: Errno::ERANGE: refused - %2147483648Y.
+"%2147483647Y" Time: Errno::ERANGE: refused - %2147483647Y
+"%2147483647Y" DateTime: Errno::ERANGE: refused - %2147483647Y
+"%99999999999Y." Time: "%99999999999Y."
+"%99999999999Y." DateTime: Errno::ERANGE: refused - %99999999999Y.
+"%2000Y" Time: 2000 characters, "000000" to "001970"
+"%2000Y" DateTime: 2000 characters, "000000" to "001970"
+"%20000Y" Time: 20000 characters, "000000" to "001970"
+"%20000Y" DateTime: Errno::ERANGE: refused - %20000Y
+"%2147483648C." Time: "%2147483648C."
+"%2147483648C." DateTime: Errno::ERANGE: refused - %2147483648C.
+"%2147483647C" Time: Errno::ERANGE: refused - %2147483647C
+"%2147483647C" DateTime: Errno::ERANGE: refused - %2147483647C
+"%99999999999C." Time: "%99999999999C."
+"%99999999999C." DateTime: Errno::ERANGE: refused - %99999999999C.
+"%2000C" Time: 2000 characters, "000000" to "000019"
+"%2000C" DateTime: 2000 characters, "000000" to "000019"
+"%20000C" Time: 20000 characters, "000000" to "000019"
+"%20000C" DateTime: Errno::ERANGE: refused - %20000C
+"%2147483648y." Time: "%2147483648y."
+"%2147483648y." DateTime: Errno::ERANGE: refused - %2147483648y.
+"%2147483647y" Time: Errno::ERANGE: refused - %2147483647y
+"%2147483647y" DateTime: Errno::ERANGE: refused - %2147483647y
+"%99999999999y." Time: "%99999999999y."
+"%99999999999y." DateTime: Errno::ERANGE: refused - %99999999999y.
+"%2000y" Time: 2000 characters, "000000" to "000070"
+"%2000y" DateTime: 2000 characters, "000000" to "000070"
+"%20000y" Time: 20000 characters, "000000" to "000070"
+"%20000y" DateTime: Errno::ERANGE: refused - %20000y
+"%2147483648m." Time: "%2147483648m."
+"%2147483648m." DateTime: Errno::ERANGE: refused - %2147483648m.
+"%2147483647m" Time: Errno::ERANGE: refused - %2147483647m
+"%2147483647m" DateTime: Errno::ERANGE: refused - %2147483647m
+"%99999999999m." Time: "%99999999999m."
+"%99999999999m." DateTime: Errno::ERANGE: refused - %99999999999m.
+"%2000m" Time: 2000 characters, "000000" to "000001"
+"%2000m" DateTime: 2000 characters, "000000" to "000001"
+"%20000m" Time: 20000 characters, "000000" to "000001"
+"%20000m" DateTime: Errno::ERANGE: refused - %20000m
+"%2147483648d." Time: "%2147483648d."
+"%2147483648d." DateTime: Errno::ERANGE: refused - %2147483648d.
+"%2147483647d" Time: Errno::ERANGE: refused - %2147483647d
+"%2147483647d" DateTime: Errno::ERANGE: refused - %2147483647d
+"%99999999999d." Time: "%99999999999d."
+"%99999999999d." DateTime: Errno::ERANGE: refused - %99999999999d.
+"%2000d" Time: 2000 characters, "000000" to "000001"
+"%2000d" DateTime: 2000 characters, "000000" to "000001"
+"%20000d" Time: 20000 characters, "000000" to "000001"
+"%20000d" DateTime: Errno::ERANGE: refused - %20000d
+"%2147483648e." Time: "%2147483648e."
+"%2147483648e." DateTime: Errno::ERANGE: refused - %2147483648e.
+"%2147483647e" Time: Errno::ERANGE: refused - %2147483647e
+"%2147483647e" DateTime: Errno::ERANGE: refused - %2147483647e
+"%99999999999e." Time: "%99999999999e."
+"%99999999999e." DateTime: Errno::ERANGE: refused - %99999999999e.
+"%2000e" Time: 2000 characters, "      " to "     1"
+"%2000e" DateTime: 2000 characters, "      " to "     1"
+"%20000e" Time: 20000 characters, "      " to "     1"
+"%20000e" DateTime: Errno::ERANGE: refused - %20000e
+"%2147483648H." Time: "%2147483648H."
+"%2147483648H." DateTime: Errno::ERANGE: refused - %2147483648H.
+"%2147483647H" Time: Errno::ERANGE: refused - %2147483647H
+"%2147483647H" DateTime: Errno::ERANGE: refused - %2147483647H
+"%99999999999H." Time: "%99999999999H."
+"%99999999999H." DateTime: Errno::ERANGE: refused - %99999999999H.
+"%2000H" Time: 2000 characters, "000000" to "000000"
+"%2000H" DateTime: 2000 characters, "000000" to "000000"
+"%20000H" Time: 20000 characters, "000000" to "000000"
+"%20000H" DateTime: Errno::ERANGE: refused - %20000H
+"%2147483648I." Time: "%2147483648I."
+"%2147483648I." DateTime: Errno::ERANGE: refused - %2147483648I.
+"%2147483647I" Time: Errno::ERANGE: refused - %2147483647I
+"%2147483647I" DateTime: Errno::ERANGE: refused - %2147483647I
+"%99999999999I." Time: "%99999999999I."
+"%99999999999I." DateTime: Errno::ERANGE: refused - %99999999999I.
+"%2000I" Time: 2000 characters, "000000" to "000012"
+"%2000I" DateTime: 2000 characters, "000000" to "000012"
+"%20000I" Time: 20000 characters, "000000" to "000012"
+"%20000I" DateTime: Errno::ERANGE: refused - %20000I
+"%2147483648j." Time: "%2147483648j."
+"%2147483648j." DateTime: Errno::ERANGE: refused - %2147483648j.
+"%2147483647j" Time: Errno::ERANGE: refused - %2147483647j
+"%2147483647j" DateTime: Errno::ERANGE: refused - %2147483647j
+"%99999999999j." Time: "%99999999999j."
+"%99999999999j." DateTime: Errno::ERANGE: refused - %99999999999j.
+"%2000j" Time: 2000 characters, "000000" to "000001"
+"%2000j" DateTime: 2000 characters, "000000" to "000001"
+"%20000j" Time: 20000 characters, "000000" to "000001"
+"%20000j" DateTime: Errno::ERANGE: refused - %20000j
+"%2147483648k." Time: "%2147483648k."
+"%2147483648k." DateTime: Errno::ERANGE: refused - %2147483648k.
+"%2147483647k" Time: Errno::ERANGE: refused - %2147483647k
+"%2147483647k" DateTime: Errno::ERANGE: refused - %2147483647k
+"%99999999999k." Time: "%99999999999k."
+"%99999999999k." DateTime: Errno::ERANGE: refused - %99999999999k.
+"%2000k" Time: 2000 characters, "      " to "     0"
+"%2000k" DateTime: 2000 characters, "      " to "     0"
+"%20000k" Time: 20000 characters, "      " to "     0"
+"%20000k" DateTime: Errno::ERANGE: refused - %20000k
+"%2147483648l." Time: "%2147483648l."
+"%2147483648l." DateTime: Errno::ERANGE: refused - %2147483648l.
+"%2147483647l" Time: Errno::ERANGE: refused - %2147483647l
+"%2147483647l" DateTime: Errno::ERANGE: refused - %2147483647l
+"%99999999999l." Time: "%99999999999l."
+"%99999999999l." DateTime: Errno::ERANGE: refused - %99999999999l.
+"%2000l" Time: 2000 characters, "      " to "    12"
+"%2000l" DateTime: 2000 characters, "      " to "    12"
+"%20000l" Time: 20000 characters, "      " to "    12"
+"%20000l" DateTime: Errno::ERANGE: refused - %20000l
+"%2147483648M." Time: "%2147483648M."
+"%2147483648M." DateTime: Errno::ERANGE: refused - %2147483648M.
+"%2147483647M" Time: Errno::ERANGE: refused - %2147483647M
+"%2147483647M" DateTime: Errno::ERANGE: refused - %2147483647M
+"%99999999999M." Time: "%99999999999M."
+"%99999999999M." DateTime: Errno::ERANGE: refused - %99999999999M.
+"%2000M" Time: 2000 characters, "000000" to "000000"
+"%2000M" DateTime: 2000 characters, "000000" to "000000"
+"%20000M" Time: 20000 characters, "000000" to "000000"
+"%20000M" DateTime: Errno::ERANGE: refused - %20000M
+"%2147483648S." Time: "%2147483648S."
+"%2147483648S." DateTime: Errno::ERANGE: refused - %2147483648S.
+"%2147483647S" Time: Errno::ERANGE: refused - %2147483647S
+"%2147483647S" DateTime: Errno::ERANGE: refused - %2147483647S
+"%99999999999S." Time: "%99999999999S."
+"%99999999999S." DateTime: Errno::ERANGE: refused - %99999999999S.
+"%2000S" Time: 2000 characters, "000000" to "000000"
+"%2000S" DateTime: 2000 characters, "000000" to "000000"
+"%20000S" Time: 20000 characters, "000000" to "000000"
+"%20000S" DateTime: Errno::ERANGE: refused - %20000S
+"%2147483648s." Time: "%2147483648s."
+"%2147483648s." DateTime: Errno::ERANGE: refused - %2147483648s.
+"%2147483647s" Time: Errno::ERANGE: refused - %2147483647s
+"%2147483647s" DateTime: Errno::ERANGE: refused - %2147483647s
+"%99999999999s." Time: "%99999999999s."
+"%99999999999s." DateTime: Errno::ERANGE: refused - %99999999999s.
+"%2000s" Time: 2000 characters, "000000" to "000000"
+"%2000s" DateTime: 2000 characters, "000000" to "000000"
+"%20000s" Time: 20000 characters, "000000" to "000000"
+"%20000s" DateTime: Errno::ERANGE: refused - %20000s
+"%2147483648u." Time: "%2147483648u."
+"%2147483648u." DateTime: Errno::ERANGE: refused - %2147483648u.
+"%2147483647u" Time: Errno::ERANGE: refused - %2147483647u
+"%2147483647u" DateTime: Errno::ERANGE: refused - %2147483647u
+"%99999999999u." Time: "%99999999999u."
+"%99999999999u." DateTime: Errno::ERANGE: refused - %99999999999u.
+"%2000u" Time: 2000 characters, "000000" to "000004"
+"%2000u" DateTime: 2000 characters, "000000" to "000004"
+"%20000u" Time: 20000 characters, "000000" to "000004"
+"%20000u" DateTime: Errno::ERANGE: refused - %20000u
+"%2147483648w." Time: "%2147483648w."
+"%2147483648w." DateTime: Errno::ERANGE: refused - %2147483648w.
+"%2147483647w" Time: Errno::ERANGE: refused - %2147483647w
+"%2147483647w" DateTime: Errno::ERANGE: refused - %2147483647w
+"%99999999999w." Time: "%99999999999w."
+"%99999999999w." DateTime: Errno::ERANGE: refused - %99999999999w.
+"%2000w" Time: 2000 characters, "000000" to "000004"
+"%2000w" DateTime: 2000 characters, "000000" to "000004"
+"%20000w" Time: 20000 characters, "000000" to "000004"
+"%20000w" DateTime: Errno::ERANGE: refused - %20000w
+"%2147483648U." Time: "%2147483648U."
+"%2147483648U." DateTime: Errno::ERANGE: refused - %2147483648U.
+"%2147483647U" Time: Errno::ERANGE: refused - %2147483647U
+"%2147483647U" DateTime: Errno::ERANGE: refused - %2147483647U
+"%99999999999U." Time: "%99999999999U."
+"%99999999999U." DateTime: Errno::ERANGE: refused - %99999999999U.
+"%2000U" Time: 2000 characters, "000000" to "000000"
+"%2000U" DateTime: 2000 characters, "000000" to "000000"
+"%20000U" Time: 20000 characters, "000000" to "000000"
+"%20000U" DateTime: Errno::ERANGE: refused - %20000U
+"%2147483648W." Time: "%2147483648W."
+"%2147483648W." DateTime: Errno::ERANGE: refused - %2147483648W.
+"%2147483647W" Time: Errno::ERANGE: refused - %2147483647W
+"%2147483647W" DateTime: Errno::ERANGE: refused - %2147483647W
+"%99999999999W." Time: "%99999999999W."
+"%99999999999W." DateTime: Errno::ERANGE: refused - %99999999999W.
+"%2000W" Time: 2000 characters, "000000" to "000000"
+"%2000W" DateTime: 2000 characters, "000000" to "000000"
+"%20000W" Time: 20000 characters, "000000" to "000000"
+"%20000W" DateTime: Errno::ERANGE: refused - %20000W
+"%2147483648V." Time: "%2147483648V."
+"%2147483648V." DateTime: Errno::ERANGE: refused - %2147483648V.
+"%2147483647V" Time: Errno::ERANGE: refused - %2147483647V
+"%2147483647V" DateTime: Errno::ERANGE: refused - %2147483647V
+"%99999999999V." Time: "%99999999999V."
+"%99999999999V." DateTime: Errno::ERANGE: refused - %99999999999V.
+"%2000V" Time: 2000 characters, "000000" to "000001"
+"%2000V" DateTime: 2000 characters, "000000" to "000001"
+"%20000V" Time: 20000 characters, "000000" to "000001"
+"%20000V" DateTime: Errno::ERANGE: refused - %20000V
+"%2147483648G." Time: "%2147483648G."
+"%2147483648G." DateTime: Errno::ERANGE: refused - %2147483648G.
+"%2147483647G" Time: Errno::ERANGE: refused - %2147483647G
+"%2147483647G" DateTime: Errno::ERANGE: refused - %2147483647G
+"%99999999999G." Time: "%99999999999G."
+"%99999999999G." DateTime: Errno::ERANGE: refused - %99999999999G.
+"%2000G" Time: 2000 characters, "000000" to "001970"
+"%2000G" DateTime: 2000 characters, "000000" to "001970"
+"%20000G" Time: 20000 characters, "000000" to "001970"
+"%20000G" DateTime: Errno::ERANGE: refused - %20000G
+"%2147483648g." Time: "%2147483648g."
+"%2147483648g." DateTime: Errno::ERANGE: refused - %2147483648g.
+"%2147483647g" Time: Errno::ERANGE: refused - %2147483647g
+"%2147483647g" DateTime: Errno::ERANGE: refused - %2147483647g
+"%99999999999g." Time: "%99999999999g."
+"%99999999999g." DateTime: Errno::ERANGE: refused - %99999999999g.
+"%2000g" Time: 2000 characters, "000000" to "000070"
+"%2000g" DateTime: 2000 characters, "000000" to "000070"
+"%20000g" Time: 20000 characters, "000000" to "000070"
+"%20000g" DateTime: Errno::ERANGE: refused - %20000g
+"%2147483648L." Time: "%2147483648L."
+"%2147483648L." DateTime: Errno::ERANGE: refused - %2147483648L.
+"%2147483647L" Time: Errno::ERANGE: refused - %2147483647L
+"%2147483647L" DateTime: Errno::ERANGE: refused - %2147483647L
+"%99999999999L." Time: "%99999999999L."
+"%99999999999L." DateTime: Errno::ERANGE: refused - %99999999999L.
+"%2000L" Time: 2000 characters, "000000" to "000000"
+"%2000L" DateTime: 2000 characters, "000000" to "000000"
+"%20000L" Time: 20000 characters, "000000" to "000000"
+"%20000L" DateTime: Errno::ERANGE: refused - %20000L
+"%2147483648N." Time: "%2147483648N."
+"%2147483648N." DateTime: Errno::ERANGE: refused - %2147483648N.
+"%2147483647N" Time: Errno::ERANGE: refused - %2147483647N
+"%2147483647N" DateTime: Errno::ERANGE: refused - %2147483647N
+"%99999999999N." Time: "%99999999999N."
+"%99999999999N." DateTime: Errno::ERANGE: refused - %99999999999N.
+"%2000N" Time: 2000 characters, "000000" to "000000"
+"%2000N" DateTime: 2000 characters, "000000" to "000000"
+"%20000N" Time: 20000 characters, "000000" to "000000"
+"%20000N" DateTime: Errno::ERANGE: refused - %20000N
+"%2147483648z." Time: "%2147483648z."
+"%2147483648z." DateTime: Errno::ERANGE: refused - %2147483648z.
+"%2147483647z" Time: Errno::ERANGE: refused - %2147483647z
+"%2147483647z" DateTime: Errno::ERANGE: refused - %2147483647z
+"%99999999999z." Time: "%99999999999z."
+"%99999999999z." DateTime: Errno::ERANGE: refused - %99999999999z.
+"%2000z" Time: 2000 characters, "+00000" to "000000"
+"%2000z" DateTime: 2000 characters, "+00000" to "000000"
+"%20000z" Time: 20000 characters, "+00000" to "000000"
+"%20000z" DateTime: Errno::ERANGE: refused - %20000z
+"%2147483648B." Time: "%2147483648B."
+"%2147483648B." DateTime: Errno::ERANGE: refused - %2147483648B.
+"%2147483647B" Time: Errno::ERANGE: refused - %2147483647B
+"%2147483647B" DateTime: Errno::ERANGE: refused - %2147483647B
+"%99999999999B." Time: "%99999999999B."
+"%99999999999B." DateTime: Errno::ERANGE: refused - %99999999999B.
+"%2000B" Time: 2000 characters, "      " to "anuary"
+"%2000B" DateTime: 2000 characters, "      " to "anuary"
+"%20000B" Time: 20000 characters, "      " to "anuary"
+"%20000B" DateTime: Errno::ERANGE: refused - %20000B
+"%2147483648b." Time: "%2147483648b."
+"%2147483648b." DateTime: Errno::ERANGE: refused - %2147483648b.
+"%2147483647b" Time: Errno::ERANGE: refused - %2147483647b
+"%2147483647b" DateTime: Errno::ERANGE: refused - %2147483647b
+"%99999999999b." Time: "%99999999999b."
+"%99999999999b." DateTime: Errno::ERANGE: refused - %99999999999b.
+"%2000b" Time: 2000 characters, "      " to "   Jan"
+"%2000b" DateTime: 2000 characters, "      " to "   Jan"
+"%20000b" Time: 20000 characters, "      " to "   Jan"
+"%20000b" DateTime: Errno::ERANGE: refused - %20000b
+"%2147483648h." Time: "%2147483648h."
+"%2147483648h." DateTime: Errno::ERANGE: refused - %2147483648h.
+"%2147483647h" Time: Errno::ERANGE: refused - %2147483647h
+"%2147483647h" DateTime: Errno::ERANGE: refused - %2147483647h
+"%99999999999h." Time: "%99999999999h."
+"%99999999999h." DateTime: Errno::ERANGE: refused - %99999999999h.
+"%2000h" Time: 2000 characters, "      " to "   Jan"
+"%2000h" DateTime: 2000 characters, "      " to "   Jan"
+"%20000h" Time: 20000 characters, "      " to "   Jan"
+"%20000h" DateTime: Errno::ERANGE: refused - %20000h
+"%2147483648A." Time: "%2147483648A."
+"%2147483648A." DateTime: Errno::ERANGE: refused - %2147483648A.
+"%2147483647A" Time: Errno::ERANGE: refused - %2147483647A
+"%2147483647A" DateTime: Errno::ERANGE: refused - %2147483647A
+"%99999999999A." Time: "%99999999999A."
+"%99999999999A." DateTime: Errno::ERANGE: refused - %99999999999A.
+"%2000A" Time: 2000 characters, "      " to "ursday"
+"%2000A" DateTime: 2000 characters, "      " to "ursday"
+"%20000A" Time: 20000 characters, "      " to "ursday"
+"%20000A" DateTime: Errno::ERANGE: refused - %20000A
+"%2147483648a." Time: "%2147483648a."
+"%2147483648a." DateTime: Errno::ERANGE: refused - %2147483648a.
+"%2147483647a" Time: Errno::ERANGE: refused - %2147483647a
+"%2147483647a" DateTime: Errno::ERANGE: refused - %2147483647a
+"%99999999999a." Time: "%99999999999a."
+"%99999999999a." DateTime: Errno::ERANGE: refused - %99999999999a.
+"%2000a" Time: 2000 characters, "      " to "   Thu"
+"%2000a" DateTime: 2000 characters, "      " to "   Thu"
+"%20000a" Time: 20000 characters, "      " to "   Thu"
+"%20000a" DateTime: Errno::ERANGE: refused - %20000a
+"%2147483648p." Time: "%2147483648p."
+"%2147483648p." DateTime: Errno::ERANGE: refused - %2147483648p.
+"%2147483647p" Time: Errno::ERANGE: refused - %2147483647p
+"%2147483647p" DateTime: Errno::ERANGE: refused - %2147483647p
+"%99999999999p." Time: "%99999999999p."
+"%99999999999p." DateTime: Errno::ERANGE: refused - %99999999999p.
+"%2000p" Time: 2000 characters, "      " to "    AM"
+"%2000p" DateTime: 2000 characters, "      " to "    AM"
+"%20000p" Time: 20000 characters, "      " to "    AM"
+"%20000p" DateTime: Errno::ERANGE: refused - %20000p
+"%2147483648P." Time: "%2147483648P."
+"%2147483648P." DateTime: Errno::ERANGE: refused - %2147483648P.
+"%2147483647P" Time: Errno::ERANGE: refused - %2147483647P
+"%2147483647P" DateTime: Errno::ERANGE: refused - %2147483647P
+"%99999999999P." Time: "%99999999999P."
+"%99999999999P." DateTime: Errno::ERANGE: refused - %99999999999P.
+"%2000P" Time: 2000 characters, "      " to "    am"
+"%2000P" DateTime: 2000 characters, "      " to "    am"
+"%20000P" Time: 20000 characters, "      " to "    am"
+"%20000P" DateTime: Errno::ERANGE: refused - %20000P
+"%2147483648Z." Time: "%2147483648Z."
+"%2147483648Z." DateTime: Errno::ERANGE: refused - %2147483648Z.
+"%2147483647Z" Time: Errno::ERANGE: refused - %2147483647Z
+"%2147483647Z" DateTime: Errno::ERANGE: refused - %2147483647Z
+"%99999999999Z." Time: "%99999999999Z."
+"%99999999999Z." DateTime: Errno::ERANGE: refused - %99999999999Z.
+"%2000Z" Time: 2000 characters, "      " to "   UTC"
+"%2000Z" DateTime: 2000 characters, "      " to "+00:00"
+"%20000Z" Time: 20000 characters, "      " to "   UTC"
+"%20000Z" DateTime: Errno::ERANGE: refused - %20000Z
+"%2147483648n." Time: "%2147483648n."
+"%2147483648n." DateTime: Errno::ERANGE: refused - %2147483648n.
+"%2147483647n" Time: Errno::ERANGE: refused - %2147483647n
+"%2147483647n" DateTime: Errno::ERANGE: refused - %2147483647n
+"%99999999999n." Time: "%99999999999n."
+"%99999999999n." DateTime: Errno::ERANGE: refused - %99999999999n.
+"%2000n" Time: 2000 characters, "      " to "     \n"
+"%2000n" DateTime: 2000 characters, "      " to "     \n"
+"%20000n" Time: 20000 characters, "      " to "     \n"
+"%20000n" DateTime: Errno::ERANGE: refused - %20000n
+"%2147483648t." Time: "%2147483648t."
+"%2147483648t." DateTime: Errno::ERANGE: refused - %2147483648t.
+"%2147483647t" Time: Errno::ERANGE: refused - %2147483647t
+"%2147483647t" DateTime: Errno::ERANGE: refused - %2147483647t
+"%99999999999t." Time: "%99999999999t."
+"%99999999999t." DateTime: Errno::ERANGE: refused - %99999999999t.
+"%2000t" Time: 2000 characters, "      " to "     \t"
+"%2000t" DateTime: 2000 characters, "      " to "     \t"
+"%20000t" Time: 20000 characters, "      " to "     \t"
+"%20000t" DateTime: Errno::ERANGE: refused - %20000t
+"%2147483648%." Time: "%2147483648%."
+"%2147483648%." DateTime: Errno::ERANGE: refused - %2147483648%.
+"%2147483647%" Time: Errno::ERANGE: refused - %2147483647%
+"%2147483647%" DateTime: Errno::ERANGE: refused - %2147483647%
+"%99999999999%." Time: "%99999999999%."
+"%99999999999%." DateTime: Errno::ERANGE: refused - %99999999999%.
+"%2000%" Time: 2000 characters, "      " to "     %"
+"%2000%" DateTime: 2000 characters, "      " to "     %"
+"%20000%" Time: 20000 characters, "      " to "     %"
+"%20000%" DateTime: Errno::ERANGE: refused - %20000%
+"%2147483648c." Time: "%2147483648c."
+"%2147483648c." DateTime: Errno::ERANGE: refused - %2147483648c.
+"%2147483647c" Time: Errno::ERANGE: refused - %2147483647c
+"%2147483647c" DateTime: Errno::ERANGE: refused - %2147483647c
+"%99999999999c." Time: "%99999999999c."
+"%99999999999c." DateTime: Errno::ERANGE: refused - %99999999999c.
+"%2000c" Time: 2000 characters, "      " to "0 1970"
+"%2000c" DateTime: 2000 characters, "      " to "0 1970"
+"%20000c" Time: 20000 characters, "      " to "0 1970"
+"%20000c" DateTime: Errno::ERANGE: refused - %20000c
+"%2147483648D." Time: "%2147483648D."
+"%2147483648D." DateTime: Errno::ERANGE: refused - %2147483648D.
+"%2147483647D" Time: Errno::ERANGE: refused - %2147483647D
+"%2147483647D" DateTime: Errno::ERANGE: refused - %2147483647D
+"%99999999999D." Time: "%99999999999D."
+"%99999999999D." DateTime: Errno::ERANGE: refused - %99999999999D.
+"%2000D" Time: 2000 characters, "      " to "/01/70"
+"%2000D" DateTime: 2000 characters, "      " to "/01/70"
+"%20000D" Time: 20000 characters, "      " to "/01/70"
+"%20000D" DateTime: Errno::ERANGE: refused - %20000D
+"%2147483648x." Time: "%2147483648x."
+"%2147483648x." DateTime: Errno::ERANGE: refused - %2147483648x.
+"%2147483647x" Time: Errno::ERANGE: refused - %2147483647x
+"%2147483647x" DateTime: Errno::ERANGE: refused - %2147483647x
+"%99999999999x." Time: "%99999999999x."
+"%99999999999x." DateTime: Errno::ERANGE: refused - %99999999999x.
+"%2000x" Time: 2000 characters, "      " to "/01/70"
+"%2000x" DateTime: 2000 characters, "      " to "/01/70"
+"%20000x" Time: 20000 characters, "      " to "/01/70"
+"%20000x" DateTime: Errno::ERANGE: refused - %20000x
+"%2147483648F." Time: "%2147483648F."
+"%2147483648F." DateTime: Errno::ERANGE: refused - %2147483648F.
+"%2147483647F" Time: Errno::ERANGE: refused - %2147483647F
+"%2147483647F" DateTime: Errno::ERANGE: refused - %2147483647F
+"%99999999999F." Time: "%99999999999F."
+"%99999999999F." DateTime: Errno::ERANGE: refused - %99999999999F.
+"%2000F" Time: 2000 characters, "      " to "-01-01"
+"%2000F" DateTime: 2000 characters, "      " to "-01-01"
+"%20000F" Time: 20000 characters, "      " to "-01-01"
+"%20000F" DateTime: Errno::ERANGE: refused - %20000F
+"%2147483648T." Time: "%2147483648T."
+"%2147483648T." DateTime: Errno::ERANGE: refused - %2147483648T.
+"%2147483647T" Time: Errno::ERANGE: refused - %2147483647T
+"%2147483647T" DateTime: Errno::ERANGE: refused - %2147483647T
+"%99999999999T." Time: "%99999999999T."
+"%99999999999T." DateTime: Errno::ERANGE: refused - %99999999999T.
+"%2000T" Time: 2000 characters, "      " to ":00:00"
+"%2000T" DateTime: 2000 characters, "      " to ":00:00"
+"%20000T" Time: 20000 characters, "      " to ":00:00"
+"%20000T" DateTime: Errno::ERANGE: refused - %20000T
+"%2147483648X." Time: "%2147483648X."
+"%2147483648X." DateTime: Errno::ERANGE: refused - %2147483648X.
+"%2147483647X" Time: Errno::ERANGE: refused - %2147483647X
+"%2147483647X" DateTime: Errno::ERANGE: refused - %2147483647X
+"%99999999999X." Time: "%99999999999X."
+"%99999999999X." DateTime: Errno::ERANGE: refused - %99999999999X.
+"%2000X" Time: 2000 characters, "      " to ":00:00"
+"%2000X" DateTime: 2000 characters, "      " to ":00:00"
+"%20000X" Time: 20000 characters, "      " to ":00:00"
+"%20000X" DateTime: Errno::ERANGE: refused - %20000X
+"%2147483648R." Time: "%2147483648R."
+"%2147483648R." DateTime: Errno::ERANGE: refused - %2147483648R.
+"%2147483647R" Time: Errno::ERANGE: refused - %2147483647R
+"%2147483647R" DateTime: Errno::ERANGE: refused - %2147483647R
+"%99999999999R." Time: "%99999999999R."
+"%99999999999R." DateTime: Errno::ERANGE: refused - %99999999999R.
+"%2000R" Time: 2000 characters, "      " to " 00:00"
+"%2000R" DateTime: 2000 characters, "      " to " 00:00"
+"%20000R" Time: 20000 characters, "      " to " 00:00"
+"%20000R" DateTime: Errno::ERANGE: refused - %20000R
+"%2147483648r." Time: "%2147483648r."
+"%2147483648r." DateTime: Errno::ERANGE: refused - %2147483648r.
+"%2147483647r" Time: Errno::ERANGE: refused - %2147483647r
+"%2147483647r" DateTime: Errno::ERANGE: refused - %2147483647r
+"%99999999999r." Time: "%99999999999r."
+"%99999999999r." DateTime: Errno::ERANGE: refused - %99999999999r.
+"%2000r" Time: 2000 characters, "      " to ":00 AM"
+"%2000r" DateTime: 2000 characters, "      " to ":00 AM"
+"%20000r" Time: 20000 characters, "      " to ":00 AM"
+"%20000r" DateTime: Errno::ERANGE: refused - %20000r
+"%2147483648v." Time: "%2147483648v."
+"%2147483648v." DateTime: Errno::ERANGE: refused - %2147483648v.
+"%2147483647v" Time: Errno::ERANGE: refused - %2147483647v
+"%2147483647v" DateTime: Errno::ERANGE: refused - %2147483647v
+"%99999999999v." Time: "%99999999999v."
+"%99999999999v." DateTime: Errno::ERANGE: refused - %99999999999v.
+"%2000v" Time: 2000 characters, "      " to "N-1970"
+"%2000v" DateTime: 2000 characters, "      " to "N-1970"
+"%20000v" Time: 20000 characters, "      " to "N-1970"
+"%20000v" DateTime: Errno::ERANGE: refused - %20000v
+-- flags
+"%-99999999999Y" Time: "%-99999999999Y"
+"%-99999999999Y" DateTime: Errno::ERANGE: refused - %-99999999999Y
+"%-2147483648A" Time: "%-2147483648A"
+"%-2147483648A" DateTime: Errno::ERANGE: refused - %-2147483648A
+"%-2147483647N" Time: Errno::ERANGE: refused - %-2147483647N
+"%-2147483647N" DateTime: Errno::ERANGE: refused - %-2147483647N
+"%-2147483647z" Time: Errno::ERANGE: refused - %-2147483647z
+"%-2147483647z" DateTime: Errno::ERANGE: refused - %-2147483647z
+"%_99999999999Y" Time: "%_99999999999Y"
+"%_99999999999Y" DateTime: Errno::ERANGE: refused - %_99999999999Y
+"%_2147483648A" Time: "%_2147483648A"
+"%_2147483648A" DateTime: Errno::ERANGE: refused - %_2147483648A
+"%_2147483647N" Time: Errno::ERANGE: refused - %_2147483647N
+"%_2147483647N" DateTime: Errno::ERANGE: refused - %_2147483647N
+"%_2147483647z" Time: Errno::ERANGE: refused - %_2147483647z
+"%_2147483647z" DateTime: Errno::ERANGE: refused - %_2147483647z
+"%099999999999Y" Time: "%099999999999Y"
+"%099999999999Y" DateTime: Errno::ERANGE: refused - %099999999999Y
+"%02147483648A" Time: "%02147483648A"
+"%02147483648A" DateTime: Errno::ERANGE: refused - %02147483648A
+"%02147483647N" Time: Errno::ERANGE: refused - %02147483647N
+"%02147483647N" DateTime: Errno::ERANGE: refused - %02147483647N
+"%02147483647z" Time: Errno::ERANGE: refused - %02147483647z
+"%02147483647z" DateTime: Errno::ERANGE: refused - %02147483647z
+"%^99999999999Y" Time: "%^99999999999Y"
+"%^99999999999Y" DateTime: Errno::ERANGE: refused - %^99999999999Y
+"%^2147483648A" Time: "%^2147483648A"
+"%^2147483648A" DateTime: Errno::ERANGE: refused - %^2147483648A
+"%^2147483647N" Time: Errno::ERANGE: refused - %^2147483647N
+"%^2147483647N" DateTime: Errno::ERANGE: refused - %^2147483647N
+"%^2147483647z" Time: Errno::ERANGE: refused - %^2147483647z
+"%^2147483647z" DateTime: Errno::ERANGE: refused - %^2147483647z
+"%#99999999999Y" Time: "%#99999999999Y"
+"%#99999999999Y" DateTime: Errno::ERANGE: refused - %#99999999999Y
+"%#2147483648A" Time: "%#2147483648A"
+"%#2147483648A" DateTime: Errno::ERANGE: refused - %#2147483648A
+"%#2147483647N" Time: Errno::ERANGE: refused - %#2147483647N
+"%#2147483647N" DateTime: Errno::ERANGE: refused - %#2147483647N
+"%#2147483647z" Time: Errno::ERANGE: refused - %#2147483647z
+"%#2147483647z" DateTime: Errno::ERANGE: refused - %#2147483647z
+"%-099999999999Y" Time: "%-099999999999Y"
+"%-099999999999Y" DateTime: Errno::ERANGE: refused - %-099999999999Y
+"%-02147483648A" Time: "%-02147483648A"
+"%-02147483648A" DateTime: Errno::ERANGE: refused - %-02147483648A
+"%-02147483647N" Time: Errno::ERANGE: refused - %-02147483647N
+"%-02147483647N" DateTime: Errno::ERANGE: refused - %-02147483647N
+"%-02147483647z" Time: Errno::ERANGE: refused - %-02147483647z
+"%-02147483647z" DateTime: Errno::ERANGE: refused - %-02147483647z
+"%_^99999999999Y" Time: "%_^99999999999Y"
+"%_^99999999999Y" DateTime: Errno::ERANGE: refused - %_^99999999999Y
+"%_^2147483648A" Time: "%_^2147483648A"
+"%_^2147483648A" DateTime: Errno::ERANGE: refused - %_^2147483648A
+"%_^2147483647N" Time: Errno::ERANGE: refused - %_^2147483647N
+"%_^2147483647N" DateTime: Errno::ERANGE: refused - %_^2147483647N
+"%_^2147483647z" Time: Errno::ERANGE: refused - %_^2147483647z
+"%_^2147483647z" DateTime: Errno::ERANGE: refused - %_^2147483647z
+"%-2147483647Y" Time: "1970"
+"%-2147483647Y" DateTime: Errno::ERANGE: refused - %-2147483647Y
+"%_2147483647Y" Time: Errno::ERANGE: refused - %_2147483647Y
+"%_2147483647Y" DateTime: Errno::ERANGE: refused - %_2147483647Y
+"%02147483647d" Time: Errno::ERANGE: refused - %02147483647d
+"%02147483647d" DateTime: Errno::ERANGE: refused - %02147483647d
+"%-2147483647A" Time: "Thursday"
+"%-2147483647A" DateTime: Errno::ERANGE: refused - %-2147483647A
+"%0000000000005d" Time: "00001"
+"%0000000000005d" DateTime: "00001"
+-- a copied directive ends at its digits
+"%99999999999" Time: "%99999999999"
+"%99999999999" DateTime: Errno::ERANGE: refused - %99999999999
+"%99999999999%" Time: ArgumentError: invalid format: %99999999999%
+"%99999999999%" DateTime: Errno::ERANGE: refused - %99999999999%
+"%99999999999%d" Time: "%9999999999901"
+"%99999999999%d" DateTime: Errno::ERANGE: refused - %99999999999%d
+"%2147483648 %d" Time: "%2147483648 01"
+"%2147483648 %d" DateTime: Errno::ERANGE: refused - %2147483648 %d
+"a%2147483648Yb%d" Time: "a%2147483648Yb01"
+"a%2147483648Yb%d" DateTime: Errno::ERANGE: refused - a%2147483648Yb%d
+"%18446744073709551617d" Time: "%18446744073709551617d"
+"%18446744073709551617d" DateTime: Errno::ERANGE: refused - %18446744073709551617d
+"%2147483648:z" Time: "%2147483648:z"
+"%2147483648:z" DateTime: Errno::ERANGE: refused - %2147483648:z
+"%2147483647:z" Time: Errno::ERANGE: refused - %2147483647:z
+"%2147483647:z" DateTime: Errno::ERANGE: refused - %2147483647:z
+"%2147483647::z" Time: Errno::ERANGE: refused - %2147483647::z
+"%2147483647::z" DateTime: Errno::ERANGE: refused - %2147483647::z
+"%2147483647:Y" Time: "%2147483647:Y"
+"%2147483647:Y" DateTime: Errno::ERANGE: refused - %2147483647:Y
+"%2147483647q" Time: "%2147483647q"
+"%2147483647q" DateTime: Errno::ERANGE: refused - %2147483647q
+-- a format that ends inside a directive
+"%" Time: ArgumentError: invalid format: %
+"%" DateTime: "%"
+"a%" Time: ArgumentError: invalid format: a%
+"a%" DateTime: "a%"
+"%-" Time: ArgumentError: invalid format: %-
+"%-" DateTime: "%-"
+"%5" Time: ArgumentError: invalid format: %5
+"%5" DateTime: "%5"
+"%:" Time: "%:"
+"%:" DateTime: "%:"
+"%5:" Time: "%5:"
+"%5:" DateTime: "%5:"
+-- the first width refused
+"%3932160N" Time: 3932160 characters, "000000" to "000000"
+"%3932160N" DateTime: Errno::ERANGE: refused - %3932160N
+"%3932161N" Time: Errno::ERANGE: refused - %3932161N
+"%3932161N" DateTime: Errno::ERANGE: refused - %3932161N
+"%3932161Y" Time: Errno::ERANGE: refused - %3932161Y
+"%3932161Y" DateTime: Errno::ERANGE: refused - %3932161Y
+"x%3932159N" Time: 3932160 characters, "x00000" to "000000"
+"x%3932159N" DateTime: Errno::ERANGE: refused - x%3932159N
+"x%3932160N" Time: Errno::ERANGE: refused - x%3932160N
+"x%3932160N" DateTime: Errno::ERANGE: refused - x%3932160N
+"x%3932160A" Time: Errno::ERANGE: refused - x%3932160A
+"x%3932160A" DateTime: Errno::ERANGE: refused - x%3932160A
+"%3932156F" Time: Errno::ERANGE: refused - %3932156F
+"%3932156F" DateTime: Errno::ERANGE: refused - %3932156F
+"%3932149c" Time: Errno::ERANGE: refused - %3932149c
+"%3932149c" DateTime: Errno::ERANGE: refused - %3932149c
+"%100000%" Time: 100000 characters, "      " to "     %"
+"%100000%" DateTime: Errno::ERANGE: refused - %100000%
+"%100000Y" Time: 100000 characters, "000000" to "001970"
+"%100000Y" DateTime: Errno::ERANGE: refused - %100000Y
+"%1000000N%d%1000000N" Time: 2000002 characters, "000000" to "000000"
+"%1000000N%d%1000000N" DateTime: Errno::ERANGE: refused - %1000000N%d%1000000N
+"%3932160N%9000000Y" Time: Errno::ERANGE: refused - %3932160N%9000000Y
+"%3932160N%9000000Y" DateTime: Errno::ERANGE: refused - %3932160N%9000000Y
+"%100000N%d%100000A%Y%100000z" Time: 300006 characters, "000000" to "000000"
+"%100000N%d%100000A%Y%100000z" DateTime: Errno::ERANGE: refused - %100000N%d%100000A%Y%100000z
+"%9000000Y%1Y" Time: Errno::ERANGE: refused - %9000000Y%1Y
+"%9000000Y%1Y" DateTime: Errno::ERANGE: refused - %9000000Y%1Y
+"%8191Y" Time: 8191 characters, "000000" to "001970"
+"%8191Y" DateTime: 8191 characters, "000000" to "001970"
+"%8192Y" Time: 8192 characters, "000000" to "001970"
+"%8192Y" DateTime: Errno::ERANGE: refused - %8192Y
+"%8190A" Time: 8190 characters, "      " to "ursday"
+"%8190A" DateTime: 8190 characters, "      " to "ursday"
+"%8191A" Time: 8191 characters, "      " to "ursday"
+"%8191A" DateTime: Errno::ERANGE: refused - %8191A
+"%8190Yx" Time: 8191 characters, "000000" to "01970x"
+"%8190Yx" DateTime: 8191 characters, "000000" to "01970x"
+"%8191Yx" Time: 8192 characters, "000000" to "01970x"
+"%8191Yx" DateTime: Errno::ERANGE: refused - %8191Yx
+"%8191F" Time: 8191 characters, "      " to "-01-01"
+"%8191F" DateTime: 8191 characters, "      " to "-01-01"
+"%8192F" Time: 8192 characters, "      " to "-01-01"
+"%8192F" DateTime: Errno::ERANGE: refused - %8192F
+"%4000Y%4000A%500d" Time: 8500 characters, "000000" to "000001"
+"%4000Y%4000A%500d" DateTime: 8500 characters, "000000" to "000001"
+"%8180Y%c" Time: 8204 characters, "000000" to "0 1970"
+"%8180Y%c" DateTime: Errno::ERANGE: refused - %8180Y%c
+"%16374Y%A" Time: 16382 characters, "000000" to "ursday"
+"%16374Y%A" DateTime: 16382 characters, "000000" to "ursday"
+"%16375Y%A" Time: 16383 characters, "000000" to "ursday"
+"%16375Y%A" DateTime: Errno::ERANGE: refused - %16375Y%A
+"%-8193Y" Time: "1970"
+"%-8193Y" DateTime: Errno::ERANGE: refused - %-8193Y
+"%8193q" Time: "%8193q"
+"%8193q" DateTime: Errno::ERANGE: refused - %8193q
+-- parts between NULs, for a Date
+"%8000Y\u0000%8191Y": 16192 characters, "000000" to "001970"
+"%8191Y\u0000%8192Y": Errno::ERANGE: refused - %8192Y
+"\u0000%99999Y": Errno::ERANGE: refused - %99999Y
+"%\u0000%d\u0000": "%\u000001\u0000"
+-- digits of a second
+iso8601(8000): 8026 characters, "1970-0" to "+00:00"
+jisx0301(8000): 8025 characters, "S45.01" to "+00:00"
+iso8601(16000): 16026 characters, "1970-0" to "+00:00"
+jisx0301(16000): 16025 characters, "S45.01" to "+00:00"
+iso8601(40000): Errno::ERANGE: refused - T%H:%M:%S.%40000N%:z
+jisx0301(40000): Errno::ERANGE: refused - T%H:%M:%S.%40000N%:z
+iso8601(2147483647): Errno::ERANGE: refused - T%H:%M:%S.%2147483647N%:z
+jisx0301(2147483647): Errno::ERANGE: refused - T%H:%M:%S.%2147483647N%:z
+iso8601(2147483648): Errno::ERANGE: refused - T%H:%M:%S.%2147483648N%:z
+jisx0301(2147483648): Errno::ERANGE: refused - T%H:%M:%S.%2147483648N%:z
+iso8601(4611686018427387904): Errno::ERANGE: refused - T%H:%M:%S.%4611686018427387904N%:z
+jisx0301(4611686018427387904): Errno::ERANGE: refused - T%H:%M:%S.%4611686018427387904N%:z
+iso8601(9223372036854775808): RangeError: bignum too big to convert into 'long'
+jisx0301(9223372036854775808): RangeError: bignum too big to convert into 'long'
+Time#iso8601: 1021 characters, "1970-0" to "00000Z", RangeError: bignum too big to convert into 'long'
