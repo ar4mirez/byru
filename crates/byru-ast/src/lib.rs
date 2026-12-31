@@ -386,6 +386,8 @@ pub enum StrPart {
 #[derive(Debug, Clone, PartialEq)]
 pub struct RegexpLit {
     pub parts: Vec<StrPart>,
+    /// The encoding the escapes in each of `parts` pinned it to.
+    pub forced: Vec<ForcedEncoding>,
     pub flags: RegexpFlags,
     /// Whether the parser compiled this literal as it parsed it, and so has
     /// already said what Onigmo warns about it.
@@ -404,7 +406,6 @@ pub struct RegexpFlags {
     pub once: bool,
     /// `n`, `e`, `s`, `u`
     pub encoding: RegexpEncoding,
-    pub forced: ForcedEncoding,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

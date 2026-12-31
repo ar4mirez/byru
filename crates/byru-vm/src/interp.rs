@@ -24840,7 +24840,7 @@ fn regexp_error(error: &byru_regex::Error) -> Error {
 /// names a character past ASCII is fixed to the encoding it is in, or to UTF-8
 /// by a `\u`; `/n` reads it as BINARY. One that names none is US-ASCII and free
 /// to match in any ASCII-compatible encoding, unless `FIXEDENCODING` asked to
-/// keep the source String's.
+/// keep the one it is read in.
 ///
 /// # Errors
 ///
@@ -24871,7 +24871,7 @@ fn regexp_encoding(
             Err(refused("incompatible character encoding"))
         }
         Some(own) => Ok((own, options | FIXEDENCODING)),
-        None if options & FIXEDENCODING != 0 => Ok((encoding, options)),
+        None if options & FIXEDENCODING != 0 => Ok((read_as, options)),
         None => Ok((crate::strings::US_ASCII, options)),
     }
 }

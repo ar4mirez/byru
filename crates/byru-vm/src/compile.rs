@@ -1544,7 +1544,7 @@ impl Compiler {
                         let index = self.literal(Literal::Regexp {
                             source: source.into_boxed_str(),
                             options,
-                            encoding: self.source_encoding(),
+                            encoding: self.regexp_part_encoding(&regexp.forced),
                             parser_warned: regexp.checked,
                         });
                         self.emit(Insn::PushLit(index));
@@ -1563,11 +1563,11 @@ impl Compiler {
                         // is consulted after them, which is what keeps the
                         // instruction's stack effect the same as the plain
                         // form's.
-                        let encoding = match regexp.flags.encoding {
-                            byru_ast::RegexpEncoding::Ascii8Bit => crate::strings::BINARY,
-                            _ => fixed.unwrap_or_else(|| self.source_encoding()),
+                        let modifier = match regexp.flags.encoding {
+                            byru_ast::RegexpEncoding::Ascii8Bit => Some(crate::strings::BINARY),
+                            _ => fixed,
                         };
-                        let count = self.regexp_parts(&regexp.parts, encoding)?;
+                        let count = self.regexp_parts(regexp, modifier)?;
                         let options =
                             u32::try_from(options).expect("flags and an encoding fit in 32 bits");
                         if regexp.flags.once {
@@ -1747,21 +1747,42 @@ impl Compiler {
         Ok(())
     }
 
+    /// The encoding of what a regexp literal with no modifier writes out: the
+    /// file's, but BINARY in a US-ASCII file where an escape names a byte past
+    /// ASCII. Measured on ruby 4.0.10.
+    fn regexp_part_encoding(&self, forced: &[byru_ast::ForcedEncoding]) -> u8 {
+        let source = self.source_encoding();
+        if source == crate::strings::US_ASCII && forced.contains(&byru_ast::ForcedEncoding::Binary)
+        {
+            crate::strings::BINARY
+        } else {
+            source
+        }
+    }
+
     /// The parts of an interpolated regexp, pushed for [`Insn::NewRegexp`] to
-    /// join, and how many there are. What is written out is in `encoding`: the
-    /// file's, or the one a modifier names. An interpolation alone has an
-    /// empty part before it, as CRuby compiles one, whose encoding is the
-    /// pattern's where the interpolation is ASCII: `/#{"a"}/e` is EUC-JP.
-    fn regexp_parts(&mut self, parts: &[StrPart], encoding: u8) -> Result<u32, Unsupported> {
+    /// join, and how many there are. What is written out is in the encoding a
+    /// `modifier` names, or [`Self::regexp_part_encoding`]. An interpolation
+    /// alone has an empty part before it, as CRuby compiles one, whose encoding
+    /// is the pattern's where the interpolation is ASCII: `/#{"a"}/e` is
+    /// EUC-JP.
+    fn regexp_parts(
+        &mut self,
+        regexp: &byru_ast::RegexpLit,
+        modifier: Option<u8>,
+    ) -> Result<u32, Unsupported> {
         let mut count = 0;
-        if parts.len() == 1 {
+        if regexp.parts.len() == 1 {
+            let encoding = modifier.unwrap_or_else(|| self.source_encoding());
             let empty = self.literal(Literal::Str(Box::from(&b""[..]), encoding));
             self.emit(Insn::PushLit(empty));
             count += 1;
         }
-        for part in parts {
+        for (part, forced) in regexp.parts.iter().zip(&regexp.forced) {
             match part {
                 StrPart::Bytes(bytes) => {
+                    let encoding = modifier
+                        .unwrap_or_else(|| self.regexp_part_encoding(std::slice::from_ref(forced)));
                     let index =
                         self.literal(Literal::Str(bytes.to_vec().into_boxed_slice(), encoding));
                     self.emit(Insn::PushLit(index));

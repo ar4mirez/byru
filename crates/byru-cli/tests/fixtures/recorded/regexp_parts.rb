@@ -52,3 +52,16 @@ puts answer { eval("# encoding: ASCII-8BIT\n/\xA4\xA2\#{b}/".b, binding) }
 puts answer { eval("# encoding: ASCII-8BIT\n/\xA4\xA2\#{u}/".b, binding) }
 puts answer { eval("/é\#{x}/n", binding) }
 puts answer { eval("/é\#{b}/u", binding) }
+# A US-ASCII source, where an escaped byte past ASCII is BINARY.
+A = eval("# encoding: US-ASCII\n/[\\xC2-\\xDF]/")
+["/[\\xC2-\\xDF]/", "/\\xff\#{x}/", "/\#{x}\\xff/", "/\#{A}/", "/\#{x}\\xff\#{x}/o", "/\#{x}a\#{x}\\xff/", "/\\M-a/", "/\\u0041\\xff/", "/\#{x}\\u0041\\xff/", "/(?#\\xff)a/", "/# \\xff/x", "/\\\\xff\#{x}/", "/\\x41/", "/\\p{Alpha}/", "/\#{x}\\p{Alpha}/", "/\\xff\#{u}/", "/\\xff\#{x}\\u00e9/", "/\\xff/n", "/\\xc3\\xa9/u", "/\\xa4\\xa2/e"].each do |code|
+  puts "US-ASCII #{code}: #{answer { eval("# encoding: US-ASCII\n#{code}", binding) }}"
+end
+puts answer { A.match?("é") }
+# NOENCODING and FIXEDENCODING together, which is what a BINARY literal's options are.
+["UTF-8", "BINARY", "US-ASCII", "EUC-JP"].each do |enc|
+  ["b", '\xff', '\xa4\xa2', '\u00e9', '\p{Alpha}', "\xA4\xA2", "\xC3\xA9"].each do |text|
+    puts "new(x, 48) #{enc} #{shown(text)}: #{answer { Regexp.new(in_enc(text, enc), 48) }}"
+  end
+end
+p Regexp.new("b", 48).match?("b\xff".b), Regexp.new("b", A.options | 32).match?("b\xff".b)
