@@ -728,6 +728,8 @@ pub struct Classes {
     /// call site answers without a frame when it can, by body: see
     /// [`Classes::set_shortcuts`].
     shortcuts: Vec<(Value, Native)>,
+    /// See [`Classes::is_a_body`].
+    is_a_body: Option<Value>,
     /// Cleared by every [`Classes::invalidate`], so the guards are re-read only
     /// after something was defined somewhere.
     operators_fresh: bool,
@@ -2028,13 +2030,18 @@ impl Classes {
             .collect();
     }
 
-    /// The bodies `core/hash.rb`, `core/string.rb` and `core/array.rb` gave
-    /// the methods whose plain cases the VM answers where they are called
-    /// (`hash.rs`, `string_calls.rs`, `array_calls.rs`), and `core/module.rb`
-    /// gave `Module#===`, each with what it does. By body, so an alias of one is one too, and a method a program
-    /// defines in its place is not. Called once, when the core library has
-    /// finished loading.
+    /// The bodies `core/hash.rb`, `core/string.rb` and `core/array.rb` gave the
+    /// methods whose plain cases the VM answers where they are called
+    /// (`hash.rs`, `string_calls.rs`, `array_calls.rs`), `core/module.rb` gave
+    /// `Module#===` and `core/kernel.rb` `is_a?`, each with what it does. By
+    /// body, so an alias of one is one too, and a method a program defines in
+    /// its place is not. Called once, when the core library has finished
+    /// loading.
     pub fn set_shortcuts(&mut self, bodies: Vec<(Value, Native)>) {
+        self.is_a_body = bodies
+            .iter()
+            .find(|(_, native)| matches!(native, Native::IsA))
+            .map(|&(body, _)| body);
         self.shortcuts = bodies;
     }
 
@@ -2046,6 +2053,14 @@ impl Classes {
             .iter()
             .find(|&&(known, _)| known == body)
             .map(|&(_, native)| native)
+    }
+
+    /// The body [`Classes::set_shortcuts`] was given for `Kernel#is_a?`: what
+    /// a site asks of a receiver its entry is not for.
+    #[must_use]
+    #[inline]
+    pub fn is_a_body(&self) -> Option<Value> {
+        self.is_a_body
     }
 
     /// The optimised methods a program has changed since the last call, in
@@ -2189,13 +2204,14 @@ impl Classes {
 
     /// The methods this class or module defines itself, as name, body and
     /// visibility — an `undef` tombstone's body is `Value::UNDEF`. Unordered.
-    #[must_use]
-    pub fn own_method_entries(&self, id: ClassId) -> Vec<(SymbolId, Value, Visibility)> {
+    pub fn own_method_entries(
+        &self,
+        id: ClassId,
+    ) -> impl ExactSizeIterator<Item = (SymbolId, Value, Visibility)> + '_ {
         self.entry(id)
             .methods
             .iter()
             .map(|(&name, &(body, _, visibility, _))| (name, body, visibility))
-            .collect()
     }
 
     /// `A::X`: `A`'s own table, then its ancestors' in order — skipping

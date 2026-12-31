@@ -396,6 +396,9 @@ pub enum Native {
     ArrayCall(ArrayCall),
     /// The same of `core/module.rb`'s `Module#===` (#131).
     ModuleCaseEq,
+    /// The same of `core/kernel.rb`'s `Kernel#is_a?`, which is `kind_of?` too
+    /// (#131).
+    IsA,
     /// `Module#include` and `Module#prepend` — splices a module into the
     /// ancestor chain, which is a write to the class table.
     ///
@@ -1492,7 +1495,8 @@ pub enum ReflectOp {
     /// `(mod, name)` → whether the module holds it; makes it public.
     ConstPublic,
     /// `(class, inherit, which)` → method names: `which` 0 is public and
-    /// protected, 1 public, 2 protected, 3 private, 4 undefined.
+    /// protected, 1 public, 2 protected, 3 private, 4 undefined. An Array of
+    /// modules in place of `class` is the chain to read, nearest first.
     MethodNames,
     /// `(object)` → its class, singleton included if it has one.
     ClassOf,
