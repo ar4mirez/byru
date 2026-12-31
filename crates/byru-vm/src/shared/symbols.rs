@@ -170,6 +170,15 @@ pub fn string_calls() -> &'static [SymbolId; 4] {
     IDS.get_or_init(|| ["respond_to?", "respond_to_missing?", "to_hash", "$;"].map(intern))
 }
 
+/// The names `array_calls.rs` looks up at a call, memoised as
+/// [`class_id_ivar`] is (#131): `join`'s default separator, the conversion
+/// `flatten` looks for, and what `|` and `uniq!` ask an object.
+#[must_use]
+pub fn array_calls() -> &'static [SymbolId; 3] {
+    static IDS: OnceLock<[SymbolId; 3]> = OnceLock::new();
+    IDS.get_or_init(|| ["$,", "to_ary", "hash"].map(intern))
+}
+
 /// The instance variables `core/hash.rb` keeps a Hash in, in the order
 /// `hash.rs` reads them.
 pub const HASH_IVARS: [&str; 6] = [

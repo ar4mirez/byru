@@ -50,8 +50,8 @@ use crate::bytecode::{
 use crate::callcache::{CallCaches, Callable, Direct, Entered, NativePlan, Plan, Yielded};
 use crate::class::Builtin;
 use crate::class::{
-    ARRAY_GUARD, ClassId, CrefId, HASH_GUARD, Kind, Method, NIL_P_GUARD, STRING_GUARD,
-    ScopeDefault, Visibility,
+    ARRAY_GUARD, ClassId, CrefId, HASH_GUARD, Kind, Method, NIL_P_GUARD, OBJECT_GUARD,
+    STRING_GUARD, ScopeDefault, Visibility,
 };
 use crate::heap::{Handle, HandleScope, Heap, Payload};
 use crate::method::{
@@ -776,6 +776,8 @@ mod threads;
 #[path = "hash.rs"]
 pub(crate) mod hash;
 
+#[path = "array_calls.rs"]
+mod array_calls;
 #[path = "string_calls.rs"]
 mod string_calls;
 
@@ -6933,13 +6935,14 @@ fn append_byte_plain(
 /// `argc` positional arguments and nothing else.
 fn has_native_light(native: Native, argc: usize) -> bool {
     match native {
-        Native::StringAppend(_) | Native::ArrayIndex => argc == 1,
-        Native::IvarReader(_) => argc == 0,
+        Native::StringAppend(_) | Native::ArrayIndex | Native::ArrayPush => argc == 1,
+        Native::IvarReader(_) | Native::ArraySize | Native::BlockGiven => argc == 0,
         Native::Math => argc == 2 || argc == 3,
         Native::Reflect(ReflectOp::KindOf) => argc == 2,
         Native::NilP => argc == 0,
         Native::Hash(op) => op.has_light(argc),
         Native::StrCall(op) => op.has_light(argc),
+        Native::ArrayCall(op) => op.has_light(argc),
         Native::KeyHash => argc == 1,
         _ => false,
     }
@@ -7011,6 +7014,7 @@ fn native_light(
     slot: u32,
     receiver: Value,
     args: &[Value],
+    block: Value,
     may_allocate: bool,
 ) -> Option<Value> {
     let is_string =
@@ -7020,6 +7024,9 @@ fn native_light(
         Native::Math => light_math(args),
         Native::Reflect(ReflectOp::KindOf) => light_kind_of(scope, args),
         Native::ArrayIndex => light_array_index(scope, receiver, args),
+        Native::ArraySize => light_array_size(scope, receiver),
+        Native::ArrayPush => light_array_push(scope, receiver, *args.first()?, may_allocate),
+        Native::BlockGiven => Some(bool_value(block != Value::NIL)),
         Native::StringAppend(rest) => {
             let &[other] = args else { return None };
             if !is_string(scope, plan.class) {
@@ -7046,6 +7053,7 @@ fn native_light(
         Native::NilP => Some(Value::FALSE),
         Native::Hash(op) => hash::light(scope, plan, op, receiver, args, may_allocate),
         Native::StrCall(op) => string_calls::light(scope, plan, op, receiver, args, may_allocate),
+        Native::ArrayCall(op) => array_calls::light(scope, plan, op, receiver, args, may_allocate),
         Native::KeyHash => Some(hash::key_code(scope, *args.first()?).unwrap_or(Value::NIL)),
         _ => None,
     }
@@ -7188,6 +7196,49 @@ fn light_array_index(
     })
 }
 
+/// `a.size`, as the primitive's own arm answers it. Every walk in
+/// `core/array.rb` asks it once an element.
+#[inline(never)]
+fn light_array_size(scope: &mut HandleScope<'_>, receiver: Value) -> Option<Value> {
+    Value::fixnum(i64::try_from(array_slice_of(scope, receiver)?.len()).ok()?)
+}
+
+/// `a.push(x)`, as the primitive's own arm answers it: into the room the
+/// storage has, or, with leave to allocate, into a larger one. A frozen
+/// Array is the primitive's, which raises.
+#[inline(never)]
+fn light_array_push(
+    scope: &mut HandleScope<'_>,
+    receiver: Value,
+    value: Value,
+    may_allocate: bool,
+) -> Option<Value> {
+    if scope.is_frozen_or_chilled_of(receiver) {
+        return None;
+    }
+    array_slice_of(scope, receiver)?;
+    let [storage, packed] = scope.slots_of::<{ ARRAY_SLOTS as usize }>(receiver)?;
+    let packed = packed.as_fixnum()?;
+    let length = packed & ARRAY_LENGTH_MASK;
+    let end = usize::try_from((packed >> ARRAY_LENGTH_BITS) + length).ok()?;
+    let room = scope.slice_of(storage).map_or(0, <[Value]>::len);
+    if end < room && length < ARRAY_LENGTH_MASK {
+        // Neither store can collect, and the head stays where it is.
+        scope.set_slot_of(storage, end, value);
+        scope.set_slot_of(receiver, ARRAY_LENGTH, Value::fixnum(packed + 1)?);
+        return Some(receiver);
+    }
+    if !may_allocate {
+        return None;
+    }
+    let mut nested = scope.nested();
+    let array = nested.root(receiver);
+    // The value too: it is only on the operand stack, and growing may collect.
+    nested.root(value);
+    array_push(&mut nested, array, value);
+    Some(receiver)
+}
+
 /// [`light_send`] with leave to allocate, for the call on top of `stack` from
 /// the top one of `frames`: whether it was answered, its answer then on the
 /// stack in the call's place. A form that matches has left its match with the
@@ -7240,7 +7291,10 @@ fn send_declined(
     let Plan::Native(plan) = *scope.call_caches().plan(slot) else {
         return None;
     };
-    if !matches!(plan.native, Native::Hash(_) | Native::StrCall(_)) {
+    if !matches!(
+        plan.native,
+        Native::Hash(_) | Native::StrCall(_) | Native::ArrayCall(_)
+    ) {
         return None;
     }
     let argc = usize::from(plan.argc);
@@ -7374,7 +7428,15 @@ fn native_send(
         return None;
     }
     let slot = frame.cache_base + index;
-    let value = native_light(scope, plan, slot, receiver, &stack[at + 1..], may_allocate)?;
+    let value = native_light(
+        scope,
+        plan,
+        slot,
+        receiver,
+        &stack[at + 1..],
+        frame.block,
+        may_allocate,
+    )?;
     Some((at, value))
 }
 
@@ -11383,8 +11445,9 @@ const OPTIMISED_METHODS: &[(Builtin, &[&str])] = &[
 /// so that a call answers `nil.nil?` without a frame while a lookup still
 /// finds it (see [`nil_answers_nil_p`]). So are the comparisons the operator
 /// instructions answer for a String and an Array, the `!=` of a number, and
-/// the methods `hash.rs` and `string_calls.rs` answer for; and the bodies of
-/// the methods they have a shortcut for are remembered (#131).
+/// the methods `hash.rs` and `string_calls.rs` answer for, and the `==`
+/// and `eql?` an object inherits; and the bodies of the methods those files
+/// and `array_calls.rs` have a shortcut for are remembered (#131).
 pub fn watch_optimised(scope: &mut HandleScope<'_>) {
     let methods: Vec<(ClassId, SymbolId)> = OPTIMISED_METHODS
         .iter()
@@ -11408,7 +11471,7 @@ pub fn watch_optimised(scope: &mut HandleScope<'_>) {
     let (string, array) = (Builtin::String.id(), Builtin::Array.id());
     let [eql, freeze, default, store] =
         ["eql?", "freeze", "default", "[]="].map(crate::shared::symbols::intern);
-    let hash_class = Builtin::Hash.id();
+    let (hash_class, object) = (Builtin::Hash.id(), Builtin::Object.id());
     for (which, class, op, name) in [
         (0, Builtin::Integer.id(), BinOp::Neq as usize, neq),
         (1, Builtin::Float.id(), BinOp::Neq as usize, neq),
@@ -11424,6 +11487,8 @@ pub fn watch_optimised(scope: &mut HandleScope<'_>) {
         (STRING_GUARD, string, hash::FREEZE_GUARD, freeze),
         (ARRAY_GUARD, array, hash::STORE_GUARD, store),
         (HASH_GUARD, hash_class, hash::DEFAULT_GUARD, default),
+        (OBJECT_GUARD, object, BinOp::Eq as usize, eq),
+        (OBJECT_GUARD, object, hash::EQL_GUARD, eql),
     ]
     .into_iter()
     .chain(string_calls::steps())
@@ -11449,9 +11514,16 @@ pub fn watch_optimised(scope: &mut HandleScope<'_>) {
             Some((method.body, Native::StrCall(op)))
         })
         .collect::<Vec<_>>();
+    let of_array = array_calls::SHORTCUTS
+        .iter()
+        .filter_map(|&(name, op)| {
+            let method = scope.lookup_method(array, crate::shared::symbols::intern(name))?;
+            Some((method.body, Native::ArrayCall(op)))
+        })
+        .collect::<Vec<_>>();
     scope
         .classes_mut()
-        .set_shortcuts([shortcuts, of_string].concat());
+        .set_shortcuts([shortcuts, of_string, of_array].concat());
 }
 
 /// `Warning[:performance]`'s "Redefining 'Integer#+' disables interpreter and
@@ -18006,7 +18078,7 @@ fn native_call<'h>(
         }
 
         // No method is one: a call site's plan is all that names it.
-        Native::StrCall(_) => Err(Error::NoDispatch {
+        Native::StrCall(_) | Native::ArrayCall(_) => Err(Error::NoDispatch {
             op: "a call site's own answer",
             operands: "a call that did not come from one",
         }),

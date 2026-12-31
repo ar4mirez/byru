@@ -1,0 +1,36 @@
+join: 322
+join_sub: "word-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx+word-1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx+word-2-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+join_one: "onlyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+join_none: ""
+flatten: ["word-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-2-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"]
+flatten_sub: ["word-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"]
+flatten_classes: [Class, Class]
+flatten_singleton: [1, 1]
+union: ["word-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-2-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-3-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-4-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]
+union_words: ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]
+union_objects: [Object, Object, Object]
+uniq!: [true, ["word-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-2-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-3-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-4-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]]
+uniq_sub: ["word-1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-2-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-3-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-4-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "newnewnewnewnewnewnewnewnewnew"]
+uniq_nil: nil
+include: [true, false]
+push: [40, "e0e0e0e0e0e0e0e0e0", "e39e39e39e39e39e39e39e39e39", 40]
+push_singleton: [20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40]
+walk: ["word-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx!?", "word-1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx!?", "word-2-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx!?", "word-3-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx!?", "word-4-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx!?"]
+join: 322
+join_sub: "word-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx+word-1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx+word-2-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+join_one: "onlyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+join_none: ""
+flatten: ["word-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-2-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"]
+flatten_sub: ["word-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"]
+flatten_classes: [Class, Class]
+flatten_singleton: [1, 1]
+union: ["word-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-2-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-3-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-4-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]
+union_words: ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]
+union_objects: [Object, Object, Object]
+uniq!: [true, ["word-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-2-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-3-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-4-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]]
+uniq_sub: ["word-1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-2-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-3-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-4-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "word-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "newnewnewnewnewnewnewnewnewnew"]
+uniq_nil: nil
+include: [true, false]
+push: [40, "e0e0e0e0e0e0e0e0e0", "e39e39e39e39e39e39e39e39e39", 40]
+push_singleton: [20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40]
+walk: ["word-0-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx!?", "word-1-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx!?", "word-2-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx!?", "word-3-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx!?", "word-4-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx!?"]

@@ -1,0 +1,81 @@
+-- plain
+include: [false, false]
+same: true
+join: ["a-b", "1-a"]
+flatten: [["a", :b], [I, 1]]
+union: ["a", "b", "c"]
+uniq: [nil, nil]
+push: [1, 2]
+walk: [2, 3]
+-- Object#==
+include: [false, true]
+same: true
+join: ["a-b", "1-a"]
+flatten: [["a", :b], [I, 1]]
+union: ["a", "b", "c"]
+uniq: [nil, nil]
+push: [1, 2]
+walk: [2, 3]
+-- Item#eql?
+include: [false, true]
+same: true
+join: ["a-b", "1-a"]
+flatten: [["a", :b], [I, 1]]
+union: ["a", "b", "c"]
+uniq: [nil, [I]]
+push: [1, 2]
+walk: [2, 3]
+-- Item#to_ary
+include: [false, true]
+same: true
+join: ["a-b", "1-a"]
+flatten: [["a", :b], ["item", 1]]
+union: ["a", "b", "c"]
+uniq: [nil, [I]]
+push: [1, 2]
+walk: [2, 3]
+-- String#==
+include: [true, true]
+same: true
+join: ["a-b", "1-a"]
+flatten: [["a", :b], ["item", 1]]
+union: ["a", "b", "c"]
+uniq: [nil, [I]]
+push: [1, 2]
+walk: [2, 3]
+-- String#== back
+include: [false, true]
+same: true
+join: ["a-b", "1-a"]
+flatten: [["a", :b], ["item", 1]]
+union: ["a", "b", "c"]
+uniq: [nil, [I]]
+push: [1, 2]
+walk: [2, 3]
+-- Integer#to_s, Symbol#to_ary
+include: [false, true]
+same: true
+join: ["a-b", "int-a"]
+flatten: [["a", "from symbol"], ["item", 1]]
+union: ["a", "b", "c"]
+uniq: [nil, [I]]
+push: [1, 2]
+walk: [2, 3]
+-- a prepended module
+include: [[:counted, false], [:counted, true]]
+same: [:counted, true]
+join: ["(a-b)", "(int-a)"]
+flatten: [["a", :b], ["item", 1]]
+union: ["a", "b", "c"]
+uniq: [nil, [I]]
+push: [1, 2]
+walk: [2, 3]
+-- Array's own
+include: [[:counted, false], [:counted, true]]
+same: [:counted, true]
+join: ["(a-b)", "(int-a)"]
+flatten: [:mine, :mine]
+union: :mine
+uniq: [:mine, :mine]
+push: [1, 1, 2]
+walk: [2, 3]

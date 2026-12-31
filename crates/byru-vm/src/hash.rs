@@ -20,9 +20,11 @@ use super::{
     ivar_set, known_class_of, native_mask, new_array,
 };
 use crate::callcache::NativePlan;
-use crate::class::{ARRAY_GUARD, Builtin, HASH_GUARD, STRING_GUARD, Visibility};
+use crate::class::{
+    ARRAY_GUARD, Builtin, HASH_GUARD, Method, OBJECT_GUARD, STRING_GUARD, Visibility,
+};
 use crate::heap::{Handle, HandleScope};
-use crate::method::HashOp;
+use crate::method::{Definition, HashOp, Native};
 use crate::shape::ShapeId;
 use crate::value::Value;
 
@@ -373,6 +375,50 @@ fn string_eql(scope: &HandleScope<'_>, string: Value, other: Value) -> Option<bo
     Some(
         left == right && crate::strings::comparable((left_encoding, left), (right_encoding, right)),
     )
+}
+
+/// The hash code of a key the core library alone compares: a Symbol, nil,
+/// true, false, a fixnum, a String, or an object with `Kernel`'s `hash` and
+/// `eql?`, which is a key by identity. Two of those with one code are one key
+/// when they are the same word or [`same_key`].
+pub(super) fn plain_code(scope: &mut HandleScope<'_>, key: Value) -> Option<Value> {
+    let core = if key.as_fixnum().is_some() {
+        native_mask(scope, 0) & (1 << EQL_GUARD) != 0
+    } else if key.is_immediate() {
+        !key.is_flonum()
+    } else {
+        matches!(plain(scope, key), Some(Plain::String))
+    };
+    if core {
+        key_code(scope, key)
+    } else if key.is_immediate() {
+        None
+    } else {
+        let class = known_class_of(scope, key)?;
+        let [identity, _] = scope.classes().sealed_operator(OBJECT_GUARD, EQL_GUARD);
+        let (eql, body) = identity?;
+        let public = |method: &Method| method.visibility == Visibility::Public;
+        let method = scope.lookup_method(class, eql).filter(public)?;
+        if method.body != body {
+            return None;
+        }
+        let [.., hash] = *crate::shared::symbols::array_calls();
+        let method = scope.lookup_method(class, hash).filter(public)?;
+        let kernels = matches!(
+            scope.definitions().get(method.body),
+            Some(Definition::Native(Native::HashValue))
+        );
+        if kernels { small_object_id(key) } else { None }
+    }
+}
+
+/// Whether two keys [`plain_code`] gave one code are `eql?`, when they are
+/// Strings; `None` for any other two.
+pub(super) fn same_key(scope: &mut HandleScope<'_>, key: Value, other: Value) -> Option<bool> {
+    match plain(scope, key) {
+        Some(Plain::String) => string_eql(scope, key, other),
+        _ => None,
+    }
 }
 
 /// A key looked for in a Hash: the Hash's parts, the key's code, and what

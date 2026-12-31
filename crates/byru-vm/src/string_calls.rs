@@ -231,7 +231,7 @@ fn text<'s>(scope: &'s HandleScope<'_>, value: Value) -> Option<Text<'s>> {
 }
 
 /// Whether `value` is an instance of `String` itself, with no singleton class.
-fn is_plain(scope: &HandleScope<'_>, value: Value) -> bool {
+pub(super) fn is_plain(scope: &HandleScope<'_>, value: Value) -> bool {
     scope.class_object_of(value) == Some(scope.class_object(Builtin::String.id()))
 }
 

@@ -722,7 +722,7 @@ pub struct Classes {
     /// without a frame (#751), and whether the methods a `Hash`'s look-up and
     /// store stand in for are (#131). See [`Classes::operator_is_native`] and
     /// [`Classes::fresh_nil_p`].
-    operator_guards: [OperatorGuard; 6],
+    operator_guards: [OperatorGuard; 7],
     /// The methods of `core/hash.rb` and `core/string.rb` a call site answers
     /// without a frame when it can, by body: see [`Classes::set_shortcuts`].
     shortcuts: Vec<(Value, Native)>,
@@ -770,6 +770,11 @@ pub const ARRAY_GUARD: usize = 4;
 
 /// The same for `Hash`, whose `default` a miss asks (#131).
 pub const HASH_GUARD: usize = 5;
+
+/// The same for `Object`, whose `==` and `eql?`, `BasicObject`'s and
+/// `Kernel`'s, are identity: what an object with none of its own answers
+/// (#131).
+pub const OBJECT_GUARD: usize = 6;
 
 /// `==`'s number among the sealed operators.
 const EQ: usize = BinOp::Eq as usize;
@@ -2016,9 +2021,10 @@ impl Classes {
             .collect();
     }
 
-    /// The bodies `core/hash.rb` and `core/string.rb` gave the methods whose
-    /// plain cases the VM answers where they are called (`hash.rs`,
-    /// `string_calls.rs`), each with what it does. By body, so an alias of one is one too, and a method a program
+    /// The bodies `core/hash.rb`, `core/string.rb` and `core/array.rb` gave
+    /// the methods whose plain cases the VM answers where they are called
+    /// (`hash.rs`, `string_calls.rs`, `array_calls.rs`), each with what it
+    /// does. By body, so an alias of one is one too, and a method a program
     /// defines in its place is not. Called once, when the core library has
     /// finished loading.
     pub fn set_shortcuts(&mut self, bodies: Vec<(Value, Native)>) {
