@@ -33,6 +33,8 @@ mod regexp_slot {
 
 /// Slot layout of a `MatchData` object.
 mod match_slot {
+    /// The `Regexp` that matched, or the frozen `String` a `sub` or `gsub`
+    /// looked for: `MatchData#regexp` makes a `Regexp` of that when asked.
     pub const REGEXP: usize = 0;
     pub const SUBJECT: usize = 1;
     /// An `Array` of `2 * (groups + 1)` fixnums, `nil` where a group took no

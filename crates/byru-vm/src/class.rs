@@ -40,7 +40,7 @@ use std::sync::Arc;
 
 use crate::bytecode::BinOp;
 use crate::heap::{Handle, HandleScope, Payload};
-use crate::method::HashOp;
+use crate::method::Native;
 use crate::shared::symbols::class_id_ivar;
 use crate::value::{SymbolId, SymbolMap, Value};
 
@@ -723,9 +723,9 @@ pub struct Classes {
     /// store stand in for are (#131). See [`Classes::operator_is_native`] and
     /// [`Classes::fresh_nil_p`].
     operator_guards: [OperatorGuard; 6],
-    /// The methods of `core/hash.rb` a call site answers without a frame
-    /// when it can, by body: see [`Classes::set_shortcuts`].
-    shortcuts: Vec<(Value, HashOp)>,
+    /// The methods of `core/hash.rb` and `core/string.rb` a call site answers
+    /// without a frame when it can, by body: see [`Classes::set_shortcuts`].
+    shortcuts: Vec<(Value, Native)>,
     /// Cleared by every [`Classes::invalidate`], so the guards are re-read only
     /// after something was defined somewhere.
     operators_fresh: bool,
@@ -2016,23 +2016,23 @@ impl Classes {
             .collect();
     }
 
-    /// The bodies `core/hash.rb` gave the methods whose plain cases the VM
-    /// answers where they are called (`hash.rs`), each with what it
-    /// does. By body, so an alias of one is one too, and a method a program
+    /// The bodies `core/hash.rb` and `core/string.rb` gave the methods whose
+    /// plain cases the VM answers where they are called (`hash.rs`,
+    /// `string_calls.rs`), each with what it does. By body, so an alias of one is one too, and a method a program
     /// defines in its place is not. Called once, when the core library has
     /// finished loading.
-    pub fn set_shortcuts(&mut self, bodies: Vec<(Value, HashOp)>) {
+    pub fn set_shortcuts(&mut self, bodies: Vec<(Value, Native)>) {
         self.shortcuts = bodies;
     }
 
     /// What the method with `body` does, when it is one of
     /// [`Classes::set_shortcuts`]'s.
     #[must_use]
-    pub fn shortcut(&self, body: Value) -> Option<HashOp> {
+    pub fn shortcut(&self, body: Value) -> Option<Native> {
         self.shortcuts
             .iter()
             .find(|&&(known, _)| known == body)
-            .map(|&(_, op)| op)
+            .map(|&(_, native)| native)
     }
 
     /// The optimised methods a program has changed since the last call, in

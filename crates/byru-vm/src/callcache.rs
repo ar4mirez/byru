@@ -26,7 +26,7 @@ use crate::bytecode::Iseq;
 use crate::class::{Builtin, ClassId, CrefId, Method};
 use crate::method::Native;
 use crate::shape::ShapeId;
-use crate::value::{SymbolId, Value};
+use crate::value::{BuildSymbolHasher, SymbolId, Value};
 
 /// The entry, plan and instance-variable cache a site held for the receiver
 /// class before the one it holds now: see [`CallCaches::promote`].
@@ -126,8 +126,8 @@ pub enum Plan {
     /// A `yield` site's: the block body it last yielded to, and whether a
     /// yield from it binds on the stack. See [`Yielded`].
     Yielded(Arc<Yielded>),
-    /// The call is to a primitive, or a method of `core/hash.rb` the VM has a
-    /// shortcut for, that answers from the operand stack, for the cases it
+    /// The call is to a primitive, or a method of `core/hash.rb` or
+    /// `core/string.rb` the VM has a shortcut for, that answers from the operand stack, for the cases it
     /// can, without a `Pending`: see [`NativePlan`].
     Native(NativePlan),
 }
@@ -136,14 +136,16 @@ pub enum Plan {
 /// arguments where they stand on the operand stack and answers the cases it
 /// can — `String#<<` of a String it can append in place, for one — leaving
 /// every other to the general path, which then decides them as it always
-/// has. A method of `core/hash.rb` that `Classes::set_shortcuts` names gets
-/// one too (#131), and what that leaves runs the method. Made only for a
+/// has. A method of `core/hash.rb` or `core/string.rb` that
+/// `Classes::set_shortcuts` names gets one too (#131), and what that leaves
+/// runs the method. Made only for a
 /// public method, or a private one called with no receiver written, a site
 /// with positional arguments alone, and a receiver class `known_class_of`
 /// answers.
 #[derive(Debug, Clone, Copy)]
 pub struct NativePlan {
-    /// The primitive, or the [`Native::Hash`] standing in for the method.
+    /// The primitive, or the [`Native::Hash`] or [`Native::StrCall`] standing
+    /// in for the method.
     pub native: Native,
     /// The receiver class the entry holds the method for.
     pub class: ClassId,
@@ -316,6 +318,11 @@ pub struct CallCaches {
     entries: Vec<Option<Entry>>,
     /// How the call each entry answers binds, indexed as `entries` is.
     plans: Vec<Plan>,
+    /// How a call binds that a site's [`Plan::Native`] declined, for a method
+    /// written in Ruby, with the class and serial it was worked out for, by
+    /// slot. Not in the plan itself: few sites ever decline one, and only a
+    /// site that did has it (#131).
+    declined: HashMap<u32, (ClassId, u64, Plan), BuildSymbolHasher>,
     /// What a call site held for the receiver class before its entry's, for
     /// the sites that have seen a second class, in the order they first did.
     /// See [`CallCaches::promote`]. Not a run beside `entries`: most sites
@@ -390,6 +397,7 @@ impl Default for CallCaches {
         CallCaches {
             entries: Vec::new(),
             plans: Vec::new(),
+            declined: HashMap::default(),
             behind: Vec::new(),
             behind_at: Vec::new(),
             ivars: Vec::new(),
@@ -612,6 +620,21 @@ impl CallCaches {
     /// As [`CallCaches::get`].
     pub fn set_plan(&mut self, slot: u32, plan: Plan) {
         self.plans[slot as usize] = plan;
+    }
+
+    /// How a call that `slot`'s own plan declined binds, when that has been
+    /// worked out for a receiver of `class` at `serial`.
+    #[must_use]
+    pub fn declined(&self, slot: u32, class: ClassId, serial: u64) -> Option<&Plan> {
+        self.declined
+            .get(&slot)
+            .filter(|&&(of, at, _)| of == class && at == serial)
+            .map(|(_, _, plan)| plan)
+    }
+
+    /// Remember what [`CallCaches::declined`] answers.
+    pub fn set_declined(&mut self, slot: u32, class: ClassId, serial: u64, plan: Plan) {
+        self.declined.insert(slot, (class, serial, plan));
     }
 
     /// What the instance-variable site at `slot` last read.

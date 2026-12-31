@@ -1,0 +1,798 @@
+-- "":UTF-8
+"":UTF-8: 0 | nil | nil | 0 | true | true | "":UTF-8 | [] | [] | []
+"a":UTF-8: nil | nil | nil | nil | false | false | "":UTF-8 | [] | [] | []
+"abc":UTF-8: nil | nil | nil | nil | false | false | "":UTF-8 | [] | [] | []
+"abcabcabc":UTF-8: nil | nil | nil | nil | false | false | "":UTF-8 | [] | [] | []
+"c":UTF-8: nil | nil | nil | nil | false | false | "":UTF-8 | [] | [] | []
+".":UTF-8: nil | nil | nil | nil | false | false | "":UTF-8 | [] | [] | []
+" ":UTF-8: nil | nil | nil | nil | false | false | "":UTF-8 | [] | [] | []
+"\xC3\xA9":UTF-8: nil | nil | nil | nil | false | false | "":UTF-8 | [] | [] | []
+"l":UTF-8: nil | nil | nil | nil | false | false | "":UTF-8 | [] | [] | []
+"\xE6\x9C\xAC":UTF-8: nil | nil | nil | nil | false | false | "":UTF-8 | [] | [] | []
+"\xFF":UTF-8: nil | nil | nil | nil | false | false | "":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+"\xA9":UTF-8: nil | nil | nil | nil | false | false | "":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+"h\xE9":ASCII-8BIT: nil | nil | nil | nil | false | false | "":UTF-8 | [] | [] | []
+"a":ASCII-8BIT: nil | nil | nil | nil | false | false | "":UTF-8 | [] | [] | []
+"\xE9":ISO-8859-1: nil | nil | nil | nil | false | false | "":UTF-8 | [] | [] | []
+Sub"ab":UTF-8: nil | nil | nil | nil | false | false | "":UTF-8 | [] | [] | []
+-- "abcabc":UTF-8
+"":UTF-8: 0 | 1 | 4 | 6 | true | true | "abcabc":UTF-8 | ["a":UTF-8, "b":UTF-8, "c":UTF-8, "a":UTF-8, "b":UTF-8, "c":UTF-8] | ["a":UTF-8, "bcabc":UTF-8] | ["a":UTF-8, "b":UTF-8, "c":UTF-8, "a":UTF-8, "b":UTF-8, "c":UTF-8, "":UTF-8]
+"a":UTF-8: 0 | 3 | nil | 3 | true | false | "abcabc":UTF-8 | ["":UTF-8, "bc":UTF-8, "bc":UTF-8] | ["":UTF-8, "bcabc":UTF-8] | ["":UTF-8, "bc":UTF-8, "bc":UTF-8]
+"abc":UTF-8: 0 | 3 | nil | 3 | true | true | "abc":UTF-8 | [] | ["":UTF-8, "abc":UTF-8] | ["":UTF-8, "":UTF-8, "":UTF-8]
+"abcabcabc":UTF-8: nil | nil | nil | nil | false | false | "abcabc":UTF-8 | ["abcabc":UTF-8] | ["abcabc":UTF-8] | ["abcabc":UTF-8]
+"c":UTF-8: 2 | 2 | 5 | 5 | true | true | "abcab":UTF-8 | ["ab":UTF-8, "ab":UTF-8] | ["ab":UTF-8, "abc":UTF-8] | ["ab":UTF-8, "ab":UTF-8, "":UTF-8]
+".":UTF-8: nil | nil | nil | nil | false | false | "abcabc":UTF-8 | ["abcabc":UTF-8] | ["abcabc":UTF-8] | ["abcabc":UTF-8]
+" ":UTF-8: nil | nil | nil | nil | false | false | "abcabc":UTF-8 | ["abcabc":UTF-8] | ["abcabc":UTF-8] | ["abcabc":UTF-8]
+"\xC3\xA9":UTF-8: nil | nil | nil | nil | false | false | "abcabc":UTF-8 | ["abcabc":UTF-8] | ["abcabc":UTF-8] | ["abcabc":UTF-8]
+"l":UTF-8: nil | nil | nil | nil | false | false | "abcabc":UTF-8 | ["abcabc":UTF-8] | ["abcabc":UTF-8] | ["abcabc":UTF-8]
+"\xE6\x9C\xAC":UTF-8: nil | nil | nil | nil | false | false | "abcabc":UTF-8 | ["abcabc":UTF-8] | ["abcabc":UTF-8] | ["abcabc":UTF-8]
+"\xFF":UTF-8: nil | nil | nil | nil | false | false | "abcabc":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+"\xA9":UTF-8: nil | nil | nil | nil | false | false | "abcabc":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+"h\xE9":ASCII-8BIT: nil | nil | nil | nil | false | false | "abcabc":UTF-8 | ["abcabc":UTF-8] | ["abcabc":UTF-8] | ["abcabc":UTF-8]
+"a":ASCII-8BIT: 0 | 3 | nil | 3 | true | false | "abcabc":UTF-8 | ["":UTF-8, "bc":UTF-8, "bc":UTF-8] | ["":UTF-8, "bcabc":UTF-8] | ["":UTF-8, "bc":UTF-8, "bc":UTF-8]
+"\xE9":ISO-8859-1: nil | nil | nil | nil | false | false | "abcabc":UTF-8 | ["abcabc":UTF-8] | ["abcabc":UTF-8] | ["abcabc":UTF-8]
+Sub"ab":UTF-8: 0 | 3 | nil | 3 | true | false | "abcabc":UTF-8 | ["":UTF-8, "c":UTF-8, "c":UTF-8] | ["":UTF-8, "cabc":UTF-8] | ["":UTF-8, "c":UTF-8, "c":UTF-8]
+-- "a.b.c":UTF-8
+"":UTF-8: 0 | 1 | 3 | 5 | true | true | "a.b.c":UTF-8 | ["a":UTF-8, ".":UTF-8, "b":UTF-8, ".":UTF-8, "c":UTF-8] | ["a":UTF-8, ".b.c":UTF-8] | ["a":UTF-8, ".":UTF-8, "b":UTF-8, ".":UTF-8, "c":UTF-8, "":UTF-8]
+"a":UTF-8: 0 | nil | nil | 0 | true | false | "a.b.c":UTF-8 | ["":UTF-8, ".b.c":UTF-8] | ["":UTF-8, ".b.c":UTF-8] | ["":UTF-8, ".b.c":UTF-8]
+"abc":UTF-8: nil | nil | nil | nil | false | false | "a.b.c":UTF-8 | ["a.b.c":UTF-8] | ["a.b.c":UTF-8] | ["a.b.c":UTF-8]
+"abcabcabc":UTF-8: nil | nil | nil | nil | false | false | "a.b.c":UTF-8 | ["a.b.c":UTF-8] | ["a.b.c":UTF-8] | ["a.b.c":UTF-8]
+"c":UTF-8: 4 | 4 | 4 | 4 | true | true | "a.b.":UTF-8 | ["a.b.":UTF-8] | ["a.b.":UTF-8, "":UTF-8] | ["a.b.":UTF-8, "":UTF-8]
+".":UTF-8: 1 | 1 | 3 | 3 | true | false | "a.b.c":UTF-8 | ["a":UTF-8, "b":UTF-8, "c":UTF-8] | ["a":UTF-8, "b.c":UTF-8] | ["a":UTF-8, "b":UTF-8, "c":UTF-8]
+" ":UTF-8: nil | nil | nil | nil | false | false | "a.b.c":UTF-8 | ["a.b.c":UTF-8] | ["a.b.c":UTF-8] | ["a.b.c":UTF-8]
+"\xC3\xA9":UTF-8: nil | nil | nil | nil | false | false | "a.b.c":UTF-8 | ["a.b.c":UTF-8] | ["a.b.c":UTF-8] | ["a.b.c":UTF-8]
+"l":UTF-8: nil | nil | nil | nil | false | false | "a.b.c":UTF-8 | ["a.b.c":UTF-8] | ["a.b.c":UTF-8] | ["a.b.c":UTF-8]
+"\xE6\x9C\xAC":UTF-8: nil | nil | nil | nil | false | false | "a.b.c":UTF-8 | ["a.b.c":UTF-8] | ["a.b.c":UTF-8] | ["a.b.c":UTF-8]
+"\xFF":UTF-8: nil | nil | nil | nil | false | false | "a.b.c":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+"\xA9":UTF-8: nil | nil | nil | nil | false | false | "a.b.c":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+"h\xE9":ASCII-8BIT: nil | nil | nil | nil | false | false | "a.b.c":UTF-8 | ["a.b.c":UTF-8] | ["a.b.c":UTF-8] | ["a.b.c":UTF-8]
+"a":ASCII-8BIT: 0 | nil | nil | 0 | true | false | "a.b.c":UTF-8 | ["":UTF-8, ".b.c":UTF-8] | ["":UTF-8, ".b.c":UTF-8] | ["":UTF-8, ".b.c":UTF-8]
+"\xE9":ISO-8859-1: nil | nil | nil | nil | false | false | "a.b.c":UTF-8 | ["a.b.c":UTF-8] | ["a.b.c":UTF-8] | ["a.b.c":UTF-8]
+Sub"ab":UTF-8: nil | nil | nil | nil | false | false | "a.b.c":UTF-8 | ["a.b.c":UTF-8] | ["a.b.c":UTF-8] | ["a.b.c":UTF-8]
+-- "h\xC3\xA9llo w\xC3\xB6rld":UTF-8
+"":UTF-8: 0 | 1 | 9 | 11 | true | true | "h\xC3\xA9llo w\xC3\xB6rld":UTF-8 | ["h":UTF-8, "\xC3\xA9":UTF-8, "l":UTF-8, "l":UTF-8, "o":UTF-8, " ":UTF-8, "w":UTF-8, "\xC3\xB6":UTF-8, "r":UTF-8, "l":UTF-8, "d":UTF-8] | ["h":UTF-8, "\xC3\xA9llo w\xC3\xB6rld":UTF-8] | ["h":UTF-8, "\xC3\xA9":UTF-8, "l":UTF-8, "l":UTF-8, "o":UTF-8, " ":UTF-8, "w":UTF-8, "\xC3\xB6":UTF-8, "r":UTF-8, "l":UTF-8, "d":UTF-8, "":UTF-8]
+"a":UTF-8: nil | nil | nil | nil | false | false | "h\xC3\xA9llo w\xC3\xB6rld":UTF-8 | ["h\xC3\xA9llo w\xC3\xB6rld":UTF-8] | ["h\xC3\xA9llo w\xC3\xB6rld":UTF-8] | ["h\xC3\xA9llo w\xC3\xB6rld":UTF-8]
+"abc":UTF-8: nil | nil | nil | nil | false | false | "h\xC3\xA9llo w\xC3\xB6rld":UTF-8 | ["h\xC3\xA9llo w\xC3\xB6rld":UTF-8] | ["h\xC3\xA9llo w\xC3\xB6rld":UTF-8] | ["h\xC3\xA9llo w\xC3\xB6rld":UTF-8]
+"abcabcabc":UTF-8: nil | nil | nil | nil | false | false | "h\xC3\xA9llo w\xC3\xB6rld":UTF-8 | ["h\xC3\xA9llo w\xC3\xB6rld":UTF-8] | ["h\xC3\xA9llo w\xC3\xB6rld":UTF-8] | ["h\xC3\xA9llo w\xC3\xB6rld":UTF-8]
+"c":UTF-8: nil | nil | nil | nil | false | false | "h\xC3\xA9llo w\xC3\xB6rld":UTF-8 | ["h\xC3\xA9llo w\xC3\xB6rld":UTF-8] | ["h\xC3\xA9llo w\xC3\xB6rld":UTF-8] | ["h\xC3\xA9llo w\xC3\xB6rld":UTF-8]
+".":UTF-8: nil | nil | nil | nil | false | false | "h\xC3\xA9llo w\xC3\xB6rld":UTF-8 | ["h\xC3\xA9llo w\xC3\xB6rld":UTF-8] | ["h\xC3\xA9llo w\xC3\xB6rld":UTF-8] | ["h\xC3\xA9llo w\xC3\xB6rld":UTF-8]
+" ":UTF-8: 5 | 5 | nil | 5 | true | false | "h\xC3\xA9llo w\xC3\xB6rld":UTF-8 | ["h\xC3\xA9llo":UTF-8, "w\xC3\xB6rld":UTF-8] | ["h\xC3\xA9llo":UTF-8, "w\xC3\xB6rld":UTF-8] | ["h\xC3\xA9llo":UTF-8, "w\xC3\xB6rld":UTF-8]
+"\xC3\xA9":UTF-8: 1 | 1 | nil | 1 | true | false | "h\xC3\xA9llo w\xC3\xB6rld":UTF-8 | ["h":UTF-8, "llo w\xC3\xB6rld":UTF-8] | ["h":UTF-8, "llo w\xC3\xB6rld":UTF-8] | ["h":UTF-8, "llo w\xC3\xB6rld":UTF-8]
+"l":UTF-8: 2 | 2 | 9 | 9 | true | false | "h\xC3\xA9llo w\xC3\xB6rld":UTF-8 | ["h\xC3\xA9":UTF-8, "":UTF-8, "o w\xC3\xB6r":UTF-8, "d":UTF-8] | ["h\xC3\xA9":UTF-8, "lo w\xC3\xB6rld":UTF-8] | ["h\xC3\xA9":UTF-8, "":UTF-8, "o w\xC3\xB6r":UTF-8, "d":UTF-8]
+"\xE6\x9C\xAC":UTF-8: nil | nil | nil | nil | false | false | "h\xC3\xA9llo w\xC3\xB6rld":UTF-8 | ["h\xC3\xA9llo w\xC3\xB6rld":UTF-8] | ["h\xC3\xA9llo w\xC3\xB6rld":UTF-8] | ["h\xC3\xA9llo w\xC3\xB6rld":UTF-8]
+"\xFF":UTF-8: nil | nil | nil | nil | false | false | "h\xC3\xA9llo w\xC3\xB6rld":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+"\xA9":UTF-8: nil | nil | nil | nil | false | false | "h\xC3\xA9llo w\xC3\xB6rld":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+"h\xE9":ASCII-8BIT: Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError
+"a":ASCII-8BIT: nil | nil | nil | nil | false | false | "h\xC3\xA9llo w\xC3\xB6rld":UTF-8 | ["h\xC3\xA9llo w\xC3\xB6rld":UTF-8] | ["h\xC3\xA9llo w\xC3\xB6rld":UTF-8] | ["h\xC3\xA9llo w\xC3\xB6rld":UTF-8]
+"\xE9":ISO-8859-1: Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError
+Sub"ab":UTF-8: nil | nil | nil | nil | false | false | "h\xC3\xA9llo w\xC3\xB6rld":UTF-8 | ["h\xC3\xA9llo w\xC3\xB6rld":UTF-8] | ["h\xC3\xA9llo w\xC3\xB6rld":UTF-8] | ["h\xC3\xA9llo w\xC3\xB6rld":UTF-8]
+-- " a b c ":UTF-8
+"":UTF-8: 0 | 1 | 5 | 7 | true | true | " a b c ":UTF-8 | [" ":UTF-8, "a":UTF-8, " ":UTF-8, "b":UTF-8, " ":UTF-8, "c":UTF-8, " ":UTF-8] | [" ":UTF-8, "a b c ":UTF-8] | [" ":UTF-8, "a":UTF-8, " ":UTF-8, "b":UTF-8, " ":UTF-8, "c":UTF-8, " ":UTF-8, "":UTF-8]
+"a":UTF-8: 1 | 1 | nil | 1 | true | false | " a b c ":UTF-8 | [" ":UTF-8, " b c ":UTF-8] | [" ":UTF-8, " b c ":UTF-8] | [" ":UTF-8, " b c ":UTF-8]
+"abc":UTF-8: nil | nil | nil | nil | false | false | " a b c ":UTF-8 | [" a b c ":UTF-8] | [" a b c ":UTF-8] | [" a b c ":UTF-8]
+"abcabcabc":UTF-8: nil | nil | nil | nil | false | false | " a b c ":UTF-8 | [" a b c ":UTF-8] | [" a b c ":UTF-8] | [" a b c ":UTF-8]
+"c":UTF-8: 5 | 5 | 5 | 5 | true | false | " a b c ":UTF-8 | [" a b ":UTF-8, " ":UTF-8] | [" a b ":UTF-8, " ":UTF-8] | [" a b ":UTF-8, " ":UTF-8]
+".":UTF-8: nil | nil | nil | nil | false | false | " a b c ":UTF-8 | [" a b c ":UTF-8] | [" a b c ":UTF-8] | [" a b c ":UTF-8]
+" ":UTF-8: 0 | 2 | 6 | 6 | true | true | " a b c":UTF-8 | ["a":UTF-8, "b":UTF-8, "c":UTF-8] | ["a":UTF-8, "b c ":UTF-8] | ["a":UTF-8, "b":UTF-8, "c":UTF-8, "":UTF-8]
+"\xC3\xA9":UTF-8: nil | nil | nil | nil | false | false | " a b c ":UTF-8 | [" a b c ":UTF-8] | [" a b c ":UTF-8] | [" a b c ":UTF-8]
+"l":UTF-8: nil | nil | nil | nil | false | false | " a b c ":UTF-8 | [" a b c ":UTF-8] | [" a b c ":UTF-8] | [" a b c ":UTF-8]
+"\xE6\x9C\xAC":UTF-8: nil | nil | nil | nil | false | false | " a b c ":UTF-8 | [" a b c ":UTF-8] | [" a b c ":UTF-8] | [" a b c ":UTF-8]
+"\xFF":UTF-8: nil | nil | nil | nil | false | false | " a b c ":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+"\xA9":UTF-8: nil | nil | nil | nil | false | false | " a b c ":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+"h\xE9":ASCII-8BIT: nil | nil | nil | nil | false | false | " a b c ":UTF-8 | [" a b c ":UTF-8] | [" a b c ":UTF-8] | [" a b c ":UTF-8]
+"a":ASCII-8BIT: 1 | 1 | nil | 1 | true | false | " a b c ":UTF-8 | [" ":UTF-8, " b c ":UTF-8] | [" ":UTF-8, " b c ":UTF-8] | [" ":UTF-8, " b c ":UTF-8]
+"\xE9":ISO-8859-1: nil | nil | nil | nil | false | false | " a b c ":UTF-8 | [" a b c ":UTF-8] | [" a b c ":UTF-8] | [" a b c ":UTF-8]
+Sub"ab":UTF-8: nil | nil | nil | nil | false | false | " a b c ":UTF-8 | [" a b c ":UTF-8] | [" a b c ":UTF-8] | [" a b c ":UTF-8]
+-- "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8
+"":UTF-8: 0 | 1 | 3 | 5 | true | true | "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8 | ["\xE6\x97\xA5":UTF-8, "\xE6\x9C\xAC":UTF-8, "\xE8\xAA\x9E":UTF-8, "\xE6\x97\xA5":UTF-8, "\xE6\x9C\xAC":UTF-8] | ["\xE6\x97\xA5":UTF-8, "\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8] | ["\xE6\x97\xA5":UTF-8, "\xE6\x9C\xAC":UTF-8, "\xE8\xAA\x9E":UTF-8, "\xE6\x97\xA5":UTF-8, "\xE6\x9C\xAC":UTF-8, "":UTF-8]
+"a":UTF-8: nil | nil | nil | nil | false | false | "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8 | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8] | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8] | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8]
+"abc":UTF-8: nil | nil | nil | nil | false | false | "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8 | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8] | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8] | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8]
+"abcabcabc":UTF-8: nil | nil | nil | nil | false | false | "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8 | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8] | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8] | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8]
+"c":UTF-8: nil | nil | nil | nil | false | false | "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8 | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8] | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8] | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8]
+".":UTF-8: nil | nil | nil | nil | false | false | "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8 | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8] | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8] | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8]
+" ":UTF-8: nil | nil | nil | nil | false | false | "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8 | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8] | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8] | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8]
+"\xC3\xA9":UTF-8: nil | nil | nil | nil | false | false | "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8 | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8] | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8] | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8]
+"l":UTF-8: nil | nil | nil | nil | false | false | "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8 | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8] | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8] | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8]
+"\xE6\x9C\xAC":UTF-8: 1 | 1 | 4 | 4 | true | true | "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5":UTF-8 | ["\xE6\x97\xA5":UTF-8, "\xE8\xAA\x9E\xE6\x97\xA5":UTF-8] | ["\xE6\x97\xA5":UTF-8, "\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8] | ["\xE6\x97\xA5":UTF-8, "\xE8\xAA\x9E\xE6\x97\xA5":UTF-8, "":UTF-8]
+"\xFF":UTF-8: nil | nil | nil | nil | false | false | "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+"\xA9":UTF-8: nil | nil | nil | nil | false | false | "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+"h\xE9":ASCII-8BIT: Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError
+"a":ASCII-8BIT: nil | nil | nil | nil | false | false | "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8 | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8] | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8] | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8]
+"\xE9":ISO-8859-1: Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError
+Sub"ab":UTF-8: nil | nil | nil | nil | false | false | "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8 | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8] | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8] | ["\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E\xE6\x97\xA5\xE6\x9C\xAC":UTF-8]
+-- "a\xFFb":UTF-8
+"":UTF-8: 0 | 1 | 1 | 3 | true | true | "a\xFFb":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+"a":UTF-8: 0 | nil | nil | 0 | true | false | "a\xFFb":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+"abc":UTF-8: nil | nil | nil | nil | false | false | "a\xFFb":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+"abcabcabc":UTF-8: nil | nil | nil | nil | false | false | "a\xFFb":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+"c":UTF-8: nil | nil | nil | nil | false | false | "a\xFFb":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+".":UTF-8: nil | nil | nil | nil | false | false | "a\xFFb":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+" ":UTF-8: nil | nil | nil | nil | false | false | "a\xFFb":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+"\xC3\xA9":UTF-8: nil | nil | nil | nil | false | false | "a\xFFb":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+"l":UTF-8: nil | nil | nil | nil | false | false | "a\xFFb":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+"\xE6\x9C\xAC":UTF-8: nil | nil | nil | nil | false | false | "a\xFFb":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+"\xFF":UTF-8: nil | nil | nil | nil | false | false | "a\xFFb":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+"\xA9":UTF-8: nil | nil | nil | nil | false | false | "a\xFFb":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+"h\xE9":ASCII-8BIT: Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | ArgumentError | ArgumentError | ArgumentError
+"a":ASCII-8BIT: 0 | nil | nil | 0 | true | false | "a\xFFb":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+"\xE9":ISO-8859-1: Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | ArgumentError | ArgumentError | ArgumentError
+Sub"ab":UTF-8: nil | nil | nil | nil | false | false | "a\xFFb":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+-- "h\xE9llo":ASCII-8BIT
+"":UTF-8: 0 | 1 | 3 | 5 | true | true | "h\xE9llo":ASCII-8BIT | ["h":ASCII-8BIT, "\xE9":ASCII-8BIT, "l":ASCII-8BIT, "l":ASCII-8BIT, "o":ASCII-8BIT] | ["h":ASCII-8BIT, "\xE9llo":ASCII-8BIT] | ["h":ASCII-8BIT, "\xE9":ASCII-8BIT, "l":ASCII-8BIT, "l":ASCII-8BIT, "o":ASCII-8BIT, "":ASCII-8BIT]
+"a":UTF-8: nil | nil | nil | nil | false | false | "h\xE9llo":ASCII-8BIT | ["h\xE9llo":ASCII-8BIT] | ["h\xE9llo":ASCII-8BIT] | ["h\xE9llo":ASCII-8BIT]
+"abc":UTF-8: nil | nil | nil | nil | false | false | "h\xE9llo":ASCII-8BIT | ["h\xE9llo":ASCII-8BIT] | ["h\xE9llo":ASCII-8BIT] | ["h\xE9llo":ASCII-8BIT]
+"abcabcabc":UTF-8: nil | nil | nil | nil | false | false | "h\xE9llo":ASCII-8BIT | ["h\xE9llo":ASCII-8BIT] | ["h\xE9llo":ASCII-8BIT] | ["h\xE9llo":ASCII-8BIT]
+"c":UTF-8: nil | nil | nil | nil | false | false | "h\xE9llo":ASCII-8BIT | ["h\xE9llo":ASCII-8BIT] | ["h\xE9llo":ASCII-8BIT] | ["h\xE9llo":ASCII-8BIT]
+".":UTF-8: nil | nil | nil | nil | false | false | "h\xE9llo":ASCII-8BIT | ["h\xE9llo":ASCII-8BIT] | ["h\xE9llo":ASCII-8BIT] | ["h\xE9llo":ASCII-8BIT]
+" ":UTF-8: nil | nil | nil | nil | false | false | "h\xE9llo":ASCII-8BIT | ["h\xE9llo":ASCII-8BIT] | ["h\xE9llo":ASCII-8BIT] | ["h\xE9llo":ASCII-8BIT]
+"\xC3\xA9":UTF-8: Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError
+"l":UTF-8: 2 | 2 | 3 | 3 | true | false | "h\xE9llo":ASCII-8BIT | ["h\xE9":ASCII-8BIT, "":ASCII-8BIT, "o":ASCII-8BIT] | ["h\xE9":ASCII-8BIT, "lo":ASCII-8BIT] | ["h\xE9":ASCII-8BIT, "":ASCII-8BIT, "o":ASCII-8BIT]
+"\xE6\x9C\xAC":UTF-8: Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError
+"h\xE9":ASCII-8BIT: 0 | nil | nil | 0 | true | false | "h\xE9llo":ASCII-8BIT | ["":ASCII-8BIT, "llo":ASCII-8BIT] | ["":ASCII-8BIT, "llo":ASCII-8BIT] | ["":ASCII-8BIT, "llo":ASCII-8BIT]
+"a":ASCII-8BIT: nil | nil | nil | nil | false | false | "h\xE9llo":ASCII-8BIT | ["h\xE9llo":ASCII-8BIT] | ["h\xE9llo":ASCII-8BIT] | ["h\xE9llo":ASCII-8BIT]
+"\xE9":ISO-8859-1: Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError
+Sub"ab":UTF-8: nil | nil | nil | nil | false | false | "h\xE9llo":ASCII-8BIT | ["h\xE9llo":ASCII-8BIT] | ["h\xE9llo":ASCII-8BIT] | ["h\xE9llo":ASCII-8BIT]
+-- "abcabc":US-ASCII
+"":UTF-8: 0 | 1 | 4 | 6 | true | true | "abcabc":US-ASCII | ["a":US-ASCII, "b":US-ASCII, "c":US-ASCII, "a":US-ASCII, "b":US-ASCII, "c":US-ASCII] | ["a":US-ASCII, "bcabc":US-ASCII] | ["a":US-ASCII, "b":US-ASCII, "c":US-ASCII, "a":US-ASCII, "b":US-ASCII, "c":US-ASCII, "":US-ASCII]
+"a":UTF-8: 0 | 3 | nil | 3 | true | false | "abcabc":US-ASCII | ["":US-ASCII, "bc":US-ASCII, "bc":US-ASCII] | ["":US-ASCII, "bcabc":US-ASCII] | ["":US-ASCII, "bc":US-ASCII, "bc":US-ASCII]
+"abc":UTF-8: 0 | 3 | nil | 3 | true | true | "abc":US-ASCII | [] | ["":US-ASCII, "abc":US-ASCII] | ["":US-ASCII, "":US-ASCII, "":US-ASCII]
+"abcabcabc":UTF-8: nil | nil | nil | nil | false | false | "abcabc":US-ASCII | ["abcabc":US-ASCII] | ["abcabc":US-ASCII] | ["abcabc":US-ASCII]
+"c":UTF-8: 2 | 2 | 5 | 5 | true | true | "abcab":US-ASCII | ["ab":US-ASCII, "ab":US-ASCII] | ["ab":US-ASCII, "abc":US-ASCII] | ["ab":US-ASCII, "ab":US-ASCII, "":US-ASCII]
+".":UTF-8: nil | nil | nil | nil | false | false | "abcabc":US-ASCII | ["abcabc":US-ASCII] | ["abcabc":US-ASCII] | ["abcabc":US-ASCII]
+" ":UTF-8: nil | nil | nil | nil | false | false | "abcabc":US-ASCII | ["abcabc":US-ASCII] | ["abcabc":US-ASCII] | ["abcabc":US-ASCII]
+"\xC3\xA9":UTF-8: nil | nil | nil | nil | false | false | "abcabc":US-ASCII | ["abcabc":US-ASCII] | ["abcabc":US-ASCII] | ["abcabc":US-ASCII]
+"l":UTF-8: nil | nil | nil | nil | false | false | "abcabc":US-ASCII | ["abcabc":US-ASCII] | ["abcabc":US-ASCII] | ["abcabc":US-ASCII]
+"\xE6\x9C\xAC":UTF-8: nil | nil | nil | nil | false | false | "abcabc":US-ASCII | ["abcabc":US-ASCII] | ["abcabc":US-ASCII] | ["abcabc":US-ASCII]
+"h\xE9":ASCII-8BIT: nil | nil | nil | nil | false | false | "abcabc":US-ASCII | ["abcabc":US-ASCII] | ["abcabc":US-ASCII] | ["abcabc":US-ASCII]
+"a":ASCII-8BIT: 0 | 3 | nil | 3 | true | false | "abcabc":US-ASCII | ["":US-ASCII, "bc":US-ASCII, "bc":US-ASCII] | ["":US-ASCII, "bcabc":US-ASCII] | ["":US-ASCII, "bc":US-ASCII, "bc":US-ASCII]
+"\xE9":ISO-8859-1: nil | nil | nil | nil | false | false | "abcabc":US-ASCII | ["abcabc":US-ASCII] | ["abcabc":US-ASCII] | ["abcabc":US-ASCII]
+Sub"ab":UTF-8: 0 | 3 | nil | 3 | true | false | "abcabc":US-ASCII | ["":US-ASCII, "c":US-ASCII, "c":US-ASCII] | ["":US-ASCII, "cabc":US-ASCII] | ["":US-ASCII, "c":US-ASCII, "c":US-ASCII]
+-- "h\xE9llo":ISO-8859-1
+"":UTF-8: 0 | 1 | 3 | 5 | true | true | "h\xE9llo":ISO-8859-1 | ["h":ISO-8859-1, "\xE9":ISO-8859-1, "l":ISO-8859-1, "l":ISO-8859-1, "o":ISO-8859-1] | ["h":ISO-8859-1, "\xE9llo":ISO-8859-1] | ["h":ISO-8859-1, "\xE9":ISO-8859-1, "l":ISO-8859-1, "l":ISO-8859-1, "o":ISO-8859-1, "":ISO-8859-1]
+"a":UTF-8: nil | nil | nil | nil | false | false | "h\xE9llo":ISO-8859-1 | ["h\xE9llo":ISO-8859-1] | ["h\xE9llo":ISO-8859-1] | ["h\xE9llo":ISO-8859-1]
+"abc":UTF-8: nil | nil | nil | nil | false | false | "h\xE9llo":ISO-8859-1 | ["h\xE9llo":ISO-8859-1] | ["h\xE9llo":ISO-8859-1] | ["h\xE9llo":ISO-8859-1]
+"abcabcabc":UTF-8: nil | nil | nil | nil | false | false | "h\xE9llo":ISO-8859-1 | ["h\xE9llo":ISO-8859-1] | ["h\xE9llo":ISO-8859-1] | ["h\xE9llo":ISO-8859-1]
+"c":UTF-8: nil | nil | nil | nil | false | false | "h\xE9llo":ISO-8859-1 | ["h\xE9llo":ISO-8859-1] | ["h\xE9llo":ISO-8859-1] | ["h\xE9llo":ISO-8859-1]
+".":UTF-8: nil | nil | nil | nil | false | false | "h\xE9llo":ISO-8859-1 | ["h\xE9llo":ISO-8859-1] | ["h\xE9llo":ISO-8859-1] | ["h\xE9llo":ISO-8859-1]
+" ":UTF-8: nil | nil | nil | nil | false | false | "h\xE9llo":ISO-8859-1 | ["h\xE9llo":ISO-8859-1] | ["h\xE9llo":ISO-8859-1] | ["h\xE9llo":ISO-8859-1]
+"\xC3\xA9":UTF-8: Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError
+"l":UTF-8: 2 | 2 | 3 | 3 | true | false | "h\xE9llo":ISO-8859-1 | ["h\xE9":ISO-8859-1, "":ISO-8859-1, "o":ISO-8859-1] | ["h\xE9":ISO-8859-1, "lo":ISO-8859-1] | ["h\xE9":ISO-8859-1, "":ISO-8859-1, "o":ISO-8859-1]
+"\xE6\x9C\xAC":UTF-8: Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError
+"h\xE9":ASCII-8BIT: Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError
+"a":ASCII-8BIT: nil | nil | nil | nil | false | false | "h\xE9llo":ISO-8859-1 | ["h\xE9llo":ISO-8859-1] | ["h\xE9llo":ISO-8859-1] | ["h\xE9llo":ISO-8859-1]
+"\xE9":ISO-8859-1: 1 | 1 | nil | 1 | true | false | "h\xE9llo":ISO-8859-1 | ["h":ISO-8859-1, "llo":ISO-8859-1] | ["h":ISO-8859-1, "llo":ISO-8859-1] | ["h":ISO-8859-1, "llo":ISO-8859-1]
+Sub"ab":UTF-8: nil | nil | nil | nil | false | false | "h\xE9llo":ISO-8859-1 | ["h\xE9llo":ISO-8859-1] | ["h\xE9llo":ISO-8859-1] | ["h\xE9llo":ISO-8859-1]
+-- "\x93\xFA\x96{ab":Shift_JIS
+"":UTF-8: 0 | 1 | 2 | 4 | true | true | "\x93\xFA\x96{ab":Shift_JIS | ["\x93\xFA":Shift_JIS, "\x96{":Shift_JIS, "a":Shift_JIS, "b":Shift_JIS] | ["\x93\xFA":Shift_JIS, "\x96{ab":Shift_JIS] | ["\x93\xFA":Shift_JIS, "\x96{":Shift_JIS, "a":Shift_JIS, "b":Shift_JIS, "":Shift_JIS]
+"a":UTF-8: 2 | 2 | 2 | 2 | true | false | "\x93\xFA\x96{ab":Shift_JIS | ["\x93\xFA\x96{":Shift_JIS, "b":Shift_JIS] | ["\x93\xFA\x96{":Shift_JIS, "b":Shift_JIS] | ["\x93\xFA\x96{":Shift_JIS, "b":Shift_JIS]
+"abc":UTF-8: nil | nil | nil | nil | false | false | "\x93\xFA\x96{ab":Shift_JIS | ["\x93\xFA\x96{ab":Shift_JIS] | ["\x93\xFA\x96{ab":Shift_JIS] | ["\x93\xFA\x96{ab":Shift_JIS]
+"abcabcabc":UTF-8: nil | nil | nil | nil | false | false | "\x93\xFA\x96{ab":Shift_JIS | ["\x93\xFA\x96{ab":Shift_JIS] | ["\x93\xFA\x96{ab":Shift_JIS] | ["\x93\xFA\x96{ab":Shift_JIS]
+"c":UTF-8: nil | nil | nil | nil | false | false | "\x93\xFA\x96{ab":Shift_JIS | ["\x93\xFA\x96{ab":Shift_JIS] | ["\x93\xFA\x96{ab":Shift_JIS] | ["\x93\xFA\x96{ab":Shift_JIS]
+".":UTF-8: nil | nil | nil | nil | false | false | "\x93\xFA\x96{ab":Shift_JIS | ["\x93\xFA\x96{ab":Shift_JIS] | ["\x93\xFA\x96{ab":Shift_JIS] | ["\x93\xFA\x96{ab":Shift_JIS]
+" ":UTF-8: nil | nil | nil | nil | false | false | "\x93\xFA\x96{ab":Shift_JIS | ["\x93\xFA\x96{ab":Shift_JIS] | ["\x93\xFA\x96{ab":Shift_JIS] | ["\x93\xFA\x96{ab":Shift_JIS]
+"\xC3\xA9":UTF-8: Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError
+"l":UTF-8: nil | nil | nil | nil | false | false | "\x93\xFA\x96{ab":Shift_JIS | ["\x93\xFA\x96{ab":Shift_JIS] | ["\x93\xFA\x96{ab":Shift_JIS] | ["\x93\xFA\x96{ab":Shift_JIS]
+"\xE6\x9C\xAC":UTF-8: Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError
+"h\xE9":ASCII-8BIT: Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError
+"a":ASCII-8BIT: 2 | 2 | 2 | 2 | true | false | "\x93\xFA\x96{ab":Shift_JIS | ["\x93\xFA\x96{":Shift_JIS, "b":Shift_JIS] | ["\x93\xFA\x96{":Shift_JIS, "b":Shift_JIS] | ["\x93\xFA\x96{":Shift_JIS, "b":Shift_JIS]
+"\xE9":ISO-8859-1: Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError
+Sub"ab":UTF-8: 2 | 2 | 2 | 2 | true | true | "\x93\xFA\x96{":Shift_JIS | ["\x93\xFA\x96{":Shift_JIS] | ["\x93\xFA\x96{":Shift_JIS, "":Shift_JIS] | ["\x93\xFA\x96{":Shift_JIS, "":Shift_JIS]
+-- "\x82aa":Shift_JIS
+"":UTF-8: 0 | 1 | 0 | 2 | true | true | "\x82aa":Shift_JIS | ["\x82a":Shift_JIS, "a":Shift_JIS] | ["\x82a":Shift_JIS, "a":Shift_JIS] | ["\x82a":Shift_JIS, "a":Shift_JIS, "":Shift_JIS]
+"a":UTF-8: 1 | 1 | 1 | 1 | true | true | "\x82a":Shift_JIS | ["\x82a":Shift_JIS] | ["\x82a":Shift_JIS, "":Shift_JIS] | ["\x82a":Shift_JIS, "":Shift_JIS]
+"abc":UTF-8: nil | nil | nil | nil | false | false | "\x82aa":Shift_JIS | ["\x82aa":Shift_JIS] | ["\x82aa":Shift_JIS] | ["\x82aa":Shift_JIS]
+"abcabcabc":UTF-8: nil | nil | nil | nil | false | false | "\x82aa":Shift_JIS | ["\x82aa":Shift_JIS] | ["\x82aa":Shift_JIS] | ["\x82aa":Shift_JIS]
+"c":UTF-8: nil | nil | nil | nil | false | false | "\x82aa":Shift_JIS | ["\x82aa":Shift_JIS] | ["\x82aa":Shift_JIS] | ["\x82aa":Shift_JIS]
+".":UTF-8: nil | nil | nil | nil | false | false | "\x82aa":Shift_JIS | ["\x82aa":Shift_JIS] | ["\x82aa":Shift_JIS] | ["\x82aa":Shift_JIS]
+" ":UTF-8: nil | nil | nil | nil | false | false | "\x82aa":Shift_JIS | ["\x82aa":Shift_JIS] | ["\x82aa":Shift_JIS] | ["\x82aa":Shift_JIS]
+"\xC3\xA9":UTF-8: Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError
+"l":UTF-8: nil | nil | nil | nil | false | false | "\x82aa":Shift_JIS | ["\x82aa":Shift_JIS] | ["\x82aa":Shift_JIS] | ["\x82aa":Shift_JIS]
+"\xE6\x9C\xAC":UTF-8: Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError
+"h\xE9":ASCII-8BIT: Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError
+"a":ASCII-8BIT: 1 | 1 | 1 | 1 | true | true | "\x82a":Shift_JIS | ["\x82a":Shift_JIS] | ["\x82a":Shift_JIS, "":Shift_JIS] | ["\x82a":Shift_JIS, "":Shift_JIS]
+"\xE9":ISO-8859-1: Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError | Encoding::CompatibilityError
+Sub"ab":UTF-8: nil | nil | nil | nil | false | false | "\x82aa":Shift_JIS | ["\x82aa":Shift_JIS] | ["\x82aa":Shift_JIS] | ["\x82aa":Shift_JIS]
+-- Sub"abcabc":UTF-8
+"":UTF-8: 0 | 1 | 4 | 6 | true | true | "abcabc":UTF-8 | ["a":UTF-8, "b":UTF-8, "c":UTF-8, "a":UTF-8, "b":UTF-8, "c":UTF-8] | ["a":UTF-8, "bcabc":UTF-8] | ["a":UTF-8, "b":UTF-8, "c":UTF-8, "a":UTF-8, "b":UTF-8, "c":UTF-8, "":UTF-8]
+"a":UTF-8: 0 | 3 | nil | 3 | true | false | "abcabc":UTF-8 | ["":UTF-8, "bc":UTF-8, "bc":UTF-8] | ["":UTF-8, "bcabc":UTF-8] | ["":UTF-8, "bc":UTF-8, "bc":UTF-8]
+"abc":UTF-8: 0 | 3 | nil | 3 | true | true | "abc":UTF-8 | [] | ["":UTF-8, "abc":UTF-8] | ["":UTF-8, "":UTF-8, "":UTF-8]
+"abcabcabc":UTF-8: nil | nil | nil | nil | false | false | "abcabc":UTF-8 | ["abcabc":UTF-8] | ["abcabc":UTF-8] | ["abcabc":UTF-8]
+"c":UTF-8: 2 | 2 | 5 | 5 | true | true | "abcab":UTF-8 | ["ab":UTF-8, "ab":UTF-8] | ["ab":UTF-8, "abc":UTF-8] | ["ab":UTF-8, "ab":UTF-8, "":UTF-8]
+".":UTF-8: nil | nil | nil | nil | false | false | "abcabc":UTF-8 | ["abcabc":UTF-8] | ["abcabc":UTF-8] | ["abcabc":UTF-8]
+" ":UTF-8: nil | nil | nil | nil | false | false | "abcabc":UTF-8 | ["abcabc":UTF-8] | ["abcabc":UTF-8] | ["abcabc":UTF-8]
+"\xC3\xA9":UTF-8: nil | nil | nil | nil | false | false | "abcabc":UTF-8 | ["abcabc":UTF-8] | ["abcabc":UTF-8] | ["abcabc":UTF-8]
+"l":UTF-8: nil | nil | nil | nil | false | false | "abcabc":UTF-8 | ["abcabc":UTF-8] | ["abcabc":UTF-8] | ["abcabc":UTF-8]
+"\xE6\x9C\xAC":UTF-8: nil | nil | nil | nil | false | false | "abcabc":UTF-8 | ["abcabc":UTF-8] | ["abcabc":UTF-8] | ["abcabc":UTF-8]
+"\xFF":UTF-8: nil | nil | nil | nil | false | false | "abcabc":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+"\xA9":UTF-8: nil | nil | nil | nil | false | false | "abcabc":UTF-8 | ArgumentError | ArgumentError | ArgumentError
+"h\xE9":ASCII-8BIT: nil | nil | nil | nil | false | false | "abcabc":UTF-8 | ["abcabc":UTF-8] | ["abcabc":UTF-8] | ["abcabc":UTF-8]
+"a":ASCII-8BIT: 0 | 3 | nil | 3 | true | false | "abcabc":UTF-8 | ["":UTF-8, "bc":UTF-8, "bc":UTF-8] | ["":UTF-8, "bcabc":UTF-8] | ["":UTF-8, "bc":UTF-8, "bc":UTF-8]
+"\xE9":ISO-8859-1: nil | nil | nil | nil | false | false | "abcabc":UTF-8 | ["abcabc":UTF-8] | ["abcabc":UTF-8] | ["abcabc":UTF-8]
+Sub"ab":UTF-8: 0 | 3 | nil | 3 | true | false | "abcabc":UTF-8 | ["":UTF-8, "c":UTF-8, "c":UTF-8] | ["":UTF-8, "cabc":UTF-8] | ["":UTF-8, "c":UTF-8, "c":UTF-8]
+-- "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8
+"a":UTF-8: 0 | 10 | nil | 60 | true | false | "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8 | ["":UTF-8, "bcdefghij":UTF-8, "bcdefghij":UTF-8, "bcdefghij":UTF-8, "bcdefghij":UTF-8, "bcdefghij":UTF-8, "bcdefghij":UTF-8, "bcdefghij":UTF-8] | ["":UTF-8, "bcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8] | ["":UTF-8, "bcdefghij":UTF-8, "bcdefghij":UTF-8, "bcdefghij":UTF-8, "bcdefghij":UTF-8, "bcdefghij":UTF-8, "bcdefghij":UTF-8, "bcdefghij":UTF-8]
+"a":ASCII-8BIT: 0 | 10 | nil | 60 | true | false | "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8 | ["":UTF-8, "bcdefghij":UTF-8, "bcdefghij":UTF-8, "bcdefghij":UTF-8, "bcdefghij":UTF-8, "bcdefghij":UTF-8, "bcdefghij":UTF-8, "bcdefghij":UTF-8] | ["":UTF-8, "bcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8] | ["":UTF-8, "bcdefghij":UTF-8, "bcdefghij":UTF-8, "bcdefghij":UTF-8, "bcdefghij":UTF-8, "bcdefghij":UTF-8, "bcdefghij":UTF-8, "bcdefghij":UTF-8]
+-- starts, limits and defaults
+index 0: 2
+index 1: 2
+index 3: 6
+index 6: 6
+index 7: nil
+index 8: nil
+index 100: nil
+index -1: 6
+index -7: 2
+index -8: nil
+index 1099511627776: nil
+index -1099511627776: nil
+index 2**64: RangeError
+index 1.9: 2
+split 0: ["a":UTF-8, "b":UTF-8, "":UTF-8, "c":UTF-8]
+split 1: ["a,b,,c,,":UTF-8]
+split 2: ["a":UTF-8, "b,,c,,":UTF-8]
+split 3: ["a":UTF-8, "b":UTF-8, ",c,,":UTF-8]
+split 4: ["a":UTF-8, "b":UTF-8, "":UTF-8, "c,,":UTF-8]
+split -1: ["a":UTF-8, "b":UTF-8, "":UTF-8, "c":UTF-8, "":UTF-8, "":UTF-8]
+split 2147483647: ["a":UTF-8, "b":UTF-8, "":UTF-8, "c":UTF-8, "":UTF-8, "":UTF-8]
+split -2147483648: ["a":UTF-8, "b":UTF-8, "":UTF-8, "c":UTF-8, "":UTF-8, "":UTF-8]
+split 2147483648: RangeError
+split 18446744073709551616: RangeError
+split chars 1: ["a\xC3\xB1b":UTF-8]
+split chars 2: ["a":UTF-8, "\xC3\xB1b":UTF-8]
+split chars 3: ["a":UTF-8, "\xC3\xB1":UTF-8, "b":UTF-8]
+split chars -1: ["a":UTF-8, "\xC3\xB1":UTF-8, "b":UTF-8, "":UTF-8]
+split: ["a":UTF-8, "b":UTF-8, "c\x00":UTF-8]
+split runs: ["a":UTF-8, "b":UTF-8, "c":UTF-8]
+split runs 2: [["a":UTF-8, "b c":UTF-8], ["a":UTF-8, "b c":UTF-8], ["a":UTF-8, "b c":UTF-8]]
+split runs 2: [["a":UTF-8, "":UTF-8], ["a":UTF-8, "":UTF-8], ["a":UTF-8, "":UTF-8]]
+split runs 3: [["a":UTF-8, "b":UTF-8, "c d ":UTF-8], ["a":UTF-8, "b":UTF-8, "c d ":UTF-8], ["a":UTF-8, "b":UTF-8, "c d ":UTF-8]]
+split runs 3: [["a":UTF-8, "b":UTF-8, "":UTF-8], ["a":UTF-8, "b":UTF-8, "":UTF-8], ["a":UTF-8, "b":UTF-8, "":UTF-8]]
+split nil: ["a":UTF-8, "b":UTF-8]
+split empties: []
+start_with? several: true
+start_with? none: false
+start_with? then not a String: true
+not a String then start_with?: TypeError
+start_with? a broken character: false
+end_with? several: true
+-- bang forms
+delete_prefix! abc: ["abc":UTF-8, "abc":UTF-8]
+delete_prefix! frozen: FrozenError
+delete_suffix! abc: ["abc":UTF-8, "abc":UTF-8]
+delete_suffix! frozen: FrozenError
+sub! abc: ["<>abc":UTF-8, "<>abc":UTF-8]
+gsub! abc: ["<><>":UTF-8, "<><>":UTF-8]
+delete_prefix! c: [nil, "abcabc":UTF-8]
+delete_prefix! frozen: FrozenError
+delete_suffix! c: ["abcab":UTF-8, "abcab":UTF-8]
+delete_suffix! frozen: FrozenError
+sub! c: ["ab<>abc":UTF-8, "ab<>abc":UTF-8]
+gsub! c: ["ab<>ab<>":UTF-8, "ab<>ab<>":UTF-8]
+delete_prefix! : [nil, "abc":UTF-8]
+delete_prefix! frozen: FrozenError
+delete_suffix! : [nil, "abc":UTF-8]
+delete_suffix! frozen: FrozenError
+sub! : ["<>abc":UTF-8, "<>abc":UTF-8]
+gsub! : ["<>a<>b<>c<>":UTF-8, "<>a<>b<>c<>":UTF-8]
+delete_prefix! é: ["":UTF-8, "":UTF-8]
+delete_prefix! frozen: FrozenError
+delete_suffix! é: ["":UTF-8, "":UTF-8]
+delete_suffix! frozen: FrozenError
+sub! é: ["<>":UTF-8, "<>":UTF-8]
+gsub! é: ["<>":UTF-8, "<>":UTF-8]
+delete_prefix! abcdefghij: ["abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8, "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8]
+delete_prefix! frozen: FrozenError
+delete_suffix! abcdefghij: ["abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8, "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8]
+delete_suffix! frozen: FrozenError
+sub! abcdefghij: ["<>abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8, "<>abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8]
+gsub! abcdefghij: ["<><><><><><><>":UTF-8, "<><><><><><><>":UTF-8]
+prefix is itself: ["":UTF-8, "":UTF-8]
+sub! by itself: ["aabcc":UTF-8, "aabcc":UTF-8]
+gsub! itself by itself: ["abc":UTF-8, "abc":UTF-8]
+frozen, no match: FrozenError
+a subclass: [Sub"bc":UTF-8, "c":UTF-8, "xc":UTF-8, ["b":UTF-8]]
+-- sub and gsub
+"" "-": "-abcabc":UTF-8
+"" "-" all: "-a-b-c-a-b-c-":UTF-8
+"" "": "abcabc":UTF-8
+"" "\xC3\xBC": "\xC3\xBCabcabc":UTF-8
+"" "\\0\\0": "abcabc":UTF-8
+"" "\\0\\0" all: "abcabc":UTF-8
+"" "\\": "\\abcabc":UTF-8
+"" "\xE9": "\xE9abcabc":ISO-8859-1
+"a" "-": "-bcabc":UTF-8
+"a" "-" all: "-bc-bc":UTF-8
+"a" "": "bcabc":UTF-8
+"a" "\xC3\xBC": "\xC3\xBCbcabc":UTF-8
+"a" "\\0\\0": "aabcabc":UTF-8
+"a" "\\0\\0" all: "aabcaabc":UTF-8
+"a" "\\": "\\bcabc":UTF-8
+"a" "\xE9": "\xE9bcabc":ISO-8859-1
+"é" "-": "abcabc":UTF-8
+"é" "-" all: "abcabc":UTF-8
+"é" "": "abcabc":UTF-8
+"é" "\xC3\xBC": "abcabc":UTF-8
+"é" "\\0\\0": "abcabc":UTF-8
+"é" "\\0\\0" all: "abcabc":UTF-8
+"é" "\\": "abcabc":UTF-8
+"é" "\xE9": "abcabc":UTF-8
+"zz" "-": "abcabc":UTF-8
+"zz" "-" all: "abcabc":UTF-8
+"zz" "": "abcabc":UTF-8
+"zz" "\xC3\xBC": "abcabc":UTF-8
+"zz" "\\0\\0": "abcabc":UTF-8
+"zz" "\\0\\0" all: "abcabc":UTF-8
+"zz" "\\": "abcabc":UTF-8
+"zz" "\xE9": "abcabc":UTF-8
+/[ab]/ "-": "-bcabc":UTF-8
+/[ab]/ "-" all: "--c--c":UTF-8
+/[ab]/ "": "bcabc":UTF-8
+/[ab]/ "\xC3\xBC": "\xC3\xBCbcabc":UTF-8
+/[ab]/ "\\0\\0": "aabcabc":UTF-8
+/[ab]/ "\\0\\0" all: "aabbcaabbc":UTF-8
+/[ab]/ "\\": "\\bcabc":UTF-8
+/[ab]/ "\xE9": "\xE9bcabc":ISO-8859-1
+/b?/ "-": "-abcabc":UTF-8
+/b?/ "-" all: "-a--c-a--c-":UTF-8
+/b?/ "": "abcabc":UTF-8
+/b?/ "\xC3\xBC": "\xC3\xBCabcabc":UTF-8
+/b?/ "\\0\\0": "abcabc":UTF-8
+/b?/ "\\0\\0" all: "abbcabbc":UTF-8
+/b?/ "\\": "\\abcabc":UTF-8
+/b?/ "\xE9": "\xE9abcabc":ISO-8859-1
+/(?<one>a)(x)?/ "-": "-bcabc":UTF-8
+/(?<one>a)(x)?/ "-" all: "-bc-bc":UTF-8
+/(?<one>a)(x)?/ "": "bcabc":UTF-8
+/(?<one>a)(x)?/ "\xC3\xBC": "\xC3\xBCbcabc":UTF-8
+/(?<one>a)(x)?/ "\\0\\0": "aabcabc":UTF-8
+/(?<one>a)(x)?/ "\\0\\0" all: "aabcaabc":UTF-8
+/(?<one>a)(x)?/ "\\": "\\bcabc":UTF-8
+/(?<one>a)(x)?/ "\xE9": "\xE9bcabc":ISO-8859-1
+"" "-": "-a.b.c":UTF-8
+"" "-" all: "-a-.-b-.-c-":UTF-8
+"" "": "a.b.c":UTF-8
+"" "\xC3\xBC": "\xC3\xBCa.b.c":UTF-8
+"" "\\0\\0": "a.b.c":UTF-8
+"" "\\0\\0" all: "a.b.c":UTF-8
+"" "\\": "\\a.b.c":UTF-8
+"" "\xE9": "\xE9a.b.c":ISO-8859-1
+"a" "-": "-.b.c":UTF-8
+"a" "-" all: "-.b.c":UTF-8
+"a" "": ".b.c":UTF-8
+"a" "\xC3\xBC": "\xC3\xBC.b.c":UTF-8
+"a" "\\0\\0": "aa.b.c":UTF-8
+"a" "\\0\\0" all: "aa.b.c":UTF-8
+"a" "\\": "\\.b.c":UTF-8
+"a" "\xE9": "\xE9.b.c":ISO-8859-1
+"é" "-": "a.b.c":UTF-8
+"é" "-" all: "a.b.c":UTF-8
+"é" "": "a.b.c":UTF-8
+"é" "\xC3\xBC": "a.b.c":UTF-8
+"é" "\\0\\0": "a.b.c":UTF-8
+"é" "\\0\\0" all: "a.b.c":UTF-8
+"é" "\\": "a.b.c":UTF-8
+"é" "\xE9": "a.b.c":UTF-8
+"zz" "-": "a.b.c":UTF-8
+"zz" "-" all: "a.b.c":UTF-8
+"zz" "": "a.b.c":UTF-8
+"zz" "\xC3\xBC": "a.b.c":UTF-8
+"zz" "\\0\\0": "a.b.c":UTF-8
+"zz" "\\0\\0" all: "a.b.c":UTF-8
+"zz" "\\": "a.b.c":UTF-8
+"zz" "\xE9": "a.b.c":UTF-8
+/[ab]/ "-": "-.b.c":UTF-8
+/[ab]/ "-" all: "-.-.c":UTF-8
+/[ab]/ "": ".b.c":UTF-8
+/[ab]/ "\xC3\xBC": "\xC3\xBC.b.c":UTF-8
+/[ab]/ "\\0\\0": "aa.b.c":UTF-8
+/[ab]/ "\\0\\0" all: "aa.bb.c":UTF-8
+/[ab]/ "\\": "\\.b.c":UTF-8
+/[ab]/ "\xE9": "\xE9.b.c":ISO-8859-1
+/b?/ "-": "-a.b.c":UTF-8
+/b?/ "-" all: "-a-.--.-c-":UTF-8
+/b?/ "": "a.b.c":UTF-8
+/b?/ "\xC3\xBC": "\xC3\xBCa.b.c":UTF-8
+/b?/ "\\0\\0": "a.b.c":UTF-8
+/b?/ "\\0\\0" all: "a.bb.c":UTF-8
+/b?/ "\\": "\\a.b.c":UTF-8
+/b?/ "\xE9": "\xE9a.b.c":ISO-8859-1
+/(?<one>a)(x)?/ "-": "-.b.c":UTF-8
+/(?<one>a)(x)?/ "-" all: "-.b.c":UTF-8
+/(?<one>a)(x)?/ "": ".b.c":UTF-8
+/(?<one>a)(x)?/ "\xC3\xBC": "\xC3\xBC.b.c":UTF-8
+/(?<one>a)(x)?/ "\\0\\0": "aa.b.c":UTF-8
+/(?<one>a)(x)?/ "\\0\\0" all: "aa.b.c":UTF-8
+/(?<one>a)(x)?/ "\\": "\\.b.c":UTF-8
+/(?<one>a)(x)?/ "\xE9": "\xE9.b.c":ISO-8859-1
+"" "-": "-h\xC3\xA9llo h\xC3\xA9":UTF-8
+"" "-" all: "-h-\xC3\xA9-l-l-o- -h-\xC3\xA9-":UTF-8
+"" "": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+"" "\xC3\xBC": "\xC3\xBCh\xC3\xA9llo h\xC3\xA9":UTF-8
+"" "\\0\\0": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+"" "\\0\\0" all: "h\xC3\xA9llo h\xC3\xA9":UTF-8
+"" "\\": "\\h\xC3\xA9llo h\xC3\xA9":UTF-8
+"" "\xE9": Encoding::CompatibilityError
+"a" "-": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+"a" "-" all: "h\xC3\xA9llo h\xC3\xA9":UTF-8
+"a" "": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+"a" "\xC3\xBC": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+"a" "\\0\\0": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+"a" "\\0\\0" all: "h\xC3\xA9llo h\xC3\xA9":UTF-8
+"a" "\\": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+"a" "\xE9": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+"é" "-": "h-llo h\xC3\xA9":UTF-8
+"é" "-" all: "h-llo h-":UTF-8
+"é" "": "hllo h\xC3\xA9":UTF-8
+"é" "\xC3\xBC": "h\xC3\xBCllo h\xC3\xA9":UTF-8
+"é" "\\0\\0": "h\xC3\xA9\xC3\xA9llo h\xC3\xA9":UTF-8
+"é" "\\0\\0" all: "h\xC3\xA9\xC3\xA9llo h\xC3\xA9\xC3\xA9":UTF-8
+"é" "\\": "h\\llo h\xC3\xA9":UTF-8
+"é" "\xE9": Encoding::CompatibilityError
+"zz" "-": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+"zz" "-" all: "h\xC3\xA9llo h\xC3\xA9":UTF-8
+"zz" "": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+"zz" "\xC3\xBC": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+"zz" "\\0\\0": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+"zz" "\\0\\0" all: "h\xC3\xA9llo h\xC3\xA9":UTF-8
+"zz" "\\": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+"zz" "\xE9": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+/[ab]/ "-": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+/[ab]/ "-" all: "h\xC3\xA9llo h\xC3\xA9":UTF-8
+/[ab]/ "": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+/[ab]/ "\xC3\xBC": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+/[ab]/ "\\0\\0": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+/[ab]/ "\\0\\0" all: "h\xC3\xA9llo h\xC3\xA9":UTF-8
+/[ab]/ "\\": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+/[ab]/ "\xE9": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+/b?/ "-": "-h\xC3\xA9llo h\xC3\xA9":UTF-8
+/b?/ "-" all: "-h-\xC3\xA9-l-l-o- -h-\xC3\xA9-":UTF-8
+/b?/ "": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+/b?/ "\xC3\xBC": "\xC3\xBCh\xC3\xA9llo h\xC3\xA9":UTF-8
+/b?/ "\\0\\0": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+/b?/ "\\0\\0" all: "h\xC3\xA9llo h\xC3\xA9":UTF-8
+/b?/ "\\": "\\h\xC3\xA9llo h\xC3\xA9":UTF-8
+/b?/ "\xE9": Encoding::CompatibilityError
+/(?<one>a)(x)?/ "-": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+/(?<one>a)(x)?/ "-" all: "h\xC3\xA9llo h\xC3\xA9":UTF-8
+/(?<one>a)(x)?/ "": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+/(?<one>a)(x)?/ "\xC3\xBC": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+/(?<one>a)(x)?/ "\\0\\0": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+/(?<one>a)(x)?/ "\\0\\0" all: "h\xC3\xA9llo h\xC3\xA9":UTF-8
+/(?<one>a)(x)?/ "\\": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+/(?<one>a)(x)?/ "\xE9": "h\xC3\xA9llo h\xC3\xA9":UTF-8
+"" "-": "-h\xE9l":ASCII-8BIT
+"" "-" all: "-h-\xE9-l-":ASCII-8BIT
+"" "": "h\xE9l":ASCII-8BIT
+"" "\xC3\xBC": Encoding::CompatibilityError
+"" "\\0\\0": "h\xE9l":ASCII-8BIT
+"" "\\0\\0" all: "h\xE9l":ASCII-8BIT
+"" "\\": "\\h\xE9l":ASCII-8BIT
+"" "\xE9": Encoding::CompatibilityError
+"a" "-": "h\xE9l":ASCII-8BIT
+"a" "-" all: "h\xE9l":ASCII-8BIT
+"a" "": "h\xE9l":ASCII-8BIT
+"a" "\xC3\xBC": "h\xE9l":ASCII-8BIT
+"a" "\\0\\0": "h\xE9l":ASCII-8BIT
+"a" "\\0\\0" all: "h\xE9l":ASCII-8BIT
+"a" "\\": "h\xE9l":ASCII-8BIT
+"a" "\xE9": "h\xE9l":ASCII-8BIT
+"zz" "-": "h\xE9l":ASCII-8BIT
+"zz" "-" all: "h\xE9l":ASCII-8BIT
+"zz" "": "h\xE9l":ASCII-8BIT
+"zz" "\xC3\xBC": "h\xE9l":ASCII-8BIT
+"zz" "\\0\\0": "h\xE9l":ASCII-8BIT
+"zz" "\\0\\0" all: "h\xE9l":ASCII-8BIT
+"zz" "\\": "h\xE9l":ASCII-8BIT
+"zz" "\xE9": "h\xE9l":ASCII-8BIT
+/[ab]/ "-": "h\xE9l":ASCII-8BIT
+/[ab]/ "-" all: "h\xE9l":ASCII-8BIT
+/[ab]/ "": "h\xE9l":ASCII-8BIT
+/[ab]/ "\xC3\xBC": "h\xE9l":ASCII-8BIT
+/[ab]/ "\\0\\0": "h\xE9l":ASCII-8BIT
+/[ab]/ "\\0\\0" all: "h\xE9l":ASCII-8BIT
+/[ab]/ "\\": "h\xE9l":ASCII-8BIT
+/[ab]/ "\xE9": "h\xE9l":ASCII-8BIT
+/b?/ "-": "-h\xE9l":ASCII-8BIT
+/b?/ "-" all: "-h-\xE9-l-":ASCII-8BIT
+/b?/ "": "h\xE9l":ASCII-8BIT
+/b?/ "\xC3\xBC": Encoding::CompatibilityError
+/b?/ "\\0\\0": "h\xE9l":ASCII-8BIT
+/b?/ "\\0\\0" all: "h\xE9l":ASCII-8BIT
+/b?/ "\\": "\\h\xE9l":ASCII-8BIT
+/b?/ "\xE9": Encoding::CompatibilityError
+/(?<one>a)(x)?/ "-": "h\xE9l":ASCII-8BIT
+/(?<one>a)(x)?/ "-" all: "h\xE9l":ASCII-8BIT
+/(?<one>a)(x)?/ "": "h\xE9l":ASCII-8BIT
+/(?<one>a)(x)?/ "\xC3\xBC": "h\xE9l":ASCII-8BIT
+/(?<one>a)(x)?/ "\\0\\0": "h\xE9l":ASCII-8BIT
+/(?<one>a)(x)?/ "\\0\\0" all: "h\xE9l":ASCII-8BIT
+/(?<one>a)(x)?/ "\\": "h\xE9l":ASCII-8BIT
+/(?<one>a)(x)?/ "\xE9": "h\xE9l":ASCII-8BIT
+"" "-": "-abc":US-ASCII
+"" "-" all: "-a-b-c-":US-ASCII
+"" "": "abc":US-ASCII
+"" "\xC3\xBC": "\xC3\xBCabc":UTF-8
+"" "\\0\\0": "abc":US-ASCII
+"" "\\0\\0" all: "abc":US-ASCII
+"" "\\": "\\abc":US-ASCII
+"" "\xE9": "\xE9abc":ISO-8859-1
+"a" "-": "-bc":US-ASCII
+"a" "-" all: "-bc":US-ASCII
+"a" "": "bc":US-ASCII
+"a" "\xC3\xBC": "\xC3\xBCbc":UTF-8
+"a" "\\0\\0": "aabc":US-ASCII
+"a" "\\0\\0" all: "aabc":US-ASCII
+"a" "\\": "\\bc":US-ASCII
+"a" "\xE9": "\xE9bc":ISO-8859-1
+"é" "-": "abc":US-ASCII
+"é" "-" all: "abc":US-ASCII
+"é" "": "abc":US-ASCII
+"é" "\xC3\xBC": "abc":US-ASCII
+"é" "\\0\\0": "abc":US-ASCII
+"é" "\\0\\0" all: "abc":US-ASCII
+"é" "\\": "abc":US-ASCII
+"é" "\xE9": "abc":US-ASCII
+"zz" "-": "abc":US-ASCII
+"zz" "-" all: "abc":US-ASCII
+"zz" "": "abc":US-ASCII
+"zz" "\xC3\xBC": "abc":US-ASCII
+"zz" "\\0\\0": "abc":US-ASCII
+"zz" "\\0\\0" all: "abc":US-ASCII
+"zz" "\\": "abc":US-ASCII
+"zz" "\xE9": "abc":US-ASCII
+/[ab]/ "-": "-bc":US-ASCII
+/[ab]/ "-" all: "--c":US-ASCII
+/[ab]/ "": "bc":US-ASCII
+/[ab]/ "\xC3\xBC": "\xC3\xBCbc":UTF-8
+/[ab]/ "\\0\\0": "aabc":US-ASCII
+/[ab]/ "\\0\\0" all: "aabbc":US-ASCII
+/[ab]/ "\\": "\\bc":US-ASCII
+/[ab]/ "\xE9": "\xE9bc":ISO-8859-1
+/b?/ "-": "-abc":US-ASCII
+/b?/ "-" all: "-a--c-":US-ASCII
+/b?/ "": "abc":US-ASCII
+/b?/ "\xC3\xBC": "\xC3\xBCabc":UTF-8
+/b?/ "\\0\\0": "abc":US-ASCII
+/b?/ "\\0\\0" all: "abbc":US-ASCII
+/b?/ "\\": "\\abc":US-ASCII
+/b?/ "\xE9": "\xE9abc":ISO-8859-1
+/(?<one>a)(x)?/ "-": "-bc":US-ASCII
+/(?<one>a)(x)?/ "-" all: "-bc":US-ASCII
+/(?<one>a)(x)?/ "": "bc":US-ASCII
+/(?<one>a)(x)?/ "\xC3\xBC": "\xC3\xBCbc":UTF-8
+/(?<one>a)(x)?/ "\\0\\0": "aabc":US-ASCII
+/(?<one>a)(x)?/ "\\0\\0" all: "aabc":US-ASCII
+/(?<one>a)(x)?/ "\\": "\\bc":US-ASCII
+/(?<one>a)(x)?/ "\xE9": "\xE9bc":ISO-8859-1
+"" "-": "-\x93\xFA\x96{ab":Shift_JIS
+"" "-" all: "-\x93\xFA-\x96{-a-b-":Shift_JIS
+"" "": "\x93\xFA\x96{ab":Shift_JIS
+"" "\xC3\xBC": Encoding::CompatibilityError
+"" "\\0\\0": "\x93\xFA\x96{ab":Shift_JIS
+"" "\\0\\0" all: "\x93\xFA\x96{ab":Shift_JIS
+"" "\\": "\\\x93\xFA\x96{ab":Shift_JIS
+"" "\xE9": Encoding::CompatibilityError
+"a" "-": "\x93\xFA\x96{-b":Shift_JIS
+"a" "-" all: "\x93\xFA\x96{-b":Shift_JIS
+"a" "": "\x93\xFA\x96{b":Shift_JIS
+"a" "\xC3\xBC": Encoding::CompatibilityError
+"a" "\\0\\0": "\x93\xFA\x96{aab":Shift_JIS
+"a" "\\0\\0" all: "\x93\xFA\x96{aab":Shift_JIS
+"a" "\\": "\x93\xFA\x96{\\b":Shift_JIS
+"a" "\xE9": Encoding::CompatibilityError
+"é" "-": Encoding::CompatibilityError
+"é" "-" all: Encoding::CompatibilityError
+"é" "": Encoding::CompatibilityError
+"é" "\xC3\xBC": Encoding::CompatibilityError
+"é" "\\0\\0": Encoding::CompatibilityError
+"é" "\\0\\0" all: Encoding::CompatibilityError
+"é" "\\": Encoding::CompatibilityError
+"é" "\xE9": Encoding::CompatibilityError
+"zz" "-": "\x93\xFA\x96{ab":Shift_JIS
+"zz" "-" all: "\x93\xFA\x96{ab":Shift_JIS
+"zz" "": "\x93\xFA\x96{ab":Shift_JIS
+"zz" "\xC3\xBC": "\x93\xFA\x96{ab":Shift_JIS
+"zz" "\\0\\0": "\x93\xFA\x96{ab":Shift_JIS
+"zz" "\\0\\0" all: "\x93\xFA\x96{ab":Shift_JIS
+"zz" "\\": "\x93\xFA\x96{ab":Shift_JIS
+"zz" "\xE9": "\x93\xFA\x96{ab":Shift_JIS
+/[ab]/ "-": "\x93\xFA\x96{-b":Shift_JIS
+/[ab]/ "-" all: "\x93\xFA\x96{--":Shift_JIS
+/[ab]/ "": "\x93\xFA\x96{b":Shift_JIS
+/[ab]/ "\xC3\xBC": Encoding::CompatibilityError
+/[ab]/ "\\0\\0": "\x93\xFA\x96{aab":Shift_JIS
+/[ab]/ "\\0\\0" all: "\x93\xFA\x96{aabb":Shift_JIS
+/[ab]/ "\\": "\x93\xFA\x96{\\b":Shift_JIS
+/[ab]/ "\xE9": Encoding::CompatibilityError
+/b?/ "-": "-\x93\xFA\x96{ab":Shift_JIS
+/b?/ "-" all: "-\x93\xFA-\x96{-a--":Shift_JIS
+/b?/ "": "\x93\xFA\x96{ab":Shift_JIS
+/b?/ "\xC3\xBC": Encoding::CompatibilityError
+/b?/ "\\0\\0": "\x93\xFA\x96{ab":Shift_JIS
+/b?/ "\\0\\0" all: "\x93\xFA\x96{abb":Shift_JIS
+/b?/ "\\": "\\\x93\xFA\x96{ab":Shift_JIS
+/b?/ "\xE9": Encoding::CompatibilityError
+/(?<one>a)(x)?/ "-": "\x93\xFA\x96{-b":Shift_JIS
+/(?<one>a)(x)?/ "-" all: "\x93\xFA\x96{-b":Shift_JIS
+/(?<one>a)(x)?/ "": "\x93\xFA\x96{b":Shift_JIS
+/(?<one>a)(x)?/ "\xC3\xBC": Encoding::CompatibilityError
+/(?<one>a)(x)?/ "\\0\\0": "\x93\xFA\x96{aab":Shift_JIS
+/(?<one>a)(x)?/ "\\0\\0" all: "\x93\xFA\x96{aab":Shift_JIS
+/(?<one>a)(x)?/ "\\": "\x93\xFA\x96{\\b":Shift_JIS
+/(?<one>a)(x)?/ "\xE9": Encoding::CompatibilityError
+"" "-": "-aba":UTF-8
+"" "-" all: "-a-b-a-":UTF-8
+"" "": "aba":UTF-8
+"" "\xC3\xBC": "\xC3\xBCaba":UTF-8
+"" "\\0\\0": "aba":UTF-8
+"" "\\0\\0" all: "aba":UTF-8
+"" "\\": "\\aba":UTF-8
+"" "\xE9": "\xE9aba":ISO-8859-1
+"a" "-": "-ba":UTF-8
+"a" "-" all: "-b-":UTF-8
+"a" "": "ba":UTF-8
+"a" "\xC3\xBC": "\xC3\xBCba":UTF-8
+"a" "\\0\\0": "aaba":UTF-8
+"a" "\\0\\0" all: "aabaa":UTF-8
+"a" "\\": "\\ba":UTF-8
+"a" "\xE9": "\xE9ba":ISO-8859-1
+"é" "-": "aba":UTF-8
+"é" "-" all: "aba":UTF-8
+"é" "": "aba":UTF-8
+"é" "\xC3\xBC": "aba":UTF-8
+"é" "\\0\\0": "aba":UTF-8
+"é" "\\0\\0" all: "aba":UTF-8
+"é" "\\": "aba":UTF-8
+"é" "\xE9": "aba":UTF-8
+"zz" "-": "aba":UTF-8
+"zz" "-" all: "aba":UTF-8
+"zz" "": "aba":UTF-8
+"zz" "\xC3\xBC": "aba":UTF-8
+"zz" "\\0\\0": "aba":UTF-8
+"zz" "\\0\\0" all: "aba":UTF-8
+"zz" "\\": "aba":UTF-8
+"zz" "\xE9": "aba":UTF-8
+/[ab]/ "-": "-ba":UTF-8
+/[ab]/ "-" all: "---":UTF-8
+/[ab]/ "": "ba":UTF-8
+/[ab]/ "\xC3\xBC": "\xC3\xBCba":UTF-8
+/[ab]/ "\\0\\0": "aaba":UTF-8
+/[ab]/ "\\0\\0" all: "aabbaa":UTF-8
+/[ab]/ "\\": "\\ba":UTF-8
+/[ab]/ "\xE9": "\xE9ba":ISO-8859-1
+/b?/ "-": "-aba":UTF-8
+/b?/ "-" all: "-a--a-":UTF-8
+/b?/ "": "aba":UTF-8
+/b?/ "\xC3\xBC": "\xC3\xBCaba":UTF-8
+/b?/ "\\0\\0": "aba":UTF-8
+/b?/ "\\0\\0" all: "abba":UTF-8
+/b?/ "\\": "\\aba":UTF-8
+/b?/ "\xE9": "\xE9aba":ISO-8859-1
+/(?<one>a)(x)?/ "-": "-ba":UTF-8
+/(?<one>a)(x)?/ "-" all: "-b-":UTF-8
+/(?<one>a)(x)?/ "": "ba":UTF-8
+/(?<one>a)(x)?/ "\xC3\xBC": "\xC3\xBCba":UTF-8
+/(?<one>a)(x)?/ "\\0\\0": "aaba":UTF-8
+/(?<one>a)(x)?/ "\\0\\0" all: "aabaa":UTF-8
+/(?<one>a)(x)?/ "\\": "\\ba":UTF-8
+/(?<one>a)(x)?/ "\xE9": "\xE9ba":ISO-8859-1
+"" "-": "-":UTF-8
+"" "-" all: "-":UTF-8
+"" "": "":UTF-8
+"" "\xC3\xBC": "\xC3\xBC":UTF-8
+"" "\\0\\0": "":UTF-8
+"" "\\0\\0" all: "":UTF-8
+"" "\\": "\\":UTF-8
+"" "\xE9": "\xE9":ISO-8859-1
+"a" "-": "":UTF-8
+"a" "-" all: "":UTF-8
+"a" "": "":UTF-8
+"a" "\xC3\xBC": "":UTF-8
+"a" "\\0\\0": "":UTF-8
+"a" "\\0\\0" all: "":UTF-8
+"a" "\\": "":UTF-8
+"a" "\xE9": "":UTF-8
+"é" "-": "":UTF-8
+"é" "-" all: "":UTF-8
+"é" "": "":UTF-8
+"é" "\xC3\xBC": "":UTF-8
+"é" "\\0\\0": "":UTF-8
+"é" "\\0\\0" all: "":UTF-8
+"é" "\\": "":UTF-8
+"é" "\xE9": "":UTF-8
+"zz" "-": "":UTF-8
+"zz" "-" all: "":UTF-8
+"zz" "": "":UTF-8
+"zz" "\xC3\xBC": "":UTF-8
+"zz" "\\0\\0": "":UTF-8
+"zz" "\\0\\0" all: "":UTF-8
+"zz" "\\": "":UTF-8
+"zz" "\xE9": "":UTF-8
+/[ab]/ "-": "":UTF-8
+/[ab]/ "-" all: "":UTF-8
+/[ab]/ "": "":UTF-8
+/[ab]/ "\xC3\xBC": "":UTF-8
+/[ab]/ "\\0\\0": "":UTF-8
+/[ab]/ "\\0\\0" all: "":UTF-8
+/[ab]/ "\\": "":UTF-8
+/[ab]/ "\xE9": "":UTF-8
+/b?/ "-": "-":UTF-8
+/b?/ "-" all: "-":UTF-8
+/b?/ "": "":UTF-8
+/b?/ "\xC3\xBC": "\xC3\xBC":UTF-8
+/b?/ "\\0\\0": "":UTF-8
+/b?/ "\\0\\0" all: "":UTF-8
+/b?/ "\\": "\\":UTF-8
+/b?/ "\xE9": "\xE9":ISO-8859-1
+/(?<one>a)(x)?/ "-": "":UTF-8
+/(?<one>a)(x)?/ "-" all: "":UTF-8
+/(?<one>a)(x)?/ "": "":UTF-8
+/(?<one>a)(x)?/ "\xC3\xBC": "":UTF-8
+/(?<one>a)(x)?/ "\\0\\0": "":UTF-8
+/(?<one>a)(x)?/ "\\0\\0" all: "":UTF-8
+/(?<one>a)(x)?/ "\\": "":UTF-8
+/(?<one>a)(x)?/ "\xE9": "":UTF-8
+"" "-": "-abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8
+"" "-" all: "-a-b-c-d-e-f-g-h-i-j-a-b-c-d-e-f-g-h-i-j-a-b-c-d-e-f-g-h-i-j-a-b-c-d-e-f-g-h-i-j-a-b-c-d-e-f-g-h-i-j-a-b-c-d-e-f-g-h-i-j-a-b-c-d-e-f-g-h-i-j-":UTF-8
+"" "\\0\\0" all: "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8
+"a" "-": "-bcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8
+"a" "-" all: "-bcdefghij-bcdefghij-bcdefghij-bcdefghij-bcdefghij-bcdefghij-bcdefghij":UTF-8
+"a" "\\0\\0" all: "aabcdefghijaabcdefghijaabcdefghijaabcdefghijaabcdefghijaabcdefghijaabcdefghij":UTF-8
+"é" "-": "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8
+"é" "-" all: "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8
+"é" "\\0\\0" all: "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8
+"zz" "-": "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8
+"zz" "-" all: "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8
+"zz" "\\0\\0" all: "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8
+/[ab]/ "-": "-bcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8
+/[ab]/ "-" all: "--cdefghij--cdefghij--cdefghij--cdefghij--cdefghij--cdefghij--cdefghij":UTF-8
+/[ab]/ "\\0\\0" all: "aabbcdefghijaabbcdefghijaabbcdefghijaabbcdefghijaabbcdefghijaabbcdefghijaabbcdefghij":UTF-8
+/b?/ "-": "-abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8
+/b?/ "-" all: "-a--c-d-e-f-g-h-i-j-a--c-d-e-f-g-h-i-j-a--c-d-e-f-g-h-i-j-a--c-d-e-f-g-h-i-j-a--c-d-e-f-g-h-i-j-a--c-d-e-f-g-h-i-j-a--c-d-e-f-g-h-i-j-":UTF-8
+/b?/ "\\0\\0" all: "abbcdefghijabbcdefghijabbcdefghijabbcdefghijabbcdefghijabbcdefghijabbcdefghij":UTF-8
+/(?<one>a)(x)?/ "-": "-bcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8
+/(?<one>a)(x)?/ "-" all: "-bcdefghij-bcdefghij-bcdefghij-bcdefghij-bcdefghij-bcdefghij-bcdefghij":UTF-8
+/(?<one>a)(x)?/ "\\0\\0" all: "aabcdefghijaabcdefghijaabcdefghijaabcdefghijaabcdefghijaabcdefghijaabcdefghij":UTF-8
+-- the match a String leaves
+/bc/ at [1, 3] in "abcabc":UTF-8 frozen
+true
+[]
+["bc"]
+a
+abc
+#<MatchData "bc">
+true
+true
+undefined group name reference: name
+undefined group name reference: name
+/a\+/
+4
+a.c 
+c
+abc
+true
+/b/
+#<MatchData "c">
+"b"
+[0, 2, nil]
+-- a gsub of many matches
+255 ",": true 509 /,/ true
+255 "," in place: true 509 /,/ true
+255 /,/: true 509 /,/ true
+255 /,/ in place: true 509 /,/ true
+256 ",": true 511 /,/ true
+256 "," in place: true 511 /,/ true
+256 /,/: true 511 /,/ true
+256 /,/ in place: true 511 /,/ true
+1000 ",": true 1999 /,/ true
+1000 "," in place: true 1999 /,/ true
+1000 /,/: true 1999 /,/ true
+1000 /,/ in place: true 1999 /,/ true
+-- what the program defines
+respond_to? [:to_hash, true]
+a subclass's respond_to?: "axc":UTF-8
+a subclass's to_hash: "afrom a hashc":UTF-8
+to_str: [1, false, ["a":UTF-8, "c":UTF-8], "a-c":UTF-8, "bbc":UTF-8]
+before: [1, "a-c":UTF-8, true]
+asked for to_hash, true
+after: [:mine, "a-c":UTF-8, true]

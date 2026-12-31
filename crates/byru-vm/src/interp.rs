@@ -56,8 +56,8 @@ use crate::class::{
 use crate::heap::{Handle, HandleScope, Heap, Payload};
 use crate::method::{
     BindingOp, BitOp, ConsoleOp, CvarOp, Definition, EtcOp, FfiOp, FiberOp, FsOp, GcOp, HashOp,
-    IoBufOp, IvarOp, Native, OpenSslOp, PsychOp, ReflectOp, SockOp, StrOp, SysOp, ThreadOp,
-    TraceOp,
+    IoBufOp, IvarOp, Native, OpenSslOp, PsychOp, ReflectOp, SockOp, StrCall, StrOp, SysOp,
+    ThreadOp, TraceOp,
 };
 use crate::shape::ShapeId;
 use crate::value::SymbolId;
@@ -775,6 +775,9 @@ mod threads;
 
 #[path = "hash.rs"]
 mod hash;
+
+#[path = "string_calls.rs"]
+mod string_calls;
 
 #[path = "ractor.rs"]
 pub(crate) mod ractor;
@@ -3410,11 +3413,20 @@ fn run<'h>(
                         match scope.call_caches().plan(slot) {
                             Plan::General => {}
                             Plan::Native(_) => {
-                                if let Some((at, value)) =
-                                    light_send(scope, &frames[top], index, &stack, true)
+                                if light_send_here(scope, &mut stack, &frames, index) {
+                                    continue;
+                                }
+                                if !tp_calls
+                                    && send_declined(
+                                        scope,
+                                        &mut stack,
+                                        &mut frames,
+                                        index,
+                                        &mut ids,
+                                    )
+                                    .is_some()
                                 {
-                                    stack.truncate(at);
-                                    stack.push(value);
+                                    reload!();
                                     continue;
                                 }
                             }
@@ -6437,10 +6449,10 @@ fn send_bound<const SPLATS: bool>(
             return None;
         }
         if matches!(scope.call_caches().plan(slot), Plan::Unknown) {
-            // A method of `core/hash.rb` whose plain cases are answered as a
+            // A method of `core/hash.rb` or `core/string.rb` whose plain cases are answered as a
             // primitive's light form is (#131). What that declines runs the
             // method, which is still what the entry holds.
-            let shortcut = scope.classes().shortcut(method.body).map(Native::Hash);
+            let shortcut = scope.classes().shortcut(method.body);
             // Public, or private from a site with no receiver written,
             // which is a call `visible_send` answers yes for every time:
             // the plan then needs no visibility check of its own.
@@ -6712,14 +6724,13 @@ fn send_promoted(
     }
     match scope.call_caches().plan(frames[top].cache_base + index) {
         Plan::General => Promoted::No,
-        Plan::Native(_) => match light_send(scope, &frames[top], index, stack, true) {
-            Some((at, value)) => {
-                stack.truncate(at);
-                stack.push(value);
+        Plan::Native(_) => {
+            if light_send_here(scope, stack, frames, index) {
                 Promoted::Answered
+            } else {
+                Promoted::No
             }
-            None => Promoted::No,
-        },
+        }
         _ => match send_simple(scope, stack, frames, index, ids) {
             Some(_) => Promoted::Pushed,
             None => Promoted::No,
@@ -6835,6 +6846,7 @@ fn has_native_light(native: Native, argc: usize) -> bool {
         Native::Reflect(ReflectOp::KindOf) => argc == 2,
         Native::NilP => argc == 0,
         Native::Hash(op) => op.has_light(argc),
+        Native::StrCall(op) => op.has_light(argc),
         Native::KeyHash => argc == 1,
         _ => false,
     }
@@ -6940,6 +6952,7 @@ fn native_light(
         // (#923). Last, so that the forms before it keep the tests they had.
         Native::NilP => Some(Value::FALSE),
         Native::Hash(op) => hash::light(scope, plan, op, receiver, args, may_allocate),
+        Native::StrCall(op) => string_calls::light(scope, plan, op, receiver, args, may_allocate),
         Native::KeyHash => Some(hash::key_code(scope, *args.first()?).unwrap_or(Value::NIL)),
         _ => None,
     }
@@ -7082,9 +7095,109 @@ fn light_array_index(
     })
 }
 
+/// [`light_send`] with leave to allocate, for the call on top of `stack` from
+/// the top one of `frames`: whether it was answered, its answer then on the
+/// stack in the call's place. A form that matches has left its match with the
+/// heap, as the general path's matchers do, and it is the caller's `$~` here.
+#[inline(never)]
+fn light_send_here(
+    scope: &mut HandleScope<'_>,
+    stack: &mut Stack,
+    frames: &[Call],
+    index: u32,
+) -> bool {
+    let Some(frame) = frames.last() else {
+        return false;
+    };
+    let Plan::Native(plan) = *scope.call_caches().plan(frame.cache_base + index) else {
+        return false;
+    };
+    let Some((at, value)) = native_send(scope, frame, index, &plan, stack, true) else {
+        return false;
+    };
+    stack.truncate(at);
+    stack.push(value);
+    if matches!(
+        plan.native,
+        Native::StrCall(StrCall::Sub { quiet: false, .. })
+    ) {
+        let data = scope.last_match();
+        set_last_match(scope, stack, frames, data);
+    }
+    true
+}
+
+/// The call on top of `stack` from a site whose plan answers itself for a
+/// method written in Ruby, when it has just declined to: the method's frame,
+/// pushed as [`send_simple`] would have pushed it had the site no such plan
+/// (#131). How the call binds is worked out at the site's first and kept
+/// ([`CallCaches::declined`]). `None`, with nothing changed, where the plan's
+/// guards do not hold, which may be why it declined, and for a method that
+/// does not bind on the stack: `dispatch` takes both.
+#[inline(never)]
+fn send_declined(
+    scope: &mut HandleScope<'_>,
+    stack: &mut Stack,
+    frames: &mut Vec<Call>,
+    index: u32,
+    ids: &mut u64,
+) -> Option<()> {
+    let frame = frames.last()?;
+    let slot = frame.cache_base + index;
+    let Plan::Native(plan) = *scope.call_caches().plan(slot) else {
+        return None;
+    };
+    if !matches!(plan.native, Native::Hash(_) | Native::StrCall(_)) {
+        return None;
+    }
+    let argc = usize::from(plan.argc);
+    let at = stack.len().checked_sub(argc + 1)?;
+    let receiver = stack[at];
+    let site = &frame.iseq.call_sites[index as usize];
+    if scope.class_object_of(receiver) != Some(plan.class_object)
+        || scope.classes().serial(plan.class) != plan.serial
+        || scope.has_pending_warning()
+        || scope.classes().has_redefined()
+        || refined_send(scope, frame, site, plan.class)
+    {
+        return None;
+    }
+    if scope
+        .call_caches()
+        .declined(slot, plan.class, plan.serial)
+        .is_none()
+    {
+        let method = scope.call_caches().get(slot, plan.class, plan.serial)?;
+        let bound = match scope.definitions().get(method.body) {
+            Some(Definition::Iseq(iseq)) => {
+                let iseq = Arc::clone(iseq);
+                let planned = Planned {
+                    class: plan.class,
+                    class_object: plan.class_object,
+                    serial: plan.serial,
+                    method,
+                };
+                let symbols = frame.iseq.symbol_ids();
+                direct_plan(scope.call_caches_mut(), site, argc, symbols, &iseq, planned)
+            }
+            _ => Plan::General,
+        };
+        scope
+            .call_caches_mut()
+            .set_declined(slot, plan.class, plan.serial, bound);
+    }
+    let Some(Plan::Direct(bound)) = scope.call_caches().declined(slot, plan.class, plan.serial)
+    else {
+        return None;
+    };
+    let room = room_for_frame(frames)?;
+    push_direct(room, scope, stack, frames, bound, at, argc, receiver, ids);
+    Some(())
+}
+
 /// `Insn::Send` to a primitive's light form, when the site's plan is one:
-/// [`native_send`], with leave to allocate from `run`'s own arm, which has
-/// rooted the stack, and without from [`run_calls`]. Out of line, so that
+/// [`native_send`], without leave to allocate, for [`run_calls`]; `run`'s own
+/// arm, which has rooted the stack, gives it with [`light_send_here`]. Out of line, so that
 /// those carry a call rather than the light form's code. [`native_stretch`]'s
 /// loop, whose every call is one of these or ends it, reads the plan itself
 /// and calls `native_send` in line (#750).
@@ -7094,12 +7207,11 @@ fn light_send(
     frame: &Call,
     index: u32,
     stack: &[Value],
-    may_allocate: bool,
 ) -> Option<(usize, Value)> {
     let Plan::Native(plan) = *scope.call_caches().plan(frame.cache_base + index) else {
         return None;
     };
-    native_send(scope, frame, index, &plan, stack, may_allocate)
+    native_send(scope, frame, index, &plan, stack, false)
 }
 
 /// `Insn::Send` to a primitive with a light form, as its site's plan says
@@ -11131,8 +11243,8 @@ const OPTIMISED_METHODS: &[(Builtin, &[&str])] = &[
 /// so that a call answers `nil.nil?` without a frame while a lookup still
 /// finds it (see [`nil_answers_nil_p`]). So are the comparisons the operator
 /// instructions answer for a String and an Array, the `!=` of a number, and
-/// the methods `hash.rs` answers for; and the bodies of the `Hash` methods it
-/// has a shortcut for are remembered (#131).
+/// the methods `hash.rs` and `string_calls.rs` answer for; and the bodies of
+/// the methods they have a shortcut for are remembered (#131).
 pub fn watch_optimised(scope: &mut HandleScope<'_>) {
     let methods: Vec<(ClassId, SymbolId)> = OPTIMISED_METHODS
         .iter()
@@ -11172,7 +11284,10 @@ pub fn watch_optimised(scope: &mut HandleScope<'_>) {
         (STRING_GUARD, string, hash::FREEZE_GUARD, freeze),
         (ARRAY_GUARD, array, hash::STORE_GUARD, store),
         (HASH_GUARD, hash_class, hash::DEFAULT_GUARD, default),
-    ] {
+    ]
+    .into_iter()
+    .chain(string_calls::steps())
+    {
         if let Some(method) = scope.lookup_method(class, name) {
             let (owner, body) = (method.owner, method.body);
             scope
@@ -11184,10 +11299,19 @@ pub fn watch_optimised(scope: &mut HandleScope<'_>) {
         .iter()
         .filter_map(|&(name, op)| {
             let method = scope.lookup_method(hash_class, crate::shared::symbols::intern(name))?;
-            Some((method.body, op))
+            Some((method.body, Native::Hash(op)))
         })
-        .collect();
-    scope.classes_mut().set_shortcuts(shortcuts);
+        .collect::<Vec<_>>();
+    let of_string = string_calls::SHORTCUTS
+        .iter()
+        .filter_map(|&(name, op)| {
+            let method = scope.lookup_method(string, crate::shared::symbols::intern(name))?;
+            Some((method.body, Native::StrCall(op)))
+        })
+        .collect::<Vec<_>>();
+    scope
+        .classes_mut()
+        .set_shortcuts([shortcuts, of_string].concat());
 }
 
 /// `Warning[:performance]`'s "Redefining 'Integer#+' disables interpreter and
@@ -17714,6 +17838,11 @@ fn native_call<'h>(
             Ok(None)
         }
 
+        // No method is one: a call site's plan is all that names it.
+        Native::StrCall(_) => Err(Error::NoDispatch {
+            op: "a call site's own answer",
+            operands: "a call that did not come from one",
+        }),
         Native::Hash(op) => {
             let answer = hash::call(scope, op, call.receiver, &call.args)?;
             stack.push(answer);
@@ -19497,10 +19626,11 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
         ),
         // `regexp` and `string` are the pattern and the subject the match was
         // made against, in the slots `match_data_new` wrote them to. Reading a
-        // slot is what `Getter` is; `core/match_data.rb` builds `==` on them.
+        // slot is what `Getter` is; `core/match_data.rb` builds `==` on them,
+        // and `regexp` on the first.
         (
             Builtin::MatchData,
-            &["regexp"],
+            &["__pattern__"],
             Native::Getter(crate::regexp::MATCH_REGEXP as u16),
         ),
         (
@@ -22594,7 +22724,7 @@ fn native_calls<const MORE: bool>(
     masks: &mut Masks,
     root_limit: usize,
 ) -> Option<Insn> {
-    let (to, value) = light_send(scope, frame, index, stack, false)?;
+    let (to, value) = light_send(scope, frame, index, stack)?;
     stack.truncate(to);
     stack.push(value);
     *at += 1;
@@ -26242,7 +26372,8 @@ impl Subject {
     }
 }
 
-/// A `MatchData`'s three parts: its regexp, its subject text, and its offsets.
+/// A `MatchData`'s three parts: its regexp, or the String a `sub` looked for,
+/// its subject text, and its offsets.
 fn match_parts(scope: &mut HandleScope<'_>, value: Value) -> Option<MatchParts> {
     if !is_builtin(scope, value, Builtin::MatchData) {
         return None;
@@ -27835,6 +27966,9 @@ fn match_answer(
 ) -> Result<Value, Error> {
     let whole = groups.first().copied().flatten();
     match native {
+        // A match `sub` made of a String keeps the String, which names none.
+        Native::MatchNames if is_string(scope, regexp) => Ok(new_array(scope, &[])),
+
         Native::MatchNames => {
             let Some(program) = regexp_program(scope, regexp) else {
                 return Err(Error::NoDispatch {
@@ -28010,12 +28144,14 @@ fn match_group_index(
             ),
         });
     };
-    let Some(program) = regexp_program(scope, regexp) else {
+    let program = regexp_program(scope, regexp);
+    // A match `sub` made of a String keeps the String, which names none.
+    if program.is_none() && !is_string(scope, regexp) {
         return Err(Error::NoDispatch {
             op: "[]",
             operands: "a MatchData whose regexp is gone",
         });
-    };
+    }
     let written = match wide {
         None => Some(name.clone()),
         Some(encoding) => {
@@ -28028,7 +28164,8 @@ fn match_group_index(
     };
     let candidates = written
         .as_deref()
-        .map_or_else(Vec::new, |name| program.groups_named(name));
+        .zip(program.as_deref())
+        .map_or_else(Vec::new, |(name, program)| program.groups_named(name));
     if candidates.is_empty() {
         return Err(Error::Raise {
             class: "IndexError",

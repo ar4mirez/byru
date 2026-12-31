@@ -161,6 +161,15 @@ pub fn hash_ivars() -> &'static [SymbolId; HASH_IVARS.len()] {
     IDS.get_or_init(|| HASH_IVARS.map(intern))
 }
 
+/// The names `string_calls.rs` looks up at a call, memoised as
+/// [`class_id_ivar`] is (#131): what a replacement is asked before it is taken
+/// for text, and `split`'s default separator, last.
+#[must_use]
+pub fn string_calls() -> &'static [SymbolId; 4] {
+    static IDS: OnceLock<[SymbolId; 4]> = OnceLock::new();
+    IDS.get_or_init(|| ["respond_to?", "respond_to_missing?", "to_hash", "$;"].map(intern))
+}
+
 /// The instance variables `core/hash.rb` keeps a Hash in, in the order
 /// `hash.rs` reads them.
 pub const HASH_IVARS: [&str; 6] = [

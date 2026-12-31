@@ -264,6 +264,15 @@ fn hash_keys_are_found_as_ruby_finds_them() {
     prints_what_ruby_does_compiled("hash_keys");
 }
 
+/// `index`, `include?`, `split`, `sub` and the rest of a String's calls that
+/// answer where they stand, the ones beside them that do not, and `$~` after
+/// each (#131).
+#[test]
+fn string_calls_answer_as_ruby_does() {
+    prints_what_ruby_does("string_calls");
+    prints_what_ruby_does_compiled("string_calls");
+}
+
 /// Every way to make a regexp of other regexps and Strings: the encoding it
 /// takes, and the mixes that are refused (#131).
 #[test]
