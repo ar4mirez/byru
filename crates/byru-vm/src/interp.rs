@@ -55,8 +55,8 @@ use crate::class::{
 };
 use crate::heap::{Handle, HandleScope, Heap, Payload};
 use crate::method::{
-    BindingOp, BitOp, ConsoleOp, CvarOp, Definition, EtcOp, FfiOp, FiberOp, FsOp, GcOp, HashOp,
-    IoBufOp, IvarOp, Native, OpenSslOp, PsychOp, ReflectOp, SockOp, StrCall, StrOp, SysOp,
+    BindingOp, BitOp, ConsoleOp, CvarOp, Definition, EtcOp, FeatureOp, FfiOp, FiberOp, FsOp, GcOp,
+    HashOp, IoBufOp, IvarOp, Native, OpenSslOp, PsychOp, ReflectOp, SockOp, StrCall, StrOp, SysOp,
     ThreadOp, TraceOp,
 };
 use crate::shape::ShapeId;
@@ -778,6 +778,9 @@ pub(crate) mod hash;
 
 #[path = "string_calls.rs"]
 mod string_calls;
+
+#[path = "feature.rs"]
+mod feature;
 
 #[path = "ractor.rs"]
 pub(crate) mod ractor;
@@ -17422,6 +17425,11 @@ fn native_call<'h>(
             stack.push(value);
             Ok(None)
         }
+        Native::Feature(op) => {
+            let value = feature::call(scope, op, &call.args);
+            stack.push(value);
+            Ok(None)
+        }
         Native::FormatPlain => {
             let value = format_plain(scope, &call);
             stack.push(value);
@@ -20616,6 +20624,21 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
             Builtin::Kernel,
             &["__require_map_scan__"],
             Native::RequireMapScan,
+        ),
+        (
+            Builtin::Kernel,
+            &["__plain_feature__"],
+            Native::Feature(FeatureOp::Plain),
+        ),
+        (
+            Builtin::Kernel,
+            &["__walk_load_path__"],
+            Native::Feature(FeatureOp::Walk),
+        ),
+        (
+            Builtin::Kernel,
+            &["__plain_directory__"],
+            Native::Feature(FeatureOp::Directory),
         ),
         (Builtin::Kernel, &["__format_plain__"], Native::FormatPlain),
         (

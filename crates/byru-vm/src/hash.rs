@@ -478,6 +478,26 @@ fn look(
     Some(Looked { parts, code, found })
 }
 
+/// What `hash` has under the String `key`, `Some(None)` when it has no such
+/// key: a look-up by the VM itself. `None` when it is Ruby's to answer.
+pub(super) fn fetch(scope: &mut HandleScope<'_>, hash: Value, key: Value) -> Option<Option<Value>> {
+    let looked = look(scope, hash, key, None, false, true)?;
+    match looked.found {
+        Found::At(at) => value_at(scope, looked.parts.pairs, at).map(Some),
+        Found::Absent => Some(None),
+        Found::Ask(_) => None,
+    }
+}
+
+/// The keys of `hash`, in its order.
+pub(super) fn keys(scope: &mut HandleScope<'_>, hash: Value) -> Option<Vec<Value>> {
+    let pairs = parts_of(scope, hash)?.pairs;
+    array_slice_of(scope, pairs)?
+        .iter()
+        .map(|&pair| array_slice_of(scope, pair)?.first().copied())
+        .collect()
+}
+
 /// The position of the immediate `key` among keys that are all immediates,
 /// `Some(None)` when it is not one of them, and `None` when they are not all:
 /// two immediates are `eql?` when they are the same word. Every key is looked
