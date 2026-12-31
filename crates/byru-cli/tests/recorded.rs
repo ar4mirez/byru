@@ -228,6 +228,13 @@ fn a_format_refuses_a_width_too_big() {
     prints_what_ruby_does("format_width");
 }
 
+/// The widths `Time#strftime` and `Date#strftime` copy, refuse and pad to, and
+/// the first one refused (#131).
+#[test]
+fn strftime_answers_a_width_too_big_as_ruby_does() {
+    prints_what_ruby_does("strftime_width");
+}
+
 /// `File.dirname`, `absolute_path`, `expand_path` and `path` over every small
 /// path there is, and `require_relative` over what it is given (#131).
 #[test]

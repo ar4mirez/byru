@@ -759,7 +759,7 @@ class Time
   alias asctime ctime
 
   def xmlschema(digits = 0)
-    digits = Integer.__index__(digits)
+    digits = Integer.__c_long__(digits)
     text = strftime("%Y-%m-%dT%H:%M:%S")
     if digits > 0
       text = text + "." + __fraction__(digits)
@@ -769,7 +769,8 @@ class Time
   alias iso8601 xmlschema
 
   # `printf` for a Time. A directive is `%`, flags, a width, an optional `:`
-  # for `%z`, and a letter; anything that is not one is copied as it stands.
+  # for `%z`, and a letter; anything that is not one is copied as it stands,
+  # and one the format ends in the middle of is refused.
   def strftime(format)
     format = format.to_str unless format.is_a?(String)
     out = +""
@@ -793,17 +794,28 @@ class Time
       end
       width = nil
       while index < size && format[index] >= "0" && format[index] <= "9"
-        width = (width || 0) * 10 + format[index].to_i
+        # Past a C int the digits that are left do not matter.
+        width = (width || 0) * 10 + format[index].to_i if width.nil? || width <= 2_147_483_647
         index = index + 1
+      end
+      if width && width > 2_147_483_647
+        out << format[start, index - start]
+        next
       end
       colons = 0
       while index < size && format[index] == ":"
         colons = colons + 1
         index = index + 1
       end
-      letter = index < size ? format[index] : nil
+      letter = format[index]
       index = index + 1
-      piece = letter.nil? ? nil : __directive__(letter, flags, width, colons)
+      if letter
+        __check_width__(format, out.bytesize, letter, flags, width, colons) if width && width > 1_023
+        piece = __directive__(letter, flags, width, colons)
+      else
+        raise ArgumentError, "invalid format: #{format}" if colons == 0
+        piece = nil
+      end
       if piece.nil?
         out << format[start, index - start]
       else
@@ -812,6 +824,29 @@ class Time
     end
     out
   end
+
+  # `Errno::ERANGE` for a directive too wide for CRuby's buffer, which starts at
+  # 15 bytes, doubles until it has room for twice the width, and may not pass a
+  # megabyte for each byte of the format.
+  # ponytail: exact for a format with one wide directive. After several, CRuby
+  # may still have room left, or have shrunk the buffer; matching that takes the
+  # buffer's size after every directive.
+  def __check_width__(format, length, letter, flags, width, colons)
+    if "cDxFTXRrv".include?(letter)
+      return if colons > 0
+      length = length + __directive__(letter, "", nil, 0).bytesize
+    elsif letter == "z"
+      return if colons > 2
+    elsif colons > 0 || !"YCymdeHIjklMSsuwUWVGgLNBbhAapPZnt%".include?(letter)
+      return
+    elsif flags.include?("-") && letter != "L" && letter != "N"
+      return
+    end
+    capacity = 15
+    capacity = capacity * 2 while capacity < length + width * 2
+    raise Errno::ERANGE, format if capacity > format.bytesize * 1_048_576
+  end
+  private :__check_width__
 
   # A number, padded: zeros by default or spaces, to the directive's own
   # width unless one was given, and not at all under `-`.
@@ -887,9 +922,9 @@ class Time
              end
       text = text.downcase if flags.include?("#") && !flags.include?("^")
       __text__(text, flags.delete("#"), width)
-    when "n" then "\n"
-    when "t" then "\t"
-    when "%" then "%"
+    when "n" then __text__("\n", flags, width)
+    when "t" then __text__("\t", flags, width)
+    when "%" then __text__("%", flags, width)
     when "c" then __text__(strftime("%a %b %e %H:%M:%S %Y"), flags, width)
     when "D", "x" then __text__(strftime("%m/%d/%y"), flags, width)
     when "F" then __text__(strftime("%Y-%m-%d"), flags, width)
