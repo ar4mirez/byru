@@ -395,3 +395,37 @@ fn a_string_reads_as_a_float() {
     prints_what_ruby_does("string_to_float");
     prints_what_ruby_does_compiled("string_to_float");
 }
+
+/// `File.fnmatch` with every flag, over patterns and names in several
+/// encodings and with broken bytes, with many `*`, and beside a program's own
+/// String methods.
+#[test]
+fn a_name_matches_a_pattern_as_in_ruby() {
+    prints_what_ruby_does("fnmatch");
+    prints_what_ruby_does_compiled("fnmatch");
+}
+
+/// `Dir.glob` over a small tree: every shape of pattern, flag and `base:`, in
+/// what order, with links that lead back, and a block that changes the
+/// directory.
+#[test]
+fn a_glob_finds_what_ruby_does() {
+    prints_what_ruby_does("dir_glob");
+    prints_what_ruby_does_compiled("dir_glob");
+}
+
+/// Over names that are not ASCII or not characters, and a directory that
+/// cannot be read. Only where a file may have any bytes for a name.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_glob_reads_names_as_ruby_does() {
+    prints_what_ruby_does("dir_glob_names");
+    prints_what_ruby_does_compiled("dir_glob_names");
+}
+
+/// With a collection at every allocation, from threads and from a `Ractor`.
+#[test]
+fn a_glob_keeps_what_it_holds() {
+    prints_what_ruby_does("dir_glob_gc");
+    prints_what_ruby_does_compiled("dir_glob_gc");
+}

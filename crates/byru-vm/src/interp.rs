@@ -1470,10 +1470,82 @@ fn str_native(
             stack.push(value);
             return Ok(None);
         }
+        StrOp::FnMatch => {
+            let flags = index_arg(1)?;
+            let (Some(pattern), Some(path)) = (
+                strings::content_of(scope, call.receiver),
+                strings::content_of(scope, arg(0)),
+            ) else {
+                return Err(Error::NoDispatch {
+                    op: "File.fnmatch",
+                    operands: "a path that is not a String",
+                });
+            };
+            let matched = crate::glob::fnmatch((pattern.1, pattern.0), (path.1, path.0), flags)
+                .map_err(|crate::glob::Broken(encoding)| {
+                    Error::raise(
+                        "ArgumentError",
+                        format!("invalid byte sequence in {}", strings::name(encoding)),
+                    )
+                })?;
+            stack.push(bool_value(matched));
+            return Ok(None);
+        }
         _ => {}
     }
     let bytes = strings::bytes(scope, receiver);
     let value = match op {
+        StrOp::BraceExpand => {
+            let mut patterns = Vec::new();
+            crate::glob::expand(&bytes, encoding, index_arg(0)?, |pattern| {
+                let pattern = string_bytes_in(scope, Builtin::String.id(), pattern, encoding);
+                patterns.push(scope.root(pattern));
+                false
+            });
+            let patterns: Vec<Value> = patterns.into_iter().map(|h| scope.get(h)).collect();
+            new_array(scope, &patterns)
+        }
+        StrOp::GlobCut => {
+            let flags = index_arg(0)?;
+            let segments = crate::glob::cut(&bytes, encoding, flags);
+            let mut next = Value::NIL;
+            for (kind, range) in segments.into_iter().rev() {
+                use crate::glob::Kind;
+                let kind_name = match kind {
+                    Kind::Plain => "plain",
+                    Kind::Magical => "magical",
+                    Kind::Brace => "brace",
+                    Kind::Recursive => "recursive",
+                    Kind::MatchDir => "match_dir",
+                    Kind::MatchAll => "match_all",
+                };
+                let after = scope.root(next);
+                let segment = &bytes[range];
+                let text = matches!(kind, Kind::Plain | Kind::Magical | Kind::Brace).then(|| {
+                    let text = string_bytes_in(scope, Builtin::String.id(), segment, encoding);
+                    scope.root(text)
+                });
+                // With `FNM_NOESCAPE` a backslash is one more character.
+                let name = (kind == Kind::Plain).then(|| {
+                    let name = if flags & crate::glob::NOESCAPE == 0 {
+                        crate::glob::unescape(segment, encoding)
+                    } else {
+                        segment.to_vec()
+                    };
+                    let name = string_bytes_in(scope, Builtin::String.id(), &name, encoding);
+                    scope.root(name)
+                });
+                let of = |handle: Option<_>| handle.map_or(Value::NIL, |h| scope.get(h));
+                let node = [
+                    Value::symbol(symbol(kind_name)),
+                    of(text),
+                    scope.get(after),
+                    of(name),
+                ];
+                next = new_array(scope, &node);
+            }
+            next
+        }
         StrOp::EncodingIndex => fixnum(i64::from(encoding)),
         StrOp::ForceEncoding => {
             let index = u8::try_from(index_arg(0)?).map_err(|_| Error::NoDispatch {
@@ -1651,6 +1723,7 @@ fn str_native(
         | StrOp::ByteTr
         | StrOp::ReadFloat
         | StrOp::Compatible
+        | StrOp::FnMatch
         | StrOp::EncodingInstall
         | StrOp::FloatFormat
         | StrOp::NeedsCharTable
@@ -21842,6 +21915,21 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
             Builtin::String,
             &["__read_float__"],
             Native::Str(StrOp::ReadFloat),
+        ),
+        (
+            Builtin::String,
+            &["__fnmatch__"],
+            Native::Str(StrOp::FnMatch),
+        ),
+        (
+            Builtin::String,
+            &["__brace_expand__"],
+            Native::Str(StrOp::BraceExpand),
+        ),
+        (
+            Builtin::String,
+            &["__glob_cut__"],
+            Native::Str(StrOp::GlobCut),
         ),
         (
             Builtin::Kernel,

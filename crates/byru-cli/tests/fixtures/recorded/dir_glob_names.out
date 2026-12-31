@@ -1,0 +1,196 @@
+UTF-8 "*" => ["UTF-8:\"a\\xC3\\xA9b\"", "UTF-8:\"a\\xFFb\"", "UTF-8:\"d\\xC3\\xA9\"", "UTF-8:\"z\"", "UTF-8:\"\\x83\\\\\"", "UTF-8:\"\\xA4\\xA2\"", "UTF-8:\"\\xC3\\x89\"", "UTF-8:\"\\xC3\\xA9\"", "UTF-8:\"\\xE3\\x81\\x82\"", "UTF-8:\"\\xFF\""]
+UTF-8 "?" => ["UTF-8:\"z\"", "UTF-8:\"\\xC3\\x89\"", "UTF-8:\"\\xC3\\xA9\"", "UTF-8:\"\\xE3\\x81\\x82\"", "UTF-8:\"\\xFF\""]
+UTF-8 "??" => ["UTF-8:\"d\\xC3\\xA9\"", "UTF-8:\"\\x83\\\\\"", "UTF-8:\"\\xA4\\xA2\""]
+UTF-8 "???" => ["UTF-8:\"a\\xC3\\xA9b\"", "UTF-8:\"a\\xFFb\""]
+UTF-8 "a?b" => ["UTF-8:\"a\\xC3\\xA9b\"", "UTF-8:\"a\\xFFb\""]
+UTF-8 "a??b" => []
+UTF-8 "[\xC3\xA0-\xC3\xBC]" => ArgumentError: invalid byte sequence in UTF-8
+UTF-8 "[^z]" => ["UTF-8:\"\\xC3\\x89\"", "UTF-8:\"\\xC3\\xA9\"", "UTF-8:\"\\xE3\\x81\\x82\"", "UTF-8:\"\\xFF\""]
+UTF-8 "\xC3\xA9" => ["UTF-8:\"\\xC3\\xA9\""]
+UTF-8 "\xE3\x81\x82*" => ["UTF-8:\"\\xE3\\x81\\x82\""]
+UTF-8 "\xFF" => ["UTF-8:\"\\xFF\""]
+UTF-8 "\\\xFF" => ["UTF-8:\"\\xFF\""]
+UTF-8 "\xFF*" => []
+UTF-8 "[\xFF]" => ["UTF-8:\"\\xFF\""]
+UTF-8 "*\xFF*" => []
+UTF-8 "a[\xFF]b" => ["UTF-8:\"a\\xFFb\""]
+UTF-8 "\x83\\" => []
+UTF-8 "\x83\\\\" => ["UTF-8:\"\\x83\\\\\""]
+UTF-8 "[\x83\\]" => []
+UTF-8 "\xA4\xA2" => ["UTF-8:\"\\xA4\\xA2\""]
+UTF-8 "\xA4?" => []
+UTF-8 "d\xC3\xA9/*" => ["UTF-8:\"d\\xC3\\xA9/\\xE3\\x81\\x82\""]
+UTF-8 "**/\xE3\x81\x82" => ["UTF-8:\"d\\xC3\\xA9/\\xE3\\x81\\x82\"", "UTF-8:\"\\xE3\\x81\\x82\""]
+UTF-8 "{\xC3\xA9,\xE3\x81\x82}" => ["UTF-8:\"\\xC3\\xA9\"", "UTF-8:\"\\xE3\\x81\\x82\""]
+UTF-8 "**/{\xE3\x81\x82,z}" => ["UTF-8:\"d\\xC3\\xA9/\\xE3\\x81\\x82\"", "UTF-8:\"z\"", "UTF-8:\"\\xE3\\x81\\x82\""]
+BINARY "*" => ["ASCII-8BIT:\"a\\xC3\\xA9b\"", "ASCII-8BIT:\"a\\xFFb\"", "ASCII-8BIT:\"d\\xC3\\xA9\"", "ASCII-8BIT:\"z\"", "ASCII-8BIT:\"\\x83\\\\\"", "ASCII-8BIT:\"\\xA4\\xA2\"", "ASCII-8BIT:\"\\xC3\\x89\"", "ASCII-8BIT:\"\\xC3\\xA9\"", "ASCII-8BIT:\"\\xE3\\x81\\x82\"", "ASCII-8BIT:\"\\xFF\""]
+BINARY "?" => ["ASCII-8BIT:\"z\"", "ASCII-8BIT:\"\\xFF\""]
+BINARY "??" => ["ASCII-8BIT:\"\\x83\\\\\"", "ASCII-8BIT:\"\\xA4\\xA2\"", "ASCII-8BIT:\"\\xC3\\x89\"", "ASCII-8BIT:\"\\xC3\\xA9\""]
+BINARY "???" => ["ASCII-8BIT:\"a\\xFFb\"", "ASCII-8BIT:\"d\\xC3\\xA9\"", "ASCII-8BIT:\"\\xE3\\x81\\x82\""]
+BINARY "a?b" => ["ASCII-8BIT:\"a\\xFFb\""]
+BINARY "a??b" => ["ASCII-8BIT:\"a\\xC3\\xA9b\""]
+BINARY "[\xC3\xA0-\xC3\xBC]" => []
+BINARY "[^z]" => ["ASCII-8BIT:\"\\xFF\""]
+BINARY "\xC3\xA9" => ["ASCII-8BIT:\"\\xC3\\xA9\""]
+BINARY "\xE3\x81\x82*" => ["ASCII-8BIT:\"\\xE3\\x81\\x82\""]
+BINARY "\xFF" => ["ASCII-8BIT:\"\\xFF\""]
+BINARY "\\\xFF" => ["ASCII-8BIT:\"\\xFF\""]
+BINARY "\xFF*" => ["ASCII-8BIT:\"\\xFF\""]
+BINARY "[\xFF]" => ["ASCII-8BIT:\"\\xFF\""]
+BINARY "*\xFF*" => ["ASCII-8BIT:\"a\\xFFb\"", "ASCII-8BIT:\"\\xFF\""]
+BINARY "a[\xFF]b" => ["ASCII-8BIT:\"a\\xFFb\""]
+BINARY "\x83\\" => []
+BINARY "\x83\\\\" => ["ASCII-8BIT:\"\\x83\\\\\""]
+BINARY "[\x83\\]" => []
+BINARY "\xA4\xA2" => ["ASCII-8BIT:\"\\xA4\\xA2\""]
+BINARY "\xA4?" => ["ASCII-8BIT:\"\\xA4\\xA2\""]
+BINARY "d\xC3\xA9/*" => ["ASCII-8BIT:\"d\\xC3\\xA9/\\xE3\\x81\\x82\""]
+BINARY "**/\xE3\x81\x82" => ["ASCII-8BIT:\"d\\xC3\\xA9/\\xE3\\x81\\x82\"", "ASCII-8BIT:\"\\xE3\\x81\\x82\""]
+BINARY "{\xC3\xA9,\xE3\x81\x82}" => ["ASCII-8BIT:\"\\xC3\\xA9\"", "ASCII-8BIT:\"\\xE3\\x81\\x82\""]
+BINARY "**/{\xE3\x81\x82,z}" => ["ASCII-8BIT:\"d\\xC3\\xA9/\\xE3\\x81\\x82\"", "ASCII-8BIT:\"z\"", "ASCII-8BIT:\"\\xE3\\x81\\x82\""]
+US-ASCII "*" => ["UTF-8:\"a\\xC3\\xA9b\"", "UTF-8:\"a\\xFFb\"", "UTF-8:\"d\\xC3\\xA9\"", "UTF-8:\"z\"", "UTF-8:\"\\x83\\\\\"", "UTF-8:\"\\xA4\\xA2\"", "UTF-8:\"\\xC3\\x89\"", "UTF-8:\"\\xC3\\xA9\"", "UTF-8:\"\\xE3\\x81\\x82\"", "UTF-8:\"\\xFF\""]
+US-ASCII "?" => ["UTF-8:\"z\"", "UTF-8:\"\\xC3\\x89\"", "UTF-8:\"\\xC3\\xA9\"", "UTF-8:\"\\xE3\\x81\\x82\"", "UTF-8:\"\\xFF\""]
+US-ASCII "??" => ["UTF-8:\"d\\xC3\\xA9\"", "UTF-8:\"\\x83\\\\\"", "UTF-8:\"\\xA4\\xA2\""]
+US-ASCII "???" => ["UTF-8:\"a\\xC3\\xA9b\"", "UTF-8:\"a\\xFFb\""]
+US-ASCII "a?b" => ["UTF-8:\"a\\xC3\\xA9b\"", "UTF-8:\"a\\xFFb\""]
+US-ASCII "a??b" => []
+US-ASCII "[\xC3\xA0-\xC3\xBC]" => ArgumentError: invalid byte sequence in UTF-8
+US-ASCII "[^z]" => ["UTF-8:\"\\xC3\\x89\"", "UTF-8:\"\\xC3\\xA9\"", "UTF-8:\"\\xE3\\x81\\x82\"", "UTF-8:\"\\xFF\""]
+US-ASCII "\xC3\xA9" => ["UTF-8:\"\\xC3\\xA9\""]
+US-ASCII "\xE3\x81\x82*" => ["UTF-8:\"\\xE3\\x81\\x82\""]
+US-ASCII "\xFF" => ["UTF-8:\"\\xFF\""]
+US-ASCII "\\\xFF" => ["UTF-8:\"\\xFF\""]
+US-ASCII "\xFF*" => []
+US-ASCII "[\xFF]" => ["UTF-8:\"\\xFF\""]
+US-ASCII "*\xFF*" => []
+US-ASCII "a[\xFF]b" => ["UTF-8:\"a\\xFFb\""]
+US-ASCII "\x83\\" => []
+US-ASCII "\x83\\\\" => ["UTF-8:\"\\x83\\\\\""]
+US-ASCII "[\x83\\]" => []
+US-ASCII "\xA4\xA2" => ["UTF-8:\"\\xA4\\xA2\""]
+US-ASCII "\xA4?" => []
+US-ASCII "d\xC3\xA9/*" => ["UTF-8:\"d\\xC3\\xA9/\\xE3\\x81\\x82\""]
+US-ASCII "**/\xE3\x81\x82" => ["UTF-8:\"d\\xC3\\xA9/\\xE3\\x81\\x82\"", "UTF-8:\"\\xE3\\x81\\x82\""]
+US-ASCII "{\xC3\xA9,\xE3\x81\x82}" => ["UTF-8:\"\\xC3\\xA9\"", "UTF-8:\"\\xE3\\x81\\x82\""]
+US-ASCII "**/{\xE3\x81\x82,z}" => ["UTF-8:\"d\\xC3\\xA9/\\xE3\\x81\\x82\"", "UTF-8:\"z\"", "UTF-8:\"\\xE3\\x81\\x82\""]
+EUC-JP "*" => ["EUC-JP:\"a\\xC3\\xA9b\"", "EUC-JP:\"a\\xFFb\"", "EUC-JP:\"d\\xC3\\xA9\"", "EUC-JP:\"z\"", "EUC-JP:\"\\x83\\\\\"", "EUC-JP:\"\\xA4\\xA2\"", "EUC-JP:\"\\xC3\\x89\"", "EUC-JP:\"\\xC3\\xA9\"", "EUC-JP:\"\\xE3\\x81\\x82\"", "EUC-JP:\"\\xFF\""]
+EUC-JP "?" => ["EUC-JP:\"z\"", "EUC-JP:\"\\xA4\\xA2\"", "EUC-JP:\"\\xC3\\xA9\"", "EUC-JP:\"\\xFF\""]
+EUC-JP "??" => ["EUC-JP:\"d\\xC3\\xA9\"", "EUC-JP:\"\\x83\\\\\"", "EUC-JP:\"\\xC3\\x89\""]
+EUC-JP "???" => ["EUC-JP:\"a\\xC3\\xA9b\"", "EUC-JP:\"a\\xFFb\"", "EUC-JP:\"\\xE3\\x81\\x82\""]
+EUC-JP "a?b" => ["EUC-JP:\"a\\xC3\\xA9b\"", "EUC-JP:\"a\\xFFb\""]
+EUC-JP "a??b" => []
+EUC-JP "[\xC3\xA0-\xC3\xBC]" => ArgumentError: invalid byte sequence in EUC-JP
+EUC-JP "[^z]" => ["EUC-JP:\"\\xA4\\xA2\"", "EUC-JP:\"\\xC3\\xA9\"", "EUC-JP:\"\\xFF\""]
+EUC-JP "\xC3\xA9" => ["EUC-JP:\"\\xC3\\xA9\""]
+EUC-JP "\xE3\x81\x82*" => []
+EUC-JP "\xFF" => ["EUC-JP:\"\\xFF\""]
+EUC-JP "\\\xFF" => ["EUC-JP:\"\\xFF\""]
+EUC-JP "\xFF*" => []
+EUC-JP "[\xFF]" => ["EUC-JP:\"\\xFF\""]
+EUC-JP "*\xFF*" => []
+EUC-JP "a[\xFF]b" => ["EUC-JP:\"a\\xFFb\""]
+EUC-JP "\x83\\" => []
+EUC-JP "\x83\\\\" => ["EUC-JP:\"\\x83\\\\\""]
+EUC-JP "[\x83\\]" => []
+EUC-JP "\xA4\xA2" => ["EUC-JP:\"\\xA4\\xA2\""]
+EUC-JP "\xA4?" => []
+EUC-JP "d\xC3\xA9/*" => ["EUC-JP:\"d\\xC3\\xA9/\\xE3\\x81\\x82\""]
+EUC-JP "**/\xE3\x81\x82" => []
+EUC-JP "{\xC3\xA9,\xE3\x81\x82}" => ["EUC-JP:\"\\xC3\\xA9\"", "EUC-JP:\"\\xE3\\x81\\x82\""]
+EUC-JP "**/{\xE3\x81\x82,z}" => ["EUC-JP:\"z\""]
+Shift_JIS "*" => ["Shift_JIS:\"a\\xC3\\xA9b\"", "Shift_JIS:\"a\\xFFb\"", "Shift_JIS:\"d\\xC3\\xA9\"", "Shift_JIS:\"z\"", "Shift_JIS:\"\\x83\\\\\"", "Shift_JIS:\"\\xA4\\xA2\"", "Shift_JIS:\"\\xC3\\x89\"", "Shift_JIS:\"\\xC3\\xA9\"", "Shift_JIS:\"\\xE3\\x81\\x82\"", "Shift_JIS:\"\\xFF\""]
+Shift_JIS "?" => ["Shift_JIS:\"z\"", "Shift_JIS:\"\\x83\\\\\"", "Shift_JIS:\"\\xFF\""]
+Shift_JIS "??" => ["Shift_JIS:\"\\xA4\\xA2\"", "Shift_JIS:\"\\xC3\\x89\"", "Shift_JIS:\"\\xC3\\xA9\"", "Shift_JIS:\"\\xE3\\x81\\x82\""]
+Shift_JIS "???" => ["Shift_JIS:\"a\\xFFb\"", "Shift_JIS:\"d\\xC3\\xA9\""]
+Shift_JIS "a?b" => ["Shift_JIS:\"a\\xFFb\""]
+Shift_JIS "a??b" => ["Shift_JIS:\"a\\xC3\\xA9b\""]
+Shift_JIS "[\xC3\xA0-\xC3\xBC]" => ArgumentError: invalid byte sequence in Shift_JIS
+Shift_JIS "[^z]" => ["Shift_JIS:\"\\x83\\\\\"", "Shift_JIS:\"\\xFF\""]
+Shift_JIS "\xC3\xA9" => ["Shift_JIS:\"\\xC3\\xA9\""]
+Shift_JIS "\xE3\x81\x82*" => []
+Shift_JIS "\xFF" => ["Shift_JIS:\"\\xFF\""]
+Shift_JIS "\\\xFF" => ["Shift_JIS:\"\\xFF\""]
+Shift_JIS "\xFF*" => []
+Shift_JIS "[\xFF]" => ["Shift_JIS:\"\\xFF\""]
+Shift_JIS "*\xFF*" => []
+Shift_JIS "a[\xFF]b" => ["Shift_JIS:\"a\\xFFb\""]
+Shift_JIS "\x83\\" => ["Shift_JIS:\"\\x83\\\\\""]
+Shift_JIS "\x83\\\\" => ["Shift_JIS:\"\\x83\\\\\""]
+Shift_JIS "[\x83\\]" => ["Shift_JIS:\"\\x83\\\\\""]
+Shift_JIS "\xA4\xA2" => ["Shift_JIS:\"\\xA4\\xA2\""]
+Shift_JIS "\xA4?" => ["Shift_JIS:\"\\xA4\\xA2\""]
+Shift_JIS "d\xC3\xA9/*" => ["Shift_JIS:\"d\\xC3\\xA9/\\xE3\\x81\\x82\""]
+Shift_JIS "**/\xE3\x81\x82" => []
+Shift_JIS "{\xC3\xA9,\xE3\x81\x82}" => []
+Shift_JIS "**/{\xE3\x81\x82,z}" => ["Shift_JIS:\"z\""]
+ISO-8859-1 "*" => ["ISO-8859-1:\"a\\xC3\\xA9b\"", "ISO-8859-1:\"a\\xFFb\"", "ISO-8859-1:\"d\\xC3\\xA9\"", "ISO-8859-1:\"z\"", "ISO-8859-1:\"\\x83\\\\\"", "ISO-8859-1:\"\\xA4\\xA2\"", "ISO-8859-1:\"\\xC3\\x89\"", "ISO-8859-1:\"\\xC3\\xA9\"", "ISO-8859-1:\"\\xE3\\x81\\x82\"", "ISO-8859-1:\"\\xFF\""]
+ISO-8859-1 "?" => ["ISO-8859-1:\"z\"", "ISO-8859-1:\"\\xFF\""]
+ISO-8859-1 "??" => ["ISO-8859-1:\"\\x83\\\\\"", "ISO-8859-1:\"\\xA4\\xA2\"", "ISO-8859-1:\"\\xC3\\x89\"", "ISO-8859-1:\"\\xC3\\xA9\""]
+ISO-8859-1 "???" => ["ISO-8859-1:\"a\\xFFb\"", "ISO-8859-1:\"d\\xC3\\xA9\"", "ISO-8859-1:\"\\xE3\\x81\\x82\""]
+ISO-8859-1 "a?b" => ["ISO-8859-1:\"a\\xFFb\""]
+ISO-8859-1 "a??b" => ["ISO-8859-1:\"a\\xC3\\xA9b\""]
+ISO-8859-1 "[\xC3\xA0-\xC3\xBC]" => []
+ISO-8859-1 "[^z]" => ["ISO-8859-1:\"\\xFF\""]
+ISO-8859-1 "\xC3\xA9" => ["ISO-8859-1:\"\\xC3\\xA9\""]
+ISO-8859-1 "\xE3\x81\x82*" => ["ISO-8859-1:\"\\xE3\\x81\\x82\""]
+ISO-8859-1 "\xFF" => ["ISO-8859-1:\"\\xFF\""]
+ISO-8859-1 "\\\xFF" => ["ISO-8859-1:\"\\xFF\""]
+ISO-8859-1 "\xFF*" => ["ISO-8859-1:\"\\xFF\""]
+ISO-8859-1 "[\xFF]" => ["ISO-8859-1:\"\\xFF\""]
+ISO-8859-1 "*\xFF*" => ["ISO-8859-1:\"a\\xFFb\"", "ISO-8859-1:\"\\xFF\""]
+ISO-8859-1 "a[\xFF]b" => ["ISO-8859-1:\"a\\xFFb\""]
+ISO-8859-1 "\x83\\" => []
+ISO-8859-1 "\x83\\\\" => ["ISO-8859-1:\"\\x83\\\\\""]
+ISO-8859-1 "[\x83\\]" => []
+ISO-8859-1 "\xA4\xA2" => ["ISO-8859-1:\"\\xA4\\xA2\""]
+ISO-8859-1 "\xA4?" => ["ISO-8859-1:\"\\xA4\\xA2\""]
+ISO-8859-1 "d\xC3\xA9/*" => ["ISO-8859-1:\"d\\xC3\\xA9/\\xE3\\x81\\x82\""]
+ISO-8859-1 "**/\xE3\x81\x82" => ["ISO-8859-1:\"d\\xC3\\xA9/\\xE3\\x81\\x82\"", "ISO-8859-1:\"\\xE3\\x81\\x82\""]
+ISO-8859-1 "{\xC3\xA9,\xE3\x81\x82}" => ["ISO-8859-1:\"\\xC3\\xA9\"", "ISO-8859-1:\"\\xE3\\x81\\x82\""]
+ISO-8859-1 "**/{\xE3\x81\x82,z}" => ["ISO-8859-1:\"d\\xC3\\xA9/\\xE3\\x81\\x82\"", "ISO-8859-1:\"z\"", "ISO-8859-1:\"\\xE3\\x81\\x82\""]
+ArgumentError: invalid byte sequence in UTF-8
+EUC-JP:"a\x8F\xAB\xB1b"
+UTF-8:"a\xFFb"
+EUC-JP:"d\x8F\xAB\xB1"
+EUC-JP:"z"
+UTF-8:"\x83\\"
+UTF-8:"\xA4\xA2"
+EUC-JP:"\x8F\xAA\xB1"
+EUC-JP:"\x8F\xAB\xB1"
+EUC-JP:"\xA4\xA2"
+UTF-8:"\xFF"
+ASCII-8BIT:"a\xC3\xA9b"
+ASCII-8BIT:"a\xFFb"
+ASCII-8BIT:"d\xC3\xA9"
+ASCII-8BIT:"z"
+ASCII-8BIT:"\x83\\"
+ASCII-8BIT:"\xA4\xA2"
+ASCII-8BIT:"\xC3\x89"
+ASCII-8BIT:"\xC3\xA9"
+ASCII-8BIT:"\xE3\x81\x82"
+ASCII-8BIT:"\xFF"
+EUC-JP:"z"
+UTF-8:"a\xC3\xA9b"
+UTF-8:"a\xFFb"
+UTF-8:"d\xC3\xA9"
+UTF-8:"z"
+UTF-8:"\x83\\"
+UTF-8:"\xA4\xA2"
+UTF-8:"\xC3\x89"
+UTF-8:"\xC3\xA9"
+UTF-8:"\xE3\x81\x82"
+UTF-8:"\xFF"
+ASCII-8BIT:"a\xC3\xA9b"
+ASCII-8BIT:"a\xFFb"
+ASCII-8BIT:"d\xC3\xA9"
+ASCII-8BIT:"z"
+ASCII-8BIT:"\x83\\"
+ASCII-8BIT:"\xA4\xA2"
+ASCII-8BIT:"\xC3\x89"
+ASCII-8BIT:"\xC3\xA9"
+ASCII-8BIT:"\xE3\x81\x82"
+ASCII-8BIT:"\xFF"
+UTF-8:"z"
+[]
+[]
+["UTF-8:\"closed\""]

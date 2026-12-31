@@ -727,205 +727,15 @@ class File < IO
   end
 
   # --- `fnmatch` ---------------------------------------------------------------
-  #
-  # CRuby's `fnmatch_helper`, `fnmatch` and `bracket` from `dir.c`, ported
-  # over the pattern's and the path's characters, with nil past the end
-  # where C has the terminating NUL.
 
+  # CRuby's `fnmatch` from `dir.c`: `String#__fnmatch__`, `glob.rs`.
   def self.fnmatch(pattern, path, flags = 0)
     pattern = __path__(pattern)
     path = __path__(path)
-    flags = Integer.__index__(flags)
-    if flags & FNM_EXTGLOB != 0
-      return __brace_expand__(pattern.chars, flags).any? { |one| __fnmatch__(one, path.chars, flags) }
-    end
-    __fnmatch__(pattern.chars, path.chars, flags)
+    pattern.__fnmatch__(path, Integer.__index__(flags) & 0x1f)
   end
 
   singleton_class.alias_method :fnmatch?, :fnmatch
-
-  # CRuby's `ruby_brace_expand`: every pattern a `{a,b}` stands for, nested
-  # ones included, with a backslash keeping the next character literal. A
-  # `{` without its `}` stands for nothing.
-  def self.__brace_expand__(chars, flags)
-    escape = flags & FNM_NOESCAPE == 0
-    lbrace = rbrace = nil
-    nest = 0
-    p = 0
-    while p < chars.size
-      if chars[p] == "{"
-        lbrace = p if nest == 0
-        nest += 1
-      end
-      if chars[p] == "}" && !lbrace.nil?
-        nest -= 1
-        if nest == 0
-          rbrace = p
-          break
-        end
-      end
-      if chars[p] == "\\" && escape
-        p += 1
-        break if p >= chars.size
-      end
-      p += 1
-    end
-    return [chars] if lbrace.nil?
-    return [] if rbrace.nil?
-    head = chars[0, lbrace]
-    tail = chars[rbrace + 1..]
-    out = []
-    p = lbrace
-    while p < rbrace
-      p += 1
-      start = p
-      nest = 0
-      while p < rbrace && !(chars[p] == "," && nest == 0)
-        nest += 1 if chars[p] == "{"
-        nest -= 1 if chars[p] == "}"
-        if chars[p] == "\\" && escape
-          p += 1
-          break if p == rbrace
-        end
-        p += 1
-      end
-      out.concat(__brace_expand__(head + chars[start...p] + tail, flags))
-    end
-    out
-  end
-
-  def self.__fnmatch__(pc, sc, flags)
-    return __fnmatch_helper__(pc, 0, sc, 0, flags)[0] if flags & FNM_PATHNAME == 0
-    period = flags & FNM_DOTMATCH == 0
-    p = s = 0
-    ptmp = stmp = nil
-    loop do
-      if pc[p] == "*" && pc[p + 1] == "*" && pc[p + 2] == "/"
-        p += 3 while pc[p] == "*" && pc[p + 1] == "*" && pc[p + 2] == "/"
-        ptmp = p
-        stmp = s
-      end
-      matched, p, s = __fnmatch_helper__(pc, p, sc, s, flags)
-      if matched
-        s += 1 while !sc[s].nil? && sc[s] != "/"
-        if !pc[p].nil? && !sc[s].nil?
-          p += 1
-          s += 1
-          next
-        end
-        return true if pc[p].nil? && sc[s].nil?
-      end
-      # Failed: let `**/` swallow one more directory.
-      if !ptmp.nil? && !(period && sc[stmp] == ".")
-        stmp += 1 while !sc[stmp].nil? && sc[stmp] != "/"
-        unless sc[stmp].nil?
-          p = ptmp
-          stmp += 1
-          s = stmp
-          next
-        end
-      end
-      return false
-    end
-  end
-
-  # One segment of the path, or all of it without `FNM_PATHNAME`. Answers
-  # whether it matched and where each side stopped.
-  def self.__fnmatch_helper__(pc, p, sc, s, flags)
-    period = flags & FNM_DOTMATCH == 0
-    pathname = flags & FNM_PATHNAME != 0
-    escape = flags & FNM_NOESCAPE == 0
-    nocase = flags & FNM_CASEFOLD != 0
-    unescape = ->(i) { escape && pc[i] == "\\" ? i + 1 : i }
-    at_end = ->(chars, i) { chars[i].nil? || (pathname && chars[i] == "/") }
-    # A leading period is matched only by one.
-    return [false, p, s] if period && sc[s] == "." && pc[unescape.(p)] != "."
-    ptmp = stmp = nil
-    loop do
-      failed = false
-      case pc[p]
-      when "*"
-        p += 1 while pc[p] == "*"
-        return [true, unescape.(p), s] if at_end.(pc, unescape.(p))
-        return [false, p, s] if at_end.(sc, s)
-        ptmp = p
-        stmp = s
-        next
-      when "?"
-        return [false, p, s] if at_end.(sc, s)
-        p += 1
-        s += 1
-        next
-      when "["
-        return [false, p, s] if at_end.(sc, s)
-        after = __fnmatch_bracket__(pc, p + 1, sc[s], flags)
-        if after
-          p = after
-          s += 1
-          next
-        end
-        failed = true
-      end
-      unless failed
-        p = unescape.(p)
-        return [at_end.(pc, p), p, s] if at_end.(sc, s)
-        if !at_end.(pc, p) && (pc[p] == sc[s] || (nocase && pc[p].upcase == sc[s].upcase))
-          p += 1
-          s += 1
-          next
-        end
-      end
-      # Try the last `*` one character further on.
-      return [false, p, s] if ptmp.nil?
-      p = ptmp
-      stmp += 1
-      s = stmp
-    end
-  end
-
-  # A `[...]` at `p`, which is just past the `[`, against one character:
-  # where the pattern goes on after the `]`, or nil when it does not match.
-  def self.__fnmatch_bracket__(pc, p, char, flags)
-    nocase = flags & FNM_CASEFOLD != 0
-    escape = flags & FNM_NOESCAPE == 0
-    return nil if pc[p].nil?
-    ok = false
-    negated = false
-    if pc[p] == "!" || pc[p] == "^"
-      negated = true
-      p += 1
-    end
-    fold = ->(c) { nocase ? c.upcase.ord : c.ord }
-    while pc[p] != "]"
-      t1 = p
-      t1 += 1 if escape && pc[t1] == "\\"
-      return nil if pc[t1].nil?
-      p = t1 + 1
-      return nil if pc[p].nil?
-      if pc[p] == "-" && pc[p + 1] != "]"
-        t2 = p + 1
-        t2 += 1 if escape && pc[t2] == "\\"
-        return nil if pc[t2].nil?
-        p = t2 + 1
-        next if ok
-        if pc[t1] == char || pc[t2] == char
-          ok = true
-          next
-        end
-        c = fold.(char)
-        next if c < fold.(pc[t1]) || c > fold.(pc[t2])
-      else
-        next if ok
-        if pc[t1] == char
-          ok = true
-          next
-        end
-        next unless nocase && pc[t1].upcase == char.upcase
-      end
-      ok = true
-    end
-    ok == negated ? nil : p + 1
-  end
 
   # What `stat(2)` says about a path, as it was when asked.
   class Stat
@@ -1493,14 +1303,15 @@ end
     glob(patterns.size == 1 ? patterns[0] : patterns, base: base, sort: sort)
   end
 
-  # CRuby's `dir.c` glob, ported: `glob_make_pattern` cuts a pattern into
-  # segments, and `glob_helper` walks them, reading a directory only where a
-  # segment is magical or `**/` is recursing, and matching each name with
-  # `File.fnmatch`'s own `fnmatch`. A brace is expanded where it is reached,
-  # so `A*/{y,x}` answers `A1/y A1/x A2/y A2/x`; under `**/` one with no `/`
-  # in it is matched name by name instead. Names are read sorted, whatever
-  # `sort:` says. Measured on ruby 4.0.9: FNM_CASEFOLD changes nothing on
-  # Linux, and FNM_EXTGLOB and FNM_PATHNAME nothing either.
+  # CRuby's `dir.c` glob: `String#__glob_cut__` cuts a pattern into segments,
+  # `glob_make_pattern`, and `glob_helper`, ported, walks them, reading a
+  # directory only where a segment is magical or `**/` is recursing, and
+  # matching each name with `File.fnmatch`'s own `String#__fnmatch__`. A brace
+  # is expanded where it is reached, so `A*/{y,x}` answers `A1/y A1/x A2/y
+  # A2/x`; under `**/` one with no `/` in it is matched name by name instead.
+  # Names are read sorted, whatever `sort:` says. Measured on ruby 4.0.9:
+  # FNM_CASEFOLD changes nothing on Linux, and FNM_EXTGLOB and FNM_PATHNAME
+  # nothing either.
   def self.glob(pattern, _flags = 0, flags: _flags, base: nil, sort: true, &block)
     flags = Integer.__index__(flags)
     unless sort == true || sort == false
@@ -1515,9 +1326,13 @@ end
     if String === pattern && pattern.include?("\0")
       raise ArgumentError, "nul-separated glob pattern is deprecated"
     end
-    patterns = (Array === pattern ? pattern : [pattern]).map { |one| File.__path__(one) }
+    flags &= File::FNM_NOESCAPE | File::FNM_DOTMATCH
     results = []
-    patterns.each { |one| __glob0__(one, flags & (File::FNM_NOESCAPE | File::FNM_DOTMATCH), base, results) }
+    if Array === pattern
+      pattern.map { |one| File.__path__(one) }.each { |one| __glob0__(one, flags, base, results) }
+    else
+      __glob0__(File.__path__(pattern), flags, base, results)
+    end
     return results unless block
     results.each(&block)
     nil
@@ -1527,102 +1342,22 @@ end
   # where the walk starts, left out of what it answers.
   def self.__glob0__(pattern, flags, base, results)
     encoding = pattern.encoding
-    encoding = Encoding.find("filesystem") if encoding == Encoding::US_ASCII
-    encoding = Encoding::BINARY if encoding == Encoding::US_ASCII
-    chars = pattern.dup.force_encoding(encoding).chars
-    root = chars[0] == "/" ? 1 : 0
+    if encoding.equal?(Encoding::US_ASCII)
+      encoding = Encoding.find("filesystem")
+      encoding = Encoding::BINARY if encoding.equal?(Encoding::US_ASCII)
+    end
+    root = pattern.start_with?("/") ? 1 : 0
     if root == 0 && !base.nil?
-      path = base.dup.force_encoding(encoding)
+      path = base.byteslice(0, base.bytesize).force_encoding(encoding)
       baselen = path.bytesize
       dirsep = true
     else
-      path = chars[0, root].join.force_encoding(encoding)
+      path = pattern.byteslice(0, root).force_encoding(encoding)
       baselen = 0
       dirsep = false
     end
-    list = __glob_make_pattern__(chars[root..], flags)
-    __glob_helper__(path, baselen, dirsep, :unknown, [list], flags, false, encoding, results)
-  end
-
-  # A segment as `glob_make_pattern` makes it: `[type, chars, next]`. A run
-  # of plain segments before any `**/` is one, so the `/`s between them,
-  # however many, are kept as written.
-  def self.__glob_make_pattern__(c, flags)
-    nodes = []
-    p = 0
-    e = c.size
-    dirsep = false
-    recursive = false
-    while p < e
-      if p + 2 < e && c[p] == "*" && c[p + 1] == "*" && c[p + 2] == "/"
-        loop do
-          p += 3
-          p += 1 while c[p] == "/"
-          break unless c[p] == "*" && c[p + 1] == "*" && c[p + 2] == "/"
-        end
-        nodes << [:recursive, nil, nil]
-        dirsep = true
-        recursive = true
-      else
-        m = __find_dirsep__(c, p, flags)
-        magic = __has_magic__(c, p, m, flags)
-        if magic == :plain && !recursive && m < e
-          loop do
-            m2 = __find_dirsep__(c, m + 1, flags)
-            break unless m2 < e && __has_magic__(c, m + 1, m2, flags) == :plain
-            m = m2
-          end
-        end
-        nodes << [magic, c[p...m], nil]
-        if m < e
-          dirsep = true
-          p = m + 1
-        else
-          dirsep = false
-          p = m
-        end
-      end
-    end
-    nodes << [dirsep ? :match_dir : :match_all, nil, nil]
-    (nodes.size - 1).times { |i| nodes[i][2] = nodes[i + 1] }
-    nodes[0]
-  end
-
-  # The next `/` that ends a segment: not one in `[...]` or `{...}`, nor an
-  # escaped one.
-  def self.__find_dirsep__(c, p, flags)
-    escape = flags & File::FNM_NOESCAPE == 0
-    open = false
-    while p < c.size
-      ch = c[p]
-      p += 1
-      case ch
-      when "[", "{" then open = true
-      when "]", "}" then open = false
-      when "/" then return p - 1 unless open
-      when "\\"
-        if escape
-          return c.size if p >= c.size
-          p += 1
-        end
-      end
-    end
-    c.size
-  end
-
-  def self.__has_magic__(c, p, pend, flags)
-    escape = flags & File::FNM_NOESCAPE == 0
-    magical = false
-    while p < pend
-      ch = c[p]
-      p += 1
-      case ch
-      when "{" then return :brace
-      when "*", "?", "[" then magical = true
-      when "\\" then p += 1 if escape
-      end
-    end
-    magical ? :magical : :plain
+    pattern = pattern.byteslice(root, pattern.bytesize - root).force_encoding(encoding)
+    __glob_helper__(path, baselen, dirsep, :unknown, [pattern.__glob_cut__(flags)], flags, false, encoding, results)
   end
 
   # A segment list written back as a pattern, from `node` on, for a brace to
@@ -1631,45 +1366,54 @@ end
     out = nil
     until node.nil?
       part = case node[0]
-             when :recursive then ["*", "*"]
-             when :match_dir then []
+             when :recursive then "**"
+             when :match_dir then ""
              else node[1]
              end
       unless part.nil?
-        out = out.nil? ? part.dup : out + ["/"] + part
+        out = out.nil? ? part : out + "/" + part
       end
       node = node[2]
     end
-    out || []
-  end
-
-  def self.__glob_join__(path, dirsep, name)
-    dirsep ? path + "/" + name : path + name
+    out || ""
   end
 
   # `glob_helper`: what is at `path` against every segment list that has
   # reached it. `pathtype` is what is known of it, `:unknown` until it is
   # looked at; `skipdot` is set once a directory has been read, so `.` is
-  # offered only in the first.
+  # offered only in the first. A boot globs hundreds of times, so these walk
+  # with `while`, with no block to make.
   def self.__glob_helper__(path, baselen, dirsep, pathtype, lists, flags, skipdot, encoding, results)
     plain = magical = recursive = match_all = match_dir = brace = false
-    lists.each do |node|
-      if node[0] == :recursive
+    i = 0
+    while i < lists.size
+      node = lists[i]
+      i += 1
+      kind = node[0]
+      if kind == :recursive
         recursive = true
         node = node[2]
+        kind = node[0]
       end
-      case node[0]
-      when :plain then plain = true
-      when :brace then brace = true if !recursive || node[1].include?("/")
-      when :magical then magical = true
-      when :match_all then match_all = true
-      when :match_dir then match_dir = true
+      if kind == :plain
+        plain = true
+      elsif kind == :magical
+        magical = true
+      elsif kind == :match_all
+        match_all = true
+      elsif kind == :match_dir
+        match_dir = true
+      elsif !recursive || node[1].include?("/")
+        brace = true
       end
     end
 
     if brace
-      File.__brace_expand__(__join_pattern__(lists[0]), flags).each do |expanded|
-        list = __glob_make_pattern__(expanded, flags)
+      expanded = __join_pattern__(lists[0]).__brace_expand__(flags)
+      i = 0
+      while i < expanded.size
+        list = expanded[i].__glob_cut__(flags)
+        i += 1
         __glob_helper__(path, baselen, dirsep, pathtype, [list], flags, skipdot, encoding, results)
       end
       return
@@ -1680,111 +1424,111 @@ end
       if match_dir && (pathtype == :unknown || pathtype == :link)
         pathtype = __fs_kind__(path, true) || :noent
       end
-      results << __glob_result__(path, baselen, "") if match_all && pathtype != :noent
-      if match_dir && pathtype == :directory
-        results << __glob_result__(path, baselen, dirsep ? "/" : "")
-      end
+      results << __glob_result__(path, baselen, false) if match_all && pathtype != :noent
+      results << __glob_result__(path, baselen, dirsep) if match_dir && pathtype == :directory
     end
     return if pathtype == :noent
 
-    dotmatch = flags & File::FNM_DOTMATCH != 0
     if magical || recursive
-      names = __fs_children__(path.empty? ? "." : path)
-      # A directory that cannot be read has nothing in it to match.
-      return if Integer === names
-      names.unshift(+".")
-      names.sort!
-      names.each do |name|
-        # ponytail: on macOS a name read here is UTF-8 and is tagged with the
-        # pattern's encoding, where CRuby's glob converts the pattern to UTF-8
-        # first and each result back (`push_pattern`). The two agree for every
-        # ASCII name, and the path a name is joined to is converted when it is
-        # handed over (`rb_str_encode_ospath`); a non-ASCII name under a
-        # non-UTF-8 pattern needs CRuby's way.
-        name.force_encoding(encoding)
-        kind = :unknown
-        dotfile = 0
-        if name.start_with?(".")
-          dotfile = 1
-          if name == "."
-            # Not `.` while recursing, so as not to recurse forever.
-            next if recursive && !dotmatch
-            next if skipdot
-            dotfile = 2
-            kind = :directory
-          elsif name == ".."
-            next
-          end
-        end
-        buf = __glob_join__(path, dirsep, name)
-        # `**/` never descends into a dot directory unless FNM_DOTMATCH,
-        # nor into `.`, nor through a link.
-        descend = dotfile < (dotmatch ? 2 : 1)
-        kind = __fs_kind__(buf, false) || :noent if recursive && descend && kind == :unknown
-        chars = nil
-        next_lists = []
-        lists.each do |node|
-          if node[0] == :recursive
-            next_lists << node if descend && kind == :directory
-            node = node[2]
-          end
-          case node[0]
-          when :brace
-            chars ||= name.chars
-            if File.__brace_expand__(node[1], flags).any? { |one| File.__fnmatch__(one, chars, flags) }
-              next_lists << node[2]
-            end
-          when :plain, :magical
-            chars ||= name.chars
-            next_lists << node[2] if File.__fnmatch__(node[1], chars, flags)
-          end
-        end
-        next if next_lists.empty?
-        __glob_helper__(buf, baselen, true, kind, next_lists, flags, true, encoding, results)
-      end
+      __glob_directory__(path, baselen, dirsep, lists, recursive, flags, skipdot, encoding, results)
     elsif plain
-      escape = flags & File::FNM_NOESCAPE == 0
-      copy = lists.map { |node| node[0] == :plain ? node : nil }
-      copy.each_with_index do |node, i|
-        next if node.nil?
-        name = escape ? __remove_backslashes__(node[1]) : node[1]
-        next_lists = [node[2]]
-        (i + 1...copy.size).each do |j|
-          other = copy[j]
-          if !other.nil? && File.__fnmatch__(other[1], name, flags)
-            next_lists << other[2]
-            copy[j] = nil
-          end
-        end
-        buf = __glob_join__(path, dirsep, name.join.force_encoding(encoding))
-        __glob_helper__(buf, baselen, true, :unknown, next_lists, flags, skipdot, encoding, results)
-      end
+      __glob_plain__(path, baselen, dirsep, lists, flags, skipdot, encoding, results)
     end
   end
 
-  # A backslash keeps the character after it, and goes.
-  def self.__remove_backslashes__(chars)
-    out = []
-    i = 0
-    while i < chars.size
-      if chars[i] == "\\"
-        i += 1
-        break if i >= chars.size
-      end
-      out << chars[i]
-      i += 1
+  # `glob_helper` where a segment needs the names in the directory at `path`.
+  def self.__glob_directory__(path, baselen, dirsep, lists, recursive, flags, skipdot, encoding, results)
+    names = __fs_children__(path.empty? ? "." : path)
+    # A directory that cannot be read has nothing in it to match.
+    return if Integer === names
+    dotmatch = flags & File::FNM_DOTMATCH != 0
+    # `.` in its place among the names, which are sorted, but not while
+    # recursing, so as not to recurse forever.
+    unless skipdot || (recursive && !dotmatch)
+      at = 0
+      at += 1 while at < names.size && names[at].getbyte(0) < 46
+      names.insert(at, ".".byteslice(0, 1))
     end
-    out
+    prefix = dirsep ? path + "/" : path
+    at = 0
+    while at < names.size
+      # ponytail: on macOS a name read here is UTF-8 and is tagged with the
+      # pattern's encoding, where CRuby's glob converts the pattern to UTF-8
+      # first and each result back (`push_pattern`). The two agree for every
+      # ASCII name, and the path a name is joined to is converted when it is
+      # handed over (`rb_str_encode_ospath`); a non-ASCII name under a
+      # non-UTF-8 pattern needs CRuby's way.
+      name = names[at].force_encoding(encoding)
+      at += 1
+      kind = :unknown
+      buf = nil
+      # `**/` never descends into a dot directory unless FNM_DOTMATCH, nor
+      # into `.`, nor through a link.
+      descend = recursive
+      if descend && name.start_with?(".")
+        descend = dotmatch && name != "."
+      end
+      kind = :directory if !descend && name == "."
+      if descend
+        buf = prefix + name
+        kind = __fs_kind__(buf, false) || :noent
+      end
+      next_lists = nil
+      i = 0
+      while i < lists.size
+        node = lists[i]
+        i += 1
+        if node[0] == :recursive
+          (next_lists ||= []) << node if descend && kind == :directory
+          node = node[2]
+        end
+        type = node[0]
+        if type == :plain || type == :magical
+          (next_lists ||= []) << node[2] if node[1].__fnmatch__(name, flags)
+        elsif type == :brace
+          (next_lists ||= []) << node[2] if node[1].__fnmatch__(name, flags | File::FNM_EXTGLOB)
+        end
+      end
+      next if next_lists.nil?
+      __glob_helper__(buf || prefix + name, baselen, true, kind, next_lists, flags, true, encoding, results)
+    end
+  end
+
+  # `glob_helper` where every segment names what it wants.
+  def self.__glob_plain__(path, baselen, dirsep, lists, flags, skipdot, encoding, results)
+    prefix = dirsep ? path + "/" : path
+    lists = lists.dup if lists.size > 1
+    i = 0
+    while i < lists.size
+      node = lists[i]
+      i += 1
+      next if node.nil? || node[0] != :plain
+      next_lists = [node[2]]
+      j = i
+      while j < lists.size
+        other = lists[j]
+        if !other.nil? && other[0] == :plain && other[1].__fnmatch__(node[3], flags)
+          next_lists << other[2]
+          lists[j] = nil
+        end
+        j += 1
+      end
+      __glob_helper__(prefix + node[3], baselen, true, :unknown, next_lists, flags, skipdot, encoding, results)
+    end
   end
 
   # What a match answers: the path without `base:`, in the pattern's
   # encoding, as `push_pattern` makes it.
   # A `/` after the base is left out, but not the one a `**/` adds to the
   # base itself.
-  def self.__glob_result__(path, baselen, suffix)
-    sub = path.byteslice(baselen, path.bytesize - baselen)
-    sub = sub.byteslice(1, sub.bytesize - 1) if baselen > 0 && sub.start_with?("/")
-    __external_names__([sub + suffix])[0]
+  def self.__glob_result__(path, baselen, slash)
+    from = baselen
+    from += 1 if from > 0 && path.getbyte(from) == 47
+    sub = path.byteslice(from, path.bytesize - from)
+    sub += "/" if slash
+    # With no internal encoding a name stays as it is.
+    return sub if Encoding.default_internal.nil?
+    __external_names__([sub])[0]
   end
 
   # With no path, `HOME`, else `LOGDIR`, as `dir_s_chdir` reads them.
