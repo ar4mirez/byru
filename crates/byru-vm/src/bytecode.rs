@@ -109,6 +109,31 @@ pub enum Insn {
     /// `...` forwards the method's own rest parameter, which is always an
     /// `Array`, and gets none.
     SplatArray,
+    /// Convert the value of a multiple assignment to the `Array` it is cut
+    /// from (#131), when that may take Ruby: `rb_check_array_type`, which
+    /// CRuby's `expandarray` does itself and an instruction here cannot, since
+    /// it may call a method.
+    ///
+    /// An `Array`, a subclass's too, is left alone. So is an object with no
+    /// `to_ary` and nothing else to ask, which [`Insn::ExpandArray`] takes as
+    /// an `Array` of itself. Anything else is sent to
+    /// `Array.__masgn_array__`, whose answer is always an `Array`.
+    MasgnArray,
+    /// Pop the value of a multiple assignment and push one value for each of
+    /// its targets, the first target's on top (#131): `before` targets, then
+    /// a new `Array` of what is between when `rest`, then `after` targets. A
+    /// missing value is `nil`. Any value but an `Array` counts as an `Array`
+    /// of itself: [`Insn::MasgnArray`] has asked it.
+    ///
+    /// CRuby's `expandarray`, for the targets on both sides of a splat at
+    /// once. It reads the elements themselves and calls nothing, so a
+    /// redefined `Array#[]` changes nothing; and every element is read before
+    /// a target is written, so a target may change the `Array`.
+    ExpandArray {
+        before: u32,
+        rest: bool,
+        after: u32,
+    },
     /// The first instruction of [`Iseq::spread`]: ask the object the frame was
     /// given what it spreads as, with `Array.__check_array__`, which is CRuby's
     /// `rb_check_array_type`. Pushes an `Array`, or `nil` to bind it whole.

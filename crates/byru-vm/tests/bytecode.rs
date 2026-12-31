@@ -271,6 +271,65 @@ fn a_written_splat_is_converted_where_it_is_written() {
     assert_eq!(conversions("def f(...) = p(...)"), 0);
 }
 
+/// A multiple assignment is a cut of its value (#131), with no call, and
+/// copies the value only when something reads it.
+///
+/// An `Array` literal needs no asking whether it is an `Array`; anything else
+/// is asked, a nested group's value too. A bare `*` makes no `Array`.
+#[test]
+fn a_multiple_assignment_is_cut_by_one_instruction() {
+    let cuts = |source: &str| -> Vec<Insn> {
+        let program = iseq(source);
+        let body = &program.children[0];
+        body.insns
+            .iter()
+            .map(|insn| insn.head())
+            .filter(|insn| {
+                matches!(
+                    insn,
+                    Insn::MasgnArray | Insn::ExpandArray { .. } | Insn::Dup | Insn::Send(_)
+                )
+            })
+            .collect()
+    };
+    let expand = |before, rest, after| Insn::ExpandArray {
+        before,
+        rest,
+        after,
+    };
+
+    assert_eq!(
+        cuts("def m(x); a, b = x; 1; end"),
+        [Insn::MasgnArray, expand(2, false, 0)]
+    );
+    assert_eq!(
+        cuts("def m(x); a, b = x; end"),
+        [Insn::Dup, Insn::MasgnArray, expand(2, false, 0)]
+    );
+    assert_eq!(
+        cuts("def m(x); a, *b, c = [x]; 1; end"),
+        [expand(1, true, 1)]
+    );
+    assert_eq!(
+        cuts("def m(x); a, * = x; b, = x; 1; end"),
+        [
+            Insn::MasgnArray,
+            expand(1, false, 0),
+            Insn::MasgnArray,
+            expand(1, false, 0)
+        ]
+    );
+    assert_eq!(
+        cuts("def m((a, (b, c))); 1; end"),
+        [
+            Insn::MasgnArray,
+            expand(2, false, 0),
+            Insn::MasgnArray,
+            expand(2, false, 0)
+        ]
+    );
+}
+
 /// Superinstructions (#746, #750) are written over a finished body: the
 /// first instruction of a run is replaced, and the run's own instructions stay
 /// after it, so a body read instruction by instruction through

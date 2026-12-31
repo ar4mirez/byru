@@ -79,6 +79,29 @@ fn a_block_asks_to_ary_in_a_ractor() {
     prints_what_ruby_does_compiled("block_to_ary_ractor");
 }
 
+/// Statements, nested groups, bracketed parameters and `for` (#131): how many
+/// values, the order of what runs, every kind of target, `to_ary`, and an
+/// Array its own setter changes.
+#[test]
+fn a_multiple_assignment_does_what_ruby_does() {
+    prints_what_ruby_does("multiple_assignment");
+    prints_what_ruby_does_compiled("multiple_assignment");
+}
+
+/// It calls no method of `Array`, so redefining them changes nothing.
+#[test]
+fn a_multiple_assignment_calls_no_method_of_array() {
+    prints_what_ruby_does("multiple_assignment_redefined");
+    prints_what_ruby_does_compiled("multiple_assignment_redefined");
+}
+
+/// With a collection at every allocation while it does.
+#[test]
+fn a_multiple_assignment_keeps_its_values() {
+    prints_what_ruby_does("multiple_assignment_gc");
+    prints_what_ruby_does_compiled("multiple_assignment_gc");
+}
+
 /// `$~` and what is read off it, in methods, blocks, closures, `eval` strings
 /// and bindings, with other methods matching in between.
 #[test]

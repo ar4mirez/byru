@@ -1,0 +1,188 @@
+-- how many
+exact: [1, 2]
+few: [1, 2, nil]
+many: [1, 2]
+empty: [nil, nil]
+empty variable: [nil, nil]
+ten: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+trailing comma: 1
+trailing comma, none: nil
+splat last: [1, [2, 3, 4, 5]]
+splat first: [[1, 2, 3, 4], 5]
+splat middle: [1, [2, 3, 4], 5]
+splat only: [[1, 2, 3, 4, 5], false]
+splat of one: [5]
+splat of nil: [nil]
+splat short: [[], 1, nil]
+splat short both sides: [1, 2, [], 3, nil]
+splat short, two after: [1, [], 2, nil]
+splat none after: [1, nil, []]
+bare splat: 1
+bare splat first: 5
+bare splat middle: [1, 5]
+bare splat alone: [1, 2, 3, 4, 5]
+bare splat short: [1, 2, nil]
+nil: [nil, nil]
+integer: [5, nil]
+string: ["xy", nil]
+hash: [{a: 1, b: 2}, nil]
+range: [1..2, nil]
+splat of a range: [1, 2]
+splat of a hash: [[:a, 1], [:b, 2]]
+literal with splat: [0, 1, 2]
+literal, more values: [1, 2] log [1, 2, 3]
+literal, fewer values: [1, 2, nil] log [1, 2]
+-- nested
+nested: [1, 2, 3, 4]
+nested few: [1, 2, nil, nil]
+nested no array: [1, 2, nil, 3]
+nested splats: [1, 2, [3, 4], [5, 6]]
+nested splat middle: [1, [2, 3], 4, [5, 6], 7, 8]
+nested deep: [1, 2, 3, 4, [5, 6], 7]
+nested alone: [1, 2]
+nested twice: [1, 2]
+-- the value of the expression
+array: true
+literal: [1, 2]
+integer: 5
+nil: nil
+chained: [[2, 3, 4], 2, 3, 2, 3]
+splat: true
+last in a method: [7, 8]
+as an argument: [[1, 2], 1, 2]
+in a condition: :no
+in a condition, array: :yes
+-- order
+receivers, indexes, value, writes: [1, 2, 3] log [:r1, :i1, :s1, :r2, :i2, :i3, :v, [:r, [:i1], 1], [:s, :a, 2], [:r, [:i2, :i3], 3]]
+nested order: [1, [2, 3], 4] log [:x, :y, :z, :w, :v, [:r, [0], 1], [:r, :a, 2], [:r, [1], 3], [:r, :b, 4]]
+splat order: [1, 2, 3, 4] log [:x, :y, :z, :v, [:r, [0], 1], [:r, :a, [2, 3]], [:r, :b, 4]]
+literal order: [:v1, :v2] log [:x, :i, :y, :v1, :v2, [:r, [:i], :v1], [:r, :a, :v2]]
+index splat: [5, 6] log [[:s, [1, 2], 5], [:s, [0, 1, 2], 6]]
+safe navigation: :syntax
+-- kinds of target
+constants: [1, 2]
+scoped constants: [3, 4]
+scoped constants order: [5, 6] log [:m, :n, :v]
+top constants: [7, 8]
+scoped constant in a group: [1, 3, 2, 4]
+scoped constant with a splat: [1, 4, [2, 3]]
+scoped constant, no module: TypeError: 5 is not a class/module
+globals: [1, 2]
+instance variables: [1, 2]
+class variables: [1, [2, 3]]
+mixed: [1, 2, 3, [0, 4], [5, 6]]
+last match: [nil, 1]
+last match refused: TypeError: wrong argument type Integer (expected MatchData)
+frozen receiver: FrozenError: can't modify frozen Object: frozen one
+private setter: [1, 2]
+missing setter: NoMethodError: undefined method 'nope=' for an instance of Object
+-- one variable twice, and its own source
+same local: 2
+same local, literal: 2
+underscore: [2, 3]
+same in a group: [4, 3]
+swap: [2, 1]
+rotate: [2, 3, 1]
+source is a target: 1
+source is a target, second: [2, 1]
+source is an index target: [3, 2, 1]
+source is an index target with a splat: [1, [2, 3], 3]
+nested source: [[1, 1], 2, 3]
+-- an Array its own setter changes
+cleared: [2, 3, []] log [[:x, 1]]
+cleared, splat: [[2, 3], []] log [[:x, 1]]
+grown: [nil, nil, [1, :late]] log [[:y, 1]]
+inner cleared before it is reached: [nil, nil, [1, []]] log [[:x, 1]]
+index writes the source: [2, 3, [1, 1, 3]]
+-- to_ary
+array: [1, 2] log [:to_ary]
+array, value: true log [:to_ary]
+nil: [true, nil] log [:to_ary]
+wrong: TypeError: can't convert Answers into Array (Answers#to_ary gives Integer) log [:to_ary]
+false: TypeError: can't convert Answers into Array (Answers#to_ary gives FalseClass) log [:to_ary]
+subclass: [1, 2] log [:to_ary]
+splat: [1, [2, 3]] log [:to_ary]
+splat only: [1, 2, 3] log [:to_ary]
+nested: [1, 2, 3] log [:to_ary]
+nested after a write: [2, 3] log [[:s, :a, 1], :to_ary, [:s, :b, 4]]
+raises: RuntimeError: no
+raises, rescued around the value: RuntimeError: late
+raises, rescued around the statement: "late"
+raises, after an ensure: RuntimeError: late log [:ensure]
+private: [1, 2]
+method_missing: [:to_ary, 2] log [:to_ary]
+method_missing, respond_to_missing? false: [true, nil] log [[:to_ary, true]]
+to_a is not asked: [true, nil]
+throws: :thrown
+BasicObject: [true, nil]
+the class of a class: [String, nil]
+a class with to_ary: [1, 2]
+fiber: [1, [9, 2]]
+added later: [[[true, nil], [false, :now]], 1, :now]
+-- subclasses and redefined methods
+subclass: [1, 2]
+subclass splat: [1, [2, 3], Array, 4]
+subclass splat only: [[1, 2], Array]
+subclass nested: [1, 2, [3, 4], Array]
+singleton: [1, 2]
+extended: [1, [2], Array]
+-- the splat's Array
+new: [1, 2, 3]
+new, after one: [[1, 2, 3], [9, 3, 4]]
+source changed after: [[9, 3], [2, 3]]
+frozen source: [1, [2, 3], false]
+shifted source: [1, [2], 3]
+shared source: [6, 7, 33, 40]
+long: [1, 9999, 50004999, 9999, 10000]
+constant literal: [[2, 3, 1], [2, 3, 1]]
+-- parameters
+each_with_index: [[1, 2, 0], [3, 4, 1]]
+each_with_object: [1, :a, 2, :b]
+inject: 3
+splat in brackets: [1, [2, 3], 4]
+splat first in brackets: [[1, 2], 3, 4]
+bare splat in brackets: [1, 4]
+deep: [1, 2, 3, 4, 5]
+too few in brackets: [1, nil, 4]
+nil in brackets: [nil, nil, 4]
+alone in brackets: [1, 2]
+with everything: [[1, 2, 3, [4], 5, [6], 0, {}, nil], [1, 2, 0, [], 5, [6], 7, {z: 8}, nil], [1, 2, 0, [], 3, [4], 0, {}, nil]]
+lambda: [[1, 2, 3], [1, nil, 2]]
+lambda arity: ArgumentError: wrong number of arguments (given 1, expected 2)
+lambda with to_ary: [1, 2] log [:to_ary]
+method: [[1, 2, 0, [], 3, 4, 0], [1, 2, 5, [6], 3, 4, 7]]
+method, to_ary raising: RuntimeError: param
+default reads a bracket: 2
+block-local: 5
+parameters: [[:req], [:opt, :c], [:rest, :d], [:req], [:key, :k]]
+-- for
+two: [[[1, 2], [3, nil], [4, nil], [nil, nil]], nil, nil]
+splat: [[1, [2, 3]], [3, []]]
+nested: [[1, 2, 3]]
+other targets: [3, [0, 4]]
+hash: [[:a, 1], [:b, 2]]
+to_ary: [[1, 2]] log [:to_ary]
+-- closures, binding, eval
+closure: [1, 2]
+written from a block: [1, 2, [3]]
+from two blocks out: [1, 5]
+binding: [3, 4]
+binding writes: [2, 1]
+eval: [1, [2, 3]]
+instance_eval: [1, 2]
+define_method: [1, 2, 3]
+-- part-way
+raise: [1, 0, "stopped at 3"] log [[:ok, 2]]
+throw: [1, 0, 2]
+raise in a group: [1, 0]
+ensure: RuntimeError: stopped at 2 log [[:ensure, 1]]
+break in the value: :broke
+next in the value: [2, 4]
+break from a loop: [2, 2]
+value raises: RuntimeError: value log [:i]
+modifier rescue: [1, 2]
+many in a loop: 12527500
+-- wide
+wide: [0, 127, 128, 299]
+wide, few values: [1, nil, nil]
+wide splat: [0, 100, 1, 101, 399]

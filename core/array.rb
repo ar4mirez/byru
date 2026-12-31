@@ -327,7 +327,8 @@ class Array
     count
   end
 
-  # The right-hand side of a multiple assignment, as an Array (#154).
+  # The right-hand side of a multiple assignment, as an Array (#154), for a
+  # value that may answer `to_ary`: the VM takes any other as it is.
   #
   # Ruby converts with `to_ary`, not `to_a`: an object that defines only `to_a`
   # is *not* spread, it becomes the single value. Anything without `to_ary` is
@@ -335,41 +336,6 @@ class Array
   def self.__masgn_array__(value)
     # A private `to_ary` counts, and one that answers nil declines.
     __check_array__(value) || [value]
-  end
-
-  # Cut this array into one value per assignment target (#154).
-  #
-  # `befores` targets before the splat, `rest` whether there is one, `afters`
-  # targets after it. The answer always has `befores + (rest ? 1 : 0) + afters`
-  # entries, padded with nil, so the compiler can index it by target position
-  # without knowing how long the right-hand side turned out to be.
-  def __masgn_spread__(befores, rest, afters)
-    out = []
-    i = 0
-    while i < befores
-      out.push(__aref__(i))
-      i = i + 1
-    end
-    # Where the targets after the splat start. When the right-hand side is
-    # shorter than the target list they fill from here rather than from the
-    # end, which is why `*a, b, c = [1]` leaves b as 1 and c as nil.
-    stop = __size__ - afters
-    stop = befores if stop < befores
-    if rest
-      middle = []
-      j = befores
-      while j < stop
-        middle.push(__aref__(j))
-        j = j + 1
-      end
-      out.push(middle)
-    end
-    k = 0
-    while k < afters
-      out.push(__aref__(stop + k))
-      k = k + 1
-    end
-    out
   end
 
   def __take__(from, wanted)
