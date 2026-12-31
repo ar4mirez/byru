@@ -20,6 +20,10 @@
 # To add a row, write its snippet under the section of its class, `== Hash`, and
 # generate. `crates/byru-vm/tests/fixtures/overrides.rb` says what a snippet
 # may use and does the measuring, on both engines.
+#
+# CRuby seeds its hashes at random and asks `eql?` of two unequal keys only when
+# a byte of theirs collides. A row that puts an `s`, `h` or `a` key beside a
+# different one, and has no equal pair to call it anyway, fails now and then.
 
 require_relative "../crates/byru-vm/tests/fixtures/overrides"
 

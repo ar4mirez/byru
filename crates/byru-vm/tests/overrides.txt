@@ -28,7 +28,7 @@ r[:a]  #=> r.[] | Integer 2
 r[:zz]  #=> r.[] r.default | NilClass nil
 r[:z] = 1  #=> r.[]= | Integer 1
 r[:a] = 1  #=> r.[]= | Integer 1
-r[s("k")] = 1  #=> r.[]= | Integer 1
+rh({})[s("k")] = 1  #=> r.[]= | Integer 1
 r.any?  #=> r.any? | TrueClass true
 r.any? { |k, v| false }  #=> r.any? | FalseClass false
 r.any?([:a, 2])  #=> r.any? | TrueClass true
@@ -237,7 +237,7 @@ r == Object.new  #=> r.== | FalseClass false
 rh({a: h(b: 1)}) == {a: {b: 1}}  #=> r.== a.== | TrueClass true
 rh({a: h(b: 1)}).eql?({a: {b: 1}})  #=> r.eql? a.eql? | TrueClass true
 rh({a: h(b: 1)}).dig(:a)  #=> r.dig | AH {b: 1}
-r.store(s("k"), 1)  #=> r.store | Integer 1
+rh({}).store(s("k"), 1)  #=> r.store | Integer 1
 RH.new(capacity: 5)  #=> r.initialize | RH {}
 RH[r]  #=> | RH {b: 1, a: 2, c: 3}
 Hash.ruby2_keywords_hash(r)  #=> | RH {b: 1, a: 2, c: 3}
@@ -1261,7 +1261,7 @@ x, *y = r; y  #=> | Array [1, 2, 1]
 Hash[ra([[1, 2]])]  #=> r.respond_to? r.respond_to_missing? | Hash {1 => 2}
 [r].transpose  #=> | Array [[3], [1], [2], [1]]
 ra([s("b"), s("a")]).sort  #=> r.sort a.<=> | Array ["a", "b"]
-ra([s("b"), s("a")]).uniq  #=> r.uniq | Array ["b", "a"]
+ra([s("b"), s("b")]).uniq  #=> r.uniq a.eql? | Array ["b"]
 ra([s("b"), s("a")]) - [s("a")]  #=> r.- a.eql? | Array ["b"]
 ra([s("b"), s("a")]).max  #=> r.max a.<=> | AS "b"
 ra([s("b"), s("a")]).join  #=> r.join | String "ba"

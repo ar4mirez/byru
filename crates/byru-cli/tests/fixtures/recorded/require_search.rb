@@ -4,10 +4,13 @@
 # time, since the VM searches the first kind in one step (#131).
 require "tmpdir"
 require "fileutils"
+require "rbconfig"
 
 $root = File.realpath(Dir.mktmpdir("require-search"))
 at_exit { FileUtils.remove_entry($root) }
 $VERBOSE = nil
+# What `require "a.so"` looks for on disk: `.bundle` on macOS. Shown as `.so`.
+NATIVE = ".#{RbConfig::CONFIG["DLEXT"]}"
 
 def file(path, body = "")
   full = File.join($root, path)
@@ -22,7 +25,7 @@ def short(text) = text.to_s.gsub($root, "").sub(/(.)\1{99,}/) { "#{$1}*#{$&.size
 def ask(how = :require, name)
   $ran = []
   answer = begin
-    how == :resolve ? $LOAD_PATH.resolve_feature_path(name)&.map { |x| short(x) } : __send__(how, name)
+    how == :resolve ? $LOAD_PATH.resolve_feature_path(name)&.map { |x| short(x).sub(/#{Regexp.escape(NATIVE)}\z/, ".so") } : __send__(how, name)
   rescue LoadError => e
     [e.class, short(e.message.b), short(e.path.to_s.b), e.path.equal?(name)]
   rescue StandardError => e
@@ -60,7 +63,7 @@ def part(name, dirs = %w[one two three])
 end
 
 part "order" do |at, one, two, three|
-  file("#{at}/three/a.rb"); file("#{at}/one/a.so"); file("#{at}/two/a.so")
+  file("#{at}/three/a.rb"); file("#{at}/one/a#{NATIVE}"); file("#{at}/two/a#{NATIVE}")
   file("#{at}/two/b.rb"); file("#{at}/three/b.rb")
   file("#{at}/two/deep/c.rb"); file("#{at}/one/deep.rb")
   show ".rb before others everywhere", "a", "a.rb", "a"
@@ -185,9 +188,9 @@ part "features" do |at, one, two, three|
   file("#{at}/one/a.rb"); file("#{at}/two/a.rb"); file("#{at}/one/b/a.rb"); file("#{at}/one/s.rb")
   $LOADED_FEATURES << "#{two}/a.rb"
   show "listed under a later entry", "a", "a.rb", "b/a", "#{one}/a"
-  $LOADED_FEATURES << "s.so" << "bare" << "#{one}/noext" << "#{two}/lib.so" << "#{one}/deep/lib.o"
+  $LOADED_FEATURES << "s.so" << "bare" << "#{one}/noext" << "#{two}/lib#{NATIVE}" << "#{one}/deep/lib.o"
   show "a shared object listed", "s", "s.so", "s.rb", "s"
-  show "listed bare", "bare", "bare.rb", "noext", "lib", "lib.so", "deep/lib", "deep/lib.so"
+  show "listed bare", "bare", "bare.rb", "noext", "lib", "lib#{NATIVE}", "deep/lib", "deep/lib.so"
   $LOADED_FEATURES << "é.rb" << "#{one}/x.y.rb" << "x.y"
   show "dotted", "x.y", "x", "x.y.rb", "é"
   file("#{at}/two/v.1.rb")
