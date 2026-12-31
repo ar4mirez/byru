@@ -717,9 +717,10 @@ pub struct Classes {
     /// Whether `Integer`'s and `Float`'s operators are still the VM's own, which
     /// is the question an operator instruction asks before it answers without
     /// dispatching (#239), whether `String`'s and `Array`'s comparisons are
-    /// still the core library's, which it asks too (#130), and whether
+    /// still the core library's, which it asks too (#130), whether
     /// `NilClass#nil?` is, which a call asks before it answers `nil.nil?`
-    /// without a frame (#751). See [`Classes::operator_is_native`] and
+    /// without a frame (#751), and whether the methods a `Hash`'s look-up and
+    /// store stand in for are (#131). See [`Classes::operator_is_native`] and
     /// [`Classes::fresh_nil_p`].
     operator_guards: [OperatorGuard; 6],
     /// The methods of `core/hash.rb` a call site answers without a frame
@@ -931,7 +932,8 @@ impl Classes {
     /// instances an operator instruction answers for without a send. It is
     /// [`NIL_P_GUARD`] for `NilClass`, whose `nil?` is the one name sealed
     /// there, as `op` 0, and whose body is Ruby's rather than a primitive, and
-    /// [`STRING_GUARD`] and [`ARRAY_GUARD`] for those two's comparisons.
+    /// [`STRING_GUARD`], [`ARRAY_GUARD`] and [`HASH_GUARD`] for those
+    /// classes' methods, the ones `hash.rs` answers for (#131) among them.
     /// `owner` is where the method is: `class`, or what `class` has it from.
     pub fn seal_operator(
         &mut self,

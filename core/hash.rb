@@ -276,9 +276,9 @@ class Hash
   # candidate must have the same hash code *and* be `eql?` — asked of the key
   # being looked up — or be the very same object. `1` and `1.0` stay distinct
   # keys because they are `==` but not `eql?`, and a key class whose `hash`
-  # disagrees with its `eql?` is not found, as in Ruby. Every lookup here goes
-  # through this one method, so `[]`, `[]=`, `key?`, `fetch` and `delete` all
-  # agree by construction.
+  # disagrees with its `eql?` is not found, as in Ruby. Every lookup here is
+  # the same walk, `__seek__` and then `__find__`, so `[]`, `[]=`, `key?`,
+  # `fetch` and `delete` all agree by construction.
   #
   # A key's code is taken when it is stored, in `@__hashes__` beside
   # `@__pairs__`, so a key mutated afterwards is not found until `rehash` — which

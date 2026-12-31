@@ -9217,8 +9217,8 @@ fn bind_keywords(
 /// three ivars `core/hash.rb` reads. The binder cannot send `Hash.[]`, and a
 /// Hash is only these ivars, so it writes them.
 ///
-// ponytail: the second place outside `core/hash.rb` that knows the
-// representation, beside `hash_pairs`. It writes `@__pairs__` alone, which
+// ponytail: one of the places outside `core/hash.rb` that know the
+// representation, which that file's own note lists. It writes `@__pairs__` alone, which
 // is the truth there: the codes and the index over them (#729) are built
 // from it on first use. Both move behind a primitive if the pairs ever stop
 // being the whole of a Hash.
@@ -11143,7 +11143,9 @@ const OPTIMISED_METHODS: &[(Builtin, &[&str])] = &[
 /// `NilClass#nil?` is sealed here too, the body `core/nil_class.rb` defined,
 /// so that a call answers `nil.nil?` without a frame while a lookup still
 /// finds it (see [`nil_answers_nil_p`]). So are the comparisons the operator
-/// instructions answer for a String and an Array, and the `!=` of a number.
+/// instructions answer for a String and an Array, the `!=` of a number, and
+/// the methods `hash.rs` answers for; and the bodies of the `Hash` methods it
+/// has a shortcut for are remembered (#131).
 pub fn watch_optimised(scope: &mut HandleScope<'_>) {
     let methods: Vec<(ClassId, SymbolId)> = OPTIMISED_METHODS
         .iter()
