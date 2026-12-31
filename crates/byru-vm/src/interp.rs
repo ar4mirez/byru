@@ -11508,9 +11508,9 @@ pub fn watch_optimised(scope: &mut HandleScope<'_>) {
             Some((method.body, Native::Hash(op)))
         })
         .collect::<Vec<_>>();
-    let of_string = string_calls::SHORTCUTS
-        .iter()
-        .filter_map(|&(name, op)| {
+    let of_string = string_calls::shortcuts(scope)
+        .into_iter()
+        .filter_map(|(name, op)| {
             let method = scope.lookup_method(string, crate::shared::symbols::intern(name))?;
             Some((method.body, Native::StrCall(op)))
         })

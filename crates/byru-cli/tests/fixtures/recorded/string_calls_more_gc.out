@@ -1,0 +1,48 @@
+["a", "é", " ", "a", "é", " ", "a", "é", " ", "a", "é", " ", "a", "é", " ", "a", "é", " ", "a", "é", " ", "a", "é", " ", "a", "é", " "]
+"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+[4, 58, 58]
+["éééééééééééééééééééééééééééééé", false, 30]
+"\"\\\#{\\u00E9}\\n\\x01\\\#{\\u00E9}\\n\\x01\\\#{\\u00E9}\\n\\x01\\\#{\\u00E9}\\n\\x01\\\#{\\u00E9}\\n\\x01\""
+60
+60
+756
+"-é-a-é-a-é-a-é-a-"
+["a_Bc_Da_Bc_Da_Bc_D", 11, "aBcDaBcDaBc"]
+["a", "é", " ", "a", "é", " ", "a", "é", " ", "a", "é", " ", "a", "é", " ", "a", "é", " ", "a", "é", " ", "a", "é", " ", "a", "é", " "]
+"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+[4, 58, 58]
+["éééééééééééééééééééééééééééééé", false, 30]
+"\"\\\#{\\u00E9}\\n\\x01\\\#{\\u00E9}\\n\\x01\\\#{\\u00E9}\\n\\x01\\\#{\\u00E9}\\n\\x01\\\#{\\u00E9}\\n\\x01\""
+60
+60
+756
+"-é-a-é-a-é-a-é-a-"
+["a_Bc_Da_Bc_Da_Bc_D", 11, "aBcDaBcDaBc"]
+["a", "é", " ", "a", "é", " ", "a", "é", " ", "a", "é", " ", "a", "é", " ", "a", "é", " ", "a", "é", " ", "a", "é", " ", "a", "é", " "]
+"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+[4, 58, 58]
+["éééééééééééééééééééééééééééééé", false, 30]
+"\"\\\#{\\u00E9}\\n\\x01\\\#{\\u00E9}\\n\\x01\\\#{\\u00E9}\\n\\x01\\\#{\\u00E9}\\n\\x01\\\#{\\u00E9}\\n\\x01\""
+60
+60
+756
+"-é-a-é-a-é-a-é-a-"
+["a_Bc_Da_Bc_Da_Bc_D", 11, "aBcDaBcDaBc"]
+FrozenError: can't modify frozen String: " a" ["29:in 'String#strip!'", "29:in 'Object#failing'"]
+FrozenError: can't modify frozen String: " a" ["29:in 'String#strip!'", "29:in 'Object#failing'"]
+Encoding::CompatibilityError: invalid byte sequence in UTF-8 ["30:in 'String#rstrip'", "30:in 'Object#failing'"]
+Encoding::CompatibilityError: invalid byte sequence in UTF-8 ["30:in 'String#rstrip'", "30:in 'Object#failing'"]
+FrozenError: can't modify frozen String: "a" ["31:in 'String#force_encoding'", "31:in 'Object#failing'"]
+FrozenError: can't modify frozen String: "a" ["31:in 'String#force_encoding'", "31:in 'Object#failing'"]
+ArgumentError: unknown encoding name - nope ["32:in 'String#force_encoding'", "32:in 'Object#failing'"]
+ArgumentError: unknown encoding name - nope ["32:in 'String#force_encoding'", "32:in 'Object#failing'"]
+FrozenError: can't modify frozen String: "a" ["33:in 'String#gsub!'", "33:in 'Object#failing'"]
+FrozenError: can't modify frozen String: "a" ["33:in 'String#gsub!'", "33:in 'Object#failing'"]
+Encoding::CompatibilityError: incompatible character encodings: ISO-8859-1 and UTF-8 ["34:in 'String#gsub'", "34:in 'Object#failing'"]
+Encoding::CompatibilityError: incompatible character encodings: ISO-8859-1 and UTF-8 ["34:in 'String#gsub'", "34:in 'Object#failing'"]
+["a", ["a", " "], "\"a \"", "a ", "-a- -"]
+["b", [" ", "b"], "\" b\"", " b", "- -b-"]
+SystemStackError
+["c", [" ", "c", " "], "\" c \"", " c ", "- -c- -"]
+["é", [" ", "é", " "], "\" \\u00E9 \"", " \xC3\xA9 ", "a_B", 1]
+[["a0a0B"], ["a1a1B"], ["a2a2B"], ["a3a3B"]]

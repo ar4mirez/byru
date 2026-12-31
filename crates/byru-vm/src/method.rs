@@ -19,6 +19,7 @@
 use std::sync::Arc;
 
 use crate::bytecode::Iseq;
+use crate::class::ClassId;
 use crate::value::{SymbolId, SymbolSet, Value};
 
 /// Which of `Module`'s four class-variable reflection methods is being run.
@@ -2016,6 +2017,15 @@ pub enum StrCall {
         bang: bool,
         quiet: bool,
     },
+    /// `String#strip`, and with one side `#lstrip` or `#rstrip`, without
+    /// selectors; with `bang` the forms that change the receiver.
+    Strip { left: bool, right: bool, bang: bool },
+    /// `String#chars` without a block.
+    Chars,
+    /// `String#dump`.
+    Dump,
+    /// `String#force_encoding`, with the class `Encoding`.
+    ForceEncoding(ClassId),
 }
 
 /// What a [`Native::Hash`] does.

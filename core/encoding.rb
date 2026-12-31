@@ -131,6 +131,7 @@ class Encoding
       return found unless found.nil?
       raise ArgumentError, "unknown encoding name - #{name}"
     end
+    alias __find__ find
 
     # Every table name, ASCII-upcased, to its encoding; built on first use.
     def __by_name__

@@ -1,0 +1,1403 @@
+-- "":UTF-8
+strip: "":UTF-8
+lstrip: "":UTF-8
+rstrip: "":UTF-8
+chars: []
+dump: "\"\"":UTF-8
+strip!: [nil, "":UTF-8]
+lstrip!: [nil, "":UTF-8]
+rstrip!: [nil, "":UTF-8]
+-- " ":UTF-8
+strip: "":UTF-8
+lstrip: "":UTF-8
+rstrip: "":UTF-8
+chars: [" ":UTF-8]
+dump: "\" \"":UTF-8
+strip!: ["":UTF-8, "":UTF-8]
+lstrip!: ["":UTF-8, "":UTF-8]
+rstrip!: ["":UTF-8, "":UTF-8]
+-- "abc":UTF-8
+strip: "abc":UTF-8
+lstrip: "abc":UTF-8
+rstrip: "abc":UTF-8
+chars: ["a":UTF-8, "b":UTF-8, "c":UTF-8]
+dump: "\"abc\"":UTF-8
+strip!: [nil, "abc":UTF-8]
+lstrip!: [nil, "abc":UTF-8]
+rstrip!: [nil, "abc":UTF-8]
+-- " abc ":UTF-8
+strip: "abc":UTF-8
+lstrip: "abc ":UTF-8
+rstrip: " abc":UTF-8
+chars: [" ":UTF-8, "a":UTF-8, "b":UTF-8, "c":UTF-8, " ":UTF-8]
+dump: "\" abc \"":UTF-8
+strip!: ["abc":UTF-8, "abc":UTF-8]
+lstrip!: ["abc ":UTF-8, "abc ":UTF-8]
+rstrip!: [" abc":UTF-8, " abc":UTF-8]
+-- "\t\n\v\f\r \x00abc\x00 \t":UTF-8
+strip: "abc":UTF-8
+lstrip: "abc\x00 \t":UTF-8
+rstrip: "\t\n\v\f\r \x00abc":UTF-8
+chars: ["\t":UTF-8, "\n":UTF-8, "\v":UTF-8, "\f":UTF-8, "\r":UTF-8, " ":UTF-8, "\x00":UTF-8, "a":UTF-8, "b":UTF-8, "c":UTF-8, "\x00":UTF-8, " ":UTF-8, "\t":UTF-8]
+dump: "\"\\t\\n\\v\\f\\r \\x00abc\\x00 \\t\"":UTF-8
+strip!: ["abc":UTF-8, "abc":UTF-8]
+lstrip!: ["abc\x00 \t":UTF-8, "abc\x00 \t":UTF-8]
+rstrip!: ["\t\n\v\f\r \x00abc":UTF-8, "\t\n\v\f\r \x00abc":UTF-8]
+-- "a b":UTF-8
+strip: "a b":UTF-8
+lstrip: "a b":UTF-8
+rstrip: "a b":UTF-8
+chars: ["a":UTF-8, " ":UTF-8, "b":UTF-8]
+dump: "\"a b\"":UTF-8
+strip!: [nil, "a b":UTF-8]
+lstrip!: [nil, "a b":UTF-8]
+rstrip!: [nil, "a b":UTF-8]
+-- "  \xC3\xA9 ":UTF-8
+strip: "\xC3\xA9":UTF-8
+lstrip: "\xC3\xA9 ":UTF-8
+rstrip: "  \xC3\xA9":UTF-8
+chars: [" ":UTF-8, " ":UTF-8, "\xC3\xA9":UTF-8, " ":UTF-8]
+dump: "\"  \\u00E9 \"":UTF-8
+strip!: ["\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8]
+lstrip!: ["\xC3\xA9 ":UTF-8, "\xC3\xA9 ":UTF-8]
+rstrip!: ["  \xC3\xA9":UTF-8, "  \xC3\xA9":UTF-8]
+-- " \xE6\x97\xA5\xE6\x9C\xAC \xE8\xAA\x9E ":UTF-8
+strip: "\xE6\x97\xA5\xE6\x9C\xAC \xE8\xAA\x9E":UTF-8
+lstrip: "\xE6\x97\xA5\xE6\x9C\xAC \xE8\xAA\x9E ":UTF-8
+rstrip: " \xE6\x97\xA5\xE6\x9C\xAC \xE8\xAA\x9E":UTF-8
+chars: [" ":UTF-8, "\xE6\x97\xA5":UTF-8, "\xE6\x9C\xAC":UTF-8, " ":UTF-8, "\xE8\xAA\x9E":UTF-8, " ":UTF-8]
+dump: "\" \\u65E5\\u672C \\u8A9E \"":UTF-8
+strip!: ["\xE6\x97\xA5\xE6\x9C\xAC \xE8\xAA\x9E":UTF-8, "\xE6\x97\xA5\xE6\x9C\xAC \xE8\xAA\x9E":UTF-8]
+lstrip!: ["\xE6\x97\xA5\xE6\x9C\xAC \xE8\xAA\x9E ":UTF-8, "\xE6\x97\xA5\xE6\x9C\xAC \xE8\xAA\x9E ":UTF-8]
+rstrip!: [" \xE6\x97\xA5\xE6\x9C\xAC \xE8\xAA\x9E":UTF-8, " \xE6\x97\xA5\xE6\x9C\xAC \xE8\xAA\x9E":UTF-8]
+-- "\xF0\x9F\x98\x80 ":UTF-8
+strip: "\xF0\x9F\x98\x80":UTF-8
+lstrip: "\xF0\x9F\x98\x80 ":UTF-8
+rstrip: "\xF0\x9F\x98\x80":UTF-8
+chars: ["\xF0\x9F\x98\x80":UTF-8, " ":UTF-8]
+dump: "\"\\u{1F600} \"":UTF-8
+strip!: ["\xF0\x9F\x98\x80":UTF-8, "\xF0\x9F\x98\x80":UTF-8]
+lstrip!: [nil, "\xF0\x9F\x98\x80 ":UTF-8]
+rstrip!: ["\xF0\x9F\x98\x80":UTF-8, "\xF0\x9F\x98\x80":UTF-8]
+-- " \xE3\x80\x80x\xE3\x80\x80 ":UTF-8
+strip: "\xE3\x80\x80x\xE3\x80\x80":UTF-8
+lstrip: "\xE3\x80\x80x\xE3\x80\x80 ":UTF-8
+rstrip: " \xE3\x80\x80x\xE3\x80\x80":UTF-8
+chars: [" ":UTF-8, "\xE3\x80\x80":UTF-8, "x":UTF-8, "\xE3\x80\x80":UTF-8, " ":UTF-8]
+dump: "\" \\u3000x\\u3000 \"":UTF-8
+strip!: ["\xE3\x80\x80x\xE3\x80\x80":UTF-8, "\xE3\x80\x80x\xE3\x80\x80":UTF-8]
+lstrip!: ["\xE3\x80\x80x\xE3\x80\x80 ":UTF-8, "\xE3\x80\x80x\xE3\x80\x80 ":UTF-8]
+rstrip!: [" \xE3\x80\x80x\xE3\x80\x80":UTF-8, " \xE3\x80\x80x\xE3\x80\x80":UTF-8]
+-- "e\xCC\x81 ":UTF-8
+strip: "e\xCC\x81":UTF-8
+lstrip: "e\xCC\x81 ":UTF-8
+rstrip: "e\xCC\x81":UTF-8
+chars: ["e":UTF-8, "\xCC\x81":UTF-8, " ":UTF-8]
+dump: "\"e\\u0301 \"":UTF-8
+strip!: ["e\xCC\x81":UTF-8, "e\xCC\x81":UTF-8]
+lstrip!: [nil, "e\xCC\x81 ":UTF-8]
+rstrip!: ["e\xCC\x81":UTF-8, "e\xCC\x81":UTF-8]
+-- " a\xFF ":UTF-8
+strip: Encoding::CompatibilityError: invalid byte sequence in UTF-8
+lstrip: "a\xFF ":UTF-8
+rstrip: Encoding::CompatibilityError: invalid byte sequence in UTF-8
+chars: [" ":UTF-8, "a":UTF-8, "\xFF":UTF-8, " ":UTF-8]
+dump: "\" a\\xFF \"":UTF-8
+strip!: Encoding::CompatibilityError: invalid byte sequence in UTF-8
+lstrip!: ["a\xFF ":UTF-8, "a\xFF ":UTF-8]
+rstrip!: Encoding::CompatibilityError: invalid byte sequence in UTF-8
+-- "a\xE3\x81":UTF-8
+strip: Encoding::CompatibilityError: invalid byte sequence in UTF-8
+lstrip: "a\xE3\x81":UTF-8
+rstrip: Encoding::CompatibilityError: invalid byte sequence in UTF-8
+chars: ["a":UTF-8, "\xE3":UTF-8, "\x81":UTF-8]
+dump: "\"a\\xE3\\x81\"":UTF-8
+strip!: Encoding::CompatibilityError: invalid byte sequence in UTF-8
+lstrip!: [nil, "a\xE3\x81":UTF-8]
+rstrip!: Encoding::CompatibilityError: invalid byte sequence in UTF-8
+-- "a\xE3\x81 ":UTF-8
+strip: Encoding::CompatibilityError: invalid byte sequence in UTF-8
+lstrip: "a\xE3\x81 ":UTF-8
+rstrip: Encoding::CompatibilityError: invalid byte sequence in UTF-8
+chars: ["a":UTF-8, "\xE3":UTF-8, "\x81":UTF-8, " ":UTF-8]
+dump: "\"a\\xE3\\x81 \"":UTF-8
+strip!: Encoding::CompatibilityError: invalid byte sequence in UTF-8
+lstrip!: [nil, "a\xE3\x81 ":UTF-8]
+rstrip!: Encoding::CompatibilityError: invalid byte sequence in UTF-8
+-- " a\x80\x80\x80\x80":UTF-8
+strip: Encoding::CompatibilityError: invalid byte sequence in UTF-8
+lstrip: "a\x80\x80\x80\x80":UTF-8
+rstrip: Encoding::CompatibilityError: invalid byte sequence in UTF-8
+chars: [" ":UTF-8, "a":UTF-8, "\x80":UTF-8, "\x80":UTF-8, "\x80":UTF-8, "\x80":UTF-8]
+dump: "\" a\\x80\\x80\\x80\\x80\"":UTF-8
+strip!: Encoding::CompatibilityError: invalid byte sequence in UTF-8
+lstrip!: ["a\x80\x80\x80\x80":UTF-8, "a\x80\x80\x80\x80":UTF-8]
+rstrip!: Encoding::CompatibilityError: invalid byte sequence in UTF-8
+-- " h\xE9llo ":ASCII-8BIT
+strip: "h\xE9llo":ASCII-8BIT
+lstrip: "h\xE9llo ":ASCII-8BIT
+rstrip: " h\xE9llo":ASCII-8BIT
+chars: [" ":ASCII-8BIT, "h":ASCII-8BIT, "\xE9":ASCII-8BIT, "l":ASCII-8BIT, "l":ASCII-8BIT, "o":ASCII-8BIT, " ":ASCII-8BIT]
+dump: "\" h\\xE9llo \"":ASCII-8BIT
+strip!: ["h\xE9llo":ASCII-8BIT, "h\xE9llo":ASCII-8BIT]
+lstrip!: ["h\xE9llo ":ASCII-8BIT, "h\xE9llo ":ASCII-8BIT]
+rstrip!: [" h\xE9llo":ASCII-8BIT, " h\xE9llo":ASCII-8BIT]
+-- "\xE9 ":ASCII-8BIT
+strip: "\xE9":ASCII-8BIT
+lstrip: "\xE9 ":ASCII-8BIT
+rstrip: "\xE9":ASCII-8BIT
+chars: ["\xE9":ASCII-8BIT, " ":ASCII-8BIT]
+dump: "\"\\xE9 \"":ASCII-8BIT
+strip!: ["\xE9":ASCII-8BIT, "\xE9":ASCII-8BIT]
+lstrip!: [nil, "\xE9 ":ASCII-8BIT]
+rstrip!: ["\xE9":ASCII-8BIT, "\xE9":ASCII-8BIT]
+-- "\xE9":ASCII-8BIT
+strip: "\xE9":ASCII-8BIT
+lstrip: "\xE9":ASCII-8BIT
+rstrip: "\xE9":ASCII-8BIT
+chars: ["\xE9":ASCII-8BIT]
+dump: "\"\\xE9\"":ASCII-8BIT
+strip!: [nil, "\xE9":ASCII-8BIT]
+lstrip!: [nil, "\xE9":ASCII-8BIT]
+rstrip!: [nil, "\xE9":ASCII-8BIT]
+-- " abc ":US-ASCII
+strip: "abc":US-ASCII
+lstrip: "abc ":US-ASCII
+rstrip: " abc":US-ASCII
+chars: [" ":US-ASCII, "a":US-ASCII, "b":US-ASCII, "c":US-ASCII, " ":US-ASCII]
+dump: "\" abc \"":US-ASCII
+strip!: ["abc":US-ASCII, "abc":US-ASCII]
+lstrip!: ["abc ":US-ASCII, "abc ":US-ASCII]
+rstrip!: [" abc":US-ASCII, " abc":US-ASCII]
+-- " \xE9 ":ISO-8859-1
+strip: "\xE9":ISO-8859-1
+lstrip: "\xE9 ":ISO-8859-1
+rstrip: " \xE9":ISO-8859-1
+chars: [" ":ISO-8859-1, "\xE9":ISO-8859-1, " ":ISO-8859-1]
+dump: "\" \\xE9 \"":ISO-8859-1
+strip!: ["\xE9":ISO-8859-1, "\xE9":ISO-8859-1]
+lstrip!: ["\xE9 ":ISO-8859-1, "\xE9 ":ISO-8859-1]
+rstrip!: [" \xE9":ISO-8859-1, " \xE9":ISO-8859-1]
+-- "\xA0a\xA0":ISO-8859-1
+strip: "\xA0a\xA0":ISO-8859-1
+lstrip: "\xA0a\xA0":ISO-8859-1
+rstrip: "\xA0a\xA0":ISO-8859-1
+chars: ["\xA0":ISO-8859-1, "a":ISO-8859-1, "\xA0":ISO-8859-1]
+dump: "\"\\xA0a\\xA0\"":ISO-8859-1
+strip!: [nil, "\xA0a\xA0":ISO-8859-1]
+lstrip!: [nil, "\xA0a\xA0":ISO-8859-1]
+rstrip!: [nil, "\xA0a\xA0":ISO-8859-1]
+-- " \x80 ":Windows-1252
+strip: "\x80":Windows-1252
+lstrip: "\x80 ":Windows-1252
+rstrip: " \x80":Windows-1252
+chars: [" ":Windows-1252, "\x80":Windows-1252, " ":Windows-1252]
+dump: "\" \\x80 \"":Windows-1252
+strip!: ["\x80":Windows-1252, "\x80":Windows-1252]
+lstrip!: ["\x80 ":Windows-1252, "\x80 ":Windows-1252]
+rstrip!: [" \x80":Windows-1252, " \x80":Windows-1252]
+-- " \x93\xFA\x96{ ":Shift_JIS
+strip: "\x93\xFA\x96{":Shift_JIS
+lstrip: "\x93\xFA\x96{ ":Shift_JIS
+rstrip: " \x93\xFA\x96{":Shift_JIS
+chars: [" ":Shift_JIS, "\x93\xFA":Shift_JIS, "\x96{":Shift_JIS, " ":Shift_JIS]
+dump: "\" \\x93\\xFA\\x96{ \"":Shift_JIS
+strip!: ["\x93\xFA\x96{":Shift_JIS, "\x93\xFA\x96{":Shift_JIS]
+lstrip!: ["\x93\xFA\x96{ ":Shift_JIS, "\x93\xFA\x96{ ":Shift_JIS]
+rstrip!: [" \x93\xFA\x96{":Shift_JIS, " \x93\xFA\x96{":Shift_JIS]
+-- " \x82a ":Shift_JIS
+strip: "\x82a":Shift_JIS
+lstrip: "\x82a ":Shift_JIS
+rstrip: " \x82a":Shift_JIS
+chars: [" ":Shift_JIS, "\x82a":Shift_JIS, " ":Shift_JIS]
+dump: "\" \\x82a \"":Shift_JIS
+strip!: ["\x82a":Shift_JIS, "\x82a":Shift_JIS]
+lstrip!: ["\x82a ":Shift_JIS, "\x82a ":Shift_JIS]
+rstrip!: [" \x82a":Shift_JIS, " \x82a":Shift_JIS]
+-- " \xC6\xFC\xCB\xDC ":EUC-JP
+strip: "\xC6\xFC\xCB\xDC":EUC-JP
+lstrip: "\xC6\xFC\xCB\xDC ":EUC-JP
+rstrip: " \xC6\xFC\xCB\xDC":EUC-JP
+chars: [" ":EUC-JP, "\xC6\xFC":EUC-JP, "\xCB\xDC":EUC-JP, " ":EUC-JP]
+dump: "\" \\xC6\\xFC\\xCB\\xDC \"":EUC-JP
+strip!: ["\xC6\xFC\xCB\xDC":EUC-JP, "\xC6\xFC\xCB\xDC":EUC-JP]
+lstrip!: ["\xC6\xFC\xCB\xDC ":EUC-JP, "\xC6\xFC\xCB\xDC ":EUC-JP]
+rstrip!: [" \xC6\xFC\xCB\xDC":EUC-JP, " \xC6\xFC\xCB\xDC":EUC-JP]
+-- "\xA8\xA6\xC8\xD5":GB18030
+strip: "\xA8\xA6\xC8\xD5":GB18030
+lstrip: "\xA8\xA6\xC8\xD5":GB18030
+rstrip: "\xA8\xA6\xC8\xD5":GB18030
+chars: ["\xA8\xA6":GB18030, "\xC8\xD5":GB18030]
+dump: "\"\\xA8\\xA6\\xC8\\xD5\"":GB18030
+strip!: [nil, "\xA8\xA6\xC8\xD5":GB18030]
+lstrip!: [nil, "\xA8\xA6\xC8\xD5":GB18030]
+rstrip!: [nil, "\xA8\xA6\xC8\xD5":GB18030]
+-- Sub" abc ":UTF-8
+strip: "abc":UTF-8
+lstrip: "abc ":UTF-8
+rstrip: " abc":UTF-8
+chars: [" ":UTF-8, "a":UTF-8, "b":UTF-8, "c":UTF-8, " ":UTF-8]
+dump: "\" abc \"":UTF-8
+strip!: [Sub"abc":UTF-8, Sub"abc":UTF-8]
+lstrip!: [Sub"abc ":UTF-8, Sub"abc ":UTF-8]
+rstrip!: [Sub" abc":UTF-8, Sub" abc":UTF-8]
+-- Sub"abc":UTF-8
+strip: "abc":UTF-8
+lstrip: "abc":UTF-8
+rstrip: "abc":UTF-8
+chars: ["a":UTF-8, "b":UTF-8, "c":UTF-8]
+dump: "\"abc\"":UTF-8
+strip!: [nil, Sub"abc":UTF-8]
+lstrip!: [nil, Sub"abc":UTF-8]
+rstrip!: [nil, Sub"abc":UTF-8]
+-- " abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij ":UTF-8
+strip: "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8
+lstrip: "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij ":UTF-8
+rstrip: " abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8
+chars: [" ":UTF-8, "a":UTF-8, "b":UTF-8, "c":UTF-8, "d":UTF-8, "e":UTF-8, "f":UTF-8, "g":UTF-8, "h":UTF-8, "i":UTF-8, "j":UTF-8, "a":UTF-8, "b":UTF-8, "c":UTF-8, "d":UTF-8, "e":UTF-8, "f":UTF-8, "g":UTF-8, "h":UTF-8, "i":UTF-8, "j":UTF-8, "a":UTF-8, "b":UTF-8, "c":UTF-8, "d":UTF-8, "e":UTF-8, "f":UTF-8, "g":UTF-8, "h":UTF-8, "i":UTF-8, "j":UTF-8, "a":UTF-8, "b":UTF-8, "c":UTF-8, "d":UTF-8, "e":UTF-8, "f":UTF-8, "g":UTF-8, "h":UTF-8, "i":UTF-8, "j":UTF-8, "a":UTF-8, "b":UTF-8, "c":UTF-8, "d":UTF-8, "e":UTF-8, "f":UTF-8, "g":UTF-8, "h":UTF-8, "i":UTF-8, "j":UTF-8, "a":UTF-8, "b":UTF-8, "c":UTF-8, "d":UTF-8, "e":UTF-8, "f":UTF-8, "g":UTF-8, "h":UTF-8, "i":UTF-8, "j":UTF-8, "a":UTF-8, "b":UTF-8, "c":UTF-8, "d":UTF-8, "e":UTF-8, "f":UTF-8, "g":UTF-8, "h":UTF-8, "i":UTF-8, "j":UTF-8, " ":UTF-8]
+dump: "\" abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij \"":UTF-8
+strip!: ["abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8, "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8]
+lstrip!: ["abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij ":UTF-8, "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij ":UTF-8]
+rstrip!: [" abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8, " abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij":UTF-8]
+-- "\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9 \n":UTF-8
+strip: "\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9":UTF-8
+lstrip: "\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9 \n":UTF-8
+rstrip: "\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9":UTF-8
+chars: ["\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, "\xC3\xA9":UTF-8, " ":UTF-8, "\n":UTF-8]
+dump: "\"\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9\\u00E9 \\n\"":UTF-8
+strip!: ["\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9":UTF-8, "\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9":UTF-8]
+lstrip!: [nil, "\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9 \n":UTF-8]
+rstrip!: ["\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9":UTF-8, "\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9":UTF-8]
+-- "\#{a} \#$a \#@a # #a #":UTF-8
+strip: "\#{a} \#$a \#@a # #a #":UTF-8
+lstrip: "\#{a} \#$a \#@a # #a #":UTF-8
+rstrip: "\#{a} \#$a \#@a # #a #":UTF-8
+chars: ["#":UTF-8, "{":UTF-8, "a":UTF-8, "}":UTF-8, " ":UTF-8, "#":UTF-8, "$":UTF-8, "a":UTF-8, " ":UTF-8, "#":UTF-8, "@":UTF-8, "a":UTF-8, " ":UTF-8, "#":UTF-8, " ":UTF-8, "#":UTF-8, "a":UTF-8, " ":UTF-8, "#":UTF-8]
+dump: "\"\\\#{a} \\\#$a \\\#@a # #a #\"":UTF-8
+strip!: [nil, "\#{a} \#$a \#@a # #a #":UTF-8]
+lstrip!: [nil, "\#{a} \#$a \#@a # #a #":UTF-8]
+rstrip!: [nil, "\#{a} \#$a \#@a # #a #":UTF-8]
+-- "\"quoted\" \\ \a\b\t\n\v\f\r\e\x00\x01\x7F":UTF-8
+strip: "\"quoted\" \\ \a\b\t\n\v\f\r\e\x00\x01\x7F":UTF-8
+lstrip: "\"quoted\" \\ \a\b\t\n\v\f\r\e\x00\x01\x7F":UTF-8
+rstrip: "\"quoted\" \\ \a\b\t\n\v\f\r\e\x00\x01\x7F":UTF-8
+chars: ["\"":UTF-8, "q":UTF-8, "u":UTF-8, "o":UTF-8, "t":UTF-8, "e":UTF-8, "d":UTF-8, "\"":UTF-8, " ":UTF-8, "\\":UTF-8, " ":UTF-8, "\a":UTF-8, "\b":UTF-8, "\t":UTF-8, "\n":UTF-8, "\v":UTF-8, "\f":UTF-8, "\r":UTF-8, "\e":UTF-8, "\x00":UTF-8, "\x01":UTF-8, "\x7F":UTF-8]
+dump: "\"\\\"quoted\\\" \\\\ \\a\\b\\t\\n\\v\\f\\r\\e\\x00\\x01\\x7F\"":UTF-8
+strip!: [nil, "\"quoted\" \\ \a\b\t\n\v\f\r\e\x00\x01\x7F":UTF-8]
+lstrip!: [nil, "\"quoted\" \\ \a\b\t\n\v\f\r\e\x00\x01\x7F":UTF-8]
+rstrip!: [nil, "\"quoted\" \\ \a\b\t\n\v\f\r\e\x00\x01\x7F":UTF-8]
+-- "\xC2\x80\xDF\xBF\xEF\xBF\xBF\xF0\x90\x80\x80\xF4\x8F\xBF\xBF":UTF-8
+strip: "\xC2\x80\xDF\xBF\xEF\xBF\xBF\xF0\x90\x80\x80\xF4\x8F\xBF\xBF":UTF-8
+lstrip: "\xC2\x80\xDF\xBF\xEF\xBF\xBF\xF0\x90\x80\x80\xF4\x8F\xBF\xBF":UTF-8
+rstrip: "\xC2\x80\xDF\xBF\xEF\xBF\xBF\xF0\x90\x80\x80\xF4\x8F\xBF\xBF":UTF-8
+chars: ["\xC2\x80":UTF-8, "\xDF\xBF":UTF-8, "\xEF\xBF\xBF":UTF-8, "\xF0\x90\x80\x80":UTF-8, "\xF4\x8F\xBF\xBF":UTF-8]
+dump: "\"\\u0080\\u07FF\\uFFFF\\u{10000}\\u{10FFFF}\"":UTF-8
+strip!: [nil, "\xC2\x80\xDF\xBF\xEF\xBF\xBF\xF0\x90\x80\x80\xF4\x8F\xBF\xBF":UTF-8]
+lstrip!: [nil, "\xC2\x80\xDF\xBF\xEF\xBF\xBF\xF0\x90\x80\x80\xF4\x8F\xBF\xBF":UTF-8]
+rstrip!: [nil, "\xC2\x80\xDF\xBF\xEF\xBF\xBF\xF0\x90\x80\x80\xF4\x8F\xBF\xBF":UTF-8]
+-- "\xFF":UTF-8
+lstrip: ArgumentError: invalid byte sequence in UTF-8
+rstrip: Encoding::CompatibilityError: invalid byte sequence in UTF-8
+chars: ["\xFF":UTF-8]
+dump: "\"\\xFF\"":UTF-8
+lstrip!: ArgumentError: invalid byte sequence in UTF-8
+rstrip!: Encoding::CompatibilityError: invalid byte sequence in UTF-8
+-- " \xFF":UTF-8
+lstrip: ArgumentError: invalid byte sequence in UTF-8
+rstrip: Encoding::CompatibilityError: invalid byte sequence in UTF-8
+chars: [" ":UTF-8, "\xFF":UTF-8]
+dump: "\" \\xFF\"":UTF-8
+lstrip!: ArgumentError: invalid byte sequence in UTF-8
+rstrip!: Encoding::CompatibilityError: invalid byte sequence in UTF-8
+-- "\xFF ":UTF-8
+lstrip: ArgumentError: invalid byte sequence in UTF-8
+rstrip: Encoding::CompatibilityError: invalid byte sequence in UTF-8
+chars: ["\xFF":UTF-8, " ":UTF-8]
+dump: "\"\\xFF \"":UTF-8
+lstrip!: ArgumentError: invalid byte sequence in UTF-8
+rstrip!: Encoding::CompatibilityError: invalid byte sequence in UTF-8
+-- " \xFFa ":UTF-8
+strip: ArgumentError: invalid byte sequence in UTF-8
+lstrip: ArgumentError: invalid byte sequence in UTF-8
+chars: [" ":UTF-8, "\xFF":UTF-8, "a":UTF-8, " ":UTF-8]
+dump: "\" \\xFFa \"":UTF-8
+strip!: ArgumentError: invalid byte sequence in UTF-8
+lstrip!: ArgumentError: invalid byte sequence in UTF-8
+-- "\x80a ":UTF-8
+strip: ArgumentError: invalid byte sequence in UTF-8
+lstrip: ArgumentError: invalid byte sequence in UTF-8
+chars: ["\x80":UTF-8, "a":UTF-8, " ":UTF-8]
+dump: "\"\\x80a \"":UTF-8
+strip!: ArgumentError: invalid byte sequence in UTF-8
+lstrip!: ArgumentError: invalid byte sequence in UTF-8
+-- "\xC3\xA9\x80 ":UTF-8
+strip: Encoding::CompatibilityError: invalid byte sequence in UTF-8
+lstrip: "\xC3\xA9\x80 ":UTF-8
+rstrip: Encoding::CompatibilityError: invalid byte sequence in UTF-8
+chars: ["\xC3\xA9":UTF-8, "\x80":UTF-8, " ":UTF-8]
+strip!: Encoding::CompatibilityError: invalid byte sequence in UTF-8
+lstrip!: [nil, "\xC3\xA9\x80 ":UTF-8]
+rstrip!: Encoding::CompatibilityError: invalid byte sequence in UTF-8
+-- "\xC3 a":UTF-8
+strip: ArgumentError: invalid byte sequence in UTF-8
+lstrip: ArgumentError: invalid byte sequence in UTF-8
+chars: ["\xC3":UTF-8, " ":UTF-8, "a":UTF-8]
+dump: "\"\\xC3 a\"":UTF-8
+strip!: ArgumentError: invalid byte sequence in UTF-8
+lstrip!: ArgumentError: invalid byte sequence in UTF-8
+-- " \xE9 ":US-ASCII
+strip: Encoding::CompatibilityError: invalid byte sequence in US-ASCII
+rstrip: Encoding::CompatibilityError: invalid byte sequence in US-ASCII
+chars: [" ":US-ASCII, "\xE9":US-ASCII, " ":US-ASCII]
+dump: "\" \\xE9 \"":US-ASCII
+strip!: Encoding::CompatibilityError: invalid byte sequence in US-ASCII
+rstrip!: Encoding::CompatibilityError: invalid byte sequence in US-ASCII
+-- "a\xE9b ":US-ASCII
+lstrip: "a\xE9b ":US-ASCII
+chars: ["a":US-ASCII, "\xE9":US-ASCII, "b":US-ASCII, " ":US-ASCII]
+dump: "\"a\\xE9b \"":US-ASCII
+lstrip!: [nil, "a\xE9b ":US-ASCII]
+-- "\x82 ":Shift_JIS
+lstrip: ArgumentError: invalid byte sequence in Shift_JIS
+rstrip: Encoding::CompatibilityError: invalid byte sequence in Shift_JIS
+chars: ["\x82":Shift_JIS, " ":Shift_JIS]
+dump: "\"\\x82 \"":Shift_JIS
+lstrip!: ArgumentError: invalid byte sequence in Shift_JIS
+rstrip!: Encoding::CompatibilityError: invalid byte sequence in Shift_JIS
+-- "a\x00\xE9\x00":UTF-16LE
+lstrip: "a\x00\xE9\x00":UTF-16LE
+chars: ["a\x00":UTF-16LE, "\xE9\x00":UTF-16LE]
+lstrip!: [nil, "a\x00\xE9\x00":UTF-16LE]
+-- "\x00a\xD8=\xDE\x00":UTF-16BE
+chars: ["\x00a":UTF-16BE, "\xD8=\xDE\x00":UTF-16BE]
+-- "a\x00\x00\x00\xE9\x00\x00\x00":UTF-32LE
+lstrip: "a\x00\x00\x00\xE9\x00\x00\x00":UTF-32LE
+chars: ["a\x00\x00\x00":UTF-32LE, "\xE9\x00\x00\x00":UTF-32LE]
+lstrip!: [nil, "a\x00\x00\x00\xE9\x00\x00\x00":UTF-32LE]
+-- frozen, chilled, shared and itself
+strip! frozen: FrozenError: can't modify frozen String: " a "
+strip! frozen: FrozenError: can't modify frozen String: "a"
+lstrip! frozen: FrozenError: can't modify frozen String: " a "
+lstrip! frozen: FrozenError: can't modify frozen String: "a"
+rstrip! frozen: FrozenError: can't modify frozen String: " a "
+rstrip! frozen: FrozenError: can't modify frozen String: "a"
+strip! frozen there: FrozenError: can't modify frozen String: " a "
+strip! after: ["a":UTF-8, nil]
+shared: ["abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghi":UTF-8, 149, 204, "  ab":UTF-8]
+a copy of its own: ["ijx":UTF-8, "j  ":UTF-8, 204]
+characters of their own: ["a!":UTF-8, "a":UTF-8, false]
+emptied: ["x":UTF-8, "x":UTF-8, "x":UTF-8]
+with selectors: ["a":UTF-8, "ax":UTF-8, "xa":UTF-8, Encoding::CompatibilityError]
+arguments: ArgumentError: wrong number of arguments (given 1, expected 0)
+dump arguments: ArgumentError: wrong number of arguments (given 1, expected 0)
+chars with a block: ["a\xC3\xA9":UTF-8, ["a":UTF-8, "\xC3\xA9":UTF-8]]
+-- force_encoding
+to #<Encoding:UTF-8>: ["\xC3\xA9":UTF-8, true, true]
+new #<Encoding:UTF-8>: "\xC3\xA9":UTF-8
+to #<Encoding:BINARY (ASCII-8BIT)>: ["\xC3\xA9":ASCII-8BIT, true, true]
+new #<Encoding:BINARY (ASCII-8BIT)>: "\xC3\xA9":ASCII-8BIT
+to #<Encoding:US-ASCII>: ["\xC3\xA9":US-ASCII, true, false]
+new #<Encoding:US-ASCII>: "\xC3\xA9":US-ASCII
+to #<Encoding:Shift_JIS>: ["\xC3\xA9":Shift_JIS, true, true]
+new #<Encoding:Shift_JIS>: "\xC3\xA9":Shift_JIS
+to #<Encoding:UTF-16LE>: ["\xC3\xA9":UTF-16LE, true, true]
+new #<Encoding:UTF-16LE>: "\xC3\xA9":UTF-16LE
+to #<Encoding:UTF-16 (dummy)>: ["\xC3\xA9":UTF-16, true, true]
+new #<Encoding:UTF-16 (dummy)>: "\xC3\xA9":UTF-16
+to #<Encoding:UTF-7 (dummy)>: ["\xC3\xA9":UTF-7, true, true]
+new #<Encoding:UTF-7 (dummy)>: "\xC3\xA9":UTF-7
+to "UTF-8": ["\xC3\xA9":UTF-8, true, true]
+new "UTF-8": "\xC3\xA9":UTF-8
+to "utf-8": ["\xC3\xA9":UTF-8, true, true]
+new "utf-8": "\xC3\xA9":UTF-8
+to "ascii-8bit": ["\xC3\xA9":ASCII-8BIT, true, true]
+new "ascii-8bit": "\xC3\xA9":ASCII-8BIT
+to "Binary": ["\xC3\xA9":ASCII-8BIT, true, true]
+new "Binary": "\xC3\xA9":ASCII-8BIT
+to "ASCII": ["\xC3\xA9":US-ASCII, true, false]
+new "ASCII": "\xC3\xA9":US-ASCII
+to "646": ["\xC3\xA9":US-ASCII, true, false]
+new "646": "\xC3\xA9":US-ASCII
+to "sjis": ["\xC3\xA9":Windows-31J, true, true]
+new "sjis": "\xC3\xA9":Windows-31J
+to "CP1252": ["\xC3\xA9":Windows-1252, true, true]
+new "CP1252": "\xC3\xA9":Windows-1252
+to "eucJP": ["\xC3\xA9":EUC-JP, true, true]
+new "eucJP": "\xC3\xA9":EUC-JP
+to "utf-8": ["\xC3\xA9":UTF-8, true, true]
+new "utf-8": "\xC3\xA9":UTF-8
+to "UTF-8": ["\xC3\xA9":UTF-8, true, true]
+new "UTF-8": "\xC3\xA9":UTF-8
+to "locale": ["\xC3\xA9":UTF-8, true, true]
+new "locale": "\xC3\xA9":UTF-8
+to "external": ["\xC3\xA9":UTF-8, true, true]
+new "external": "\xC3\xA9":UTF-8
+to "FileSystem": ["\xC3\xA9":UTF-8, true, true]
+new "FileSystem": "\xC3\xA9":UTF-8
+to "": ArgumentError: unknown encoding name - 
+new "": ArgumentError: unknown encoding name - 
+to " UTF-8": ArgumentError: unknown encoding name -  UTF-8
+new " UTF-8": ArgumentError: unknown encoding name -  UTF-8
+to "nope": ArgumentError: unknown encoding name - nope
+new "nope": ArgumentError: unknown encoding name - nope
+to "é": ArgumentError: unknown encoding name - é
+new "é": ArgumentError: unknown encoding name - é
+to nil: TypeError: no implicit conversion of nil into String
+to 1: TypeError: no implicit conversion of Integer into String
+new 1: TypeError: no implicit conversion of Integer into String
+to :"UTF-8": TypeError: no implicit conversion of Symbol into String
+new :"UTF-8": TypeError: no implicit conversion of Symbol into String
+to_str
+to_str
+to a Named: ["\xC3\xA9":UTF-8, true, true]
+to_str
+new a Named: "\xC3\xA9":UTF-8
+a subclass: Sub"\xC3\xA9":ASCII-8BIT
+frozen: FrozenError: can't modify frozen String: "é"
+frozen, the same: FrozenError: can't modify frozen String: "é"
+frozen, no such: FrozenError: can't modify frozen String: "é"
+no argument: ArgumentError: wrong number of arguments (given 0, expected 1)
+a Symbol's: ["\xC3\xA9":ASCII-8BIT, "\xC3\xA9":UTF-8]
+shared: [80, 40]
+a Hash's key: FrozenError: can't modify frozen String: "é"
+something with an index: TypeError
+-- empty matches
+"":UTF-8 // "-": "-":UTF-8
+"":UTF-8 // "": "":UTF-8
+"":UTF-8 // "é": "\xC3\xA9":UTF-8
+"":UTF-8 // "[\\0]": "[]":UTF-8
+"":UTF-8 // in place: ["_":UTF-8, "_":UTF-8]
+"":UTF-8 /b*/ "-": "-":UTF-8
+"":UTF-8 /b*/ "": "":UTF-8
+"":UTF-8 /b*/ "é": "\xC3\xA9":UTF-8
+"":UTF-8 /b*/ "[\\0]": "[]":UTF-8
+"":UTF-8 /b*/ in place: ["_":UTF-8, "_":UTF-8]
+"":UTF-8 /x*/ "-": "-":UTF-8
+"":UTF-8 /x*/ "": "":UTF-8
+"":UTF-8 /x*/ "é": "\xC3\xA9":UTF-8
+"":UTF-8 /x*/ "[\\0]": "[]":UTF-8
+"":UTF-8 /x*/ in place: ["_":UTF-8, "_":UTF-8]
+"":UTF-8 /(?=b)/ "-": "":UTF-8
+"":UTF-8 /(?=b)/ "": "":UTF-8
+"":UTF-8 /(?=b)/ "é": "":UTF-8
+"":UTF-8 /(?=b)/ "[\\0]": "":UTF-8
+"":UTF-8 /(?=b)/ in place: [nil, "":UTF-8]
+"":UTF-8 /(?<=b)/ "-": "":UTF-8
+"":UTF-8 /(?<=b)/ "": "":UTF-8
+"":UTF-8 /(?<=b)/ "é": "":UTF-8
+"":UTF-8 /(?<=b)/ "[\\0]": "":UTF-8
+"":UTF-8 /(?<=b)/ in place: [nil, "":UTF-8]
+"":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "-": "":UTF-8
+"":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "": "":UTF-8
+"":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "é": "":UTF-8
+"":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "[\\0]": "":UTF-8
+"":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ in place: [nil, "":UTF-8]
+"":UTF-8 /\b/ "-": "":UTF-8
+"":UTF-8 /\b/ "": "":UTF-8
+"":UTF-8 /\b/ "é": "":UTF-8
+"":UTF-8 /\b/ "[\\0]": "":UTF-8
+"":UTF-8 /\b/ in place: [nil, "":UTF-8]
+"":UTF-8 /$/ "-": "-":UTF-8
+"":UTF-8 /$/ "": "":UTF-8
+"":UTF-8 /$/ "é": "\xC3\xA9":UTF-8
+"":UTF-8 /$/ "[\\0]": "[]":UTF-8
+"":UTF-8 /$/ in place: ["_":UTF-8, "_":UTF-8]
+"":UTF-8 /^/ "-": "-":UTF-8
+"":UTF-8 /^/ "": "":UTF-8
+"":UTF-8 /^/ "é": "\xC3\xA9":UTF-8
+"":UTF-8 /^/ "[\\0]": "[]":UTF-8
+"":UTF-8 /^/ in place: ["_":UTF-8, "_":UTF-8]
+"":UTF-8 /\z/ "-": "-":UTF-8
+"":UTF-8 /\z/ "": "":UTF-8
+"":UTF-8 /\z/ "é": "\xC3\xA9":UTF-8
+"":UTF-8 /\z/ "[\\0]": "[]":UTF-8
+"":UTF-8 /\z/ in place: ["_":UTF-8, "_":UTF-8]
+"":UTF-8 /\A/ "-": "-":UTF-8
+"":UTF-8 /\A/ "": "":UTF-8
+"":UTF-8 /\A/ "é": "\xC3\xA9":UTF-8
+"":UTF-8 /\A/ "[\\0]": "[]":UTF-8
+"":UTF-8 /\A/ in place: ["_":UTF-8, "_":UTF-8]
+"":UTF-8 /(?<one>b)|(?=c)/ "-": "":UTF-8
+"":UTF-8 /(?<one>b)|(?=c)/ "": "":UTF-8
+"":UTF-8 /(?<one>b)|(?=c)/ "é": "":UTF-8
+"":UTF-8 /(?<one>b)|(?=c)/ "[\\0]": "":UTF-8
+"":UTF-8 /(?<one>b)|(?=c)/ in place: [nil, "":UTF-8]
+"":UTF-8 /é*/ "-": "-":UTF-8
+"":UTF-8 /é*/ "": "":UTF-8
+"":UTF-8 /é*/ "é": "\xC3\xA9":UTF-8
+"":UTF-8 /é*/ "[\\0]": "[]":UTF-8
+"":UTF-8 /é*/ in place: ["_":UTF-8, "_":UTF-8]
+"":UTF-8 /\G/ "-": "-":UTF-8
+"":UTF-8 /\G/ "": "":UTF-8
+"":UTF-8 /\G/ "é": "\xC3\xA9":UTF-8
+"":UTF-8 /\G/ "[\\0]": "[]":UTF-8
+"":UTF-8 /\G/ in place: ["_":UTF-8, "_":UTF-8]
+"":UTF-8 /(b)?/ "-": "-":UTF-8
+"":UTF-8 /(b)?/ "": "":UTF-8
+"":UTF-8 /(b)?/ "é": "\xC3\xA9":UTF-8
+"":UTF-8 /(b)?/ "[\\0]": "[]":UTF-8
+"":UTF-8 /(b)?/ in place: ["_":UTF-8, "_":UTF-8]
+"abc":UTF-8 // "-": "-a-b-c-":UTF-8
+"abc":UTF-8 // "": "abc":UTF-8
+"abc":UTF-8 // "é": "\xC3\xA9a\xC3\xA9b\xC3\xA9c\xC3\xA9":UTF-8
+"abc":UTF-8 // "[\\0]": "[]a[]b[]c[]":UTF-8
+"abc":UTF-8 // in place: ["_a_b_c_":UTF-8, "_a_b_c_":UTF-8]
+"abc":UTF-8 /b*/ "-": "-a--c-":UTF-8
+"abc":UTF-8 /b*/ "": "ac":UTF-8
+"abc":UTF-8 /b*/ "é": "\xC3\xA9a\xC3\xA9\xC3\xA9c\xC3\xA9":UTF-8
+"abc":UTF-8 /b*/ "[\\0]": "[]a[b][]c[]":UTF-8
+"abc":UTF-8 /b*/ in place: ["_a__c_":UTF-8, "_a__c_":UTF-8]
+"abc":UTF-8 /x*/ "-": "-a-b-c-":UTF-8
+"abc":UTF-8 /x*/ "": "abc":UTF-8
+"abc":UTF-8 /x*/ "é": "\xC3\xA9a\xC3\xA9b\xC3\xA9c\xC3\xA9":UTF-8
+"abc":UTF-8 /x*/ "[\\0]": "[]a[]b[]c[]":UTF-8
+"abc":UTF-8 /x*/ in place: ["_a_b_c_":UTF-8, "_a_b_c_":UTF-8]
+"abc":UTF-8 /(?=b)/ "-": "a-bc":UTF-8
+"abc":UTF-8 /(?=b)/ "": "abc":UTF-8
+"abc":UTF-8 /(?=b)/ "é": "a\xC3\xA9bc":UTF-8
+"abc":UTF-8 /(?=b)/ "[\\0]": "a[]bc":UTF-8
+"abc":UTF-8 /(?=b)/ in place: ["a_bc":UTF-8, "a_bc":UTF-8]
+"abc":UTF-8 /(?<=b)/ "-": "ab-c":UTF-8
+"abc":UTF-8 /(?<=b)/ "": "abc":UTF-8
+"abc":UTF-8 /(?<=b)/ "é": "ab\xC3\xA9c":UTF-8
+"abc":UTF-8 /(?<=b)/ "[\\0]": "ab[]c":UTF-8
+"abc":UTF-8 /(?<=b)/ in place: ["ab_c":UTF-8, "ab_c":UTF-8]
+"abc":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "-": "abc":UTF-8
+"abc":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "": "abc":UTF-8
+"abc":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "é": "abc":UTF-8
+"abc":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "[\\0]": "abc":UTF-8
+"abc":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ in place: [nil, "abc":UTF-8]
+"abc":UTF-8 /\b/ "-": "-abc-":UTF-8
+"abc":UTF-8 /\b/ "": "abc":UTF-8
+"abc":UTF-8 /\b/ "é": "\xC3\xA9abc\xC3\xA9":UTF-8
+"abc":UTF-8 /\b/ "[\\0]": "[]abc[]":UTF-8
+"abc":UTF-8 /\b/ in place: ["_abc_":UTF-8, "_abc_":UTF-8]
+"abc":UTF-8 /$/ "-": "abc-":UTF-8
+"abc":UTF-8 /$/ "": "abc":UTF-8
+"abc":UTF-8 /$/ "é": "abc\xC3\xA9":UTF-8
+"abc":UTF-8 /$/ "[\\0]": "abc[]":UTF-8
+"abc":UTF-8 /$/ in place: ["abc_":UTF-8, "abc_":UTF-8]
+"abc":UTF-8 /^/ "-": "-abc":UTF-8
+"abc":UTF-8 /^/ "": "abc":UTF-8
+"abc":UTF-8 /^/ "é": "\xC3\xA9abc":UTF-8
+"abc":UTF-8 /^/ "[\\0]": "[]abc":UTF-8
+"abc":UTF-8 /^/ in place: ["_abc":UTF-8, "_abc":UTF-8]
+"abc":UTF-8 /\z/ "-": "abc-":UTF-8
+"abc":UTF-8 /\z/ "": "abc":UTF-8
+"abc":UTF-8 /\z/ "é": "abc\xC3\xA9":UTF-8
+"abc":UTF-8 /\z/ "[\\0]": "abc[]":UTF-8
+"abc":UTF-8 /\z/ in place: ["abc_":UTF-8, "abc_":UTF-8]
+"abc":UTF-8 /\A/ "-": "-abc":UTF-8
+"abc":UTF-8 /\A/ "": "abc":UTF-8
+"abc":UTF-8 /\A/ "é": "\xC3\xA9abc":UTF-8
+"abc":UTF-8 /\A/ "[\\0]": "[]abc":UTF-8
+"abc":UTF-8 /\A/ in place: ["_abc":UTF-8, "_abc":UTF-8]
+"abc":UTF-8 /(?<one>b)|(?=c)/ "-": "a--c":UTF-8
+"abc":UTF-8 /(?<one>b)|(?=c)/ "": "ac":UTF-8
+"abc":UTF-8 /(?<one>b)|(?=c)/ "é": "a\xC3\xA9\xC3\xA9c":UTF-8
+"abc":UTF-8 /(?<one>b)|(?=c)/ "[\\0]": "a[b][]c":UTF-8
+"abc":UTF-8 /(?<one>b)|(?=c)/ in place: ["a__c":UTF-8, "a__c":UTF-8]
+"abc":UTF-8 /é*/ "-": "-a-b-c-":UTF-8
+"abc":UTF-8 /é*/ "": "abc":UTF-8
+"abc":UTF-8 /é*/ "é": "\xC3\xA9a\xC3\xA9b\xC3\xA9c\xC3\xA9":UTF-8
+"abc":UTF-8 /é*/ "[\\0]": "[]a[]b[]c[]":UTF-8
+"abc":UTF-8 /é*/ in place: ["_a_b_c_":UTF-8, "_a_b_c_":UTF-8]
+"abc":UTF-8 /\G/ "-": "-a-b-c-":UTF-8
+"abc":UTF-8 /\G/ "": "abc":UTF-8
+"abc":UTF-8 /\G/ "é": "\xC3\xA9a\xC3\xA9b\xC3\xA9c\xC3\xA9":UTF-8
+"abc":UTF-8 /\G/ "[\\0]": "[]a[]b[]c[]":UTF-8
+"abc":UTF-8 /\G/ in place: ["_a_b_c_":UTF-8, "_a_b_c_":UTF-8]
+"abc":UTF-8 /(b)?/ "-": "-a--c-":UTF-8
+"abc":UTF-8 /(b)?/ "": "ac":UTF-8
+"abc":UTF-8 /(b)?/ "é": "\xC3\xA9a\xC3\xA9\xC3\xA9c\xC3\xA9":UTF-8
+"abc":UTF-8 /(b)?/ "[\\0]": "[]a[b][]c[]":UTF-8
+"abc":UTF-8 /(b)?/ in place: ["_a__c_":UTF-8, "_a__c_":UTF-8]
+"bbb":UTF-8 // "-": "-b-b-b-":UTF-8
+"bbb":UTF-8 // "": "bbb":UTF-8
+"bbb":UTF-8 // "é": "\xC3\xA9b\xC3\xA9b\xC3\xA9b\xC3\xA9":UTF-8
+"bbb":UTF-8 // "[\\0]": "[]b[]b[]b[]":UTF-8
+"bbb":UTF-8 // in place: ["_b_b_b_":UTF-8, "_b_b_b_":UTF-8]
+"bbb":UTF-8 /b*/ "-": "--":UTF-8
+"bbb":UTF-8 /b*/ "": "":UTF-8
+"bbb":UTF-8 /b*/ "é": "\xC3\xA9\xC3\xA9":UTF-8
+"bbb":UTF-8 /b*/ "[\\0]": "[bbb][]":UTF-8
+"bbb":UTF-8 /b*/ in place: ["__":UTF-8, "__":UTF-8]
+"bbb":UTF-8 /x*/ "-": "-b-b-b-":UTF-8
+"bbb":UTF-8 /x*/ "": "bbb":UTF-8
+"bbb":UTF-8 /x*/ "é": "\xC3\xA9b\xC3\xA9b\xC3\xA9b\xC3\xA9":UTF-8
+"bbb":UTF-8 /x*/ "[\\0]": "[]b[]b[]b[]":UTF-8
+"bbb":UTF-8 /x*/ in place: ["_b_b_b_":UTF-8, "_b_b_b_":UTF-8]
+"bbb":UTF-8 /(?=b)/ "-": "-b-b-b":UTF-8
+"bbb":UTF-8 /(?=b)/ "": "bbb":UTF-8
+"bbb":UTF-8 /(?=b)/ "é": "\xC3\xA9b\xC3\xA9b\xC3\xA9b":UTF-8
+"bbb":UTF-8 /(?=b)/ "[\\0]": "[]b[]b[]b":UTF-8
+"bbb":UTF-8 /(?=b)/ in place: ["_b_b_b":UTF-8, "_b_b_b":UTF-8]
+"bbb":UTF-8 /(?<=b)/ "-": "b-b-b-":UTF-8
+"bbb":UTF-8 /(?<=b)/ "": "bbb":UTF-8
+"bbb":UTF-8 /(?<=b)/ "é": "b\xC3\xA9b\xC3\xA9b\xC3\xA9":UTF-8
+"bbb":UTF-8 /(?<=b)/ "[\\0]": "b[]b[]b[]":UTF-8
+"bbb":UTF-8 /(?<=b)/ in place: ["b_b_b_":UTF-8, "b_b_b_":UTF-8]
+"bbb":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "-": "bbb":UTF-8
+"bbb":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "": "bbb":UTF-8
+"bbb":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "é": "bbb":UTF-8
+"bbb":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "[\\0]": "bbb":UTF-8
+"bbb":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ in place: [nil, "bbb":UTF-8]
+"bbb":UTF-8 /\b/ "-": "-bbb-":UTF-8
+"bbb":UTF-8 /\b/ "": "bbb":UTF-8
+"bbb":UTF-8 /\b/ "é": "\xC3\xA9bbb\xC3\xA9":UTF-8
+"bbb":UTF-8 /\b/ "[\\0]": "[]bbb[]":UTF-8
+"bbb":UTF-8 /\b/ in place: ["_bbb_":UTF-8, "_bbb_":UTF-8]
+"bbb":UTF-8 /$/ "-": "bbb-":UTF-8
+"bbb":UTF-8 /$/ "": "bbb":UTF-8
+"bbb":UTF-8 /$/ "é": "bbb\xC3\xA9":UTF-8
+"bbb":UTF-8 /$/ "[\\0]": "bbb[]":UTF-8
+"bbb":UTF-8 /$/ in place: ["bbb_":UTF-8, "bbb_":UTF-8]
+"bbb":UTF-8 /^/ "-": "-bbb":UTF-8
+"bbb":UTF-8 /^/ "": "bbb":UTF-8
+"bbb":UTF-8 /^/ "é": "\xC3\xA9bbb":UTF-8
+"bbb":UTF-8 /^/ "[\\0]": "[]bbb":UTF-8
+"bbb":UTF-8 /^/ in place: ["_bbb":UTF-8, "_bbb":UTF-8]
+"bbb":UTF-8 /\z/ "-": "bbb-":UTF-8
+"bbb":UTF-8 /\z/ "": "bbb":UTF-8
+"bbb":UTF-8 /\z/ "é": "bbb\xC3\xA9":UTF-8
+"bbb":UTF-8 /\z/ "[\\0]": "bbb[]":UTF-8
+"bbb":UTF-8 /\z/ in place: ["bbb_":UTF-8, "bbb_":UTF-8]
+"bbb":UTF-8 /\A/ "-": "-bbb":UTF-8
+"bbb":UTF-8 /\A/ "": "bbb":UTF-8
+"bbb":UTF-8 /\A/ "é": "\xC3\xA9bbb":UTF-8
+"bbb":UTF-8 /\A/ "[\\0]": "[]bbb":UTF-8
+"bbb":UTF-8 /\A/ in place: ["_bbb":UTF-8, "_bbb":UTF-8]
+"bbb":UTF-8 /(?<one>b)|(?=c)/ "-": "---":UTF-8
+"bbb":UTF-8 /(?<one>b)|(?=c)/ "": "":UTF-8
+"bbb":UTF-8 /(?<one>b)|(?=c)/ "é": "\xC3\xA9\xC3\xA9\xC3\xA9":UTF-8
+"bbb":UTF-8 /(?<one>b)|(?=c)/ "[\\0]": "[b][b][b]":UTF-8
+"bbb":UTF-8 /(?<one>b)|(?=c)/ in place: ["___":UTF-8, "___":UTF-8]
+"bbb":UTF-8 /é*/ "-": "-b-b-b-":UTF-8
+"bbb":UTF-8 /é*/ "": "bbb":UTF-8
+"bbb":UTF-8 /é*/ "é": "\xC3\xA9b\xC3\xA9b\xC3\xA9b\xC3\xA9":UTF-8
+"bbb":UTF-8 /é*/ "[\\0]": "[]b[]b[]b[]":UTF-8
+"bbb":UTF-8 /é*/ in place: ["_b_b_b_":UTF-8, "_b_b_b_":UTF-8]
+"bbb":UTF-8 /\G/ "-": "-b-b-b-":UTF-8
+"bbb":UTF-8 /\G/ "": "bbb":UTF-8
+"bbb":UTF-8 /\G/ "é": "\xC3\xA9b\xC3\xA9b\xC3\xA9b\xC3\xA9":UTF-8
+"bbb":UTF-8 /\G/ "[\\0]": "[]b[]b[]b[]":UTF-8
+"bbb":UTF-8 /\G/ in place: ["_b_b_b_":UTF-8, "_b_b_b_":UTF-8]
+"bbb":UTF-8 /(b)?/ "-": "----":UTF-8
+"bbb":UTF-8 /(b)?/ "": "":UTF-8
+"bbb":UTF-8 /(b)?/ "é": "\xC3\xA9\xC3\xA9\xC3\xA9\xC3\xA9":UTF-8
+"bbb":UTF-8 /(b)?/ "[\\0]": "[b][b][b][]":UTF-8
+"bbb":UTF-8 /(b)?/ in place: ["____":UTF-8, "____":UTF-8]
+"abcb":UTF-8 // "-": "-a-b-c-b-":UTF-8
+"abcb":UTF-8 // "": "abcb":UTF-8
+"abcb":UTF-8 // "é": "\xC3\xA9a\xC3\xA9b\xC3\xA9c\xC3\xA9b\xC3\xA9":UTF-8
+"abcb":UTF-8 // "[\\0]": "[]a[]b[]c[]b[]":UTF-8
+"abcb":UTF-8 // in place: ["_a_b_c_b_":UTF-8, "_a_b_c_b_":UTF-8]
+"abcb":UTF-8 /b*/ "-": "-a--c--":UTF-8
+"abcb":UTF-8 /b*/ "": "ac":UTF-8
+"abcb":UTF-8 /b*/ "é": "\xC3\xA9a\xC3\xA9\xC3\xA9c\xC3\xA9\xC3\xA9":UTF-8
+"abcb":UTF-8 /b*/ "[\\0]": "[]a[b][]c[b][]":UTF-8
+"abcb":UTF-8 /b*/ in place: ["_a__c__":UTF-8, "_a__c__":UTF-8]
+"abcb":UTF-8 /x*/ "-": "-a-b-c-b-":UTF-8
+"abcb":UTF-8 /x*/ "": "abcb":UTF-8
+"abcb":UTF-8 /x*/ "é": "\xC3\xA9a\xC3\xA9b\xC3\xA9c\xC3\xA9b\xC3\xA9":UTF-8
+"abcb":UTF-8 /x*/ "[\\0]": "[]a[]b[]c[]b[]":UTF-8
+"abcb":UTF-8 /x*/ in place: ["_a_b_c_b_":UTF-8, "_a_b_c_b_":UTF-8]
+"abcb":UTF-8 /(?=b)/ "-": "a-bc-b":UTF-8
+"abcb":UTF-8 /(?=b)/ "": "abcb":UTF-8
+"abcb":UTF-8 /(?=b)/ "é": "a\xC3\xA9bc\xC3\xA9b":UTF-8
+"abcb":UTF-8 /(?=b)/ "[\\0]": "a[]bc[]b":UTF-8
+"abcb":UTF-8 /(?=b)/ in place: ["a_bc_b":UTF-8, "a_bc_b":UTF-8]
+"abcb":UTF-8 /(?<=b)/ "-": "ab-cb-":UTF-8
+"abcb":UTF-8 /(?<=b)/ "": "abcb":UTF-8
+"abcb":UTF-8 /(?<=b)/ "é": "ab\xC3\xA9cb\xC3\xA9":UTF-8
+"abcb":UTF-8 /(?<=b)/ "[\\0]": "ab[]cb[]":UTF-8
+"abcb":UTF-8 /(?<=b)/ in place: ["ab_cb_":UTF-8, "ab_cb_":UTF-8]
+"abcb":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "-": "abcb":UTF-8
+"abcb":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "": "abcb":UTF-8
+"abcb":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "é": "abcb":UTF-8
+"abcb":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "[\\0]": "abcb":UTF-8
+"abcb":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ in place: [nil, "abcb":UTF-8]
+"abcb":UTF-8 /\b/ "-": "-abcb-":UTF-8
+"abcb":UTF-8 /\b/ "": "abcb":UTF-8
+"abcb":UTF-8 /\b/ "é": "\xC3\xA9abcb\xC3\xA9":UTF-8
+"abcb":UTF-8 /\b/ "[\\0]": "[]abcb[]":UTF-8
+"abcb":UTF-8 /\b/ in place: ["_abcb_":UTF-8, "_abcb_":UTF-8]
+"abcb":UTF-8 /$/ "-": "abcb-":UTF-8
+"abcb":UTF-8 /$/ "": "abcb":UTF-8
+"abcb":UTF-8 /$/ "é": "abcb\xC3\xA9":UTF-8
+"abcb":UTF-8 /$/ "[\\0]": "abcb[]":UTF-8
+"abcb":UTF-8 /$/ in place: ["abcb_":UTF-8, "abcb_":UTF-8]
+"abcb":UTF-8 /^/ "-": "-abcb":UTF-8
+"abcb":UTF-8 /^/ "": "abcb":UTF-8
+"abcb":UTF-8 /^/ "é": "\xC3\xA9abcb":UTF-8
+"abcb":UTF-8 /^/ "[\\0]": "[]abcb":UTF-8
+"abcb":UTF-8 /^/ in place: ["_abcb":UTF-8, "_abcb":UTF-8]
+"abcb":UTF-8 /\z/ "-": "abcb-":UTF-8
+"abcb":UTF-8 /\z/ "": "abcb":UTF-8
+"abcb":UTF-8 /\z/ "é": "abcb\xC3\xA9":UTF-8
+"abcb":UTF-8 /\z/ "[\\0]": "abcb[]":UTF-8
+"abcb":UTF-8 /\z/ in place: ["abcb_":UTF-8, "abcb_":UTF-8]
+"abcb":UTF-8 /\A/ "-": "-abcb":UTF-8
+"abcb":UTF-8 /\A/ "": "abcb":UTF-8
+"abcb":UTF-8 /\A/ "é": "\xC3\xA9abcb":UTF-8
+"abcb":UTF-8 /\A/ "[\\0]": "[]abcb":UTF-8
+"abcb":UTF-8 /\A/ in place: ["_abcb":UTF-8, "_abcb":UTF-8]
+"abcb":UTF-8 /(?<one>b)|(?=c)/ "-": "a--c-":UTF-8
+"abcb":UTF-8 /(?<one>b)|(?=c)/ "": "ac":UTF-8
+"abcb":UTF-8 /(?<one>b)|(?=c)/ "é": "a\xC3\xA9\xC3\xA9c\xC3\xA9":UTF-8
+"abcb":UTF-8 /(?<one>b)|(?=c)/ "[\\0]": "a[b][]c[b]":UTF-8
+"abcb":UTF-8 /(?<one>b)|(?=c)/ in place: ["a__c_":UTF-8, "a__c_":UTF-8]
+"abcb":UTF-8 /é*/ "-": "-a-b-c-b-":UTF-8
+"abcb":UTF-8 /é*/ "": "abcb":UTF-8
+"abcb":UTF-8 /é*/ "é": "\xC3\xA9a\xC3\xA9b\xC3\xA9c\xC3\xA9b\xC3\xA9":UTF-8
+"abcb":UTF-8 /é*/ "[\\0]": "[]a[]b[]c[]b[]":UTF-8
+"abcb":UTF-8 /é*/ in place: ["_a_b_c_b_":UTF-8, "_a_b_c_b_":UTF-8]
+"abcb":UTF-8 /\G/ "-": "-a-b-c-b-":UTF-8
+"abcb":UTF-8 /\G/ "": "abcb":UTF-8
+"abcb":UTF-8 /\G/ "é": "\xC3\xA9a\xC3\xA9b\xC3\xA9c\xC3\xA9b\xC3\xA9":UTF-8
+"abcb":UTF-8 /\G/ "[\\0]": "[]a[]b[]c[]b[]":UTF-8
+"abcb":UTF-8 /\G/ in place: ["_a_b_c_b_":UTF-8, "_a_b_c_b_":UTF-8]
+"abcb":UTF-8 /(b)?/ "-": "-a--c--":UTF-8
+"abcb":UTF-8 /(b)?/ "": "ac":UTF-8
+"abcb":UTF-8 /(b)?/ "é": "\xC3\xA9a\xC3\xA9\xC3\xA9c\xC3\xA9\xC3\xA9":UTF-8
+"abcb":UTF-8 /(b)?/ "[\\0]": "[]a[b][]c[b][]":UTF-8
+"abcb":UTF-8 /(b)?/ in place: ["_a__c__":UTF-8, "_a__c__":UTF-8]
+"ActiveRecordHTTPBase":UTF-8 // "-": "-A-c-t-i-v-e-R-e-c-o-r-d-H-T-T-P-B-a-s-e-":UTF-8
+"ActiveRecordHTTPBase":UTF-8 // "": "ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 // "é": "\xC3\xA9A\xC3\xA9c\xC3\xA9t\xC3\xA9i\xC3\xA9v\xC3\xA9e\xC3\xA9R\xC3\xA9e\xC3\xA9c\xC3\xA9o\xC3\xA9r\xC3\xA9d\xC3\xA9H\xC3\xA9T\xC3\xA9T\xC3\xA9P\xC3\xA9B\xC3\xA9a\xC3\xA9s\xC3\xA9e\xC3\xA9":UTF-8
+"ActiveRecordHTTPBase":UTF-8 // "[\\0]": "[]A[]c[]t[]i[]v[]e[]R[]e[]c[]o[]r[]d[]H[]T[]T[]P[]B[]a[]s[]e[]":UTF-8
+"ActiveRecordHTTPBase":UTF-8 // in place: ["_A_c_t_i_v_e_R_e_c_o_r_d_H_T_T_P_B_a_s_e_":UTF-8, "_A_c_t_i_v_e_R_e_c_o_r_d_H_T_T_P_B_a_s_e_":UTF-8]
+"ActiveRecordHTTPBase":UTF-8 /b*/ "-": "-A-c-t-i-v-e-R-e-c-o-r-d-H-T-T-P-B-a-s-e-":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /b*/ "": "ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /b*/ "é": "\xC3\xA9A\xC3\xA9c\xC3\xA9t\xC3\xA9i\xC3\xA9v\xC3\xA9e\xC3\xA9R\xC3\xA9e\xC3\xA9c\xC3\xA9o\xC3\xA9r\xC3\xA9d\xC3\xA9H\xC3\xA9T\xC3\xA9T\xC3\xA9P\xC3\xA9B\xC3\xA9a\xC3\xA9s\xC3\xA9e\xC3\xA9":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /b*/ "[\\0]": "[]A[]c[]t[]i[]v[]e[]R[]e[]c[]o[]r[]d[]H[]T[]T[]P[]B[]a[]s[]e[]":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /b*/ in place: ["_A_c_t_i_v_e_R_e_c_o_r_d_H_T_T_P_B_a_s_e_":UTF-8, "_A_c_t_i_v_e_R_e_c_o_r_d_H_T_T_P_B_a_s_e_":UTF-8]
+"ActiveRecordHTTPBase":UTF-8 /x*/ "-": "-A-c-t-i-v-e-R-e-c-o-r-d-H-T-T-P-B-a-s-e-":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /x*/ "": "ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /x*/ "é": "\xC3\xA9A\xC3\xA9c\xC3\xA9t\xC3\xA9i\xC3\xA9v\xC3\xA9e\xC3\xA9R\xC3\xA9e\xC3\xA9c\xC3\xA9o\xC3\xA9r\xC3\xA9d\xC3\xA9H\xC3\xA9T\xC3\xA9T\xC3\xA9P\xC3\xA9B\xC3\xA9a\xC3\xA9s\xC3\xA9e\xC3\xA9":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /x*/ "[\\0]": "[]A[]c[]t[]i[]v[]e[]R[]e[]c[]o[]r[]d[]H[]T[]T[]P[]B[]a[]s[]e[]":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /x*/ in place: ["_A_c_t_i_v_e_R_e_c_o_r_d_H_T_T_P_B_a_s_e_":UTF-8, "_A_c_t_i_v_e_R_e_c_o_r_d_H_T_T_P_B_a_s_e_":UTF-8]
+"ActiveRecordHTTPBase":UTF-8 /(?=b)/ "-": "ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /(?=b)/ "": "ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /(?=b)/ "é": "ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /(?=b)/ "[\\0]": "ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /(?=b)/ in place: [nil, "ActiveRecordHTTPBase":UTF-8]
+"ActiveRecordHTTPBase":UTF-8 /(?<=b)/ "-": "ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /(?<=b)/ "": "ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /(?<=b)/ "é": "ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /(?<=b)/ "[\\0]": "ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /(?<=b)/ in place: [nil, "ActiveRecordHTTPBase":UTF-8]
+"ActiveRecordHTTPBase":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "-": "Active-Record-HTTP-Base":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "": "ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "é": "Active\xC3\xA9Record\xC3\xA9HTTP\xC3\xA9Base":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "[\\0]": "Active[]Record[]HTTP[]Base":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ in place: ["Active_Record_HTTP_Base":UTF-8, "Active_Record_HTTP_Base":UTF-8]
+"ActiveRecordHTTPBase":UTF-8 /\b/ "-": "-ActiveRecordHTTPBase-":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /\b/ "": "ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /\b/ "é": "\xC3\xA9ActiveRecordHTTPBase\xC3\xA9":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /\b/ "[\\0]": "[]ActiveRecordHTTPBase[]":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /\b/ in place: ["_ActiveRecordHTTPBase_":UTF-8, "_ActiveRecordHTTPBase_":UTF-8]
+"ActiveRecordHTTPBase":UTF-8 /$/ "-": "ActiveRecordHTTPBase-":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /$/ "": "ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /$/ "é": "ActiveRecordHTTPBase\xC3\xA9":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /$/ "[\\0]": "ActiveRecordHTTPBase[]":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /$/ in place: ["ActiveRecordHTTPBase_":UTF-8, "ActiveRecordHTTPBase_":UTF-8]
+"ActiveRecordHTTPBase":UTF-8 /^/ "-": "-ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /^/ "": "ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /^/ "é": "\xC3\xA9ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /^/ "[\\0]": "[]ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /^/ in place: ["_ActiveRecordHTTPBase":UTF-8, "_ActiveRecordHTTPBase":UTF-8]
+"ActiveRecordHTTPBase":UTF-8 /\z/ "-": "ActiveRecordHTTPBase-":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /\z/ "": "ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /\z/ "é": "ActiveRecordHTTPBase\xC3\xA9":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /\z/ "[\\0]": "ActiveRecordHTTPBase[]":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /\z/ in place: ["ActiveRecordHTTPBase_":UTF-8, "ActiveRecordHTTPBase_":UTF-8]
+"ActiveRecordHTTPBase":UTF-8 /\A/ "-": "-ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /\A/ "": "ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /\A/ "é": "\xC3\xA9ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /\A/ "[\\0]": "[]ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /\A/ in place: ["_ActiveRecordHTTPBase":UTF-8, "_ActiveRecordHTTPBase":UTF-8]
+"ActiveRecordHTTPBase":UTF-8 /(?<one>b)|(?=c)/ "-": "A-ctiveRe-cordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /(?<one>b)|(?=c)/ "": "ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /(?<one>b)|(?=c)/ "é": "A\xC3\xA9ctiveRe\xC3\xA9cordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /(?<one>b)|(?=c)/ "[\\0]": "A[]ctiveRe[]cordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /(?<one>b)|(?=c)/ in place: ["A_ctiveRe_cordHTTPBase":UTF-8, "A_ctiveRe_cordHTTPBase":UTF-8]
+"ActiveRecordHTTPBase":UTF-8 /é*/ "-": "-A-c-t-i-v-e-R-e-c-o-r-d-H-T-T-P-B-a-s-e-":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /é*/ "": "ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /é*/ "é": "\xC3\xA9A\xC3\xA9c\xC3\xA9t\xC3\xA9i\xC3\xA9v\xC3\xA9e\xC3\xA9R\xC3\xA9e\xC3\xA9c\xC3\xA9o\xC3\xA9r\xC3\xA9d\xC3\xA9H\xC3\xA9T\xC3\xA9T\xC3\xA9P\xC3\xA9B\xC3\xA9a\xC3\xA9s\xC3\xA9e\xC3\xA9":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /é*/ "[\\0]": "[]A[]c[]t[]i[]v[]e[]R[]e[]c[]o[]r[]d[]H[]T[]T[]P[]B[]a[]s[]e[]":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /é*/ in place: ["_A_c_t_i_v_e_R_e_c_o_r_d_H_T_T_P_B_a_s_e_":UTF-8, "_A_c_t_i_v_e_R_e_c_o_r_d_H_T_T_P_B_a_s_e_":UTF-8]
+"ActiveRecordHTTPBase":UTF-8 /\G/ "-": "-A-c-t-i-v-e-R-e-c-o-r-d-H-T-T-P-B-a-s-e-":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /\G/ "": "ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /\G/ "é": "\xC3\xA9A\xC3\xA9c\xC3\xA9t\xC3\xA9i\xC3\xA9v\xC3\xA9e\xC3\xA9R\xC3\xA9e\xC3\xA9c\xC3\xA9o\xC3\xA9r\xC3\xA9d\xC3\xA9H\xC3\xA9T\xC3\xA9T\xC3\xA9P\xC3\xA9B\xC3\xA9a\xC3\xA9s\xC3\xA9e\xC3\xA9":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /\G/ "[\\0]": "[]A[]c[]t[]i[]v[]e[]R[]e[]c[]o[]r[]d[]H[]T[]T[]P[]B[]a[]s[]e[]":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /\G/ in place: ["_A_c_t_i_v_e_R_e_c_o_r_d_H_T_T_P_B_a_s_e_":UTF-8, "_A_c_t_i_v_e_R_e_c_o_r_d_H_T_T_P_B_a_s_e_":UTF-8]
+"ActiveRecordHTTPBase":UTF-8 /(b)?/ "-": "-A-c-t-i-v-e-R-e-c-o-r-d-H-T-T-P-B-a-s-e-":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /(b)?/ "": "ActiveRecordHTTPBase":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /(b)?/ "é": "\xC3\xA9A\xC3\xA9c\xC3\xA9t\xC3\xA9i\xC3\xA9v\xC3\xA9e\xC3\xA9R\xC3\xA9e\xC3\xA9c\xC3\xA9o\xC3\xA9r\xC3\xA9d\xC3\xA9H\xC3\xA9T\xC3\xA9T\xC3\xA9P\xC3\xA9B\xC3\xA9a\xC3\xA9s\xC3\xA9e\xC3\xA9":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /(b)?/ "[\\0]": "[]A[]c[]t[]i[]v[]e[]R[]e[]c[]o[]r[]d[]H[]T[]T[]P[]B[]a[]s[]e[]":UTF-8
+"ActiveRecordHTTPBase":UTF-8 /(b)?/ in place: ["_A_c_t_i_v_e_R_e_c_o_r_d_H_T_T_P_B_a_s_e_":UTF-8, "_A_c_t_i_v_e_R_e_c_o_r_d_H_T_T_P_B_a_s_e_":UTF-8]
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 // "-": "-\xC3\xA9-a-\xC3\xA9-\xE6\x97\xA5-":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 // "": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 // "é": "\xC3\xA9\xC3\xA9\xC3\xA9a\xC3\xA9\xC3\xA9\xC3\xA9\xE6\x97\xA5\xC3\xA9":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 // "[\\0]": "[]\xC3\xA9[]a[]\xC3\xA9[]\xE6\x97\xA5[]":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 // in place: ["_\xC3\xA9_a_\xC3\xA9_\xE6\x97\xA5_":UTF-8, "_\xC3\xA9_a_\xC3\xA9_\xE6\x97\xA5_":UTF-8]
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /b*/ "-": "-\xC3\xA9-a-\xC3\xA9-\xE6\x97\xA5-":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /b*/ "": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /b*/ "é": "\xC3\xA9\xC3\xA9\xC3\xA9a\xC3\xA9\xC3\xA9\xC3\xA9\xE6\x97\xA5\xC3\xA9":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /b*/ "[\\0]": "[]\xC3\xA9[]a[]\xC3\xA9[]\xE6\x97\xA5[]":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /b*/ in place: ["_\xC3\xA9_a_\xC3\xA9_\xE6\x97\xA5_":UTF-8, "_\xC3\xA9_a_\xC3\xA9_\xE6\x97\xA5_":UTF-8]
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /x*/ "-": "-\xC3\xA9-a-\xC3\xA9-\xE6\x97\xA5-":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /x*/ "": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /x*/ "é": "\xC3\xA9\xC3\xA9\xC3\xA9a\xC3\xA9\xC3\xA9\xC3\xA9\xE6\x97\xA5\xC3\xA9":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /x*/ "[\\0]": "[]\xC3\xA9[]a[]\xC3\xA9[]\xE6\x97\xA5[]":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /x*/ in place: ["_\xC3\xA9_a_\xC3\xA9_\xE6\x97\xA5_":UTF-8, "_\xC3\xA9_a_\xC3\xA9_\xE6\x97\xA5_":UTF-8]
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /(?=b)/ "-": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /(?=b)/ "": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /(?=b)/ "é": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /(?=b)/ "[\\0]": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /(?=b)/ in place: [nil, "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8]
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /(?<=b)/ "-": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /(?<=b)/ "": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /(?<=b)/ "é": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /(?<=b)/ "[\\0]": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /(?<=b)/ in place: [nil, "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8]
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "-": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "é": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "[\\0]": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ in place: [nil, "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8]
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /\b/ "-": "-\xC3\xA9a\xC3\xA9\xE6\x97\xA5-":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /\b/ "": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /\b/ "é": "\xC3\xA9\xC3\xA9a\xC3\xA9\xE6\x97\xA5\xC3\xA9":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /\b/ "[\\0]": "[]\xC3\xA9a\xC3\xA9\xE6\x97\xA5[]":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /\b/ in place: ["_\xC3\xA9a\xC3\xA9\xE6\x97\xA5_":UTF-8, "_\xC3\xA9a\xC3\xA9\xE6\x97\xA5_":UTF-8]
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /$/ "-": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5-":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /$/ "": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /$/ "é": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5\xC3\xA9":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /$/ "[\\0]": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5[]":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /$/ in place: ["\xC3\xA9a\xC3\xA9\xE6\x97\xA5_":UTF-8, "\xC3\xA9a\xC3\xA9\xE6\x97\xA5_":UTF-8]
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /^/ "-": "-\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /^/ "": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /^/ "é": "\xC3\xA9\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /^/ "[\\0]": "[]\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /^/ in place: ["_\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8, "_\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8]
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /\z/ "-": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5-":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /\z/ "": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /\z/ "é": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5\xC3\xA9":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /\z/ "[\\0]": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5[]":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /\z/ in place: ["\xC3\xA9a\xC3\xA9\xE6\x97\xA5_":UTF-8, "\xC3\xA9a\xC3\xA9\xE6\x97\xA5_":UTF-8]
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /\A/ "-": "-\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /\A/ "": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /\A/ "é": "\xC3\xA9\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /\A/ "[\\0]": "[]\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /\A/ in place: ["_\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8, "_\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8]
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /(?<one>b)|(?=c)/ "-": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /(?<one>b)|(?=c)/ "": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /(?<one>b)|(?=c)/ "é": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /(?<one>b)|(?=c)/ "[\\0]": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /(?<one>b)|(?=c)/ in place: [nil, "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8]
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /é*/ "-": "--a--\xE6\x97\xA5-":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /é*/ "": "a\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /é*/ "é": "\xC3\xA9\xC3\xA9a\xC3\xA9\xC3\xA9\xE6\x97\xA5\xC3\xA9":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /é*/ "[\\0]": "[\xC3\xA9][]a[\xC3\xA9][]\xE6\x97\xA5[]":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /é*/ in place: ["__a__\xE6\x97\xA5_":UTF-8, "__a__\xE6\x97\xA5_":UTF-8]
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /\G/ "-": "-\xC3\xA9-a-\xC3\xA9-\xE6\x97\xA5-":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /\G/ "": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /\G/ "é": "\xC3\xA9\xC3\xA9\xC3\xA9a\xC3\xA9\xC3\xA9\xC3\xA9\xE6\x97\xA5\xC3\xA9":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /\G/ "[\\0]": "[]\xC3\xA9[]a[]\xC3\xA9[]\xE6\x97\xA5[]":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /\G/ in place: ["_\xC3\xA9_a_\xC3\xA9_\xE6\x97\xA5_":UTF-8, "_\xC3\xA9_a_\xC3\xA9_\xE6\x97\xA5_":UTF-8]
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /(b)?/ "-": "-\xC3\xA9-a-\xC3\xA9-\xE6\x97\xA5-":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /(b)?/ "": "\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /(b)?/ "é": "\xC3\xA9\xC3\xA9\xC3\xA9a\xC3\xA9\xC3\xA9\xC3\xA9\xE6\x97\xA5\xC3\xA9":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /(b)?/ "[\\0]": "[]\xC3\xA9[]a[]\xC3\xA9[]\xE6\x97\xA5[]":UTF-8
+"\xC3\xA9a\xC3\xA9\xE6\x97\xA5":UTF-8 /(b)?/ in place: ["_\xC3\xA9_a_\xC3\xA9_\xE6\x97\xA5_":UTF-8, "_\xC3\xA9_a_\xC3\xA9_\xE6\x97\xA5_":UTF-8]
+"a\nb\n":UTF-8 // "-": "-a-\n-b-\n-":UTF-8
+"a\nb\n":UTF-8 // "": "a\nb\n":UTF-8
+"a\nb\n":UTF-8 // "é": "\xC3\xA9a\xC3\xA9\n\xC3\xA9b\xC3\xA9\n\xC3\xA9":UTF-8
+"a\nb\n":UTF-8 // "[\\0]": "[]a[]\n[]b[]\n[]":UTF-8
+"a\nb\n":UTF-8 // in place: ["_a_\n_b_\n_":UTF-8, "_a_\n_b_\n_":UTF-8]
+"a\nb\n":UTF-8 /b*/ "-": "-a-\n--\n-":UTF-8
+"a\nb\n":UTF-8 /b*/ "": "a\n\n":UTF-8
+"a\nb\n":UTF-8 /b*/ "é": "\xC3\xA9a\xC3\xA9\n\xC3\xA9\xC3\xA9\n\xC3\xA9":UTF-8
+"a\nb\n":UTF-8 /b*/ "[\\0]": "[]a[]\n[b][]\n[]":UTF-8
+"a\nb\n":UTF-8 /b*/ in place: ["_a_\n__\n_":UTF-8, "_a_\n__\n_":UTF-8]
+"a\nb\n":UTF-8 /x*/ "-": "-a-\n-b-\n-":UTF-8
+"a\nb\n":UTF-8 /x*/ "": "a\nb\n":UTF-8
+"a\nb\n":UTF-8 /x*/ "é": "\xC3\xA9a\xC3\xA9\n\xC3\xA9b\xC3\xA9\n\xC3\xA9":UTF-8
+"a\nb\n":UTF-8 /x*/ "[\\0]": "[]a[]\n[]b[]\n[]":UTF-8
+"a\nb\n":UTF-8 /x*/ in place: ["_a_\n_b_\n_":UTF-8, "_a_\n_b_\n_":UTF-8]
+"a\nb\n":UTF-8 /(?=b)/ "-": "a\n-b\n":UTF-8
+"a\nb\n":UTF-8 /(?=b)/ "": "a\nb\n":UTF-8
+"a\nb\n":UTF-8 /(?=b)/ "é": "a\n\xC3\xA9b\n":UTF-8
+"a\nb\n":UTF-8 /(?=b)/ "[\\0]": "a\n[]b\n":UTF-8
+"a\nb\n":UTF-8 /(?=b)/ in place: ["a\n_b\n":UTF-8, "a\n_b\n":UTF-8]
+"a\nb\n":UTF-8 /(?<=b)/ "-": "a\nb-\n":UTF-8
+"a\nb\n":UTF-8 /(?<=b)/ "": "a\nb\n":UTF-8
+"a\nb\n":UTF-8 /(?<=b)/ "é": "a\nb\xC3\xA9\n":UTF-8
+"a\nb\n":UTF-8 /(?<=b)/ "[\\0]": "a\nb[]\n":UTF-8
+"a\nb\n":UTF-8 /(?<=b)/ in place: ["a\nb_\n":UTF-8, "a\nb_\n":UTF-8]
+"a\nb\n":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "-": "a\nb\n":UTF-8
+"a\nb\n":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "": "a\nb\n":UTF-8
+"a\nb\n":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "é": "a\nb\n":UTF-8
+"a\nb\n":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "[\\0]": "a\nb\n":UTF-8
+"a\nb\n":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ in place: [nil, "a\nb\n":UTF-8]
+"a\nb\n":UTF-8 /\b/ "-": "-a-\n-b-\n":UTF-8
+"a\nb\n":UTF-8 /\b/ "": "a\nb\n":UTF-8
+"a\nb\n":UTF-8 /\b/ "é": "\xC3\xA9a\xC3\xA9\n\xC3\xA9b\xC3\xA9\n":UTF-8
+"a\nb\n":UTF-8 /\b/ "[\\0]": "[]a[]\n[]b[]\n":UTF-8
+"a\nb\n":UTF-8 /\b/ in place: ["_a_\n_b_\n":UTF-8, "_a_\n_b_\n":UTF-8]
+"a\nb\n":UTF-8 /$/ "-": "a-\nb-\n-":UTF-8
+"a\nb\n":UTF-8 /$/ "": "a\nb\n":UTF-8
+"a\nb\n":UTF-8 /$/ "é": "a\xC3\xA9\nb\xC3\xA9\n\xC3\xA9":UTF-8
+"a\nb\n":UTF-8 /$/ "[\\0]": "a[]\nb[]\n[]":UTF-8
+"a\nb\n":UTF-8 /$/ in place: ["a_\nb_\n_":UTF-8, "a_\nb_\n_":UTF-8]
+"a\nb\n":UTF-8 /^/ "-": "-a\n-b\n":UTF-8
+"a\nb\n":UTF-8 /^/ "": "a\nb\n":UTF-8
+"a\nb\n":UTF-8 /^/ "é": "\xC3\xA9a\n\xC3\xA9b\n":UTF-8
+"a\nb\n":UTF-8 /^/ "[\\0]": "[]a\n[]b\n":UTF-8
+"a\nb\n":UTF-8 /^/ in place: ["_a\n_b\n":UTF-8, "_a\n_b\n":UTF-8]
+"a\nb\n":UTF-8 /\z/ "-": "a\nb\n-":UTF-8
+"a\nb\n":UTF-8 /\z/ "": "a\nb\n":UTF-8
+"a\nb\n":UTF-8 /\z/ "é": "a\nb\n\xC3\xA9":UTF-8
+"a\nb\n":UTF-8 /\z/ "[\\0]": "a\nb\n[]":UTF-8
+"a\nb\n":UTF-8 /\z/ in place: ["a\nb\n_":UTF-8, "a\nb\n_":UTF-8]
+"a\nb\n":UTF-8 /\A/ "-": "-a\nb\n":UTF-8
+"a\nb\n":UTF-8 /\A/ "": "a\nb\n":UTF-8
+"a\nb\n":UTF-8 /\A/ "é": "\xC3\xA9a\nb\n":UTF-8
+"a\nb\n":UTF-8 /\A/ "[\\0]": "[]a\nb\n":UTF-8
+"a\nb\n":UTF-8 /\A/ in place: ["_a\nb\n":UTF-8, "_a\nb\n":UTF-8]
+"a\nb\n":UTF-8 /(?<one>b)|(?=c)/ "-": "a\n-\n":UTF-8
+"a\nb\n":UTF-8 /(?<one>b)|(?=c)/ "": "a\n\n":UTF-8
+"a\nb\n":UTF-8 /(?<one>b)|(?=c)/ "é": "a\n\xC3\xA9\n":UTF-8
+"a\nb\n":UTF-8 /(?<one>b)|(?=c)/ "[\\0]": "a\n[b]\n":UTF-8
+"a\nb\n":UTF-8 /(?<one>b)|(?=c)/ in place: ["a\n_\n":UTF-8, "a\n_\n":UTF-8]
+"a\nb\n":UTF-8 /é*/ "-": "-a-\n-b-\n-":UTF-8
+"a\nb\n":UTF-8 /é*/ "": "a\nb\n":UTF-8
+"a\nb\n":UTF-8 /é*/ "é": "\xC3\xA9a\xC3\xA9\n\xC3\xA9b\xC3\xA9\n\xC3\xA9":UTF-8
+"a\nb\n":UTF-8 /é*/ "[\\0]": "[]a[]\n[]b[]\n[]":UTF-8
+"a\nb\n":UTF-8 /é*/ in place: ["_a_\n_b_\n_":UTF-8, "_a_\n_b_\n_":UTF-8]
+"a\nb\n":UTF-8 /\G/ "-": "-a-\n-b-\n-":UTF-8
+"a\nb\n":UTF-8 /\G/ "": "a\nb\n":UTF-8
+"a\nb\n":UTF-8 /\G/ "é": "\xC3\xA9a\xC3\xA9\n\xC3\xA9b\xC3\xA9\n\xC3\xA9":UTF-8
+"a\nb\n":UTF-8 /\G/ "[\\0]": "[]a[]\n[]b[]\n[]":UTF-8
+"a\nb\n":UTF-8 /\G/ in place: ["_a_\n_b_\n_":UTF-8, "_a_\n_b_\n_":UTF-8]
+"a\nb\n":UTF-8 /(b)?/ "-": "-a-\n--\n-":UTF-8
+"a\nb\n":UTF-8 /(b)?/ "": "a\n\n":UTF-8
+"a\nb\n":UTF-8 /(b)?/ "é": "\xC3\xA9a\xC3\xA9\n\xC3\xA9\xC3\xA9\n\xC3\xA9":UTF-8
+"a\nb\n":UTF-8 /(b)?/ "[\\0]": "[]a[]\n[b][]\n[]":UTF-8
+"a\nb\n":UTF-8 /(b)?/ in place: ["_a_\n__\n_":UTF-8, "_a_\n__\n_":UTF-8]
+"abc":ASCII-8BIT // "-": "-a-b-c-":ASCII-8BIT
+"abc":ASCII-8BIT // "": "abc":ASCII-8BIT
+"abc":ASCII-8BIT // "[\\0]": "[]a[]b[]c[]":ASCII-8BIT
+"abc":ASCII-8BIT // in place: ["_a_b_c_":ASCII-8BIT, "_a_b_c_":ASCII-8BIT]
+"abc":ASCII-8BIT /b*/ "-": "-a--c-":ASCII-8BIT
+"abc":ASCII-8BIT /b*/ "": "ac":ASCII-8BIT
+"abc":ASCII-8BIT /b*/ "[\\0]": "[]a[b][]c[]":ASCII-8BIT
+"abc":ASCII-8BIT /b*/ in place: ["_a__c_":ASCII-8BIT, "_a__c_":ASCII-8BIT]
+"abc":ASCII-8BIT /x*/ "-": "-a-b-c-":ASCII-8BIT
+"abc":ASCII-8BIT /x*/ "": "abc":ASCII-8BIT
+"abc":ASCII-8BIT /x*/ "[\\0]": "[]a[]b[]c[]":ASCII-8BIT
+"abc":ASCII-8BIT /x*/ in place: ["_a_b_c_":ASCII-8BIT, "_a_b_c_":ASCII-8BIT]
+"abc":ASCII-8BIT /(?=b)/ "-": "a-bc":ASCII-8BIT
+"abc":ASCII-8BIT /(?=b)/ "": "abc":ASCII-8BIT
+"abc":ASCII-8BIT /(?=b)/ "[\\0]": "a[]bc":ASCII-8BIT
+"abc":ASCII-8BIT /(?=b)/ in place: ["a_bc":ASCII-8BIT, "a_bc":ASCII-8BIT]
+"abc":ASCII-8BIT /(?<=b)/ "-": "ab-c":ASCII-8BIT
+"abc":ASCII-8BIT /(?<=b)/ "": "abc":ASCII-8BIT
+"abc":ASCII-8BIT /(?<=b)/ "[\\0]": "ab[]c":ASCII-8BIT
+"abc":ASCII-8BIT /(?<=b)/ in place: ["ab_c":ASCII-8BIT, "ab_c":ASCII-8BIT]
+"abc":ASCII-8BIT /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "-": "abc":ASCII-8BIT
+"abc":ASCII-8BIT /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "": "abc":ASCII-8BIT
+"abc":ASCII-8BIT /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "[\\0]": "abc":ASCII-8BIT
+"abc":ASCII-8BIT /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ in place: [nil, "abc":ASCII-8BIT]
+"abc":ASCII-8BIT /\b/ "-": "-abc-":ASCII-8BIT
+"abc":ASCII-8BIT /\b/ "": "abc":ASCII-8BIT
+"abc":ASCII-8BIT /\b/ "[\\0]": "[]abc[]":ASCII-8BIT
+"abc":ASCII-8BIT /\b/ in place: ["_abc_":ASCII-8BIT, "_abc_":ASCII-8BIT]
+"abc":ASCII-8BIT /$/ "-": "abc-":ASCII-8BIT
+"abc":ASCII-8BIT /$/ "": "abc":ASCII-8BIT
+"abc":ASCII-8BIT /$/ "[\\0]": "abc[]":ASCII-8BIT
+"abc":ASCII-8BIT /$/ in place: ["abc_":ASCII-8BIT, "abc_":ASCII-8BIT]
+"abc":ASCII-8BIT /^/ "-": "-abc":ASCII-8BIT
+"abc":ASCII-8BIT /^/ "": "abc":ASCII-8BIT
+"abc":ASCII-8BIT /^/ "[\\0]": "[]abc":ASCII-8BIT
+"abc":ASCII-8BIT /^/ in place: ["_abc":ASCII-8BIT, "_abc":ASCII-8BIT]
+"abc":ASCII-8BIT /\z/ "-": "abc-":ASCII-8BIT
+"abc":ASCII-8BIT /\z/ "": "abc":ASCII-8BIT
+"abc":ASCII-8BIT /\z/ "[\\0]": "abc[]":ASCII-8BIT
+"abc":ASCII-8BIT /\z/ in place: ["abc_":ASCII-8BIT, "abc_":ASCII-8BIT]
+"abc":ASCII-8BIT /\A/ "-": "-abc":ASCII-8BIT
+"abc":ASCII-8BIT /\A/ "": "abc":ASCII-8BIT
+"abc":ASCII-8BIT /\A/ "[\\0]": "[]abc":ASCII-8BIT
+"abc":ASCII-8BIT /\A/ in place: ["_abc":ASCII-8BIT, "_abc":ASCII-8BIT]
+"abc":ASCII-8BIT /(?<one>b)|(?=c)/ "-": "a--c":ASCII-8BIT
+"abc":ASCII-8BIT /(?<one>b)|(?=c)/ "": "ac":ASCII-8BIT
+"abc":ASCII-8BIT /(?<one>b)|(?=c)/ "[\\0]": "a[b][]c":ASCII-8BIT
+"abc":ASCII-8BIT /(?<one>b)|(?=c)/ in place: ["a__c":ASCII-8BIT, "a__c":ASCII-8BIT]
+"abc":ASCII-8BIT /\G/ "-": "-a-b-c-":ASCII-8BIT
+"abc":ASCII-8BIT /\G/ "": "abc":ASCII-8BIT
+"abc":ASCII-8BIT /\G/ "[\\0]": "[]a[]b[]c[]":ASCII-8BIT
+"abc":ASCII-8BIT /\G/ in place: ["_a_b_c_":ASCII-8BIT, "_a_b_c_":ASCII-8BIT]
+"abc":ASCII-8BIT /(b)?/ "-": "-a--c-":ASCII-8BIT
+"abc":ASCII-8BIT /(b)?/ "": "ac":ASCII-8BIT
+"abc":ASCII-8BIT /(b)?/ "[\\0]": "[]a[b][]c[]":ASCII-8BIT
+"abc":ASCII-8BIT /(b)?/ in place: ["_a__c_":ASCII-8BIT, "_a__c_":ASCII-8BIT]
+"h\xE9":ASCII-8BIT // "-": "-h-\xE9-":ASCII-8BIT
+"h\xE9":ASCII-8BIT // "": "h\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT // "[\\0]": "[]h[]\xE9[]":ASCII-8BIT
+"h\xE9":ASCII-8BIT // in place: ["_h_\xE9_":ASCII-8BIT, "_h_\xE9_":ASCII-8BIT]
+"h\xE9":ASCII-8BIT /b*/ "-": "-h-\xE9-":ASCII-8BIT
+"h\xE9":ASCII-8BIT /b*/ "": "h\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /b*/ "[\\0]": "[]h[]\xE9[]":ASCII-8BIT
+"h\xE9":ASCII-8BIT /b*/ in place: ["_h_\xE9_":ASCII-8BIT, "_h_\xE9_":ASCII-8BIT]
+"h\xE9":ASCII-8BIT /x*/ "-": "-h-\xE9-":ASCII-8BIT
+"h\xE9":ASCII-8BIT /x*/ "": "h\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /x*/ "[\\0]": "[]h[]\xE9[]":ASCII-8BIT
+"h\xE9":ASCII-8BIT /x*/ in place: ["_h_\xE9_":ASCII-8BIT, "_h_\xE9_":ASCII-8BIT]
+"h\xE9":ASCII-8BIT /(?=b)/ "-": "h\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /(?=b)/ "": "h\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /(?=b)/ "[\\0]": "h\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /(?=b)/ in place: [nil, "h\xE9":ASCII-8BIT]
+"h\xE9":ASCII-8BIT /(?<=b)/ "-": "h\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /(?<=b)/ "": "h\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /(?<=b)/ "[\\0]": "h\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /(?<=b)/ in place: [nil, "h\xE9":ASCII-8BIT]
+"h\xE9":ASCII-8BIT /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "-": "h\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "": "h\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "[\\0]": "h\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ in place: [nil, "h\xE9":ASCII-8BIT]
+"h\xE9":ASCII-8BIT /\b/ "-": "-h-\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /\b/ "": "h\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /\b/ "[\\0]": "[]h[]\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /\b/ in place: ["_h_\xE9":ASCII-8BIT, "_h_\xE9":ASCII-8BIT]
+"h\xE9":ASCII-8BIT /$/ "-": "h\xE9-":ASCII-8BIT
+"h\xE9":ASCII-8BIT /$/ "": "h\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /$/ "[\\0]": "h\xE9[]":ASCII-8BIT
+"h\xE9":ASCII-8BIT /$/ in place: ["h\xE9_":ASCII-8BIT, "h\xE9_":ASCII-8BIT]
+"h\xE9":ASCII-8BIT /^/ "-": "-h\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /^/ "": "h\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /^/ "[\\0]": "[]h\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /^/ in place: ["_h\xE9":ASCII-8BIT, "_h\xE9":ASCII-8BIT]
+"h\xE9":ASCII-8BIT /\z/ "-": "h\xE9-":ASCII-8BIT
+"h\xE9":ASCII-8BIT /\z/ "": "h\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /\z/ "[\\0]": "h\xE9[]":ASCII-8BIT
+"h\xE9":ASCII-8BIT /\z/ in place: ["h\xE9_":ASCII-8BIT, "h\xE9_":ASCII-8BIT]
+"h\xE9":ASCII-8BIT /\A/ "-": "-h\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /\A/ "": "h\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /\A/ "[\\0]": "[]h\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /\A/ in place: ["_h\xE9":ASCII-8BIT, "_h\xE9":ASCII-8BIT]
+"h\xE9":ASCII-8BIT /(?<one>b)|(?=c)/ "-": "h\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /(?<one>b)|(?=c)/ "": "h\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /(?<one>b)|(?=c)/ "[\\0]": "h\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /(?<one>b)|(?=c)/ in place: [nil, "h\xE9":ASCII-8BIT]
+"h\xE9":ASCII-8BIT /\G/ "-": "-h-\xE9-":ASCII-8BIT
+"h\xE9":ASCII-8BIT /\G/ "": "h\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /\G/ "[\\0]": "[]h[]\xE9[]":ASCII-8BIT
+"h\xE9":ASCII-8BIT /\G/ in place: ["_h_\xE9_":ASCII-8BIT, "_h_\xE9_":ASCII-8BIT]
+"h\xE9":ASCII-8BIT /(b)?/ "-": "-h-\xE9-":ASCII-8BIT
+"h\xE9":ASCII-8BIT /(b)?/ "": "h\xE9":ASCII-8BIT
+"h\xE9":ASCII-8BIT /(b)?/ "[\\0]": "[]h[]\xE9[]":ASCII-8BIT
+"h\xE9":ASCII-8BIT /(b)?/ in place: ["_h_\xE9_":ASCII-8BIT, "_h_\xE9_":ASCII-8BIT]
+"abc":US-ASCII // "-": "-a-b-c-":US-ASCII
+"abc":US-ASCII // "": "abc":US-ASCII
+"abc":US-ASCII // "[\\0]": "[]a[]b[]c[]":US-ASCII
+"abc":US-ASCII // in place: ["_a_b_c_":US-ASCII, "_a_b_c_":US-ASCII]
+"abc":US-ASCII /b*/ "-": "-a--c-":US-ASCII
+"abc":US-ASCII /b*/ "": "ac":US-ASCII
+"abc":US-ASCII /b*/ "[\\0]": "[]a[b][]c[]":US-ASCII
+"abc":US-ASCII /b*/ in place: ["_a__c_":US-ASCII, "_a__c_":US-ASCII]
+"abc":US-ASCII /x*/ "-": "-a-b-c-":US-ASCII
+"abc":US-ASCII /x*/ "": "abc":US-ASCII
+"abc":US-ASCII /x*/ "[\\0]": "[]a[]b[]c[]":US-ASCII
+"abc":US-ASCII /x*/ in place: ["_a_b_c_":US-ASCII, "_a_b_c_":US-ASCII]
+"abc":US-ASCII /(?=b)/ "-": "a-bc":US-ASCII
+"abc":US-ASCII /(?=b)/ "": "abc":US-ASCII
+"abc":US-ASCII /(?=b)/ "[\\0]": "a[]bc":US-ASCII
+"abc":US-ASCII /(?=b)/ in place: ["a_bc":US-ASCII, "a_bc":US-ASCII]
+"abc":US-ASCII /(?<=b)/ "-": "ab-c":US-ASCII
+"abc":US-ASCII /(?<=b)/ "": "abc":US-ASCII
+"abc":US-ASCII /(?<=b)/ "[\\0]": "ab[]c":US-ASCII
+"abc":US-ASCII /(?<=b)/ in place: ["ab_c":US-ASCII, "ab_c":US-ASCII]
+"abc":US-ASCII /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "-": "abc":US-ASCII
+"abc":US-ASCII /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "": "abc":US-ASCII
+"abc":US-ASCII /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "[\\0]": "abc":US-ASCII
+"abc":US-ASCII /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ in place: [nil, "abc":US-ASCII]
+"abc":US-ASCII /\b/ "-": "-abc-":US-ASCII
+"abc":US-ASCII /\b/ "": "abc":US-ASCII
+"abc":US-ASCII /\b/ "[\\0]": "[]abc[]":US-ASCII
+"abc":US-ASCII /\b/ in place: ["_abc_":US-ASCII, "_abc_":US-ASCII]
+"abc":US-ASCII /$/ "-": "abc-":US-ASCII
+"abc":US-ASCII /$/ "": "abc":US-ASCII
+"abc":US-ASCII /$/ "[\\0]": "abc[]":US-ASCII
+"abc":US-ASCII /$/ in place: ["abc_":US-ASCII, "abc_":US-ASCII]
+"abc":US-ASCII /^/ "-": "-abc":US-ASCII
+"abc":US-ASCII /^/ "": "abc":US-ASCII
+"abc":US-ASCII /^/ "[\\0]": "[]abc":US-ASCII
+"abc":US-ASCII /^/ in place: ["_abc":US-ASCII, "_abc":US-ASCII]
+"abc":US-ASCII /\z/ "-": "abc-":US-ASCII
+"abc":US-ASCII /\z/ "": "abc":US-ASCII
+"abc":US-ASCII /\z/ "[\\0]": "abc[]":US-ASCII
+"abc":US-ASCII /\z/ in place: ["abc_":US-ASCII, "abc_":US-ASCII]
+"abc":US-ASCII /\A/ "-": "-abc":US-ASCII
+"abc":US-ASCII /\A/ "": "abc":US-ASCII
+"abc":US-ASCII /\A/ "[\\0]": "[]abc":US-ASCII
+"abc":US-ASCII /\A/ in place: ["_abc":US-ASCII, "_abc":US-ASCII]
+"abc":US-ASCII /(?<one>b)|(?=c)/ "-": "a--c":US-ASCII
+"abc":US-ASCII /(?<one>b)|(?=c)/ "": "ac":US-ASCII
+"abc":US-ASCII /(?<one>b)|(?=c)/ "[\\0]": "a[b][]c":US-ASCII
+"abc":US-ASCII /(?<one>b)|(?=c)/ in place: ["a__c":US-ASCII, "a__c":US-ASCII]
+"abc":US-ASCII /\G/ "-": "-a-b-c-":US-ASCII
+"abc":US-ASCII /\G/ "": "abc":US-ASCII
+"abc":US-ASCII /\G/ "[\\0]": "[]a[]b[]c[]":US-ASCII
+"abc":US-ASCII /\G/ in place: ["_a_b_c_":US-ASCII, "_a_b_c_":US-ASCII]
+"abc":US-ASCII /(b)?/ "-": "-a--c-":US-ASCII
+"abc":US-ASCII /(b)?/ "": "ac":US-ASCII
+"abc":US-ASCII /(b)?/ "[\\0]": "[]a[b][]c[]":US-ASCII
+"abc":US-ASCII /(b)?/ in place: ["_a__c_":US-ASCII, "_a__c_":US-ASCII]
+"\x93\xFAb":Shift_JIS // "-": "-\x93\xFA-b-":Shift_JIS
+"\x93\xFAb":Shift_JIS // "": "\x93\xFAb":Shift_JIS
+"\x93\xFAb":Shift_JIS // "[\\0]": "[]\x93\xFA[]b[]":Shift_JIS
+"\x93\xFAb":Shift_JIS // in place: ["_\x93\xFA_b_":Shift_JIS, "_\x93\xFA_b_":Shift_JIS]
+"\x93\xFAb":Shift_JIS /b*/ "-": "-\x93\xFA--":Shift_JIS
+"\x93\xFAb":Shift_JIS /b*/ "": "\x93\xFA":Shift_JIS
+"\x93\xFAb":Shift_JIS /b*/ "[\\0]": "[]\x93\xFA[b][]":Shift_JIS
+"\x93\xFAb":Shift_JIS /b*/ in place: ["_\x93\xFA__":Shift_JIS, "_\x93\xFA__":Shift_JIS]
+"\x93\xFAb":Shift_JIS /x*/ "-": "-\x93\xFA-b-":Shift_JIS
+"\x93\xFAb":Shift_JIS /x*/ "": "\x93\xFAb":Shift_JIS
+"\x93\xFAb":Shift_JIS /x*/ "[\\0]": "[]\x93\xFA[]b[]":Shift_JIS
+"\x93\xFAb":Shift_JIS /x*/ in place: ["_\x93\xFA_b_":Shift_JIS, "_\x93\xFA_b_":Shift_JIS]
+"\x93\xFAb":Shift_JIS /(?=b)/ "-": "\x93\xFA-b":Shift_JIS
+"\x93\xFAb":Shift_JIS /(?=b)/ "": "\x93\xFAb":Shift_JIS
+"\x93\xFAb":Shift_JIS /(?=b)/ "[\\0]": "\x93\xFA[]b":Shift_JIS
+"\x93\xFAb":Shift_JIS /(?=b)/ in place: ["\x93\xFA_b":Shift_JIS, "\x93\xFA_b":Shift_JIS]
+"\x93\xFAb":Shift_JIS /(?<=b)/ "-": "\x93\xFAb-":Shift_JIS
+"\x93\xFAb":Shift_JIS /(?<=b)/ "": "\x93\xFAb":Shift_JIS
+"\x93\xFAb":Shift_JIS /(?<=b)/ "[\\0]": "\x93\xFAb[]":Shift_JIS
+"\x93\xFAb":Shift_JIS /(?<=b)/ in place: ["\x93\xFAb_":Shift_JIS, "\x93\xFAb_":Shift_JIS]
+"\x93\xFAb":Shift_JIS /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "-": "\x93\xFAb":Shift_JIS
+"\x93\xFAb":Shift_JIS /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "": "\x93\xFAb":Shift_JIS
+"\x93\xFAb":Shift_JIS /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "[\\0]": "\x93\xFAb":Shift_JIS
+"\x93\xFAb":Shift_JIS /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ in place: [nil, "\x93\xFAb":Shift_JIS]
+"\x93\xFAb":Shift_JIS /\b/ "-": "-\x93\xFAb-":Shift_JIS
+"\x93\xFAb":Shift_JIS /\b/ "": "\x93\xFAb":Shift_JIS
+"\x93\xFAb":Shift_JIS /\b/ "[\\0]": "[]\x93\xFAb[]":Shift_JIS
+"\x93\xFAb":Shift_JIS /\b/ in place: ["_\x93\xFAb_":Shift_JIS, "_\x93\xFAb_":Shift_JIS]
+"\x93\xFAb":Shift_JIS /$/ "-": "\x93\xFAb-":Shift_JIS
+"\x93\xFAb":Shift_JIS /$/ "": "\x93\xFAb":Shift_JIS
+"\x93\xFAb":Shift_JIS /$/ "[\\0]": "\x93\xFAb[]":Shift_JIS
+"\x93\xFAb":Shift_JIS /$/ in place: ["\x93\xFAb_":Shift_JIS, "\x93\xFAb_":Shift_JIS]
+"\x93\xFAb":Shift_JIS /^/ "-": "-\x93\xFAb":Shift_JIS
+"\x93\xFAb":Shift_JIS /^/ "": "\x93\xFAb":Shift_JIS
+"\x93\xFAb":Shift_JIS /^/ "[\\0]": "[]\x93\xFAb":Shift_JIS
+"\x93\xFAb":Shift_JIS /^/ in place: ["_\x93\xFAb":Shift_JIS, "_\x93\xFAb":Shift_JIS]
+"\x93\xFAb":Shift_JIS /\z/ "-": "\x93\xFAb-":Shift_JIS
+"\x93\xFAb":Shift_JIS /\z/ "": "\x93\xFAb":Shift_JIS
+"\x93\xFAb":Shift_JIS /\z/ "[\\0]": "\x93\xFAb[]":Shift_JIS
+"\x93\xFAb":Shift_JIS /\z/ in place: ["\x93\xFAb_":Shift_JIS, "\x93\xFAb_":Shift_JIS]
+"\x93\xFAb":Shift_JIS /\A/ "-": "-\x93\xFAb":Shift_JIS
+"\x93\xFAb":Shift_JIS /\A/ "": "\x93\xFAb":Shift_JIS
+"\x93\xFAb":Shift_JIS /\A/ "[\\0]": "[]\x93\xFAb":Shift_JIS
+"\x93\xFAb":Shift_JIS /\A/ in place: ["_\x93\xFAb":Shift_JIS, "_\x93\xFAb":Shift_JIS]
+"\x93\xFAb":Shift_JIS /(?<one>b)|(?=c)/ "-": "\x93\xFA-":Shift_JIS
+"\x93\xFAb":Shift_JIS /(?<one>b)|(?=c)/ "": "\x93\xFA":Shift_JIS
+"\x93\xFAb":Shift_JIS /(?<one>b)|(?=c)/ "[\\0]": "\x93\xFA[b]":Shift_JIS
+"\x93\xFAb":Shift_JIS /(?<one>b)|(?=c)/ in place: ["\x93\xFA_":Shift_JIS, "\x93\xFA_":Shift_JIS]
+"\x93\xFAb":Shift_JIS /\G/ "-": "-\x93\xFA-b-":Shift_JIS
+"\x93\xFAb":Shift_JIS /\G/ "": "\x93\xFAb":Shift_JIS
+"\x93\xFAb":Shift_JIS /\G/ "[\\0]": "[]\x93\xFA[]b[]":Shift_JIS
+"\x93\xFAb":Shift_JIS /\G/ in place: ["_\x93\xFA_b_":Shift_JIS, "_\x93\xFA_b_":Shift_JIS]
+"\x93\xFAb":Shift_JIS /(b)?/ "-": "-\x93\xFA--":Shift_JIS
+"\x93\xFAb":Shift_JIS /(b)?/ "": "\x93\xFA":Shift_JIS
+"\x93\xFAb":Shift_JIS /(b)?/ "[\\0]": "[]\x93\xFA[b][]":Shift_JIS
+"\x93\xFAb":Shift_JIS /(b)?/ in place: ["_\x93\xFA__":Shift_JIS, "_\x93\xFA__":Shift_JIS]
+Sub"abc":UTF-8 // "-": "-a-b-c-":UTF-8
+Sub"abc":UTF-8 // "": "abc":UTF-8
+Sub"abc":UTF-8 // "é": "\xC3\xA9a\xC3\xA9b\xC3\xA9c\xC3\xA9":UTF-8
+Sub"abc":UTF-8 // "[\\0]": "[]a[]b[]c[]":UTF-8
+Sub"abc":UTF-8 // in place: [Sub"_a_b_c_":UTF-8, Sub"_a_b_c_":UTF-8]
+Sub"abc":UTF-8 /b*/ "-": "-a--c-":UTF-8
+Sub"abc":UTF-8 /b*/ "": "ac":UTF-8
+Sub"abc":UTF-8 /b*/ "é": "\xC3\xA9a\xC3\xA9\xC3\xA9c\xC3\xA9":UTF-8
+Sub"abc":UTF-8 /b*/ "[\\0]": "[]a[b][]c[]":UTF-8
+Sub"abc":UTF-8 /b*/ in place: [Sub"_a__c_":UTF-8, Sub"_a__c_":UTF-8]
+Sub"abc":UTF-8 /x*/ "-": "-a-b-c-":UTF-8
+Sub"abc":UTF-8 /x*/ "": "abc":UTF-8
+Sub"abc":UTF-8 /x*/ "é": "\xC3\xA9a\xC3\xA9b\xC3\xA9c\xC3\xA9":UTF-8
+Sub"abc":UTF-8 /x*/ "[\\0]": "[]a[]b[]c[]":UTF-8
+Sub"abc":UTF-8 /x*/ in place: [Sub"_a_b_c_":UTF-8, Sub"_a_b_c_":UTF-8]
+Sub"abc":UTF-8 /(?=b)/ "-": "a-bc":UTF-8
+Sub"abc":UTF-8 /(?=b)/ "": "abc":UTF-8
+Sub"abc":UTF-8 /(?=b)/ "é": "a\xC3\xA9bc":UTF-8
+Sub"abc":UTF-8 /(?=b)/ "[\\0]": "a[]bc":UTF-8
+Sub"abc":UTF-8 /(?=b)/ in place: [Sub"a_bc":UTF-8, Sub"a_bc":UTF-8]
+Sub"abc":UTF-8 /(?<=b)/ "-": "ab-c":UTF-8
+Sub"abc":UTF-8 /(?<=b)/ "": "abc":UTF-8
+Sub"abc":UTF-8 /(?<=b)/ "é": "ab\xC3\xA9c":UTF-8
+Sub"abc":UTF-8 /(?<=b)/ "[\\0]": "ab[]c":UTF-8
+Sub"abc":UTF-8 /(?<=b)/ in place: [Sub"ab_c":UTF-8, Sub"ab_c":UTF-8]
+Sub"abc":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "-": "abc":UTF-8
+Sub"abc":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "": "abc":UTF-8
+Sub"abc":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "é": "abc":UTF-8
+Sub"abc":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "[\\0]": "abc":UTF-8
+Sub"abc":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ in place: [nil, Sub"abc":UTF-8]
+Sub"abc":UTF-8 /\b/ "-": "-abc-":UTF-8
+Sub"abc":UTF-8 /\b/ "": "abc":UTF-8
+Sub"abc":UTF-8 /\b/ "é": "\xC3\xA9abc\xC3\xA9":UTF-8
+Sub"abc":UTF-8 /\b/ "[\\0]": "[]abc[]":UTF-8
+Sub"abc":UTF-8 /\b/ in place: [Sub"_abc_":UTF-8, Sub"_abc_":UTF-8]
+Sub"abc":UTF-8 /$/ "-": "abc-":UTF-8
+Sub"abc":UTF-8 /$/ "": "abc":UTF-8
+Sub"abc":UTF-8 /$/ "é": "abc\xC3\xA9":UTF-8
+Sub"abc":UTF-8 /$/ "[\\0]": "abc[]":UTF-8
+Sub"abc":UTF-8 /$/ in place: [Sub"abc_":UTF-8, Sub"abc_":UTF-8]
+Sub"abc":UTF-8 /^/ "-": "-abc":UTF-8
+Sub"abc":UTF-8 /^/ "": "abc":UTF-8
+Sub"abc":UTF-8 /^/ "é": "\xC3\xA9abc":UTF-8
+Sub"abc":UTF-8 /^/ "[\\0]": "[]abc":UTF-8
+Sub"abc":UTF-8 /^/ in place: [Sub"_abc":UTF-8, Sub"_abc":UTF-8]
+Sub"abc":UTF-8 /\z/ "-": "abc-":UTF-8
+Sub"abc":UTF-8 /\z/ "": "abc":UTF-8
+Sub"abc":UTF-8 /\z/ "é": "abc\xC3\xA9":UTF-8
+Sub"abc":UTF-8 /\z/ "[\\0]": "abc[]":UTF-8
+Sub"abc":UTF-8 /\z/ in place: [Sub"abc_":UTF-8, Sub"abc_":UTF-8]
+Sub"abc":UTF-8 /\A/ "-": "-abc":UTF-8
+Sub"abc":UTF-8 /\A/ "": "abc":UTF-8
+Sub"abc":UTF-8 /\A/ "é": "\xC3\xA9abc":UTF-8
+Sub"abc":UTF-8 /\A/ "[\\0]": "[]abc":UTF-8
+Sub"abc":UTF-8 /\A/ in place: [Sub"_abc":UTF-8, Sub"_abc":UTF-8]
+Sub"abc":UTF-8 /(?<one>b)|(?=c)/ "-": "a--c":UTF-8
+Sub"abc":UTF-8 /(?<one>b)|(?=c)/ "": "ac":UTF-8
+Sub"abc":UTF-8 /(?<one>b)|(?=c)/ "é": "a\xC3\xA9\xC3\xA9c":UTF-8
+Sub"abc":UTF-8 /(?<one>b)|(?=c)/ "[\\0]": "a[b][]c":UTF-8
+Sub"abc":UTF-8 /(?<one>b)|(?=c)/ in place: [Sub"a__c":UTF-8, Sub"a__c":UTF-8]
+Sub"abc":UTF-8 /é*/ "-": "-a-b-c-":UTF-8
+Sub"abc":UTF-8 /é*/ "": "abc":UTF-8
+Sub"abc":UTF-8 /é*/ "é": "\xC3\xA9a\xC3\xA9b\xC3\xA9c\xC3\xA9":UTF-8
+Sub"abc":UTF-8 /é*/ "[\\0]": "[]a[]b[]c[]":UTF-8
+Sub"abc":UTF-8 /é*/ in place: [Sub"_a_b_c_":UTF-8, Sub"_a_b_c_":UTF-8]
+Sub"abc":UTF-8 /\G/ "-": "-a-b-c-":UTF-8
+Sub"abc":UTF-8 /\G/ "": "abc":UTF-8
+Sub"abc":UTF-8 /\G/ "é": "\xC3\xA9a\xC3\xA9b\xC3\xA9c\xC3\xA9":UTF-8
+Sub"abc":UTF-8 /\G/ "[\\0]": "[]a[]b[]c[]":UTF-8
+Sub"abc":UTF-8 /\G/ in place: [Sub"_a_b_c_":UTF-8, Sub"_a_b_c_":UTF-8]
+Sub"abc":UTF-8 /(b)?/ "-": "-a--c-":UTF-8
+Sub"abc":UTF-8 /(b)?/ "": "ac":UTF-8
+Sub"abc":UTF-8 /(b)?/ "é": "\xC3\xA9a\xC3\xA9\xC3\xA9c\xC3\xA9":UTF-8
+Sub"abc":UTF-8 /(b)?/ "[\\0]": "[]a[b][]c[]":UTF-8
+Sub"abc":UTF-8 /(b)?/ in place: [Sub"_a__c_":UTF-8, Sub"_a__c_":UTF-8]
+"a\xFFb":UTF-8 // "-": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 // "": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 // "é": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 // "[\\0]": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 // in place: ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /b*/ "-": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /b*/ "": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /b*/ "é": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /b*/ "[\\0]": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /b*/ in place: ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /x*/ "-": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /x*/ "": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /x*/ "é": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /x*/ "[\\0]": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /x*/ in place: ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /(?=b)/ "-": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /(?=b)/ "": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /(?=b)/ "é": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /(?=b)/ "[\\0]": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /(?=b)/ in place: ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /(?<=b)/ "-": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /(?<=b)/ "": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /(?<=b)/ "é": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /(?<=b)/ "[\\0]": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /(?<=b)/ in place: ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "-": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "é": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ "[\\0]": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z\d])(?=[A-Z])/ in place: ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /\b/ "-": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /\b/ "": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /\b/ "é": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /\b/ "[\\0]": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /\b/ in place: ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /$/ "-": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /$/ "": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /$/ "é": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /$/ "[\\0]": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /$/ in place: ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /^/ "-": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /^/ "": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /^/ "é": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /^/ "[\\0]": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /^/ in place: ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /\z/ "-": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /\z/ "": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /\z/ "é": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /\z/ "[\\0]": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /\z/ in place: ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /\A/ "-": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /\A/ "": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /\A/ "é": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /\A/ "[\\0]": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /\A/ in place: ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /(?<one>b)|(?=c)/ "-": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /(?<one>b)|(?=c)/ "": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /(?<one>b)|(?=c)/ "é": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /(?<one>b)|(?=c)/ "[\\0]": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /(?<one>b)|(?=c)/ in place: ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /é*/ "-": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /é*/ "": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /é*/ "é": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /é*/ "[\\0]": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /é*/ in place: ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /\G/ "-": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /\G/ "": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /\G/ "é": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /\G/ "[\\0]": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /\G/ in place: ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /(b)?/ "-": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /(b)?/ "": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /(b)?/ "é": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /(b)?/ "[\\0]": ArgumentError: invalid byte sequence in UTF-8
+"a\xFFb":UTF-8 /(b)?/ in place: ArgumentError: invalid byte sequence in UTF-8
+frozen: FrozenError: can't modify frozen String: "abc"
+frozen, no match: FrozenError: can't modify frozen String: "abc"
+captures after: ["c":UTF-8, "D":UTF-8, "aBc":UTF-8, "D":UTF-8, 3, "aBc":UTF-8]
+254 characters: true
+255 characters: true
+256 characters: true
+600 characters: true
+"y"
+[1, 0, nil]
+nil
+[0, 1, 2]
+[2, 0, 2]
+a time limit of its own: "a-bc-b":UTF-8
+a time limit: "a-bc-b":UTF-8
+-- through a Symbol, a Method and send
+["a", "b"]
+["a", "b", "é"]
+"a"
+"\"a\\n\""
+#<Encoding:BINARY (ASCII-8BIT)>
+"a"
+nil
+["a", "b"]
+Integer
+-- a program's own
+["refined", ["refined"], "\" a \""]
+["a", [" ", "a", " "], "\" a \"", #<Encoding:BINARY (ASCII-8BIT)>]
+["of Sub", [" ", "a", " "], "\" a \"!", #<Encoding:BINARY (ASCII-8BIT)>]
+["a", [" ", "a", " "], "\" a \"", #<Encoding:BINARY (ASCII-8BIT)>]
+"a"
+["one's own", [" ", "a", " "], "\" a \"", #<Encoding:BINARY (ASCII-8BIT)>]
+["b", [" ", "b", " "], "\" b \"", #<Encoding:BINARY (ASCII-8BIT)>]
+["é", [" ", "é", "\u0000", " "], "\" \\u00E9\\x00 \"", #<Encoding:BINARY (ASCII-8BIT)>]
+"a"
+"replaced"
+:chars
+:dump
+:relabelled
+"a"
+#<Encoding:BINARY (ASCII-8BIT)>

@@ -1,22 +1,27 @@
 //! What a call site answers itself of `core/string.rb` (#131).
 //!
-//! The methods of that file say what a String's search, `split` and `sub`
-//! are, for every argument there is. Most calls pass Strings in an encoding a
-//! search goes through by its bytes, and for those the whole answer is here:
-//! [`light`] gives it where the call stands, with no frame. It declines
-//! anything else before it has changed a thing, and the method in
-//! `core/string.rb` then answers as if it had not been asked: what has to be
-//! converted, what raises or warns, a block, a Hash, a backslash in a
-//! replacement, a character of several bytes that are not UTF-8.
+//! The methods of that file say what a String's search, `split`, `sub`,
+//! `strip`, `chars`, `dump` and `force_encoding` are, for every argument there
+//! is. Most calls pass Strings in an encoding a search goes through by its
+//! bytes, and for those the whole answer is here: [`light`] gives it where the
+//! call stands, with no frame. It declines anything else before it has changed
+//! a thing, and the method in `core/string.rb` then answers as if it had not
+//! been asked: what has to be converted, what raises or warns, a block, a
+//! Hash, a backslash in a replacement, a character of several bytes that are
+//! not UTF-8.
 //!
 //! Nothing in here calls Ruby. The methods those bodies themselves call, on an
 //! Integer, a String or an Array, are sealed ([`steps`]), and so is what they
 //! ask a replacement ([`converts_as_text`]): a program that has replaced one is
-//! declined everything, and sees the calls it always saw.
+//! declined everything, and sees the calls it always saw. The bodies of
+//! `strip`, `dump` and `force_encoding` call nothing else a program can
+//! replace, by private names where they need to, as CRuby's C does not: a
+//! site's first call runs the body, and has to answer as the later ones do.
 
 use super::{
-    Seek, known_class_of, match_data_new, native_mask, new_array, regexp_deadline,
-    regexp_match_encoding, regexp_offsets, regexp_program, string_bytes_in, string_slice,
+    Seek, class_id_of, ivar_read, known_class_of, match_data_new, native_mask, new_array,
+    regexp_deadline, regexp_match_encoding, regexp_offsets, regexp_program, string_bytes_in,
+    string_slice,
 };
 use crate::bytecode::BinOp;
 use crate::callcache::NativePlan;
@@ -99,7 +104,7 @@ fn untouched(scope: &mut HandleScope<'_>) -> bool {
 
 /// The methods of `core/string.rb` whose plain cases a call site answers. The
 /// private names that file gives them are the same bodies.
-pub(super) const SHORTCUTS: [(&str, StrCall); 16] = [
+const SHORTCUTS: [(&str, StrCall); 24] = [
     ("index", StrCall::Index),
     ("rindex", StrCall::Rindex),
     ("include?", StrCall::Include),
@@ -116,10 +121,34 @@ pub(super) const SHORTCUTS: [(&str, StrCall); 16] = [
     ("gsub!", substitution(true, true, false)),
     ("__quiet_sub__", substitution(false, false, true)),
     ("__quiet_gsub__", substitution(true, false, true)),
+    ("strip", strip_of(true, true, false)),
+    ("lstrip", strip_of(true, false, false)),
+    ("rstrip", strip_of(false, true, false)),
+    ("strip!", strip_of(true, true, true)),
+    ("lstrip!", strip_of(true, false, true)),
+    ("rstrip!", strip_of(false, true, true)),
+    ("chars", StrCall::Chars),
+    ("dump", StrCall::Dump),
 ];
+
+/// [`SHORTCUTS`], and `force_encoding`, whose answer has to know an Encoding
+/// when it is given one.
+pub(super) fn shortcuts(scope: &mut HandleScope<'_>) -> Vec<(&'static str, StrCall)> {
+    let object = Builtin::Object.id();
+    let name = crate::shared::symbols::intern("Encoding");
+    let encoding = scope
+        .const_get_here(object, name)
+        .and_then(|class| class_id_of(scope, class));
+    let relabel = encoding.map(|class| ("force_encoding", StrCall::ForceEncoding(class)));
+    SHORTCUTS.iter().copied().chain(relabel).collect()
+}
 
 const fn delete(suffix: bool, bang: bool) -> StrCall {
     StrCall::Delete { suffix, bang }
+}
+
+const fn strip_of(left: bool, right: bool, bang: bool) -> StrCall {
+    StrCall::Strip { left, right, bang }
 }
 
 const fn substitution(global: bool, bang: bool, quiet: bool) -> StrCall {
@@ -140,6 +169,8 @@ impl StrCall {
             StrCall::StartWith | StrCall::EndWith => argc >= 1,
             StrCall::Split => argc <= 2,
             StrCall::Sub { .. } => argc == 2,
+            StrCall::Strip { .. } | StrCall::Chars | StrCall::Dump => argc == 0,
+            StrCall::ForceEncoding(_) => argc == 1,
         }
     }
 }
@@ -195,6 +226,14 @@ pub(super) fn light(
                 quiet,
             };
             substitute(scope, receiver, pattern, replacement, how)
+        }
+        (StrCall::Strip { left, right, bang }, []) => {
+            strip(scope, receiver, (left, right), bang, may_allocate)
+        }
+        (StrCall::Chars, []) if may_allocate => chars(scope, receiver),
+        (StrCall::Dump, []) if may_allocate => dump(scope, receiver),
+        (StrCall::ForceEncoding(class), &[encoding]) => {
+            force_encoding(scope, receiver, encoding, class)
         }
         _ => None,
     }
@@ -379,7 +418,7 @@ fn split(scope: &mut HandleScope<'_>, receiver: Value, args: &[Value]) -> Option
             return None;
         }
         let separator = if pattern == Value::NIL {
-            let [.., field_separator] = *crate::shared::symbols::string_calls();
+            let [.., field_separator, _] = *crate::shared::symbols::string_calls();
             if scope.global(field_separator).unwrap_or(Value::NIL) != Value::NIL {
                 return None;
             }
@@ -397,15 +436,192 @@ fn split(scope: &mut HandleScope<'_>, receiver: Value, args: &[Value]) -> Option
         };
         fields(text, separator, limit)
     };
+    Some(parts(scope, receiver, fields.into_iter()))
+}
+
+/// An Array of parts of `source`, each given by where it starts and how long
+/// it is in bytes.
+fn parts(
+    scope: &mut HandleScope<'_>,
+    source: Value,
+    spans: impl ExactSizeIterator<Item = (usize, usize)>,
+) -> Value {
     let mut nested = scope.nested();
-    let mut pieces = Vec::with_capacity(fields.len());
-    for (start, len) in fields {
-        let piece = part(&mut nested, receiver, start, len);
+    let mut pieces = Vec::with_capacity(spans.len());
+    for (start, len) in spans {
+        let piece = part(&mut nested, source, start, len);
         // Rooted: the next one allocates.
         nested.root(piece);
         pieces.push(piece);
     }
-    Some(new_array(&mut nested, &pieces))
+    new_array(&mut nested, &pieces)
+}
+
+/// `chars`, with no block, in any encoding whose characters the VM can walk.
+fn chars(scope: &mut HandleScope<'_>, receiver: Value) -> Option<Value> {
+    let offsets = {
+        let (bytes, encoding) = strings::content_of(scope, receiver)?;
+        strings::char_offsets(encoding, bytes)?
+    };
+    let spans = offsets.windows(2).map(|ends| (ends[0], ends[1] - ends[0]));
+    Some(parts(scope, receiver, spans))
+}
+
+/// `strip`, `lstrip` and `rstrip` with no selectors, and their bang forms:
+/// `sides` says which ends whitespace and NUL are taken off. `None` for a
+/// broken character where the stripping stops, which raises.
+fn strip(
+    scope: &mut HandleScope<'_>,
+    receiver: Value,
+    sides: (bool, bool),
+    bang: bool,
+    may_allocate: bool,
+) -> Option<Value> {
+    if bang && scope.is_frozen_or_chilled_of(receiver) {
+        return None;
+    }
+    let (start, stop, size) = {
+        let (encoding, bytes) = text(scope, receiver)?;
+        let (left, right) = sides;
+        let kept = |byte: &u8| !matches!(byte, b' ' | 0x09..=0x0d | 0);
+        let mut stop = bytes.len();
+        if right {
+            stop = bytes.iter().rposition(kept).map_or(0, |at| at + 1);
+            if stop > 0 && !ends_whole(encoding, &bytes[..stop]) {
+                return None;
+            }
+        }
+        let rest = &bytes[..stop];
+        let mut start = 0;
+        if left {
+            start = rest.iter().position(kept).unwrap_or(stop);
+            if start < stop {
+                let len = strings::char_len(encoding, rest, start)?;
+                if strings::valid(encoding, &rest[start..start + len]) != Some(true) {
+                    return None;
+                }
+            }
+        }
+        (start, stop, bytes.len())
+    };
+    if bang && start == 0 && stop == size {
+        return Some(Value::NIL);
+    }
+    if !may_allocate {
+        return None;
+    }
+    if bang {
+        let mut nested = scope.nested();
+        let string = nested.root(receiver);
+        strings::splice(&mut nested, string, stop, size - stop, &[]);
+        strings::splice(&mut nested, string, 0, start, &[]);
+        return Some(receiver);
+    }
+    Some(part(scope, receiver, start, stop - start))
+}
+
+/// Whether the last character of `bytes`, which are not empty, is whole, in a
+/// [`strings::plain`] encoding.
+fn ends_whole(encoding: u8, bytes: &[u8]) -> bool {
+    let mut at = bytes.len() - 1;
+    if encoding == strings::UTF_8 {
+        // Back over at most three trail bytes to the one that leads them.
+        let first = bytes.len().saturating_sub(4);
+        while at > first && bytes[at] & 0xc0 == 0x80 {
+            at -= 1;
+        }
+    }
+    strings::valid(encoding, &bytes[at..]) == Some(true)
+}
+
+/// `dump`: ASCII alone, with every other character escaped. The encodings
+/// taken are all ASCII-compatible, so the answer is in the receiver's own.
+fn dump(scope: &mut HandleScope<'_>, receiver: Value) -> Option<Value> {
+    let (encoding, out) = {
+        let (encoding, bytes) = text(scope, receiver)?;
+        (encoding, dumped(encoding, bytes))
+    };
+    Some(string_bytes_in(
+        &mut scope.nested(),
+        Builtin::String.id(),
+        &out,
+        encoding,
+    ))
+}
+
+fn dumped(encoding: u8, bytes: &[u8]) -> Vec<u8> {
+    // The characters past ASCII of a UTF-8 String with none broken; those of
+    // any other are spelled byte by byte.
+    let characters = (encoding == strings::UTF_8)
+        .then(|| std::str::from_utf8(bytes).ok())
+        .flatten();
+    let mut out = Vec::with_capacity(bytes.len() + 2);
+    out.push(b'"');
+    let mut at = 0;
+    while let Some(&byte) = bytes.get(at) {
+        let named = match byte {
+            b'"' | b'\\' => Some(byte),
+            b'\n' => Some(b'n'),
+            b'\r' => Some(b'r'),
+            b'\t' => Some(b't'),
+            0x0c => Some(b'f'),
+            0x0b => Some(b'v'),
+            0x08 => Some(b'b'),
+            0x07 => Some(b'a'),
+            0x1b => Some(b'e'),
+            b'#' if matches!(bytes.get(at + 1), Some(b'{' | b'$' | b'@')) => Some(b'#'),
+            _ => None,
+        };
+        let character = characters
+            .filter(|_| byte >= 0x80)
+            .and_then(|text| text[at..].chars().next());
+        if let Some(named) = named {
+            out.extend_from_slice(&[b'\\', named]);
+        } else if matches!(byte, 0x20..=0x7e) {
+            out.push(byte);
+        } else if let Some(character) = character {
+            let point = u32::from(character);
+            let spelled = if point > 0xffff {
+                format!("\\u{{{point:X}}}")
+            } else {
+                format!("\\u{point:04X}")
+            };
+            out.extend_from_slice(spelled.as_bytes());
+            at += character.len_utf8();
+            continue;
+        } else {
+            out.extend_from_slice(format!("\\x{byte:02X}").as_bytes());
+        }
+        at += 1;
+    }
+    out.push(b'"');
+    out
+}
+
+/// `force_encoding`, given an Encoding, an instance of `class`, or the name of
+/// one in CRuby's table. The names the process gives, `locale`, `external`,
+/// `filesystem` and `internal`, are `Encoding.find`'s to say.
+fn force_encoding(
+    scope: &mut HandleScope<'_>,
+    receiver: Value,
+    encoding: Value,
+    class: ClassId,
+) -> Option<Value> {
+    if scope.is_frozen_or_chilled_of(receiver) {
+        return None;
+    }
+    let index = if scope.class_object_of(encoding) == Some(scope.class_object(class)) {
+        let [.., index] = *crate::shared::symbols::string_calls();
+        let (index, _) = ivar_read(scope, encoding, index);
+        u8::try_from(index.as_fixnum()?).ok()?
+    } else {
+        let (_, name) = text(scope, encoding)?;
+        strings::index_named(std::str::from_utf8(name).ok()?)?
+    };
+    let mut nested = scope.nested();
+    let string = nested.root(receiver);
+    strings::set_encoding(&mut nested, string, index);
+    Some(receiver)
 }
 
 /// Where each field of `text` starts and how long it is, as `core/string.rb`
@@ -578,7 +794,7 @@ fn substitute(
 /// `respond_to_missing?`.
 fn converts_as_text(scope: &mut HandleScope<'_>) -> bool {
     let string = Builtin::String.id();
-    let [asked, missing, to_hash, _] = *crate::shared::symbols::string_calls();
+    let [asked, missing, to_hash, ..] = *crate::shared::symbols::string_calls();
     let kernels = scope.lookup_method(string, asked).is_some_and(|method| {
         matches!(
             scope.definitions().get(method.body),
@@ -621,8 +837,7 @@ fn matches_of_text(text: Text<'_>, pattern: Text<'_>, global: bool) -> Option<Op
 }
 
 /// The matches of a Regexp, `Some(None)` when it has none. `None` for one with
-/// a time limit, for what raises or warns, for an empty match of a `gsub`, for
-/// more than [`MOST_MATCHES`], and for a search long enough to be asked whether
+/// a time limit, for what raises or warns, for more than [`MOST_MATCHES`], and for a search long enough to be asked whether
 /// to stop: a long search or a long walk is the Ruby method's to do, which lets
 /// signals and other threads in.
 fn matches_of_regexp(
@@ -663,10 +878,14 @@ fn matches_of_regexp(
         if !global {
             break;
         }
-        if start == end {
-            return None;
-        }
         from = end;
+        if start == end {
+            // One character on, as the walk of `__match_all__` goes.
+            if end >= bytes.len() {
+                break;
+            }
+            from += engine.char_width(bytes, end);
+        }
     }
     let Some(last) = last else {
         return Some(None);

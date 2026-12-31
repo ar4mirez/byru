@@ -17,8 +17,9 @@
 # holds the two apart, with the calls CRuby 4.0.9 makes.
 #
 # A call site answers the plain calls of `index`, `rindex`, `include?`,
-# `start_with?`, `end_with?`, `delete_prefix`, `delete_suffix`, `split`, `sub`
-# and `gsub`, and of their bang forms, without running the body here
+# `start_with?`, `end_with?`, `delete_prefix`, `delete_suffix`, `split`, `sub`,
+# `gsub`, `strip`, `lstrip` and `rstrip`, of their bang forms, and of `chars`,
+# `dump` and `force_encoding`, without running the body here
 # (`crates/byru-vm/src/string_calls.rs`, #131). The body is still what the
 # method means and what answers every other call, so a change to one is a
 # change to both.
@@ -133,7 +134,7 @@ class String
 
   def force_encoding(encoding)
     __modify__
-    __force_encoding__(Encoding.find(encoding).__index__)
+    __force_encoding__(Encoding.__find__(encoding).__index__)
   end
 
   # A copy relabelled BINARY. Always a String, never a subclass.
@@ -704,24 +705,24 @@ class String
       byte = bytes[i]
       if (escape = __dump_escape__(byte))
         out << escape
-      elsif byte == 0x23 && [0x7b, 0x24, 0x40].include?(bytes[i + 1])
+      elsif byte == 0x23 && ((following = bytes[i + 1]) == 0x7b || following == 0x24 || following == 0x40)
         out << '\#'
       elsif byte >= 0x20 && byte < 0x7f
-        out << byte.chr
+        out << Integer.__byte_string__(byte)
       elsif utf8 && byte >= 0x80
         length = byte >= 0xf0 ? 4 : (byte >= 0xe0 ? 3 : 2)
-        point = __byteslice__(i, length).ord
-        out << (point > 0xffff ? format('\u{%X}', point) : format('\u%04X', point))
+        point = __byteslice__(i, length).__ord__
+        out << String.__format__(point > 0xffff ? '\u{%X}' : '\u%04X', [point])
         i += length
         next
       else
-        out << format('\x%02X', byte)
+        out << String.__format__('\x%02X', [byte])
       end
       i += 1
     end
     out << "\""
     out << ".dup.force_encoding(\"#{__encoding__}\")" unless __encoding__.ascii_compatible?
-    out.force_encoding(__encoding__.ascii_compatible? ? __encoding__ : Encoding::US_ASCII)
+    out.__relabel__(__encoding__.ascii_compatible? ? __encoding__ : Encoding::US_ASCII)
   end
 
   # A character past ASCII is shown as itself only when the string is in the
@@ -1258,16 +1259,15 @@ class String
     return __strip_sets__(selectors, true, false) unless selectors.empty?
     start = 0
     start += 1 while start < __bytesize__ && __strippable__(__getbyte__(start))
-    if start < __bytesize__ && !__byteslice__(start, __char_len_at__(start)).valid_encoding?
+    if start < __bytesize__ && !__byteslice__(start, __char_len_at__(start)).__valid_encoding__
       raise ArgumentError, "invalid byte sequence in #{__encoding__.name}"
     end
     __byteslice__(start, __bytesize__ - start)
   end
 
   def __char_len_at__(byte)
-    offsets = __char_offsets__
-    at = offsets.index(byte)
-    at.nil? ? 1 : offsets[at + 1] - byte
+    at = __char_count__(0, byte)
+    __char_byte__(at) == byte ? __char_byte__(at + 1) - byte : 1
   end
 
   def rstrip(*selectors)
@@ -1275,9 +1275,8 @@ class String
     stop = __bytesize__
     stop -= 1 while stop > 0 && __strippable__(__getbyte__(stop - 1))
     if stop > 0
-      offsets = __char_offsets__
-      last_start = offsets.select { |offset| offset < stop }.last
-      unless __byteslice__(last_start, stop - last_start).valid_encoding?
+      last_start = __char_byte__(__char_count__(0, stop) - 1)
+      unless __byteslice__(last_start, stop - last_start).__valid_encoding__
         raise Encoding::CompatibilityError, "invalid byte sequence in #{__encoding__.name}"
       end
     end
@@ -1288,7 +1287,7 @@ class String
 
   def strip(*selectors)
     return __strip_sets__(selectors, true, true) unless selectors.empty?
-    __rstrip__.lstrip
+    __rstrip__.__lstrip__
   end
 
   # Given selectors, the strip methods take off the characters in every one
