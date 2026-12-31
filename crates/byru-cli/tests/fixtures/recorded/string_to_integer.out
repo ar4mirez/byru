@@ -1,0 +1,527 @@
+-- every base
+0: 10 -11
+1: ArgumentError: invalid radix 1 ArgumentError: invalid radix 1
+2: 2 -3
+3: 3 -4
+4: 4 -5
+5: 5 -6
+6: 6 -7
+7: 7 -8
+8: 8 -9
+9: 9 -10
+10: 10 -11
+11: 11 -12
+12: 12 -13
+13: 13 -14
+14: 14 -15
+15: 15 -16
+16: 16 -17
+17: 17 -18
+18: 18 -19
+19: 19 -20
+20: 20 -21
+21: 21 -22
+22: 22 -23
+23: 23 -24
+24: 24 -25
+25: 25 -26
+26: 26 -27
+27: 27 -28
+28: 28 -29
+29: 29 -30
+30: 30 -31
+31: 31 -32
+32: 32 -33
+33: 33 -34
+34: 34 -35
+35: 35 -36
+36: 1726233 -37
+-- prefixes
+"0x1f" hex 31 oct 31
+  0: 31 | 31 | 31
+  2: 0 | ArgumentError: invalid value for Integer(): "0x1f" | nil
+  8: 0 | ArgumentError: invalid value for Integer(): "0x1f" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "0x1f" | nil
+  16: 31 | 31 | 31
+  36: 42819 | 42819 | 42819
+"0X1F" hex 31 oct 31
+  0: 31 | 31 | 31
+  2: 0 | ArgumentError: invalid value for Integer(): "0X1F" | nil
+  8: 0 | ArgumentError: invalid value for Integer(): "0X1F" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "0X1F" | nil
+  16: 31 | 31 | 31
+  36: 42819 | 42819 | 42819
+"0b11" hex 2833 oct 3
+  0: 3 | 3 | 3
+  2: 3 | 3 | 3
+  8: 0 | ArgumentError: invalid value for Integer(): "0b11" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "0b11" | nil
+  16: 2833 | 2833 | 2833
+  36: 14293 | 14293 | 14293
+"0B11" hex 2833 oct 3
+  0: 3 | 3 | 3
+  2: 3 | 3 | 3
+  8: 0 | ArgumentError: invalid value for Integer(): "0B11" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "0B11" | nil
+  16: 2833 | 2833 | 2833
+  36: 14293 | 14293 | 14293
+"0o17" hex 0 oct 15
+  0: 15 | 15 | 15
+  2: 0 | ArgumentError: invalid value for Integer(): "0o17" | nil
+  8: 15 | 15 | 15
+  10: 0 | ArgumentError: invalid value for Integer(): "0o17" | nil
+  16: 0 | ArgumentError: invalid value for Integer(): "0o17" | nil
+  36: 31147 | 31147 | 31147
+"0O17" hex 0 oct 15
+  0: 15 | 15 | 15
+  2: 0 | ArgumentError: invalid value for Integer(): "0O17" | nil
+  8: 15 | 15 | 15
+  10: 0 | ArgumentError: invalid value for Integer(): "0O17" | nil
+  16: 0 | ArgumentError: invalid value for Integer(): "0O17" | nil
+  36: 31147 | 31147 | 31147
+"0d19" hex 3353 oct 19
+  0: 19 | 19 | 19
+  2: 0 | ArgumentError: invalid value for Integer(): "0d19" | nil
+  8: 0 | ArgumentError: invalid value for Integer(): "0d19" | nil
+  10: 19 | 19 | 19
+  16: 3353 | 3353 | 3353
+  36: 16893 | 16893 | 16893
+"0D19" hex 3353 oct 19
+  0: 19 | 19 | 19
+  2: 0 | ArgumentError: invalid value for Integer(): "0D19" | nil
+  8: 0 | ArgumentError: invalid value for Integer(): "0D19" | nil
+  10: 19 | 19 | 19
+  16: 3353 | 3353 | 3353
+  36: 16893 | 16893 | 16893
+"017" hex 23 oct 15
+  0: 15 | 15 | 15
+  2: 1 | ArgumentError: invalid value for Integer(): "017" | nil
+  8: 15 | 15 | 15
+  10: 17 | 17 | 17
+  16: 23 | 23 | 23
+  36: 43 | 43 | 43
+"08" hex 8 oct 0
+  0: 0 | ArgumentError: invalid value for Integer(): "08" | nil
+  2: 0 | ArgumentError: invalid value for Integer(): "08" | nil
+  8: 0 | ArgumentError: invalid value for Integer(): "08" | nil
+  10: 8 | 8 | 8
+  16: 8 | 8 | 8
+  36: 8 | 8 | 8
+"0x" hex 0 oct 0
+  0: 0 | ArgumentError: invalid value for Integer(): "0x" | nil
+  2: 0 | ArgumentError: invalid value for Integer(): "0x" | nil
+  8: 0 | ArgumentError: invalid value for Integer(): "0x" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "0x" | nil
+  16: 0 | ArgumentError: invalid value for Integer(): "0x" | nil
+  36: 33 | 33 | 33
+"0b" hex 11 oct 0
+  0: 0 | ArgumentError: invalid value for Integer(): "0b" | nil
+  2: 0 | ArgumentError: invalid value for Integer(): "0b" | nil
+  8: 0 | ArgumentError: invalid value for Integer(): "0b" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "0b" | nil
+  16: 11 | 11 | 11
+  36: 11 | 11 | 11
+"0" hex 0 oct 0
+  0: 0 | 0 | 0
+  2: 0 | 0 | 0
+  8: 0 | 0 | 0
+  10: 0 | 0 | 0
+  16: 0 | 0 | 0
+  36: 0 | 0 | 0
+"00" hex 0 oct 0
+  0: 0 | 0 | 0
+  2: 0 | 0 | 0
+  8: 0 | 0 | 0
+  10: 0 | 0 | 0
+  16: 0 | 0 | 0
+  36: 0 | 0 | 0
+"0x0x1" hex 0 oct 0
+  0: 0 | ArgumentError: invalid value for Integer(): "0x0x1" | nil
+  2: 0 | ArgumentError: invalid value for Integer(): "0x0x1" | nil
+  8: 0 | ArgumentError: invalid value for Integer(): "0x0x1" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "0x0x1" | nil
+  16: 0 | ArgumentError: invalid value for Integer(): "0x0x1" | nil
+  36: 1540837 | 1540837 | 1540837
+"0b0b1" hex 45233 oct 0
+  0: 0 | ArgumentError: invalid value for Integer(): "0b0b1" | nil
+  2: 0 | ArgumentError: invalid value for Integer(): "0b0b1" | nil
+  8: 0 | ArgumentError: invalid value for Integer(): "0b0b1" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "0b0b1" | nil
+  16: 45233 | 45233 | 45233
+  36: 513613 | 513613 | 513613
+"0x_1" hex 0 oct 0
+  0: 0 | ArgumentError: invalid value for Integer(): "0x_1" | nil
+  2: 0 | ArgumentError: invalid value for Integer(): "0x_1" | nil
+  8: 0 | ArgumentError: invalid value for Integer(): "0x_1" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "0x_1" | nil
+  16: 0 | ArgumentError: invalid value for Integer(): "0x_1" | nil
+  36: 1189 | 1189 | 1189
+"0x1_f" hex 31 oct 31
+  0: 31 | 31 | 31
+  2: 0 | ArgumentError: invalid value for Integer(): "0x1_f" | nil
+  8: 0 | ArgumentError: invalid value for Integer(): "0x1_f" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "0x1_f" | nil
+  16: 31 | 31 | 31
+  36: 42819 | 42819 | 42819
+"-0x1f" hex -31 oct -31
+  0: -31 | -31 | -31
+  2: 0 | ArgumentError: invalid value for Integer(): "-0x1f" | nil
+  8: 0 | ArgumentError: invalid value for Integer(): "-0x1f" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "-0x1f" | nil
+  16: -31 | -31 | -31
+  36: -42819 | -42819 | -42819
+"+0b1" hex 177 oct 1
+  0: 1 | 1 | 1
+  2: 1 | 1 | 1
+  8: 0 | ArgumentError: invalid value for Integer(): "+0b1" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "+0b1" | nil
+  16: 177 | 177 | 177
+  36: 397 | 397 | 397
+"0x-1" hex 0 oct 0
+  0: 0 | ArgumentError: invalid value for Integer(): "0x-1" | nil
+  2: 0 | ArgumentError: invalid value for Integer(): "0x-1" | nil
+  8: 0 | ArgumentError: invalid value for Integer(): "0x-1" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "0x-1" | nil
+  16: 0 | ArgumentError: invalid value for Integer(): "0x-1" | nil
+  36: 33 | ArgumentError: invalid value for Integer(): "0x-1" | nil
+"0x0_1" hex 1 oct 1
+  0: 1 | 1 | 1
+  2: 0 | ArgumentError: invalid value for Integer(): "0x0_1" | nil
+  8: 0 | ArgumentError: invalid value for Integer(): "0x0_1" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "0x0_1" | nil
+  16: 1 | 1 | 1
+  36: 42769 | 42769 | 42769
+"00x1" hex 0 oct 0
+  0: 0 | ArgumentError: invalid value for Integer(): "00x1" | nil
+  2: 0 | ArgumentError: invalid value for Integer(): "00x1" | nil
+  8: 0 | ArgumentError: invalid value for Integer(): "00x1" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "00x1" | nil
+  16: 0 | ArgumentError: invalid value for Integer(): "00x1" | nil
+  36: 1189 | 1189 | 1189
+-- signs, spaces and underscores
+"" hex 0 oct 0
+  0: 0 | ArgumentError: invalid value for Integer(): "" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "" | nil
+" " hex 0 oct 0
+  0: 0 | ArgumentError: invalid value for Integer(): " " | nil
+  10: 0 | ArgumentError: invalid value for Integer(): " " | nil
+"-" hex 0 oct 0
+  0: 0 | ArgumentError: invalid value for Integer(): "-" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "-" | nil
+"+" hex 0 oct 0
+  0: 0 | ArgumentError: invalid value for Integer(): "+" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "+" | nil
+"--1" hex 0 oct 0
+  0: 0 | ArgumentError: invalid value for Integer(): "--1" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "--1" | nil
+"+-1" hex 0 oct 0
+  0: 0 | ArgumentError: invalid value for Integer(): "+-1" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "+-1" | nil
+"- 1" hex 0 oct 0
+  0: 0 | ArgumentError: invalid value for Integer(): "- 1" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "- 1" | nil
+" \t\n\v\f\r-12 \t\n\v\f\r" hex -18 oct -10
+  0: -12 | -12 | -12
+  10: -12 | -12 | -12
+"1 2" hex 1 oct 1
+  0: 1 | ArgumentError: invalid value for Integer(): "1 2" | nil
+  10: 1 | ArgumentError: invalid value for Integer(): "1 2" | nil
+"0x 1" hex 0 oct 0
+  0: 0 | ArgumentError: invalid value for Integer(): "0x 1" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "0x 1" | nil
+"1_000" hex 4096 oct 512
+  0: 1000 | 1000 | 1000
+  10: 1000 | 1000 | 1000
+"1__0" hex 1 oct 1
+  0: 1 | ArgumentError: invalid value for Integer(): "1__0" | nil
+  10: 1 | ArgumentError: invalid value for Integer(): "1__0" | nil
+"_1" hex 0 oct 0
+  0: 0 | ArgumentError: invalid value for Integer(): "_1" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "_1" | nil
+"1_" hex 1 oct 1
+  0: 1 | ArgumentError: invalid value for Integer(): "1_" | nil
+  10: 1 | ArgumentError: invalid value for Integer(): "1_" | nil
+"1_ " hex 1 oct 1
+  0: 1 | ArgumentError: invalid value for Integer(): "1_ " | nil
+  10: 1 | ArgumentError: invalid value for Integer(): "1_ " | nil
+"0_" hex 0 oct 0
+  0: 0 | ArgumentError: invalid value for Integer(): "0_" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "0_" | nil
+"0_7" hex 7 oct 7
+  0: 7 | 7 | 7
+  10: 7 | 7 | 7
+"0__7" hex 0 oct 0
+  0: 0 | ArgumentError: invalid value for Integer(): "0__7" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "0__7" | nil
+"00_ 1" hex 0 oct 0
+  0: 0 | ArgumentError: invalid value for Integer(): "00_ 1" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "00_ 1" | nil
+"-_1" hex 0 oct 0
+  0: 0 | ArgumentError: invalid value for Integer(): "-_1" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "-_1" | nil
+"0_x1" hex 0 oct 0
+  0: 0 | ArgumentError: invalid value for Integer(): "0_x1" | nil
+  10: 0 | ArgumentError: invalid value for Integer(): "0_x1" | nil
+-- bytes that are no digits
+"1\u0000" hex 1 oct 1
+  10: 1 | ArgumentError: invalid value for Integer(): "1\u0000" | nil
+"\u00001" hex 0 oct 0
+  10: 0 | ArgumentError: invalid value for Integer(): "\u00001" | nil
+"1\u00002" hex 1 oct 1
+  10: 1 | ArgumentError: invalid value for Integer(): "1\u00002" | nil
+"1_0\u0000" hex 16 oct 8
+  10: 10 | 10 | 10
+"1_0\u0000x" hex 16 oct 8
+  10: 10 | 10 | 10
+"1 \u0000" hex 1 oct 1
+  10: 1 | ArgumentError: invalid value for Integer(): "1 \u0000" | nil
+"999999999999999999999999999999\u0000x" hex 797536797470949523742284236168206745 oct 0
+  10: 999999999999999999999999999999 | 999999999999999999999999999999 | 999999999999999999999999999999
+"999999999999999999999999999999 \u0000" hex 797536797470949523742284236168206745 oct 0
+  10: 999999999999999999999999999999 | 999999999999999999999999999999 | 999999999999999999999999999999
+"１２" hex 0 oct 0
+  10: 0 | ArgumentError: invalid value for Integer(): "１２" | nil
+"1２" hex 1 oct 1
+  10: 1 | ArgumentError: invalid value for Integer(): "1２" | nil
+"١" hex 0 oct 0
+  10: 0 | ArgumentError: invalid value for Integer(): "١" | nil
+"1é" hex 1 oct 1
+  10: 1 | ArgumentError: invalid value for Integer(): "1é" | nil
+"1\xFF" hex 1 oct 1
+  10: 1 | ArgumentError: invalid value for Integer(): "1\xFF" | nil
+"\xFF1" hex 0 oct 0
+  10: 0 | ArgumentError: invalid value for Integer(): "\xFF1" | nil
+"1 " hex 1 oct 1
+  10: 1 | ArgumentError: invalid value for Integer(): "1 " | nil
+"1.5" hex 1 oct 1
+  10: 1 | ArgumentError: invalid value for Integer(): "1.5" | nil
+"1e3" hex 483 oct 1
+  10: 1 | ArgumentError: invalid value for Integer(): "1e3" | nil
+"@" hex 0 oct 0
+  10: 0 | ArgumentError: invalid value for Integer(): "@" | nil
+"`" hex 0 oct 0
+  10: 0 | ArgumentError: invalid value for Integer(): "`" | nil
+"[" hex 0 oct 0
+  10: 0 | ArgumentError: invalid value for Integer(): "[" | nil
+"{" hex 0 oct 0
+  10: 0 | ArgumentError: invalid value for Integer(): "{" | nil
+"/" hex 0 oct 0
+  10: 0 | ArgumentError: invalid value for Integer(): "/" | nil
+":" hex 0 oct 0
+  10: 0 | ArgumentError: invalid value for Integer(): ":" | nil
+-- small and big
+2305843009213693951 true
+-2305843009213693953 true
+2305843009213693952 true
+-2305843009213693952 true
+2305843009213693953 true
+-2305843009213693951 true
+4611686018427387903 true
+-4611686018427387905 true
+4611686018427387904 true
+-4611686018427387904 true
+4611686018427387905 true
+-4611686018427387903 true
+9223372036854775807 true
+-9223372036854775809 true
+9223372036854775808 true
+-9223372036854775808 true
+9223372036854775809 true
+-9223372036854775807 true
+18446744073709551615 true
+-18446744073709551617 true
+18446744073709551616 true
+-18446744073709551616 true
+18446744073709551617 true
+-18446744073709551615 true
+340282366920938463463374607431768211455 true
+-340282366920938463463374607431768211457 true
+340282366920938463463374607431768211456 true
+-340282366920938463463374607431768211456 true
+340282366920938463463374607431768211457 true
+-340282366920938463463374607431768211455 true
+18 digits in base 7: 606059029 true
+18 digits in base 10: 669625643 true
+18 digits in base 32: 447822861 true
+19 digits in base 7: 242413177 true
+19 digits in base 10: 696256389 true
+19 digits in base 32: 330331465 true
+20 digits in base 7: 696892236 true
+20 digits in base 10: 962563856 true
+20 digits in base 32: 570606826 true
+100 digits in base 7: 993598117 true
+100 digits in base 10: 28753822 true
+100 digits in base 32: 453196488 true
+3999 digits in base 7: 765988721 true
+3999 digits in base 10: 828007499 true
+3999 digits in base 32: 761301172 true
+4000 digits in base 7: 361921013 true
+4000 digits in base 10: 280074939 true
+4000 digits in base 32: 361637359 true
+4001 digits in base 7: 533447083 true
+4001 digits in base 10: 800749380 true
+4001 digits in base 32: 572395433 true
+8001 digits in base 7: 416241438 true
+8001 digits in base 10: 280663296 true
+8001 digits in base 32: 275630335 true
+30000 digits in base 7: 195427681 true
+30000 digits in base 10: 69024398 true
+30000 digits in base 32: 69301204 true
+-- bases that are none
+"11" hex 17 oct 9
+  1: ArgumentError: invalid radix 1 | ArgumentError: invalid radix 1 | ArgumentError: invalid radix 1
+"" hex 0 oct 0
+  1: ArgumentError: invalid radix 1 | ArgumentError: invalid radix 1 | ArgumentError: invalid radix 1
+"-" hex 0 oct 0
+  1: 0 | ArgumentError: invalid value for Integer(): "-" | nil
+"0x1f" hex 31 oct 31
+  1: ArgumentError: invalid radix 1 | ArgumentError: invalid radix 1 | ArgumentError: invalid radix 1
+"11" hex 17 oct 9
+  -1: ArgumentError: invalid radix -1 | 11 | 11
+"" hex 0 oct 0
+  -1: ArgumentError: invalid radix -1 | ArgumentError: invalid value for Integer(): "" | nil
+"-" hex 0 oct 0
+  -1: ArgumentError: invalid radix -1 | ArgumentError: invalid value for Integer(): "-" | nil
+"0x1f" hex 31 oct 31
+  -1: ArgumentError: invalid radix -1 | 31 | 31
+"11" hex 17 oct 9
+  -2: ArgumentError: invalid radix -2 | 3 | 3
+"" hex 0 oct 0
+  -2: ArgumentError: invalid radix -2 | ArgumentError: invalid value for Integer(): "" | nil
+"-" hex 0 oct 0
+  -2: ArgumentError: invalid radix -2 | ArgumentError: invalid value for Integer(): "-" | nil
+"0x1f" hex 31 oct 31
+  -2: ArgumentError: invalid radix -2 | 31 | 31
+"11" hex 17 oct 9
+  -8: ArgumentError: invalid radix -8 | 9 | 9
+"" hex 0 oct 0
+  -8: ArgumentError: invalid radix -8 | ArgumentError: invalid value for Integer(): "" | nil
+"-" hex 0 oct 0
+  -8: ArgumentError: invalid radix -8 | ArgumentError: invalid value for Integer(): "-" | nil
+"0x1f" hex 31 oct 31
+  -8: ArgumentError: invalid radix -8 | 31 | 31
+"11" hex 17 oct 9
+  -16: ArgumentError: invalid radix -16 | 17 | 17
+"" hex 0 oct 0
+  -16: ArgumentError: invalid radix -16 | ArgumentError: invalid value for Integer(): "" | nil
+"-" hex 0 oct 0
+  -16: ArgumentError: invalid radix -16 | ArgumentError: invalid value for Integer(): "-" | nil
+"0x1f" hex 31 oct 31
+  -16: ArgumentError: invalid radix -16 | 31 | 31
+"11" hex 17 oct 9
+  -37: ArgumentError: invalid radix -37 | ArgumentError: invalid radix 37 | ArgumentError: invalid radix 37
+"" hex 0 oct 0
+  -37: ArgumentError: invalid radix -37 | ArgumentError: invalid radix 37 | ArgumentError: invalid radix 37
+"-" hex 0 oct 0
+  -37: ArgumentError: invalid radix -37 | ArgumentError: invalid value for Integer(): "-" | nil
+"0x1f" hex 31 oct 31
+  -37: ArgumentError: invalid radix -37 | 31 | 31
+"11" hex 17 oct 9
+  37: ArgumentError: invalid radix 37 | ArgumentError: invalid radix 37 | ArgumentError: invalid radix 37
+"" hex 0 oct 0
+  37: ArgumentError: invalid radix 37 | ArgumentError: invalid radix 37 | ArgumentError: invalid radix 37
+"-" hex 0 oct 0
+  37: 0 | ArgumentError: invalid value for Integer(): "-" | nil
+"0x1f" hex 31 oct 31
+  37: ArgumentError: invalid radix 37 | ArgumentError: invalid radix 37 | ArgumentError: invalid radix 37
+"11" hex 17 oct 9
+  2147483648: RangeError: integer 2147483648 too big to convert to 'int' | RangeError: integer 2147483648 too big to convert to 'int' | RangeError: integer 2147483648 too big to convert to 'int'
+"" hex 0 oct 0
+  2147483648: RangeError: integer 2147483648 too big to convert to 'int' | RangeError: integer 2147483648 too big to convert to 'int' | RangeError: integer 2147483648 too big to convert to 'int'
+"-" hex 0 oct 0
+  2147483648: RangeError: integer 2147483648 too big to convert to 'int' | RangeError: integer 2147483648 too big to convert to 'int' | RangeError: integer 2147483648 too big to convert to 'int'
+"0x1f" hex 31 oct 31
+  2147483648: RangeError: integer 2147483648 too big to convert to 'int' | RangeError: integer 2147483648 too big to convert to 'int' | RangeError: integer 2147483648 too big to convert to 'int'
+"11" hex 17 oct 9
+  -2147483649: RangeError: integer -2147483649 too small to convert to 'int' | RangeError: integer -2147483649 too small to convert to 'int' | RangeError: integer -2147483649 too small to convert to 'int'
+"" hex 0 oct 0
+  -2147483649: RangeError: integer -2147483649 too small to convert to 'int' | RangeError: integer -2147483649 too small to convert to 'int' | RangeError: integer -2147483649 too small to convert to 'int'
+"-" hex 0 oct 0
+  -2147483649: RangeError: integer -2147483649 too small to convert to 'int' | RangeError: integer -2147483649 too small to convert to 'int' | RangeError: integer -2147483649 too small to convert to 'int'
+"0x1f" hex 31 oct 31
+  -2147483649: RangeError: integer -2147483649 too small to convert to 'int' | RangeError: integer -2147483649 too small to convert to 'int' | RangeError: integer -2147483649 too small to convert to 'int'
+"11" hex 17 oct 9
+  1099511627776: RangeError: integer 1099511627776 too big to convert to 'int' | RangeError: integer 1099511627776 too big to convert to 'int' | RangeError: integer 1099511627776 too big to convert to 'int'
+"" hex 0 oct 0
+  1099511627776: RangeError: integer 1099511627776 too big to convert to 'int' | RangeError: integer 1099511627776 too big to convert to 'int' | RangeError: integer 1099511627776 too big to convert to 'int'
+"-" hex 0 oct 0
+  1099511627776: RangeError: integer 1099511627776 too big to convert to 'int' | RangeError: integer 1099511627776 too big to convert to 'int' | RangeError: integer 1099511627776 too big to convert to 'int'
+"0x1f" hex 31 oct 31
+  1099511627776: RangeError: integer 1099511627776 too big to convert to 'int' | RangeError: integer 1099511627776 too big to convert to 'int' | RangeError: integer 1099511627776 too big to convert to 'int'
+"11" hex 17 oct 9
+  4611686018427387904: RangeError: integer 4611686018427387904 too big to convert to 'int' | RangeError: integer 4611686018427387904 too big to convert to 'int' | RangeError: integer 4611686018427387904 too big to convert to 'int'
+"" hex 0 oct 0
+  4611686018427387904: RangeError: integer 4611686018427387904 too big to convert to 'int' | RangeError: integer 4611686018427387904 too big to convert to 'int' | RangeError: integer 4611686018427387904 too big to convert to 'int'
+"-" hex 0 oct 0
+  4611686018427387904: RangeError: integer 4611686018427387904 too big to convert to 'int' | RangeError: integer 4611686018427387904 too big to convert to 'int' | RangeError: integer 4611686018427387904 too big to convert to 'int'
+"0x1f" hex 31 oct 31
+  4611686018427387904: RangeError: integer 4611686018427387904 too big to convert to 'int' | RangeError: integer 4611686018427387904 too big to convert to 'int' | RangeError: integer 4611686018427387904 too big to convert to 'int'
+"11" hex 17 oct 9
+  1180591620717411303424: RangeError: bignum too big to convert into 'long' | RangeError: bignum too big to convert into 'long' | RangeError: bignum too big to convert into 'long'
+"" hex 0 oct 0
+  1180591620717411303424: RangeError: bignum too big to convert into 'long' | RangeError: bignum too big to convert into 'long' | RangeError: bignum too big to convert into 'long'
+"-" hex 0 oct 0
+  1180591620717411303424: RangeError: bignum too big to convert into 'long' | RangeError: bignum too big to convert into 'long' | RangeError: bignum too big to convert into 'long'
+"0x1f" hex 31 oct 31
+  1180591620717411303424: RangeError: bignum too big to convert into 'long' | RangeError: bignum too big to convert into 'long' | RangeError: bignum too big to convert into 'long'
+"11" hex 17 oct 9
+  2.9: 3 | 3 | 3
+"" hex 0 oct 0
+  2.9: 0 | ArgumentError: invalid value for Integer(): "" | nil
+"-" hex 0 oct 0
+  2.9: 0 | ArgumentError: invalid value for Integer(): "-" | nil
+"0x1f" hex 31 oct 31
+  2.9: 0 | ArgumentError: invalid value for Integer(): "0x1f" | nil
+"11" hex 17 oct 9
+  nil: TypeError: no implicit conversion from nil to integer | TypeError: no implicit conversion from nil to integer | TypeError: no implicit conversion from nil to integer
+"" hex 0 oct 0
+  nil: TypeError: no implicit conversion from nil to integer | TypeError: no implicit conversion from nil to integer | TypeError: no implicit conversion from nil to integer
+"-" hex 0 oct 0
+  nil: TypeError: no implicit conversion from nil to integer | TypeError: no implicit conversion from nil to integer | TypeError: no implicit conversion from nil to integer
+"0x1f" hex 31 oct 31
+  nil: TypeError: no implicit conversion from nil to integer | TypeError: no implicit conversion from nil to integer | TypeError: no implicit conversion from nil to integer
+"11" hex 17 oct 9
+  "8": TypeError: no implicit conversion of String into Integer | TypeError: no implicit conversion of String into Integer | TypeError: no implicit conversion of String into Integer
+"" hex 0 oct 0
+  "8": TypeError: no implicit conversion of String into Integer | TypeError: no implicit conversion of String into Integer | TypeError: no implicit conversion of String into Integer
+"-" hex 0 oct 0
+  "8": TypeError: no implicit conversion of String into Integer | TypeError: no implicit conversion of String into Integer | TypeError: no implicit conversion of String into Integer
+"0x1f" hex 31 oct 31
+  "8": TypeError: no implicit conversion of String into Integer | TypeError: no implicit conversion of String into Integer | TypeError: no implicit conversion of String into Integer
+255
+255
+-- encodings
+UTF-16LE: Encoding::CompatibilityError: ASCII incompatible encoding: UTF-16LE | ArgumentError: invalid radix -1 | Encoding::CompatibilityError: ASCII incompatible encoding: UTF-16LE | Encoding::CompatibilityError: ASCII incompatible encoding: UTF-16LE | Encoding::CompatibilityError: ASCII incompatible encoding: UTF-16LE | Encoding::CompatibilityError: ASCII incompatible encoding: UTF-16LE
+UTF-16BE: Encoding::CompatibilityError: ASCII incompatible encoding: UTF-16BE | ArgumentError: invalid radix -1 | Encoding::CompatibilityError: ASCII incompatible encoding: UTF-16BE | Encoding::CompatibilityError: ASCII incompatible encoding: UTF-16BE | Encoding::CompatibilityError: ASCII incompatible encoding: UTF-16BE | Encoding::CompatibilityError: ASCII incompatible encoding: UTF-16BE
+UTF-32LE: Encoding::CompatibilityError: ASCII incompatible encoding: UTF-32LE | ArgumentError: invalid radix -1 | Encoding::CompatibilityError: ASCII incompatible encoding: UTF-32LE | Encoding::CompatibilityError: ASCII incompatible encoding: UTF-32LE | Encoding::CompatibilityError: ASCII incompatible encoding: UTF-32LE | Encoding::CompatibilityError: ASCII incompatible encoding: UTF-32LE
+UTF-16: Encoding::CompatibilityError: ASCII incompatible encoding: UTF-16 | ArgumentError: invalid radix -1 | Encoding::CompatibilityError: ASCII incompatible encoding: UTF-16 | Encoding::CompatibilityError: ASCII incompatible encoding: UTF-16 | Encoding::CompatibilityError: ASCII incompatible encoding: UTF-16 | Encoding::CompatibilityError: ASCII incompatible encoding: UTF-16
+UTF-7: Encoding::CompatibilityError: ASCII incompatible encoding: UTF-7 | ArgumentError: invalid radix -1 | Encoding::CompatibilityError: ASCII incompatible encoding: UTF-7 | Encoding::CompatibilityError: ASCII incompatible encoding: UTF-7 | Encoding::CompatibilityError: ASCII incompatible encoding: UTF-7 | Encoding::CompatibilityError: ASCII incompatible encoding: UTF-7
+Shift_JIS: 12 | ArgumentError: invalid radix -1 | 18 | 10 | 12 | 12
+EUC-JP: 12 | ArgumentError: invalid radix -1 | 18 | 10 | 12 | 12
+ISO-8859-1: 12 | ArgumentError: invalid radix -1 | 18 | 10 | 12 | 12
+-- the message quotes the String
+ArgumentError: invalid value for Integer(): "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ArgumentError: invalid value for Integer(): "a\"é\n\u0000"
+ArgumentError: invalid value for Integer(): "\xFF"
+ArgumentError: invalid value for Integer(): "\xE9"
+-- objects
+5
+5
+ArgumentError: invalid value for Integer(): a Text
+17
+{to_str: "0x1f"} 31 | 31 | ArgumentError: invalid value for Integer(): "0x1f" | nil
+{to_str: "x"} ArgumentError: invalid value for Integer(): "x" | nil | ArgumentError: invalid value for Integer(): "x" | nil
+{to_int: 5} 5 | 5 | ArgumentError: base specified for non string value | nil
+{to_i: 6} 6 | 6 | ArgumentError: base specified for non string value | nil
+{to_int: nil, to_i: 7} 7 | 7 | ArgumentError: base specified for non string value | nil
+{to_int: "x", to_str: "8"} 8 | 8 | 8 | 8
+{to_str: nil, to_i: 3} 3 | 3 | ArgumentError: base specified for non string value | nil
+{to_int: 1, to_str: "2", to_i: 3} 1 | 1 | 2 | 2
+TypeError: can't convert nil into Integer
+nil
+ArgumentError: base specified for non string value
+0
+false
+-- methods the reading does not call
+[31, 15, -12, 1295, -12, 10, 99, nil]
+[]

@@ -1391,6 +1391,11 @@ pub enum StrOp {
     /// of that and the numbers CRuby warns are out of range when there are
     /// any. `strtod.rs` is the reading.
     ReadFloat,
+    /// `(base, strict)` → the Integer the receiver's text starts with, 0 when
+    /// none does; when `strict`, the one it is from end to end, or nil. The
+    /// base is an Integer, or nil for `oct`'s: 8 unless a prefix says
+    /// otherwise. `inum.rs` is the reading.
+    ReadInteger,
     /// `(char)` → the byte offset that character starts at, the bytesize
     /// for the length, or nil past it.
     CharByte,

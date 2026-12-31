@@ -582,14 +582,13 @@ module Kernel
   # nil; an error from `to_str`, or a bad base, is still raised.
   def self.__integer__(object, base, strict)
     base = Integer.__index__(base) unless Integer === base
-    unless base == 0
+    unless 0.equal?(base)
       string = String.try_convert(object)
       if nil.equal?(string)
         return nil unless strict
         raise ArgumentError, "base specified for non string value"
       end
       object = string
-      raise ArgumentError, "invalid radix #{base}" if base < 2 || base > 36
     end
     return object if Integer === object
     return __string_integer__(object, base, strict) if String === object
@@ -610,11 +609,7 @@ module Kernel
   end
 
   def self.__string_integer__(string, base, strict)
-    value = begin
-      string.__strict_integer__(base)
-    rescue ArgumentError
-      raise if strict
-    end
+    value = string.__read_integer__(base, true)
     return value if value || !strict
     raise ArgumentError, "invalid value for Integer(): #{string.inspect}"
   end

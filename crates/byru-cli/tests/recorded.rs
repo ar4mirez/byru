@@ -429,3 +429,11 @@ fn a_glob_keeps_what_it_holds() {
     prints_what_ruby_does("dir_glob_gc");
     prints_what_ruby_does_compiled("dir_glob_gc");
 }
+
+/// A String read as an Integer: bases, prefixes, underscores, what ends a
+/// number, what is refused and with which message.
+#[test]
+fn a_string_reads_as_an_integer() {
+    prints_what_ruby_does("string_to_integer");
+    prints_what_ruby_does_compiled("string_to_integer");
+}
