@@ -134,6 +134,24 @@ impl Shapes {
         None
     }
 
+    /// [`Shapes::index_of`] for each of `names`, in one walk.
+    pub fn indices_of<const N: usize>(
+        &self,
+        shape: ShapeId,
+        names: &[SymbolId; N],
+    ) -> [Option<u16>; N] {
+        let mut found = [None; N];
+        let mut at = shape;
+        while at != ShapeId::ROOT && at != ShapeId::NONE {
+            let node = &self.nodes[at.index()];
+            if let Some(which) = names.iter().position(|&name| name == node.name) {
+                found[which] = Some(node.index);
+            }
+            at = node.parent;
+        }
+        found
+    }
+
     /// The shape an object wearing `shape` has after gaining `name`, and the
     /// index to write it at.
     ///

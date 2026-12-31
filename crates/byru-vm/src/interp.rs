@@ -50,12 +50,14 @@ use crate::bytecode::{
 use crate::callcache::{CallCaches, Callable, Direct, Entered, NativePlan, Plan, Yielded};
 use crate::class::Builtin;
 use crate::class::{
-    ARRAY_GUARD, ClassId, CrefId, Kind, Method, NIL_P_GUARD, STRING_GUARD, ScopeDefault, Visibility,
+    ARRAY_GUARD, ClassId, CrefId, HASH_GUARD, Kind, Method, NIL_P_GUARD, STRING_GUARD,
+    ScopeDefault, Visibility,
 };
 use crate::heap::{Handle, HandleScope, Heap, Payload};
 use crate::method::{
-    BindingOp, BitOp, ConsoleOp, CvarOp, Definition, EtcOp, FfiOp, FiberOp, FsOp, GcOp, IoBufOp,
-    IvarOp, Native, OpenSslOp, PsychOp, ReflectOp, SockOp, StrOp, SysOp, ThreadOp, TraceOp,
+    BindingOp, BitOp, ConsoleOp, CvarOp, Definition, EtcOp, FfiOp, FiberOp, FsOp, GcOp, HashOp,
+    IoBufOp, IvarOp, Native, OpenSslOp, PsychOp, ReflectOp, SockOp, StrOp, SysOp, ThreadOp,
+    TraceOp,
 };
 use crate::shape::ShapeId;
 use crate::value::SymbolId;
@@ -770,6 +772,9 @@ enum Unwind {
 
 #[path = "threads.rs"]
 mod threads;
+
+#[path = "hash.rs"]
+mod hash;
 
 #[path = "ractor.rs"]
 pub(crate) mod ractor;
@@ -6445,8 +6450,33 @@ fn send_bound<const SPLATS: bool>(
             return None;
         }
         if matches!(scope.call_caches().plan(slot), Plan::Unknown) {
-            let plan = match scope.definitions().get(method.body) {
-                Some(Definition::Iseq(iseq)) => {
+            // A method of `core/hash.rb` whose plain cases are answered as a
+            // primitive's light form is (#131). What that declines runs the
+            // method, which is still what the entry holds.
+            let shortcut = scope.classes().shortcut(method.body).map(Native::Hash);
+            // Public, or private from a site with no receiver written,
+            // which is a call `visible_send` answers yes for every time:
+            // the plan then needs no visibility check of its own.
+            let light = |native: &Native| {
+                given == 0
+                    && !SPLATS
+                    && (method.visibility == Visibility::Public
+                        || (method.visibility == Visibility::Private && site.implicit_self))
+                    && has_native_light(*native, argc)
+            };
+            let native_plan = |scope: &HandleScope<'_>, native| {
+                Plan::Native(NativePlan {
+                    native,
+                    class,
+                    class_object: scope.class_object(class),
+                    serial,
+                    name: frame.iseq.symbol_ids()[site.name as usize],
+                    argc: site.argc,
+                })
+            };
+            let plan = match (scope.definitions().get(method.body), shortcut) {
+                (_, Some(native)) if light(&native) => native_plan(scope, native),
+                (Some(Definition::Iseq(iseq)), _) => {
                     let iseq = Arc::clone(iseq);
                     let class_object = scope.class_object(class);
                     direct_plan(
@@ -6463,25 +6493,8 @@ fn send_bound<const SPLATS: bool>(
                         },
                     )
                 }
-                // Public, or private from a site with no receiver written,
-                // which is a call `visible_send` answers yes for every time:
-                // the plan then needs no visibility check of its own.
-                Some(&Definition::Native(native))
-                    if given == 0
-                        && !SPLATS
-                        && (method.visibility == Visibility::Public
-                            || (method.visibility == Visibility::Private
-                                && site.implicit_self))
-                        && has_native_light(native, argc) =>
-                {
-                    Plan::Native(NativePlan {
-                        native,
-                        class,
-                        class_object: scope.class_object(class),
-                        serial,
-                        name: frame.iseq.symbol_ids()[site.name as usize],
-                        argc: site.argc,
-                    })
+                (Some(&Definition::Native(native)), _) if light(&native) => {
+                    native_plan(scope, native)
                 }
                 _ => Plan::General,
             };
@@ -6834,6 +6847,8 @@ fn has_native_light(native: Native, argc: usize) -> bool {
         Native::Math => argc == 2 || argc == 3,
         Native::Reflect(ReflectOp::KindOf) => argc == 2,
         Native::NilP => argc == 0,
+        Native::Hash(op) => op.has_light(argc),
+        Native::KeyHash => argc == 1,
         _ => false,
     }
 }
@@ -6937,6 +6952,8 @@ fn native_light(
         // answers `true`, so `nil` reaches this one only once that is gone
         // (#923). Last, so that the forms before it keep the tests they had.
         Native::NilP => Some(Value::FALSE),
+        Native::Hash(op) => hash::light(scope, plan, op, receiver, args, may_allocate),
+        Native::KeyHash => Some(hash::key_code(scope, *args.first()?).unwrap_or(Value::NIL)),
         _ => None,
     }
 }
@@ -11148,6 +11165,9 @@ pub fn watch_optimised(scope: &mut HandleScope<'_>) {
     }
     let [eq, neq, case_eq] = ["==", "!=", "==="].map(crate::shared::symbols::intern);
     let (string, array) = (Builtin::String.id(), Builtin::Array.id());
+    let [eql, freeze, default, store] =
+        ["eql?", "freeze", "default", "[]="].map(crate::shared::symbols::intern);
+    let hash_class = Builtin::Hash.id();
     for (which, class, op, name) in [
         (0, Builtin::Integer.id(), BinOp::Neq as usize, neq),
         (1, Builtin::Float.id(), BinOp::Neq as usize, neq),
@@ -11157,6 +11177,12 @@ pub fn watch_optimised(scope: &mut HandleScope<'_>) {
         (ARRAY_GUARD, array, BinOp::Eq as usize, eq),
         (ARRAY_GUARD, array, BinOp::Neq as usize, neq),
         (ARRAY_GUARD, array, CASE_GUARD, case_eq),
+        (0, Builtin::Integer.id(), hash::EQL_GUARD, eql),
+        (1, Builtin::Float.id(), hash::EQL_GUARD, eql),
+        (STRING_GUARD, string, hash::EQL_GUARD, eql),
+        (STRING_GUARD, string, hash::FREEZE_GUARD, freeze),
+        (ARRAY_GUARD, array, hash::STORE_GUARD, store),
+        (HASH_GUARD, hash_class, hash::DEFAULT_GUARD, default),
     ] {
         if let Some(method) = scope.lookup_method(class, name) {
             let (owner, body) = (method.owner, method.body);
@@ -11165,6 +11191,14 @@ pub fn watch_optimised(scope: &mut HandleScope<'_>) {
                 .seal_operator(which, class, op, name, owner, body);
         }
     }
+    let shortcuts = hash::SHORTCUTS
+        .iter()
+        .filter_map(|&(name, op)| {
+            let method = scope.lookup_method(hash_class, crate::shared::symbols::intern(name))?;
+            Some((method.body, op))
+        })
+        .collect();
+    scope.classes_mut().set_shortcuts(shortcuts);
 }
 
 /// `Warning[:performance]`'s "Redefining 'Integer#+' disables interpreter and
@@ -13504,9 +13538,7 @@ fn hash_value(
             // CRuby mixes the encoding in only for a string that is not pure
             // ASCII, which is what keeps `hash` agreeing with `==`: `"a"` and
             // `"a".b` are equal, `"é"` and `"é".b` are not.
-            let handle = scope.root(value);
-            let bytes = crate::strings::bytes(scope, handle);
-            let encoding = crate::strings::encoding(scope, handle);
+            let (bytes, encoding) = crate::strings::content_of(scope, value).unwrap_or_default();
             0u8.hash(hasher);
             bytes.hash(hasher);
             if !(bytes.is_ascii() && crate::strings::ascii_compatible(encoding)) {
@@ -15490,31 +15522,17 @@ fn native_call<'h>(
             // large Fixnum's 2n+1, is past a fixnum, so it is an Integer of
             // whatever size it needs (`1.5.object_id` is never nil).
             use crate::value::Unpacked;
-            let id = match call.receiver.unpack() {
-                Unpacked::Fixnum(n) => {
-                    let small = n.checked_mul(2).and_then(|n| n.checked_add(1));
-                    let id = match small.and_then(Value::fixnum) {
-                        Some(id) => id,
-                        None => crate::bignum::value(scope, &(num_bigint::BigInt::from(n) * 2 + 1)),
-                    };
-                    stack.push(id);
-                    return Ok(None);
+            let id = match (hash::small_object_id(call.receiver), call.receiver.unpack()) {
+                (Some(id), _) => id,
+                (None, Unpacked::Fixnum(n)) => {
+                    crate::bignum::value(scope, &(num_bigint::BigInt::from(n) * 2 + 1))
                 }
-                Unpacked::Nil => Some(8),
-                Unpacked::True => Some(20),
-                Unpacked::False => Some(0),
-                Unpacked::Symbol(_) | Unpacked::Flonum(_) | Unpacked::Undef => {
+                (None, _) => {
                     let word = num_bigint::BigInt::from(call.receiver.to_bits() as i64);
-                    let id = crate::bignum::value(scope, &word);
-                    stack.push(id);
-                    return Ok(None);
-                }
-                Unpacked::Heap(_) => {
-                    let handle = scope.root(call.receiver);
-                    Some(crate::heap::object_id(scope.address(handle)))
+                    crate::bignum::value(scope, &word)
                 }
             };
-            stack.push(id.and_then(Value::fixnum).unwrap_or(Value::NIL));
+            stack.push(id);
             Ok(None)
         }
 
@@ -17701,27 +17719,15 @@ fn native_call<'h>(
         }
 
         Native::KeyHash => {
-            let value = call.args.first().copied().unwrap_or(Value::NIL);
-            let mut hasher = crate::shared::hash_seed::hasher();
-            if let Some(f) = crate::float::read(scope, value) {
-                // By value, a boxed Float and an immediate one alike, and with
-                // `-0.0` folded into `0.0` because the two are `eql?`.
-                use std::hash::Hash as _;
-                4u8.hash(&mut hasher);
-                (if f == 0.0 { 0.0f64 } else { f })
-                    .to_bits()
-                    .hash(&mut hasher);
-            } else if value.is_immediate()
-                || crate::bignum::is_big(scope, value)
-                || heap_kind(scope, value) == Some(HeapKind::Str)
-            {
-                hash_value(scope, value, &mut hasher, 0)?;
-            } else {
-                stack.push(Value::NIL);
-                return Ok(None);
-            }
-            let bits = std::hash::Hasher::finish(&hasher) >> 2;
-            stack.push(Value::fixnum(bits as i64).unwrap_or(Value::NIL));
+            let key = call.args.first().copied().unwrap_or(Value::NIL);
+            let code = hash::key_code(scope, key);
+            stack.push(code.unwrap_or(Value::NIL));
+            Ok(None)
+        }
+
+        Native::Hash(op) => {
+            let answer = hash::call(scope, op, call.receiver, &call.args)?;
+            stack.push(answer);
             Ok(None)
         }
 
@@ -19600,6 +19606,15 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
         ),
         (Builtin::Kernel, &["hash"], Native::HashValue),
         (Builtin::Kernel, &["__any_hash__"], Native::KeyHash),
+        (Builtin::Hash, &["__seek__"], Native::Hash(HashOp::Seek)),
+        (Builtin::Hash, &["__walk__"], Native::Hash(HashOp::Walk)),
+        (Builtin::Hash, &["__count__"], Native::Hash(HashOp::Count)),
+        (
+            Builtin::Hash,
+            &["__index_codes__"],
+            Native::Hash(HashOp::Table),
+        ),
+        (Builtin::Hash, &["__append__"], Native::Hash(HashOp::Append)),
         (
             Builtin::Module,
             &["__include__"],

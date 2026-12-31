@@ -231,7 +231,7 @@ module Kernel
   # without being asked, whatever their class says. Measured.
   def __element_hash__(value)
     code = value.hash
-    code.is_a?(Integer) ? code : code.to_int
+    Integer === code ? code : code.to_int
   end
 
   # `loop` stops on StopIteration rather than propagating it, which is what

@@ -40,6 +40,7 @@ use std::sync::Arc;
 
 use crate::bytecode::BinOp;
 use crate::heap::{Handle, HandleScope, Payload};
+use crate::method::HashOp;
 use crate::shared::symbols::class_id_ivar;
 use crate::value::{SymbolId, SymbolMap, Value};
 
@@ -720,7 +721,10 @@ pub struct Classes {
     /// `NilClass#nil?` is, which a call asks before it answers `nil.nil?`
     /// without a frame (#751). See [`Classes::operator_is_native`] and
     /// [`Classes::fresh_nil_p`].
-    operator_guards: [OperatorGuard; 5],
+    operator_guards: [OperatorGuard; 6],
+    /// The methods of `core/hash.rb` a call site answers without a frame
+    /// when it can, by body: see [`Classes::set_shortcuts`].
+    shortcuts: Vec<(Value, HashOp)>,
     /// Cleared by every [`Classes::invalidate`], so the guards are re-read only
     /// after something was defined somewhere.
     operators_fresh: bool,
@@ -762,6 +766,9 @@ pub const STRING_GUARD: usize = 3;
 
 /// The same for `Array`.
 pub const ARRAY_GUARD: usize = 4;
+
+/// The same for `Hash`, whose `default` a miss asks (#131).
+pub const HASH_GUARD: usize = 5;
 
 /// `==`'s number among the sealed operators.
 const EQ: usize = BinOp::Eq as usize;
@@ -2005,6 +2012,25 @@ impl Classes {
                 (class, name, body)
             })
             .collect();
+    }
+
+    /// The bodies `core/hash.rb` gave the methods whose plain cases the VM
+    /// answers where they are called (`hash.rs`), each with what it
+    /// does. By body, so an alias of one is one too, and a method a program
+    /// defines in its place is not. Called once, when the core library has
+    /// finished loading.
+    pub fn set_shortcuts(&mut self, bodies: Vec<(Value, HashOp)>) {
+        self.shortcuts = bodies;
+    }
+
+    /// What the method with `body` does, when it is one of
+    /// [`Classes::set_shortcuts`]'s.
+    #[must_use]
+    pub fn shortcut(&self, body: Value) -> Option<HashOp> {
+        self.shortcuts
+            .iter()
+            .find(|&&(known, _)| known == body)
+            .map(|&(_, op)| op)
     }
 
     /// The optimised methods a program has changed since the last call, in

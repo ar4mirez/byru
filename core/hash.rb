@@ -11,10 +11,21 @@
 # that rebuilds the pairs drops what it cannot keep (nil), and `__hashes__`
 # and `__build_table__` recompute on demand. A table only exists past
 # sixteen pairs; a smaller hash is scanned, which is cheaper than probing at
-# that size. Outside this file, only `hash_pairs`, `hash_of_pairs`,
-# `expand_splats` and `symbol_key_get` in `interp.rs` know the
-# representation, and each says so: they read or build `@__pairs__` alone,
-# which a missing `@__hashes__` and `@__table__` make whole again.
+# that size.
+#
+# The walk over the three, and storing a pair, are `hash.rs` in `byru-vm`
+# (#131), which also answers a call of `[]`, `[]=`, `key?`, `fetch` or
+# `__index__` where it stands, without running the method here, when the whole
+# answer is in the VM: a key it hashes itself, no block, no `default` of the
+# program's, nothing frozen. It calls no Ruby. A key of the program's own
+# classes is this file's: its `hash` is taken here, and `__find__` asks its
+# `eql?` about each pair the walk stops at. The two have to agree, so what
+# changes in one of those methods changes there too.
+#
+# Besides that file, only `hash_pairs`, `hash_of_pairs`, `expand_splats` and
+# `symbol_key_get` in `interp.rs` know the representation, and each says so:
+# they read or build `@__pairs__` alone, which a missing `@__hashes__` and
+# `@__table__` make whole again.
 #
 # ponytail: `delete` (and so `shift`) rebuilds the pair list and drops the
 # table, O(n) a call, as before #729: positions shift, and deleting in place
@@ -282,52 +293,43 @@ class Hash
   # are read once, so a key's `eql?` that rebuilds this hash leaves the walk
   # on the arrays it started with, which are never shortened in place.
   #
-  # The code is taken here rather than sent to `__code__`, and the walk is
-  # `__find__` so that `[]=` can hand it the code it keeps: every lookup pays
-  # for each send on this path, and an optional parameter costs one too.
-  # `[]`, `fetch`, `key?` and `[]=` write this line out themselves and send
-  # `__find__` directly, for the same reason.
+  # `__seek__` is that walk, in the VM, and answers unless a stored key with
+  # the same code has to be asked about with `eql?`: `__find__` is then the
+  # rest. The code is taken here rather than sent to `__code__`: every look-up
+  # pays for each send on this path. `[]`, `fetch`, `key?` and `[]=` write
+  # these lines out themselves for the same reason.
   def __index__(key)
-    __find__(key, @__identity__ ? key.__object_id__ : (__any_hash__(key) || __element_hash__(key)))
+    code = @__identity__ ? key.__object_id__ : (__any_hash__(key) || __element_hash__(key))
+    at = __seek__(key, code)
+    at && at < 0 ? __find__(key, code, at) : at
   end
 
-  def __find__(key, code)
-    identity = @__identity__
+  # The rest of a look-up `__seek__` could not finish, `at` being its answer:
+  # -1 when it did not begin, for want of the codes or the table, and -2 - i
+  # when only `key.eql?` can tell whether the pair at `i` is the one. The
+  # arrays are read before the first `eql?`, which may change this very hash.
+  def __find__(key, code, at)
     pairs = @__pairs__
     hashes = @__hashes__ || __hashes__
-    table = @__table__
-    if table.nil?
-      count = pairs.size
-      # At sixteen pairs or fewer there is no table: a scan of a few codes
-      # costs less than building and probing one, and most hashes — keyword
-      # arguments, small literals, `Array#sample`'s swaps — never grow past
-      # it. Measured: at twelve pairs a table was a fifth slower.
-      #
-      # A frozen hash cannot keep a table it builds, so one frozen without
-      # `freeze` building it first — by the VM, not the method — is scanned.
-      if count <= 16 || __frozen__
-        i = 0
-        while i < count
-          if hashes[i] == code
-            stored = pairs[i][0]
-            return i if identity || stored.__identical__(key) || key.eql?(stored)
-          end
-          i = i + 1
-        end
-        return nil
-      end
-      table = __build_table__
+    # At sixteen pairs or fewer there is no table: a scan of a few codes costs
+    # less than building and probing one, and most hashes — keyword arguments,
+    # small literals, `Array#sample`'s swaps — never grow past it. Measured:
+    # at twelve pairs a table was a fifth slower.
+    #
+    # A frozen hash cannot keep a table it builds, so one frozen without
+    # `freeze` building it first — by the VM, not the method — is scanned.
+    index = @__table__ || ((count = __count__) <= 16 || __frozen__ ? count : __build_table__)
+    if at < -1
+      pair = pairs[-2 - at]
+      return -2 - at if pair && key.eql?(pair[0])
     end
-    mask = table.size - 1
-    slot = (code ^ (code >> 2)) & mask
     while true
-      at = table[slot]
-      return nil if at.nil?
-      if hashes[at] == code
-        stored = pairs[at][0]
-        return at if identity || stored.__identical__(key) || key.eql?(stored)
-      end
-      slot = (slot + 1) & mask
+      at = __walk__(pairs, hashes, index, key, code, at)
+      return at if at.nil? || at >= 0
+      from = -1 - at
+      at = Integer === index ? from : index[from]
+      return at if key.eql?(pairs[at][0])
+      at = from + 1
     end
   end
 
@@ -362,21 +364,7 @@ class Hash
   # folded with itself shifted first: an `__id__` steps by a power of two,
   # and its low bits alone would fill one slot in four.
   def __build_table__
-    hashes = __hashes__
-    count = hashes.size
-    size = 16
-    size = size * 2 while size < count * 2 + 2
-    table = Array.new(size)
-    mask = size - 1
-    i = 0
-    while i < count
-      code = hashes[i]
-      slot = (code ^ (code >> 2)) & mask
-      slot = (slot + 1) & mask until table[slot].nil?
-      table[slot] = i
-      i = i + 1
-    end
-    @__table__ = table
+    @__table__ = __index_codes__(__hashes__)
   end
 
   # A key's hash code. CRuby's `any_hash` hashes nil, true, false, an Integer,
@@ -420,7 +408,9 @@ class Hash
   # `Hash` subclass overriding `default(key)` is how ruby/spec's `DefaultHash`
   # answers 100 for every key, and reading `@__default__` here would never see it.
   def [](key)
-    at = __find__(key, @__identity__ ? key.__object_id__ : (__any_hash__(key) || __element_hash__(key)))
+    code = @__identity__ ? key.__object_id__ : (__any_hash__(key) || __element_hash__(key))
+    at = __seek__(key, code)
+    at = __find__(key, code, at) if at && at < 0
     return @__pairs__[at][1] unless at.nil?
     default(key)
   end
@@ -434,7 +424,9 @@ class Hash
     end
     __warning__("block supersedes default value argument") if fallback.size > 1 && block_given?
     key = fallback[0]
-    at = __find__(key, @__identity__ ? key.__object_id__ : (__any_hash__(key) || __element_hash__(key)))
+    code = @__identity__ ? key.__object_id__ : (__any_hash__(key) || __element_hash__(key))
+    at = __seek__(key, code)
+    at = __find__(key, code, at) if at && at < 0
     return @__pairs__[at][1] unless at.nil?
     return yield(key) if block_given?
     return fallback[1] if fallback.size > 1
@@ -455,30 +447,15 @@ class Hash
   def []=(key, value)
     __check_frozen__
     code = @__identity__ ? key.__object_id__ : (__any_hash__(key) || __element_hash__(key))
-    at = __find__(key, code)
+    at = __seek__(key, code)
+    at = __find__(key, code, at) if at && at < 0
     if at.nil?
       # The class is asked through its singleton only when it has one.
       if !@__identity__ && String === key &&
          (String.equal?(__reflect_class_of__(key)) || String.equal?(Kernel.__class_of__(key))) && !key.__frozen__
         key = key.__dup__.freeze
       end
-      pairs = @__pairs__
-      pairs.push([key, value])
-      hashes = @__hashes__
-      unless hashes.nil?
-        hashes.push(code)
-        table = @__table__
-        unless table.nil?
-          if pairs.size * 2 > table.size
-            @__table__ = nil
-          else
-            mask = table.size - 1
-            slot = (code ^ (code >> 2)) & mask
-            slot = (slot + 1) & mask until table[slot].nil?
-            table[slot] = pairs.size - 1
-          end
-        end
-      end
+      __append__(key, value, code)
     else
       @__pairs__[at][1] = value
     end
@@ -488,7 +465,10 @@ class Hash
   alias store []=
 
   def key?(key)
-    !__find__(key, @__identity__ ? key.__object_id__ : (__any_hash__(key) || __element_hash__(key))).nil?
+    code = @__identity__ ? key.__object_id__ : (__any_hash__(key) || __element_hash__(key))
+    at = __seek__(key, code)
+    at = __find__(key, code, at) if at && at < 0
+    !at.nil?
   end
 
   alias has_key? key?

@@ -255,3 +255,11 @@ fn paths_in_a_directory_that_is_not_utf_8_answer_as_ruby_does() {
 fn a_substitution_without_a_match_answers_as_ruby_does() {
     prints_what_ruby_does("sub_no_match");
 }
+
+/// Which stored key a Hash finds for every kind of key, and what of the
+/// program's it calls to find out (#131).
+#[test]
+fn hash_keys_are_found_as_ruby_finds_them() {
+    prints_what_ruby_does("hash_keys");
+    prints_what_ruby_does_compiled("hash_keys");
+}

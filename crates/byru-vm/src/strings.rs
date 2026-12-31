@@ -328,6 +328,24 @@ fn fields_of(scope: &HandleScope<'_>, string: Value) -> Option<Fields> {
     scope.slots_of(string).map(Fields)
 }
 
+/// `string`'s live bytes and its encoding, read where they stand, under
+/// [`HandleScope::remembered_class_of`]'s rule; `None` when it is not an
+/// object of a String's slots.
+#[inline]
+pub fn content_of<'s>(scope: &'s HandleScope<'_>, string: Value) -> Option<(&'s [u8], u8)> {
+    let fields = fields_of(scope, string)?;
+    // An empty String may have no buffer yet, and has its encoding all the same.
+    let bytes = if fields.bytesize() == 0 {
+        &[]
+    } else {
+        let from = fields.offset();
+        scope
+            .bytes_of(fields.buffer())?
+            .get(from..from + fields.bytesize())?
+    };
+    Some((bytes, fields.encoding()))
+}
+
 /// Whether `bytes`, in `theirs`, go on the end of a String in `mine` as they
 /// are, the String keeping `mine`: the same encoding, or ASCII into anything
 /// ASCII-compatible. Both sides ASCII-compatible: UTF-16 text can be all

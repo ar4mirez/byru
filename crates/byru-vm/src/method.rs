@@ -381,6 +381,12 @@ pub enum Native {
     /// A primitive because the point is not to dispatch: a program that
     /// redefines `Integer#hash` does not move its Integer keys.
     KeyHash,
+    /// A `Hash`'s look-ups and stores: `hash.rs`.
+    ///
+    /// Primitives because each compares raw words and bytes under every key
+    /// a program looks up, and because the methods in `core/hash.rb` that a
+    /// call site answers itself (#131) need them as intrinsics.
+    Hash(HashOp),
     /// `Module#include` and `Module#prepend` — splices a module into the
     /// ancestor chain, which is a write to the class table.
     ///
@@ -1952,6 +1958,38 @@ impl Definitions {
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
     }
+}
+
+/// What a [`Native::Hash`] does.
+///
+/// The first five are not installed as methods. Each is what a method of
+/// `core/hash.rb` answers for a key the VM can compare without Ruby, and
+/// only a call site's plan names one: a call it does not take runs the
+/// method itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HashOp {
+    /// `Hash#[]`.
+    Get,
+    /// `Hash#[]=`.
+    Set,
+    /// `Hash#key?`.
+    KeyP,
+    /// `Hash#fetch` without a block.
+    Fetch,
+    /// `Hash#__index__`: a key's position.
+    Index,
+    /// `Hash#__seek__(key, code)`: a key's position, nil, or where Ruby is
+    /// to take the look-up over.
+    Seek,
+    /// `Hash#__walk__(pairs, hashes, index, key, code, from)`: the same from
+    /// a place on, over arrays Ruby holds.
+    Walk,
+    /// `Hash#__count__`: how many pairs there are.
+    Count,
+    /// `Hash#__index_codes__(hashes)`: a new `@__table__`.
+    Table,
+    /// `Hash#__append__(key, value, code)`: a pair the Hash does not have.
+    Append,
 }
 
 #[cfg(test)]
