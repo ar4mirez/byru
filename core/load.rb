@@ -478,6 +478,8 @@ module Kernel
   # provides it, or nil when nothing does. The path is also answered when
   # the feature providing it is still loading, so `require` waits for it.
   def self.__search_required__(name)
+    found = __plain_name__(true, name)
+    return found unless false.equal?(found)
     ext = __ext_of__(name)
     ft = loading = nil
     if ext
@@ -516,6 +518,26 @@ module Kernel
     return [ft, loading] if ft && !rb
     provided, loading = __feature_p__(path, found_ext, rb, true)
     [rb ? :r : :s, provided && !loading ? nil : path]
+  end
+
+  # The same for a plain name, which nearly every one is, in one step
+  # (`feature.rs`), or without `searching` `__feature_p__` of it. False when
+  # the name or an entry of the load path is not plain: the code below then
+  # answers.
+  def self.__plain_name__(searching, name)
+    changed = nil
+    while true
+      found = __plain_feature__(
+        searching, name, $LOADED_FEATURES, @__features_snapshot__, @__features_index__, @__realpath_map__,
+        @__loaders__, $LOAD_PATH, @__load_path_snapshot__, @__expanded_load_path__, @__load_path_check__
+      )
+      return found unless Symbol === found
+      # One of the lists has changed, and has to be looked at. Once: a program
+      # that redefines `Array#dup` may keep it from ever being up to date.
+      return false if found.equal?(changed)
+      changed = found
+      :features.equal?(found) ? __sync_features__ : __expanded_load_path__
+    end
   end
 
   # CRuby's `rb_feature_p`: whether `$LOADED_FEATURES` provides `feature`, as
@@ -714,6 +736,8 @@ module Kernel
   end
 
   def self.__expand_load_path_entry__(entry)
+    plain = __plain_directory__(entry)
+    return plain unless false.equal?(plain)
     path = File.expand_path(File.__path__(entry))
     real = __fs_realpath__(path)
     return path unless String === real
@@ -876,6 +900,8 @@ module Kernel
   # looked for on disk, and most names are answered by no file of that name
   # being loaded or loading.
   def self.__feature_provided__(name, key)
+    provided = __plain_name__(false, name)
+    return provided unless false.equal?(provided)
     __sync_features__
     unless @__features_index__.key?(key) || __loading_name__?(key)
       # An entry recorded without an extension `require` knows.
@@ -932,6 +958,8 @@ module Kernel
       return nil
     end
     dirs = __expanded_load_path__
+    found = __walk_load_path__(dirs, name, exts)
+    return found unless false.equal?(found)
     exts.each do |ext|
       file = name + ext
       # The require map (#66) passes over the entries it lists that do not

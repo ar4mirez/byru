@@ -302,3 +302,13 @@ fn error_highlight_is_there_before_a_program() {
     prints_what_ruby_does("error_highlight");
     prints_what_ruby_does_compiled("error_highlight");
 }
+
+/// Which file a `require` finds: by its name, the load path and
+/// `$LOADED_FEATURES` as the program changes them, and what is on disk by then.
+/// Every part with a load path of absolute Strings and with an entry that is
+/// not one.
+#[test]
+fn a_require_finds_the_file_ruby_does() {
+    prints_what_ruby_does("require_search");
+    prints_what_ruby_does_compiled("require_search");
+}

@@ -569,6 +569,8 @@ pub enum Native {
     /// the map says it has the file; nil when the map says none of them
     /// does. Without a map, `from` itself while it is in range.
     RequireMapScan,
+    /// `require`'s search for a plain name: `feature.rs`.
+    Feature(FeatureOp),
     /// `Kernel#__format_plain__(format, args)`: the String `format % args` is
     /// when nothing about it is out of the ordinary, or nil. See
     /// [`crate::format`].
@@ -2032,6 +2034,27 @@ pub enum HashOp {
     /// come to, nil past the last, and false when the Hash's pairs are `now`
     /// others.
     Pair,
+}
+
+/// What `core/load.rb` asks of `feature.rs`. Each answers `false` for what it
+/// leaves to Ruby.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FeatureOp {
+    /// `Kernel.__plain_feature__(searching, name, features, known, index,
+    /// realpaths, loaders, given, seen, load_path, odd)`: what provides `name`,
+    /// as `[kind, path]`, or nil when nothing does. `known` and `seen` are what
+    /// the lists were made of when `$LOADED_FEATURES` was `features` and
+    /// `$LOAD_PATH` was `given`, and `odd` is nil when no entry of the load
+    /// path has to be expanded again. Unless `searching`, the disk is not
+    /// looked at. `:features` and `:load_path` say that `known` or `seen` is
+    /// no longer the list, and that the answer depends on it.
+    Plain,
+    /// `Kernel.__walk_load_path__(dirs, name, exts)`: the first file that is
+    /// `name` with one of `exts` in one of `dirs`, as `[ext, path]`, or nil.
+    Walk,
+    /// `Kernel.__plain_directory__(entry)`: a load path entry resolved through
+    /// its symlinks.
+    Directory,
 }
 
 #[cfg(test)]
