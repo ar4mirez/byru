@@ -52,7 +52,7 @@ Guards are answered for the platform the run is on. CI generates this file on Li
 | `core/refinement` | 8 | 25 | 25 | 0 | 0 | 0 | 100% |
 | `core/regexp` | 24 | 256 | 254 | 0 | 0 | 2 | 99% |
 | `core/ruby` | 1 | 0 | 0 | 0 | 0 | 0 | — |
-| `core/set` | 57 | 170 | 166 | 0 | 1 | 3 | 98% |
+| `core/set` | 57 | 170 | 169 | 0 | 1 | 0 | 99% |
 | `core/signal` | 3 | 53 | 53 | 0 | 0 | 0 | 100% |
 | `core/sizedqueue` | 16 | 61 | 61 | 0 | 0 | 0 | 100% |
 | `core/string` | 151 | 3964 | 3874 | 0 | 78 | 12 | 98% |
@@ -131,4 +131,4 @@ Guards are answered for the platform the run is on. CI generates this file on Li
 | `optional/capi` | 47 | 0 | 0 | 0 | 0 | 0 | — |
 | `optional/thread_safety` | 1 | 5 | 4 | 0 | 0 | 1 | 80% |
 | `security` | 13 | 34 | 32 | 0 | 2 | 0 | 94% |
-| **total** | 3841 | 33013 | 31457 | 0 | 1454 | 102 | 95% |
+| **total** | 3841 | 33013 | 31460 | 0 | 1454 | 99 | 95% |

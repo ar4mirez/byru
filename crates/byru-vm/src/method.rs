@@ -2021,6 +2021,17 @@ pub enum HashOp {
     Table,
     /// `Hash#__append__(key, value, code)`: a pair the Hash does not have.
     Append,
+    /// `Hash#__iterate__`: one more iteration is under way, unless the Hash is
+    /// frozen; whether it was counted.
+    Iterate,
+    /// `Hash#__iterated__`: a counted iteration has ended.
+    Iterated,
+    /// `Hash#__iterating__?`: whether a counted iteration is under way.
+    Iterating,
+    /// `Hash#__pair__(walked, now, at)`: the pair an iteration of `walked` has
+    /// come to, nil past the last, and false when the Hash's pairs are `now`
+    /// others.
+    Pair,
 }
 
 #[cfg(test)]

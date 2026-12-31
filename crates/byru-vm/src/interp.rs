@@ -774,7 +774,7 @@ enum Unwind {
 mod threads;
 
 #[path = "hash.rs"]
-mod hash;
+pub(crate) mod hash;
 
 #[path = "string_calls.rs"]
 mod string_calls;
@@ -9327,7 +9327,7 @@ fn hash_of_pairs(scope: &mut HandleScope<'_>, pairs: &[(Value, Value)]) -> Resul
         .map(|&(key, value)| (scope.root(key), scope.root(value)))
         .collect();
     let class = class_handle(scope, Builtin::Hash);
-    let handle = alloc_ivar_object(scope, Some(class));
+    let handle = alloc_hash_object(scope, Some(class));
     let mut entries = Vec::with_capacity(rooted.len());
     for &(key, value) in &rooted {
         let parts = [scope.get(key), scope.get(value)];
@@ -13101,6 +13101,9 @@ pub(crate) fn symbol(name: &str) -> SymbolId {
 const SLOT_IVARS: usize = 0;
 /// Slots in such an object, before its class's own representation adds any.
 const IVAR_SLOTS: u32 = 1;
+/// Slots in a `Hash`: a second one, which the cell has room for, counts the
+/// iterations under way (`hash.rs`).
+const HASH_SLOTS: u32 = IVAR_SLOTS + 1;
 /// Capacity of the first storage object. Doubling from here, as `Array` does.
 const IVAR_MIN_CAPACITY: u32 = 2;
 
@@ -13114,7 +13117,22 @@ pub(crate) fn alloc_ivar_object<'h>(
     scope: &mut HandleScope<'h>,
     class: Option<Handle<'h>>,
 ) -> Handle<'h> {
-    let handle = scope.alloc(class, Payload::Slots, IVAR_SLOTS);
+    alloc_ivar_slots(scope, class, IVAR_SLOTS)
+}
+
+/// A `Hash` of `class` with no instance variables yet.
+fn alloc_hash_object<'h>(scope: &mut HandleScope<'h>, class: Option<Handle<'h>>) -> Handle<'h> {
+    alloc_ivar_slots(scope, class, HASH_SLOTS)
+}
+
+/// An object of `slots` slots, all nil, the first of them for instance
+/// variables.
+fn alloc_ivar_slots<'h>(
+    scope: &mut HandleScope<'h>,
+    class: Option<Handle<'h>>,
+    slots: u32,
+) -> Handle<'h> {
+    let handle = scope.alloc(class, Payload::Slots, slots);
     scope.set_slot(handle, SLOT_IVARS, Value::NIL);
     scope.set_shape(handle, ShapeId::ROOT);
     handle
@@ -13884,6 +13902,10 @@ fn dup_value(scope: &mut HandleScope<'_>, value: Value) -> Result<Value, Error> 
                 scope.set_slot(copy, ARRAY_STORAGE, Value::NIL);
                 array_set_window(scope, copy, 0, 0);
             }
+            // A copy of a Hash made while it is iterated is not iterated.
+            if len == HASH_SLOTS && is_builtin(scope, value, Builtin::Hash) {
+                hash::not_iterated(scope, copy);
+            }
         }
     }
     // The shape travels with the slots, and the ivar storage is copied rather
@@ -14427,7 +14449,7 @@ fn allocate_instance(scope: &mut HandleScope<'_>, id: ClassId) -> Result<Value, 
             // other Ruby class.
             let class = scope.class_object(id);
             let class = scope.root(class);
-            let handle = alloc_ivar_object(scope, Some(class));
+            let handle = alloc_hash_object(scope, Some(class));
             let object = scope.get(handle);
             let pairs = new_array(scope, &[]);
             ivar_set(scope, object, symbol("@__pairs__"), pairs)?;
@@ -19732,6 +19754,22 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
             Native::Hash(HashOp::Table),
         ),
         (Builtin::Hash, &["__append__"], Native::Hash(HashOp::Append)),
+        (
+            Builtin::Hash,
+            &["__iterate__"],
+            Native::Hash(HashOp::Iterate),
+        ),
+        (
+            Builtin::Hash,
+            &["__iterated__"],
+            Native::Hash(HashOp::Iterated),
+        ),
+        (
+            Builtin::Hash,
+            &["__iterating__?"],
+            Native::Hash(HashOp::Iterating),
+        ),
+        (Builtin::Hash, &["__pair__"], Native::Hash(HashOp::Pair)),
         (
             Builtin::Module,
             &["__include__"],

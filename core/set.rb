@@ -34,7 +34,11 @@ class Set
   end
 
   def initialize_copy(other)
-    @__hash__ = other.__hash_table__.dup
+    return self if equal?(other)
+    table = other.__hash_table__
+    # A copy that is just being made still has the table of its original.
+    __check_replaceable__ unless @__hash__.equal?(table)
+    @__hash__ = table.dup
     self
   end
 
@@ -63,6 +67,9 @@ class Set
   end
 
   def compare_by_identity
+    unless compare_by_identity?
+      raise RuntimeError, "compare_by_identity during iteration" if @__hash__.__iterating__?
+    end
     Kernel.__check_frozen__(self)
     @__hash__.compare_by_identity
     self
@@ -115,8 +122,13 @@ class Set
     given[0].new(self, *given.__take__(1, given.size - 1), &block)
   end
 
+  # A Set that is being iterated takes no new element. The iteration is its
+  # Hash's, which would refuse the key in its own words.
   def add(element)
-    Kernel.__check_frozen__(self)
+    Kernel.__check_frozen__(self) if __frozen__
+    if @__hash__.__iterating__? && !@__hash__.key?(element)
+      raise RuntimeError, "can't add a new item into set during iteration"
+    end
     @__hash__[element] = true
     self
   end
@@ -146,6 +158,8 @@ class Set
 
   def replace(enum)
     Kernel.__check_frozen__(self)
+    return self if equal?(enum)
+    __check_replaceable__
     if enum.is_a?(Set)
       @__hash__ = enum.__hash_table__.dup
       return self
@@ -158,7 +172,12 @@ class Set
     self
   end
 
+  def __check_replaceable__
+    raise RuntimeError, "cannot replace set during iteration" if @__hash__.__iterating__?
+  end
+
   def merge(*enums)
+    raise RuntimeError, "cannot add to set during iteration" if @__hash__.__iterating__?
     Kernel.__check_frozen__(self)
     enums.each do |enum|
       __each_of__(enum) { |element| @__hash__[element] = true }
@@ -173,20 +192,21 @@ class Set
   end
 
   def reset
+    raise RuntimeError, "reset during iteration" if @__hash__.__iterating__?
     self
   end
 
   def delete_if
     return enum_for(:delete_if) { size } unless block_given?
     Kernel.__check_frozen__(self)
-    to_a.each { |element| @__hash__.delete(element) if yield(element) }
+    @__hash__.each_key { |element| @__hash__.delete(element) if yield(element) }
     self
   end
 
   def keep_if
     return enum_for(:keep_if) { size } unless block_given?
     Kernel.__check_frozen__(self)
-    to_a.each { |element| @__hash__.delete(element) unless yield(element) }
+    @__hash__.each_key { |element| @__hash__.delete(element) unless yield(element) }
     self
   end
 
@@ -209,7 +229,9 @@ class Set
   def collect!
     return enum_for(:collect!) { size } unless block_given?
     Kernel.__check_frozen__(self)
-    mapped = to_a.map { |element| yield(element) }
+    mapped = []
+    @__hash__.each_key { |element| mapped.push(yield(element)) }
+    __check_replaceable__
     # A fresh table, compared the way this set is (ruby 4.0.8).
     identity = compare_by_identity?
     @__hash__ = {}

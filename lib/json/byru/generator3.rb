@@ -551,7 +551,7 @@ module JSON
           @buffer << "{"
           first_type = nil
           mixed = false
-          pairs.each do |key, val|
+          hash.__each_pair__ do |key, val|
             type = key_type(key)
             if first_type
               @buffer << ","
