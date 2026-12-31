@@ -710,6 +710,8 @@ wire_enum!(Insn {
     85 => Rescued,
     86 => AskSpread,
     87 => BindSpread,
+    88 => MasgnArray,
+    89 => ExpandArray { before, rest, after },
 });
 
 wire_struct!(ClassDef {

@@ -281,6 +281,14 @@ enum Slot {
     /// `$~`. Not a global: [`Insn::LastMatch`] and [`Insn::SetLastMatch`]
     /// read and write the frame's match, which is what `$1` derives from.
     LastMatch,
+    /// `A`, `::A` or `m::A` among the targets of a multiple assignment, which
+    /// only writes it: [`Insn::SetConst`]'s operands, and the hidden local the
+    /// module `m` was parked in, which Ruby evaluates before the value.
+    Const {
+        name: u32,
+        how: ConstScope,
+        module: Option<u16>,
+    },
     /// `a[i]` or `a.b`: a pair of sends rather than a place.
     ///
     /// The receiver and the index arguments have already been evaluated into
@@ -1000,7 +1008,13 @@ impl Compiler {
             Insn::CaptureSplat => 0,
             // Pops the value and pushes its Array, directly or as what the
             // conversion's send returns: net zero either way.
-            Insn::SplatArray => 0,
+            Insn::SplatArray | Insn::MasgnArray => 0,
+            // Pops the value and pushes one for each target.
+            Insn::ExpandArray {
+                before,
+                rest,
+                after,
+            } => before as isize + isize::from(rest) + after as isize - 1,
             // Pops the parts of the source and pushes the pattern.
             Insn::NewRegexp(_, parts) | Insn::NewRegexpOnce(_, parts, _) => 1 - parts as isize,
             // The fall-through path, which goes on to build the value; the
@@ -2488,7 +2502,8 @@ impl Compiler {
 
     /// `keep` is whether the assignment's value is left on the stack. Where it
     /// is not, a plain or compound write to a local or an instance variable
-    /// pops straight into its target, and anything else pops afterwards.
+    /// pops straight into its target, a multiple assignment never copies it,
+    /// and anything else pops afterwards.
     fn assign(&mut self, assign: &Assign, span: Span, keep: bool) -> Emit {
         if !keep && self.multi_assign_direct(assign)? {
             return Ok(());
@@ -2497,7 +2512,7 @@ impl Compiler {
             && matches!(assign.op, AssignOp::Assign | AssignOp::Binary(_))
             && matches!(
                 assign.target.kind,
-                TargetKind::Var(VarRef::Local { .. } | VarRef::Instance(_))
+                TargetKind::Var(VarRef::Local { .. } | VarRef::Instance(_)) | TargetKind::Multi(_)
             );
         self.assign_value(assign, span, !into_target)?;
         if !keep && !into_target {
@@ -2507,8 +2522,8 @@ impl Compiler {
     }
 
     /// [`Compiler::assign`], leaving the value behind unless `dup` is false,
-    /// which only a plain or compound write to a local or an instance variable
-    /// is ever given.
+    /// which only a plain or compound write to a local or an instance variable,
+    /// or a multiple assignment, is ever given.
     fn assign_value(&mut self, assign: &Assign, span: Span, dup: bool) -> Emit {
         if let Some((name, how)) = self.const_target(&assign.target)? {
             if assign.op == AssignOp::Assign {
@@ -2524,7 +2539,7 @@ impl Compiler {
             if assign.op != AssignOp::Assign {
                 return Err(Unsupported::at("a compound multiple assignment", span));
             }
-            return self.multi_assign(multi, &assign.value, span);
+            return self.multi_assign(multi, &assign.value, span, dup);
         }
 
         let (slot, short_circuit) = self.target_slot_guarded(&assign.target)?;
@@ -2647,15 +2662,14 @@ impl Compiler {
     /// is which pair of instructions does that.
     /// `a, b = 1, 2`, `a, *b = xs`, `a, (b, c) = 1, [2, 3]`.
     ///
-    /// The right-hand side becomes one `Array`, `Array#__masgn_spread__` cuts it
-    /// into exactly one value per target — the rest target's slot holding an
-    /// `Array` — and each target is then an ordinary assignment. The spread
-    /// rules are Ruby's and live in `core/array.rb`, measured against CRuby,
-    /// rather than being open-coded here as jumps.
+    /// The right-hand side becomes one `Array`, [`Insn::ExpandArray`] cuts it
+    /// into exactly one value per target on the operand stack — the rest
+    /// target's an `Array` — and each target is then an ordinary assignment
+    /// that pops its own (#131).
     ///
     /// The whole thing evaluates to the right-hand side array, which is what
-    /// `(a, b = 1, 2)` answers in Ruby.
-    fn multi_assign(&mut self, multi: &MultiTarget, value: &Expr, span: Span) -> Emit {
+    /// `(a, b = 1, 2)` answers in Ruby, and which is left behind when `keep`.
+    fn multi_assign(&mut self, multi: &MultiTarget, value: &Expr, span: Span, keep: bool) -> Emit {
         // Ruby evaluates every target's receiver and index, left to right,
         // *before* the right-hand side:
         //
@@ -2675,21 +2689,17 @@ impl Compiler {
         // other shape goes through `to_ary`, which is the conversion Ruby uses
         // here and is *not* `to_a` — an object with only `to_a` is not spread.
         self.expr(value)?;
-        self.emit(Insn::Dup);
         // A multiple assignment evaluates to the right-hand side *as written* —
         // `(a, b, c = 1)` is 1, not `[1]` — so the conversion applies to a copy
         // and the original stays underneath as the expression's value. An array
-        // literal is already the array to spread and needs no copy converting.
-        if !matches!(value.kind, ExprKind::Array(_)) {
-            let slot = self.slot(&format!("%masgn{}", self.here()));
-            self.emit(Insn::SetLocal(slot, 0));
-            self.push_const_name("Array");
-            self.emit(Insn::GetLocal(slot, 0));
-            self.emit_send("__masgn_array__", 1);
+        // literal is already the array to spread and needs no converting.
+        if keep {
+            self.emit(Insn::Dup);
         }
-        self.spread_into(multi, &mut prepared, span)?;
-        self.emit(Insn::Pop);
-        Ok(())
+        if !matches!(value.kind, ExprKind::Array(_)) {
+            self.emit(Insn::MasgnArray);
+        }
+        self.spread_into(multi, &mut prepared, span)
     }
 
     /// `a, b = x, y` as a statement, when nothing about it needs the spread:
@@ -2774,10 +2784,16 @@ impl Compiler {
     }
 
     fn prepare_target(&mut self, target: &Target, out: &mut Vec<Option<Slot>>) -> Emit {
-        // A constant target is written by `Insn::SetConst` and has nothing to
-        // evaluate first; a nested group is prepared through its own targets.
-        if self.const_target(target)?.is_some() {
-            out.push(None);
+        // A constant target is written by `Insn::SetConst`, and has the module
+        // to evaluate first when one is written; a nested group is prepared
+        // through its own targets.
+        if let Some((name, how)) = self.const_target(target)? {
+            let module = (how == ConstScope::Qualified).then(|| {
+                let slot = self.slot(&format!("%cbase{}", self.here()));
+                self.emit(Insn::SetLocal(slot, 0));
+                slot
+            });
+            out.push(Some(Slot::Const { name, how, module }));
             return Ok(());
         }
         match &target.kind {
@@ -2793,67 +2809,37 @@ impl Compiler {
         }
     }
 
-    /// Spread the `Array` on top of the stack across `multi`'s targets, leaving
-    /// that array where it was.
+    /// Spread the value on top of the stack across `multi`'s targets, popping
+    /// it: an `Array`, or what [`Insn::MasgnArray`] left as it was.
+    ///
+    /// The values for the targets are on the stack before any is written, with
+    /// the first target's on top, so each target pops its own.
     fn spread_into(
         &mut self,
         multi: &MultiTarget,
         prepared: &mut impl Iterator<Item = Option<Slot>>,
         span: Span,
     ) -> Emit {
-        let befores = i64::try_from(multi.lefts.len())
+        let before = u32::try_from(multi.lefts.len())
             .map_err(|_| Unsupported::at("a multiple assignment this wide", span))?;
-        let afters = i64::try_from(multi.rights.len())
+        let after = u32::try_from(multi.rights.len())
             .map_err(|_| Unsupported::at("a multiple assignment this wide", span))?;
-
-        self.emit(Insn::Dup);
-        self.emit(Insn::PushInt(befores));
-        self.emit(if multi.rest.is_some() {
-            Insn::PushTrue
-        } else {
-            Insn::PushFalse
+        // `*a` binds the middle; a bare `*`, and the trailing comma in
+        // `a, = xs` that is spelled the same way, bind nothing, and no `Array`
+        // is made for them.
+        let rest = multi.rest.as_ref().and_then(|rest| match &rest.kind {
+            TargetKind::Splat(inner) => inner.as_deref(),
+            _ => Some(rest),
         });
-        self.emit(Insn::PushInt(afters));
-        self.emit_send("__masgn_spread__", 3);
-
-        let mut index = 0i64;
-        for target in &multi.lefts {
-            self.assign_from_spread(index, target, prepared, span)?;
-            index += 1;
+        self.emit(Insn::ExpandArray {
+            before,
+            rest: rest.is_some(),
+            after,
+        });
+        for target in multi.lefts.iter().chain(rest).chain(&multi.rights) {
+            self.assign_popped(target, prepared, span)?;
         }
-        if let Some(rest) = &multi.rest {
-            // `*a` binds the middle; a bare `*`, and the trailing comma in
-            // `a, = xs` that is spelled the same way, bind nothing.
-            match &rest.kind {
-                TargetKind::Splat(Some(inner)) => {
-                    self.assign_from_spread(index, inner, prepared, span)?;
-                }
-                TargetKind::Splat(None) => {}
-                _ => self.assign_from_spread(index, rest, prepared, span)?,
-            }
-            index += 1;
-        }
-        for target in &multi.rights {
-            self.assign_from_spread(index, target, prepared, span)?;
-            index += 1;
-        }
-
-        self.emit(Insn::Pop);
         Ok(())
-    }
-
-    /// Read one slot out of the spread array and assign it to `target`.
-    fn assign_from_spread(
-        &mut self,
-        index: i64,
-        target: &Target,
-        prepared: &mut impl Iterator<Item = Option<Slot>>,
-        span: Span,
-    ) -> Emit {
-        self.emit(Insn::Dup);
-        self.emit(Insn::PushInt(index));
-        self.emit_send("[]", 1);
-        self.assign_popped(target, prepared, span)
     }
 
     /// Assign the value on top of the stack to `target`, popping it.
@@ -2867,25 +2853,11 @@ impl Compiler {
         let slot = prepared
             .next()
             .expect("a prepared slot for every target the assignment pass walks");
-        if let Some((name, how)) = self.const_target(target)? {
-            self.emit(Insn::SetConst(name, how));
-            self.emit(Insn::Pop);
-            return Ok(());
-        }
         match &target.kind {
-            // `a, (b, c) = ...`. The value is already on the stack and
-            // `__masgn_array__` wants it above its receiver, so it is parked in
-            // a hidden local first — the same trick `a.b = v` uses, and for the
-            // same reason: there is no rotate instruction.
+            // `a, (b, c) = ...`.
             TargetKind::Multi(inner) => {
-                let slot = self.slot(&format!("%masgn{}", self.here()));
-                self.emit(Insn::SetLocal(slot, 0));
-                self.push_const_name("Array");
-                self.emit(Insn::GetLocal(slot, 0));
-                self.emit_send("__masgn_array__", 1);
-                self.spread_into(inner, prepared, span)?;
-                self.emit(Insn::Pop);
-                Ok(())
+                self.emit(Insn::MasgnArray);
+                self.spread_into(inner, prepared, span)
             }
             _ => {
                 let slot = slot.expect("a non-group target is prepared with a slot");
@@ -3045,6 +3017,7 @@ impl Compiler {
             Slot::Global(symbol) => self.emit(Insn::GetGlobal(*symbol)),
             Slot::Cvar(symbol) => self.emit(Insn::GetCvar(*symbol)),
             Slot::LastMatch => self.emit(Insn::LastMatch(MatchRef::Data)),
+            Slot::Const { .. } => unreachable!("a multiple assignment reads no target"),
             // The receiver and the arguments are already evaluated; reading is
             // pushing them back and sending. Cheap to repeat, which is what
             // lets `a[i] += 1` read and then write without a rotate.
@@ -3095,6 +3068,17 @@ impl Compiler {
             Slot::Global(symbol) => self.emit(Insn::SetGlobal(*symbol)),
             Slot::Cvar(symbol) => self.emit(Insn::SetCvar(*symbol)),
             Slot::LastMatch => self.emit(Insn::SetLastMatch),
+            Slot::Const { name, how, module } => {
+                if let Some(module) = module {
+                    // The module goes under the value.
+                    let parked = self.slot(&format!("%val{}", self.here()));
+                    self.emit(Insn::SetLocal(parked, 0));
+                    self.emit(Insn::GetLocal(*module, 0));
+                    self.emit(Insn::GetLocal(parked, 0));
+                }
+                self.emit(Insn::SetConst(*name, *how));
+                self.emit(Insn::Pop);
+            }
             // `a[i] = v` is `a.[]=(i, v)` and `a.b = v` is `a.b=(v)`, and in
             // both the expression is `v` rather than what the setter returned
             // — `def []=(*) = :other` still makes `(a[0] = 5)` five. So the
@@ -4416,11 +4400,9 @@ impl Compiler {
             let mut prepared = Vec::new();
             self.prepare_multi(multi, &mut prepared)?;
             let mut prepared = prepared.into_iter();
-            self.push_const_name("Array");
             self.emit(Insn::GetLocal(slot, 0));
-            self.emit_send("__masgn_array__", 1);
+            self.emit(Insn::MasgnArray);
             self.spread_into(multi, &mut prepared, span)?;
-            self.emit(Insn::Pop);
         }
         let defaults: Vec<(Box<str>, &Expr)> =
             list.optional
@@ -5947,14 +5929,8 @@ impl Compiler {
             // `for a, b in pairs` spreads through `to_ary`, the same conversion
             // `a, b = pair` uses, so the element goes through the multiple
             // assignment's own array coercion rather than a second one.
-            let slot = self.slot(&format!("%masgn{}", self.here()));
-            self.emit(Insn::SetLocal(slot, 0));
-            self.push_const_name("Array");
-            self.emit(Insn::GetLocal(slot, 0));
-            self.emit_send("__masgn_array__", 1);
-            self.spread_into(multi, &mut prepared, span)?;
-            self.emit(Insn::Pop);
-            return Ok(());
+            self.emit(Insn::MasgnArray);
+            return self.spread_into(multi, &mut prepared, span);
         }
         let slot = self.target_slot(index)?;
         self.emit(Insn::GetLocal(element, 0));

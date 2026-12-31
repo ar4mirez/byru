@@ -3737,6 +3737,55 @@ fn run<'h>(
                         }
                     }
 
+                    Insn::MasgnArray => {
+                        let value = *stack.last().expect("a value to assign from");
+                        if heap_kind(scope, value) != Some(HeapKind::Array)
+                            && may_spread(scope, value)
+                        {
+                            // Rooted at the top of the loop, for as long as
+                            // the call it is an argument of is being made.
+                            stack.pop();
+                            let call = Pending {
+                                cache: None,
+                                name: crate::shared::symbols::intern("__masgn_array__"),
+                                receiver: scope.class_object(Builtin::Array.id()),
+                                args: vec![value],
+                                keywords: Vec::new(),
+                                block: Value::NIL,
+                                block_is_literal: false,
+                                cref: CrefId::ROOT,
+                                implicit_self: false,
+                                variable_call: false,
+                                public_only: false,
+                                target: Target::Method,
+                                owner: None,
+                                defined_as: None,
+                            };
+                            if let Some(unwind) = dispatch(
+                                scope,
+                                &mut stack,
+                                &mut frames,
+                                call,
+                                proc_class,
+                                &mut ids,
+                            )? {
+                                return Ok(Step::Unwind(unwind));
+                            }
+                        }
+                    }
+
+                    Insn::ExpandArray {
+                        before,
+                        rest,
+                        after,
+                    } => {
+                        // Has its class remembered, which `array_slice_of`
+                        // asks for, an Array with a singleton class included.
+                        let value = *stack.last().expect("a value to expand");
+                        class_of(scope, value);
+                        expand_array(scope, &mut stack, before as usize, rest, after as usize);
+                    }
+
                     Insn::AskSpread => {
                         let object = frames[top].spread().object;
                         let call = Pending {
@@ -8279,6 +8328,45 @@ fn splat_sends_to_a(scope: &mut HandleScope<'_>, value: Value) -> bool {
                 .is_some_and(|method| method.owner != Builtin::BasicObject.id())
         }
     }
+}
+
+/// [`Insn::ExpandArray`]: the value on top of the stack gives way to one value
+/// for each target, the first target's on top.
+///
+/// With `rest` this allocates, so the value must be rooted then. What it
+/// pushes is fresh on the stack, for the loop to root as anything else there.
+#[inline(never)]
+fn expand_array(
+    scope: &mut HandleScope<'_>,
+    stack: &mut Stack,
+    before: usize,
+    rest: bool,
+    after: usize,
+) {
+    let value = stack.pop().expect("a value to expand");
+    let alone = [value];
+    fn elements<'s>(
+        scope: &'s HandleScope<'_>,
+        value: Value,
+        alone: &'s [Value; 1],
+    ) -> &'s [Value] {
+        array_slice_of(scope, value).unwrap_or(alone)
+    }
+    // Where the targets after the splat start. When there are fewer values
+    // than targets they fill from here rather than from the end, which is why
+    // `*a, b, c = [1]` leaves `b` 1 and `c` nil.
+    let stop = |length: usize| length.saturating_sub(after).max(before);
+    let middle = rest.then(|| {
+        let held = elements(scope, value, &alone);
+        let middle = held.get(before..stop(held.len())).unwrap_or(&[]).to_vec();
+        new_array(scope, &middle)
+    });
+    let held = elements(scope, value, &alone);
+    let stop = stop(held.len());
+    let at = |index: usize| held.get(index).copied().unwrap_or(Value::NIL);
+    stack.values.extend((stop..stop + after).rev().map(at));
+    stack.values.extend(middle);
+    stack.values.extend((0..before).rev().map(at));
 }
 
 /// `f(a, *b)`: splice the elements of the splatted arguments into the list.
@@ -23176,6 +23264,10 @@ impl Masks {
 /// plan says: a `Send` or a `Yield` whose site has not said no. A site that
 /// has is left to [`run`]'s own arms, which try the fast path once — a
 /// native's send is one — rather than twice.
+///
+/// The conversion and the cut of a multiple assignment (#131) are entered at
+/// too: the sets of its targets come right after them, and a set of a heap
+/// value, which [`run_calls`] takes, stops a stretch.
 fn may_run_call(scope: &HandleScope<'_>, frame: &Call, insn: Insn) -> bool {
     match insn {
         Insn::Send(index) | Insn::Yield(index) => {
@@ -23185,6 +23277,7 @@ fn may_run_call(scope: &HandleScope<'_>, frame: &Call, insn: Insn) -> bool {
                 Plan::Unknown | Plan::Direct(_) | Plan::Native(_) => true,
             }
         }
+        Insn::MasgnArray | Insn::ExpandArray { .. } => true,
         _ => false,
     }
 }
@@ -23196,11 +23289,12 @@ fn may_run_call(scope: &HandleScope<'_>, frame: &Call, insn: Insn) -> bool {
 /// is fresh on the stack:
 /// the frame is pushed and popped here, and the stretch goes on in the
 /// callee, then in the caller again, without the trip through [`run`]'s
-/// loop each call and each return made. [`run`] enters it at a `Send` or a
-/// `Yield`, and only when nothing its loop does at a call or a return is
-/// waiting — a collection or finalizer something asked for, tracing that
-/// started, a turn owed, a boundary — none of which a stretch or a call
-/// here can start, which is what `calls` vouches for.
+/// loop each call and each return made. [`run`] enters it at a `Send`, a
+/// `Yield` or a multiple assignment's cut, and only when nothing its loop
+/// does at a call or a return is waiting — a collection or finalizer
+/// something asked for, tracing that started, a turn owed, a boundary — none
+/// of which a stretch or a call here can start, which is what `calls` vouches
+/// for.
 ///
 /// A send that pushes a frame roots the receiver it moved off the stack into
 /// that frame, which the loop's rooting of what is fresh on the stack would
@@ -23511,6 +23605,41 @@ fn calls_loop<const MORE: bool>(
                     }
                     at += 1;
                 }
+                // The value of a multiple assignment that is an `Array`, or an
+                // immediate with nothing to ask: `run`'s arm leaves it as it is.
+                Insn::MasgnArray => {
+                    let value = *stack.last().expect("a value to assign from");
+                    if !(splats_as_array(scope, value)
+                        || value.is_immediate() && !may_spread(scope, value))
+                    {
+                        break false;
+                    }
+                    at += 1;
+                }
+                // Its cut, without the trip back to `run` (#131). A splat
+                // allocates, under what the `NewArray` above is under.
+                Insn::ExpandArray {
+                    before,
+                    rest,
+                    after,
+                } if !rest || scope.rooted() + stack.len() <= state.root_limit => {
+                    let value = *stack.last().expect("a value to expand");
+                    if !value.is_immediate() && !splats_as_array(scope, value) {
+                        break false;
+                    }
+                    if rest {
+                        for &value in stack.fresh() {
+                            if !value.is_immediate() {
+                                scope.root(value);
+                            }
+                        }
+                    }
+                    expand_array(scope, stack, before as usize, rest, after as usize);
+                    at += 1;
+                    if rest && scope.has_pending_finalizers() {
+                        break false;
+                    }
+                }
                 _ => break false,
             }
         }
@@ -23614,6 +23743,8 @@ fn stops_stretch(insn: &Insn) -> bool {
             | Insn::Leave
             | Insn::NewArray(_)
             | Insn::SplatArray
+            | Insn::MasgnArray
+            | Insn::ExpandArray { .. }
     )
 }
 

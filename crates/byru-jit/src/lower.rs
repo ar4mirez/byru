@@ -207,6 +207,8 @@ pub fn lower(insn: Insn, pc: usize, iseq: &Iseq) -> Option<Op> {
         | Insn::Intern
         | Insn::CaptureSplat
         | Insn::SplatArray
+        | Insn::MasgnArray
+        | Insn::ExpandArray { .. }
         | Insn::AskSpread
         | Insn::BindSpread
         | Insn::Refuse(_)
@@ -307,6 +309,12 @@ pub const COVERAGE: &[(&str, Coverage, &str)] = {
         ("Dup", Lowered, ""),
         ("CaptureSplat", Bails, "copies an Array"),
         ("SplatArray", Bails, CALLS),
+        ("MasgnArray", Bails, CALLS),
+        (
+            "ExpandArray",
+            Bails,
+            "reads an Array's elements, and allocates for a splat",
+        ),
         ("AskSpread", Bails, CALLS),
         ("BindSpread", Bails, "puts another body in the frame"),
         (
@@ -715,6 +723,15 @@ mod tests {
             (Insn::Dup, true),
             (Insn::CaptureSplat, false),
             (Insn::SplatArray, false),
+            (Insn::MasgnArray, false),
+            (
+                Insn::ExpandArray {
+                    before: 2,
+                    rest: false,
+                    after: 0,
+                },
+                false,
+            ),
             (Insn::AskSpread, false),
             (Insn::BindSpread, false),
             (Insn::GetLocal(0, 0), true),
@@ -840,6 +857,8 @@ mod tests {
             Insn::Dup => "Dup",
             Insn::CaptureSplat => "CaptureSplat",
             Insn::SplatArray => "SplatArray",
+            Insn::MasgnArray => "MasgnArray",
+            Insn::ExpandArray { .. } => "ExpandArray",
             Insn::AskSpread => "AskSpread",
             Insn::BindSpread => "BindSpread",
             Insn::GetLocal(..) => "GetLocal",
