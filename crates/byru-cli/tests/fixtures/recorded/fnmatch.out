@@ -1,0 +1,430 @@
+== stars and marks
+"" 0: tffffffffffffffffffffffffff
+"" 4: tffffffffffffffffffffffffff
+"" 2: tffffffffffffffffffffffffff
+"*" 0: tttttttfffttttttttttttttttt
+"*" 4: ttttttttttttttttttttttttttt
+"*" 2: tttttttfffttttttttttttttttt
+"**" 0: tttttttfffttttttttttttttttt
+"**" 4: ttttttttttttttttttttttttttt
+"**" 2: tttttttfffttttttttttttttttt
+"?" 0: fttffttfffftftffttfftttfftt
+"?" 4: fttfftttffftftffttfftttfftt
+"?" 2: fttffttfffftftffttfftttfftt
+"??" 0: ffftfffffffftfttffftfffffff
+"??" 4: ffftffffttfftfttffftfffffff
+"??" 2: ffftfffffffftfttffftfffffff
+"a*" 0: ftfttffffftftfftffftfffftff
+"a*" 4: ftfttffffftftfftffftfffftff
+"a*" 2: ftfttffffftftfftffftfffftff
+"*a" 0: ftfffffffffffftffffffffffff
+"*a" 4: ftffffffftfffftffffffffffff
+"*a" 2: ftfffffffffffftffffffffffff
+"*b*" 0: fftttffffftffffffffffffttff
+"*b*" 4: fftttffffftffffffffffffttff
+"*b*" 2: fftttffffftffffffffffffttff
+"a*b*c" 0: fffftffffffffffffffffffffff
+"a*b*c" 4: fffftffffffffffffffffffffff
+"a*b*c" 2: fffftffffffffffffffffffffff
+"?*" 0: fttttttfffttttttttttttttttt
+"?*" 4: ftttttttttttttttttttttttttt
+"?*" 2: fttttttfffttttttttttttttttt
+"*?" 0: fttttttfffttttttttttttttttt
+"*?" 4: ftttttttttttttttttttttttttt
+"*?" 2: fttttttfffttttttttttttttttt
+"*.rb" 0: fffffffffftffffffffffffffff
+"*.rb" 4: fffffffffftffffffffffffffff
+"*.rb" 2: fffffffffftffffffffffffffff
+".*" 0: ffffffftttfffffffffffffffff
+".*" 4: ffffffftttfffffffffffffffff
+".*" 2: ffffffftttfffffffffffffffff
+"*.*" 0: fffffffffftffffffffffffffff
+"*.*" 4: fffffffttttffffffffffffffff
+"*.*" 2: fffffffffftffffffffffffffff
+== escapes
+"\\*" 0: ffffffffffftfffffffffffffff
+"\\*" 1: fffffffffffffttffffffffffff
+"\\a" 0: ftfffffffffffffffffffffffff
+"\\a" 1: fffffffffffffftffffffffffff
+"a\\" 0: ftfffffffffffffffffffffffff
+"a\\" 1: ffffffffffffffftfffffffffff
+"\\\\" 0: ffffffffffffftfffffffffffff
+"\\\\" 1: fffffffffffffffffffffffffff
+"\\" 0: tffffffffffffffffffffffffff
+"\\" 1: ffffffffffffftfffffffffffff
+"\\[a]" 0: fffffffffffffffffftffffffff
+"\\[a]" 1: fffffffffffffftffffffffffff
+"*\\" 0: tttttttfffttttttttttttttttt
+"*\\" 1: ffffffffffffftftfffffffffff
+"a*\\b" 0: ffftfffffftffffffffffffftff
+"a*\\b" 1: fffffffffffffffffffffffffff
+"\\?" 0: fffffffffffffffffffffffffff
+"\\?" 1: fffffffffffffftffffffffffff
+"\\\\a" 0: fffffffffffffftffffffffffff
+"\\\\a" 1: fffffffffffffffffffffffffff
+"\\.a" 0: ffffffffftfffffffffffffffff
+"\\.a" 1: fffffffffffffffffffffffffff
+"[\\]]" 0: ffffffffffffffffftfffffffff
+"[\\]]" 1: fffffffffffffffffffffffffff
+"[\\a-\\c]" 0: fttffffffffffffffffffffffff
+"[\\a-\\c]" 1: ftffffffffffftfffffffffffff
+"[a\\-c]" 0: ftfffffffffffffffffftffffff
+"[a\\-c]" 1: fttfffffffffftffftfffftffff
+== brackets
+"[a]" 0: ftfffffffffffffffffffffffff
+"[a]" 1: ftfffffffffffffffffffffffff
+"[a]" 4: ftfffffffffffffffffffffffff
+"[ab]" 0: fttffffffffffffffffffffffff
+"[ab]" 1: fttffffffffffffffffffffffff
+"[ab]" 4: fttffffffffffffffffffffffff
+"[a-c]" 0: fttffffffffffffffffffffffff
+"[a-c]" 1: fttffffffffffffffffffffffff
+"[a-c]" 4: fttffffffffffffffffffffffff
+"[!a]" 0: fftffttfffftftffttfftttfftt
+"[!a]" 1: fftffttfffftftffttfftttfftt
+"[!a]" 4: fftfftttffftftffttfftttfftt
+"[^a]" 0: fftffttfffftftffttfftttfftt
+"[^a]" 1: fftffttfffftftffttfftttfftt
+"[^a]" 4: fftfftttffftftffttfftttfftt
+"[^a-b]" 0: fffffttfffftftffttfftttfftt
+"[^a-b]" 1: fffffttfffftftffttfftttfftt
+"[^a-b]" 4: ffffftttffftftffttfftttfftt
+"[]" 0: fffffffffffffffffffffffffff
+"[]" 1: fffffffffffffffffffffffffff
+"[]" 4: fffffffffffffffffffffffffff
+"[]a]" 0: fffffffffffffffffffffffffff
+"[]a]" 1: fffffffffffffffffffffffffff
+"[]a]" 4: fffffffffffffffffffffffffff
+"[!]a]" 0: fffffffffffffffffftffffffff
+"[!]a]" 1: fffffffffffffffffftffffffff
+"[!]a]" 4: fffffffffffffffffftffffffff
+"[a" 0: fffffffffffffffffffffffffff
+"[a" 1: fffffffffffffffffffffffffff
+"[a" 4: fffffffffffffffffffffffffff
+"[a-" 0: fffffffffffffffffffffffffff
+"[a-" 1: fffffffffffffffffffffffffff
+"[a-" 4: fffffffffffffffffffffffffff
+"[a-]" 0: ftfffffffffffffffffftffffff
+"[a-]" 1: ftfffffffffffffffffftffffff
+"[a-]" 4: ftfffffffffffffffffftffffff
+"[-a]" 0: ftfffffffffffffffffftffffff
+"[-a]" 1: ftfffffffffffffffffftffffff
+"[-a]" 4: ftfffffffffffffffffftffffff
+"[!" 0: fffffffffffffffffffffffffff
+"[!" 1: fffffffffffffffffffffffffff
+"[!" 4: fffffffffffffffffffffffffff
+"[^" 0: fffffffffffffffffffffffffff
+"[^" 1: fffffffffffffffffffffffffff
+"[^" 4: fffffffffffffffffffffffffff
+"[" 0: fffffffffffffffffffffffffff
+"[" 1: fffffffffffffffffffffffffff
+"[" 4: fffffffffffffffffffffffffff
+"[a]]" 0: ffffffffffffffffffftfffffff
+"[a]]" 1: ffffffffffffffffffftfffffff
+"[a]]" 4: ffffffffffffffffffftfffffff
+"[c-a]" 0: ftfffffffffffffffffffffffff
+"[c-a]" 1: ftfffffffffffffffffffffffff
+"[c-a]" 4: ftfffffffffffffffffffffffff
+"[!-a]" 0: fftffttfffftftffttfffttfftt
+"[!-a]" 1: fftffttfffftftffttfffttfftt
+"[!-a]" 4: fftfftttffftftffttfffttfftt
+"[a-c-e]" 0: fttffffffffffffffffftffffff
+"[a-c-e]" 1: fttffffffffffffffffftffffff
+"[a-c-e]" 4: fttffffffffffffffffftffffff
+"[[]" 0: fffffffffffffffftffffffffff
+"[[]" 1: fffffffffffffffftffffffffff
+"[[]" 4: fffffffffffffffftffffffffff
+"[*]" 0: ffffffffffftfffffffffffffff
+"[*]" 1: ffffffffffftfffffffffffffff
+"[*]" 4: ffffffffffftfffffffffffffff
+"[?]" 0: fffffffffffffffffffffffffff
+"[?]" 1: fffffffffffffffffffffffffff
+"[?]" 4: fffffffffffffffffffffffffff
+"[.]a" 0: fffffffffffffffffffffffffff
+"[.]a" 1: fffffffffffffffffffffffffff
+"[.]a" 4: ffffffffftfffffffffffffffff
+"[a-c]*" 0: fttttffffftftfftffftfffftff
+"[a-c]*" 1: fttttffffftftfftffftfffftff
+"[a-c]*" 4: fttttffffftftfftffftfffftff
+"*[a-c]" 0: fttttffffftffftffffffffftff
+"*[a-c]" 1: fttttffffftffftffffffffftff
+"*[a-c]" 4: fttttffffttffftffffffffftff
+"[a][b]" 0: ffftfffffffffffffffffffffff
+"[a][b]" 1: ffftfffffffffffffffffffffff
+"[a][b]" 4: ffftfffffffffffffffffffffff
+== case
+"A" 0: ffffftfffffffffffffffffffff
+"A" 8: ftffftfffffffffffffffffffff
+"a" 0: ftfffffffffffffffffffffffff
+"a" 8: ftffftfffffffffffffffffffff
+"[a]" 0: ftfffffffffffffffffffffffff
+"[a]" 8: ftffffffffffffffftfffffffff
+"[ab]" 0: fttffffffffffffffffffffffff
+"[ab]" 8: fttffftfffffffffftfffffffff
+"[a-b]" 0: fttffffffffffffffffffffffff
+"[a-b]" 8: fttffttffffffffffffffffffff
+"[A-B]" 0: fffffttffffffffffffffffffff
+"[A-B]" 8: fttffttffffffffffffffffffff
+"[^a]" 0: fftffttfffftftffttfftttfftt
+"[^a]" 8: fftffttfffftftfftffftttfftt
+"ab*" 0: fffttffffffffffffffffffffff
+"ab*" 8: fffttffffffffffffffffffffff
+"*B" 0: fffffftffffffffffffffffffff
+"*B" 8: ffttfftffftffffffffffffftff
+"[aB]" 0: ftfffftffffffffffffffffffff
+"[aB]" 8: fttffftfffffffffftfffffffff
+== braces
+"{a,b}" 0: ffffffffffffffffffffffftfff
+"{a,b}" 16: fttffffffffffffffffffffffff
+"{a,b}" 17: fttffffffffffffffffffffffff
+"{a,b" 0: fffffffffffffffffffffffffff
+"{a,b" 16: fffffffffffffffffffffffffff
+"{a,b" 17: fffffffffffffffffffffffffff
+"a,b}" 0: fffffffffffffffffffffffffff
+"a,b}" 16: fffffffffffffffffffffffffff
+"a,b}" 17: fffffffffffffffffffffffffff
+"{}" 0: fffffffffffffffffffffffffff
+"{}" 16: tffffffffffffffffffffffffff
+"{}" 17: tffffffffffffffffffffffffff
+"{a}" 0: fffffffffffffffffffffffffff
+"{a}" 16: ftfffffffffffffffffffffffff
+"{a}" 17: ftfffffffffffffffffffffffff
+"a{,b}" 0: fffffffffffffffffffffffffff
+"a{,b}" 16: ftftfffffffffffffffffffffff
+"a{,b}" 17: ftftfffffffffffffffffffffff
+"{,.}a" 0: fffffffffffffffffffffffffff
+"{,.}a" 16: ftffffffftfffffffffffffffff
+"{,.}a" 17: ftffffffftfffffffffffffffff
+"{a{b,},c}" 0: fffffffffffffffffffffffffff
+"{a{b,},c}" 16: ftftfffffffffffffffffffffff
+"{a{b,},c}" 17: ftftfffffffffffffffffffffff
+"\\{a,b}" 0: ffffffffffffffffffffffftfff
+"\\{a,b}" 16: ffffffffffffffffffffffftfff
+"\\{a,b}" 17: fffffffffffffftffffffffffff
+"{a\\,b}" 0: ffffffffffffffffffffffftfff
+"{a\\,b}" 16: fffffffffffffffffffffffftff
+"{a\\,b}" 17: fftfffffffffffftfffffffffff
+"{a,b\\}" 0: ffffffffffffffffffffffftfff
+"{a,b\\}" 16: fffffffffffffffffffffffffff
+"{a,b\\}" 17: ftfffffffffffffffffffffffff
+"{[ab],c}" 0: fffffffffffffffffffffffffff
+"{[ab],c}" 16: fttffffffffffffffffffffffff
+"{[ab],c}" 17: fttffffffffffffffffffffffff
+"{{a,b},{A,B}}" 0: fffffffffffffffffffffffffff
+"{{a,b},{A,B}}" 16: fttffttffffffffffffffffffff
+"{{a,b},{A,B}}" 17: fttffttffffffffffffffffffff
+"a{b,b{c}}" 0: fffffffffffffffffffffffffff
+"a{b,b{c}}" 16: fffttffffffffffffffffffffff
+"a{b,b{c}}" 17: fffttffffffffffffffffffffff
+"}{a,b}" 0: fffffffffffffffffffffffffff
+"}{a,b}" 16: fffffffffffffffffffffffffff
+"}{a,b}" 17: fffffffffffffffffffffffffff
+"{a,b}}" 0: fffffffffffffffffffffffffff
+"{a,b}}" 16: fffffffffffffffffffffffffff
+"{a,b}}" 17: fffffffffffffffffffffffffff
+== directories
+"*" 0: tttftttttttttt
+"*" 2: ffffffffffffff
+"*" 6: ffffffffffffff
+"*" 18: ffffffffffffff
+"*" 22: ffffffffffffff
+"*/*" 0: tttftttttttttt
+"*/*" 2: tfffftttftfftt
+"*/*" 6: tfftftttftfttt
+"*/*" 18: tfffftttftfftt
+"*/*" 22: tfftftttftfttt
+"**/*" 0: tttftttttttttt
+"**/*" 2: ttfftttttttftt
+"**/*" 6: tttttttttttttt
+"**/*" 18: ttfftttttttftt
+"**/*" 22: tttttttttttttt
+"**/b" 0: tffftfffffffff
+"**/b" 2: tffftfffffffff
+"**/b" 6: tffttfffffffff
+"**/b" 18: tffftfffffffff
+"**/b" 22: tffttfffffffff
+"**/c" 0: fttfffffffffft
+"**/c" 2: ftffffffffffft
+"**/c" 6: fttfffffffffft
+"**/c" 18: ftffffffffffft
+"**/c" 22: fttfffffffffft
+"a/**/c" 0: fttfffffffffff
+"a/**/c" 2: ftffffffffffft
+"a/**/c" 6: fttfffffffffft
+"a/**/c" 18: ftffffffffffft
+"a/**/c" 22: fttfffffffffft
+"a/**/*.rb" 0: fffffffffftfff
+"a/**/*.rb" 2: fffffffffttfff
+"a/**/*.rb" 6: fffffffffttfff
+"a/**/*.rb" 18: fffffffffttfff
+"a/**/*.rb" 22: fffffffffttfff
+"**/" 0: fffffftttfffff
+"**/" 2: fffffftttfffff
+"**/" 6: fffffftttfffff
+"**/" 18: fffffftttfffff
+"**/" 22: fffffftttfffff
+"**" 0: tttftttttttttt
+"**" 2: ffffffffffffff
+"**" 6: ffffffffffffff
+"**" 18: ffffffffffffff
+"**" 22: ffffffffffffff
+"a/**" 0: tttftftfftttft
+"a/**" 2: tffffftfftffft
+"a/**" 6: tffffftfftftft
+"a/**" 18: tffffftfftffft
+"a/**" 22: tffffftfftftft
+"**/**/c" 0: fttfffffffffff
+"**/**/c" 2: ftffffffffffft
+"**/**/c" 6: fttfffffffffft
+"**/**/c" 18: ftffffffffffft
+"**/**/c" 22: fttfffffffffft
+"a/*" 0: tttftftfftttft
+"a/*" 2: tffffftfftffft
+"a/*" 6: tffffftfftftft
+"a/*" 18: tffffftfftffft
+"a/*" 22: tffffftfftftft
+"a?b" 0: tfffffffffffff
+"a?b" 2: ffffffffffffff
+"a?b" 6: ffffffffffffff
+"a?b" 18: ffffffffffffff
+"a?b" 22: ffffffffffffff
+"a[/]b" 0: tfffffffffffff
+"a[/]b" 2: ffffffffffffff
+"a[/]b" 6: ffffffffffffff
+"a[/]b" 18: ffffffffffffff
+"a[/]b" 22: ffffffffffffff
+"a[!x]b" 0: tfffffffffffff
+"a[!x]b" 2: ffffffffffffff
+"a[!x]b" 6: ffffffffffffff
+"a[!x]b" 18: ffffffffffffff
+"a[!x]b" 22: ffffffffffffff
+"/*" 0: ffffftfttfffff
+"/*" 2: ffffftftffffff
+"/*" 6: ffffftftffffff
+"/*" 18: ffffftftffffff
+"/*" 22: ffffftftffffff
+"*/" 0: fffffftttfffff
+"*/" 2: ffffffttffffff
+"*/" 6: ffffffttffffff
+"*/" 18: ffffffttffffff
+"*/" 22: ffffffttffffff
+"/" 0: ffffffftffffff
+"/" 2: ffffffftffffff
+"/" 6: ffffffftffffff
+"/" 18: ffffffftffffff
+"/" 22: ffffffftffffff
+"**/.b" 0: ffffffffffftff
+"**/.b" 2: ffffffffffftff
+"**/.b" 6: ffffffffffftff
+"**/.b" 18: ffffffffffftff
+"**/.b" 22: ffffffffffftff
+"a//b" 0: fffftfffffffff
+"a//b" 2: fffftfffffffff
+"a//b" 6: fffftfffffffff
+"a//b" 18: fffftfffffffff
+"a//b" 22: fffftfffffffff
+"{a,b}/{b,c}" 0: ffffffffffffff
+"{a,b}/{b,c}" 2: ffffffffffffff
+"{a,b}/{b,c}" 6: ffffffffffffff
+"{a,b}/{b,c}" 18: tfffffffffffft
+"{a,b}/{b,c}" 22: tfffffffffffft
+== every flag
+fffffffffffffffftttttttttttttttt
+fffffffffffffffffffffffftttttttt
+tftftftftftftftftftftftftftftftf
+fffffffffffffffftttttttttttttttt
+== characters
+["?", "é"] true
+["??", "é"] false
+["[é]", "é"] true
+["[!é]", "é"] false
+["[a-あ]", "é"] true
+["[à-ü]", "é"] true
+["[à-ü]", "a"] false
+["*あ", "aéあ"] true
+["\\é", "é"] true
+["É", "é", 8] false
+["[É]", "é", 8] false
+["[Éa]", "é", 8] false
+["é{a,あ}", "éあ", 16] true
+["**/あ", "é/あ", 2] true
+== encodings
+utf8 0: tfffffffffffff
+binary 0: ftffffffffffff
+sjis 0: fftfffffffffff
+eucjp 0: ffftffffffffff
+latin 0: fffftfffffffff
+ascii? 0: tfttttftftftft
+binary?? 0: ftfffftffftfff
+utf8? 0: tfttttftftftft
+[sjis] 0: fftfffffffffff
+broken 0: ffffffffffffff
+short 0: ffffffffffffff
+ascii bad 0: ffffffffffffff
+empty 0: fffffffffffftf
+a 0: ffffffffffffft
+utf8 16: tttttffftfftff
+binary 16: tttttfffttttff
+sjis 16: tttttfffftttff
+eucjp 16: tttttfffttttff
+latin 16: tttttfffttttff
+ascii? 16: ffffttftftftft
+binary?? 16: ttttfftffftfff
+utf8? 16: ttffttftftftft
+[sjis] 16: tttttfffftttff
+broken 16: fttttffftfftff
+short 16: fttttffftfftff
+ascii bad 16: tttttffftttfff
+empty 16: fffffffffffftf
+a 16: ffffffffffffft
+utf8 8: tffffffffinvalid byte sequence in UTF-8;invalid byte sequence in UTF-8;fff
+binary 8: ftffffffffffff
+sjis 8: fftfffffffffff
+eucjp 8: ffftffffffffff
+latin 8: fffftfffffffff
+ascii? 8: tfttttftftftft
+binary?? 8: ftfffftffftfff
+utf8? 8: tfttttftftftft
+[sjis] 8: fftfffffffffff
+broken 8: ffffffffffffff
+short 8: ffffffffffffff
+ascii bad 8: ffffffffffffff
+empty 8: fffffffffffftf
+a 8: fffffffffinvalid byte sequence in UTF-8;invalid byte sequence in UTF-8;invalid byte sequence in US-ASCII;ft
+== broken characters
+"\xFF" "\xFF" false
+"*\xFF" "\xFF" false
+"?" "\xFF" true
+"[\xFF]" "\xFF" true
+"[a-z]" "\xFF" ArgumentError: invalid byte sequence in UTF-8
+"[\xFF-z]" "b" ArgumentError: invalid byte sequence in UTF-8
+"[a\xFFz]" "\xFF" true
+"[a]" "\xFF" 8 ArgumentError: invalid byte sequence in UTF-8
+"\xE3\x81" "\xE3\x81" false
+"??" "\xE3\x81" true
+"a*[b-c]" "a\xFFb" ArgumentError: invalid byte sequence in UTF-8
+== arguments
+true
+true
+true
+true
+TypeError: no implicit conversion of nil into String
+TypeError: no implicit conversion of nil into String
+TypeError: no implicit conversion of Integer into String
+TypeError: no implicit conversion from nil to integer
+TypeError: no implicit conversion of String into Integer
+ArgumentError: path name contains null byte
+ArgumentError
+true
+true
+{a,b}*
+abc
+== many stars
+false
+false
+false
+false
+true
+== a program's own String methods
+true
+true

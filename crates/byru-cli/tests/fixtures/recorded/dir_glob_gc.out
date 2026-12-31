@@ -1,0 +1,11 @@
+["a/x.rb"]
+["a", "x.rb"]
+["a/b/c/y.rb", "a/b/x.rb", "a/x.rb", "x.rb"]
+["a/x.rb", "a/b", ".h/x.rb"]
+[".h/x.rb", "a/b/c", "a/b/x.rb", "a/x.rb", "x.rb"]
+["a/b", "a//b/"]
+true
+true
+[ArgumentError, "invalid byte sequence in UTF-8"]
+[[["a/b/c/y.rb", "a/b/x.rb", "a/x.rb", "x.rb"]], [["a/b", "a/x.rb"]], [["a/b/c/y.rb", "a/b/x.rb", "a/x.rb", "x.rb"]], [["a/b", "a/x.rb"]]]
+[["a/b/c/y.rb", "a/b/x.rb", "a/x.rb", "x.rb"], ["a", "x.rb"], true]

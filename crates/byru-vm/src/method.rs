@@ -1441,6 +1441,17 @@ pub enum StrOp {
     /// every constant, at once. Boot runs this per heap, and the same work as
     /// a Ruby loop was a measurable share of every spec example's start-up.
     EncodingInstall,
+    /// `(path, flags)` → whether the path matches the receiver, a pattern, by
+    /// `File::FNM_*`'s flags. `glob.rs` has this and the two below.
+    FnMatch,
+    /// `(flags)` → every pattern the receiver's `{a,b}`s stand for.
+    BraceExpand,
+    /// `(flags)` → the receiver, a glob, cut into segments: the first one, as
+    /// `[kind, text, next, name]`. `kind` is `:plain`, `:magical`, `:brace`,
+    /// `:recursive`, `:match_dir` or `:match_all`; `text` is nil for the last
+    /// three, `next` for the last two, and `name`, the text without its
+    /// backslashes, for all but `:plain`.
+    GlobCut,
 }
 
 /// Which class-table operation. See `interp.rs`, `reflect_native`.
