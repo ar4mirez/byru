@@ -345,3 +345,28 @@ fn a_load_is_recorded_as_ruby_records_it() {
     prints_what_ruby_does("load_bookkeeping");
     prints_what_ruby_does_compiled("load_bookkeeping");
 }
+
+/// `include?`, `join`, `flatten`, `|` and `uniq!`, which answer where they
+/// stand for plain elements, for every kind of element there is; and a walk
+/// whose block changes the Array, leaves it or asks for its block (#131).
+#[test]
+fn array_calls_answer_as_ruby_does() {
+    prints_what_ruby_does("array_calls");
+    prints_what_ruby_does_compiled("array_calls");
+}
+
+/// The same methods collecting at every allocation, over elements nothing but
+/// the Array holds.
+#[test]
+fn array_calls_keep_what_they_hold() {
+    prints_what_ruby_does("array_calls_gc");
+    prints_what_ruby_does_compiled("array_calls_gc");
+}
+
+/// Which methods of the program's own they ask, each replaced between two
+/// calls from one site.
+#[test]
+fn array_calls_ask_the_methods_ruby_asks() {
+    prints_what_ruby_does("array_calls_redefined");
+    prints_what_ruby_does_compiled("array_calls_redefined");
+}

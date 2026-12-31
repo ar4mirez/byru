@@ -391,6 +391,8 @@ pub enum Native {
     /// `string_calls.rs` (#131). Never installed as a method: only a site's
     /// plan names one, and a call it does not take runs the method.
     StrCall(StrCall),
+    /// The same of a method of `core/array.rb`: `array_calls.rs` (#131).
+    ArrayCall(ArrayCall),
     /// `Module#include` and `Module#prepend` — splices a module into the
     /// ancestor chain, which is a write to the class table.
     ///
@@ -1970,6 +1972,21 @@ impl Definitions {
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
     }
+}
+
+/// The method of `core/array.rb` a [`Native::ArrayCall`] stands in for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ArrayCall {
+    /// `Array#include?`.
+    Include,
+    /// `Array#join`.
+    Join,
+    /// `Array#flatten` without a level.
+    Flatten,
+    /// `Array#|`.
+    Union,
+    /// `Array#uniq!` without a block.
+    UniqBang,
 }
 
 /// What a [`Native::StrCall`] answers, for Strings and nothing to convert, raise
