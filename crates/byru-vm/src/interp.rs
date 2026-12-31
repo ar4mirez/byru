@@ -13109,10 +13109,6 @@ const IVAR_MIN_CAPACITY: u32 = 2;
 
 /// Allocate a plain object of `class`: one slot, and a shape that says the slot
 /// is for instance variables.
-///
-/// The one place [`ShapeId::ROOT`] is handed out. Everything that can hold an
-/// ivar comes from here, so "which objects can" is a question with one answer
-/// rather than a rule spread across the allocators.
 pub(crate) fn alloc_ivar_object<'h>(
     scope: &mut HandleScope<'h>,
     class: Option<Handle<'h>>,
@@ -13127,6 +13123,10 @@ fn alloc_hash_object<'h>(scope: &mut HandleScope<'h>, class: Option<Handle<'h>>)
 
 /// An object of `slots` slots, all nil, the first of them for instance
 /// variables.
+///
+/// The one place [`ShapeId::ROOT`] is handed out. Everything that can hold an
+/// ivar comes from here, so "which objects can" is a question with one answer
+/// rather than a rule spread across the allocators.
 fn alloc_ivar_slots<'h>(
     scope: &mut HandleScope<'h>,
     class: Option<Handle<'h>>,

@@ -87,7 +87,10 @@ fix is a different slice. The reason says which slice, by number.
 
 ## What is here now
 
-A hundred and one tags across fifty-seven files. What one `at_exit` or `END`
+Ninety-eight tags across fifty-four files. A Set that is being iterated
+refusing a new element (#131) removed three, and their files:
+`core/set/{add,merge,replace}`'s "raises RuntimeError when called during
+iteration". Before it, a hundred and one across fifty-seven. What one `at_exit` or `END`
 block raises being `$!` in the next (#131) removed two, and their files:
 `core/kernel/at_exit`'s and `language/END`'s "gives access to an exception
 raised in a previous handler". Before it, a hundred and three across
