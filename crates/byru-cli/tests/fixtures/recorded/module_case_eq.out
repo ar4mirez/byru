@@ -1,0 +1,110 @@
+int: Integer Numeric Comparable Kernel Object BasicObject
+big: Integer Numeric Comparable Kernel Object BasicObject
+float: Numeric Float Comparable Kernel Object BasicObject
+odd_float: Numeric Float Comparable Kernel Object BasicObject
+nil: NilClass Kernel Object BasicObject
+true: TrueClass Kernel Object BasicObject
+false: FalseClass Kernel Object BasicObject
+sym: Symbol Comparable Kernel Object BasicObject
+dsym: Symbol Comparable Kernel Object BasicObject
+str: String Comparable Kernel Object BasicObject
+frozen_str: String Comparable Kernel Object BasicObject
+ary: Array Enumerable Kernel Object BasicObject
+hash: Hash Enumerable Kernel Object BasicObject
+range: Enumerable Kernel Object BasicObject
+regexp: Kernel Object BasicObject
+proc: Kernel Object BasicObject
+rational: Numeric Comparable Kernel Object BasicObject
+complex: Numeric Comparable Kernel Object BasicObject
+animal: Kernel Object BasicObject Animal Walks
+duck: Kernel Object BasicObject Animal Walks Duck
+bare: BasicObject Bare
+bare_walker: BasicObject Walks
+liar: Kernel Object BasicObject Liar
+single: Kernel Object BasicObject Animal Walks singleton
+frozen: Kernel Object BasicObject Animal Walks
+klass: Kernel Object BasicObject Class Module singleton
+mod: Kernel Object BasicObject Module
+meta: Kernel Object BasicObject Class Module
+struct: Enumerable Kernel Object BasicObject
+oops: Kernel Object BasicObject StandardError Exception
+loud: Kernel Object BasicObject Walks StandardError Loud Exception
+method: Kernel Object BasicObject Method
+main: Kernel Object BasicObject
+enum: Enumerable Kernel Object BasicObject
+thread: Kernel Object BasicObject
+io: Enumerable Kernel Object BasicObject IO
+time: Comparable Kernel Object BasicObject
+binding: Kernel Object BasicObject
+-- modules added after the first call
+[[false, false, false, false], [false, false, false, false], [false, false, false, false, false, false]]
+[[true, true, true, true], [true, true, true, true]]
+[[true, true, true, true], [false, false, false, false]]
+[[true, true, true, true], [false, false, false, false]]
+[[true, true, true, true, true, true], [true, true, true, true, true, true]]
+[[true, true, true, true], [true, true, true, true]]
+-- conditions that are no modules
+rescue_one: "TypeError: class or module required for rescue clause"
+rescue_nil: "TypeError: class or module required for rescue clause"
+rescue_object: "TypeError: class or module required for rescue clause"
+rescue_list: "TypeError: class or module required for rescue clause"
+case: [true, true, true, true, true, true, true]
+[:nil, :number, :number, :name, :name, :walks, :empty, :list, :error, :other, :other]
+[:int, [:big, 2], [:big, 2.5], [:strings, "a"], :none, [:key, :v], :none, :animal, nil]
+arrow: NoMatchingPatternError
+no_match: NoMatchingPatternError
+-- other ways to it
+send: [true, false, true]
+method: [true, true, Module, 1]
+block: [true, false, false, false]
+grep: [["a"], [1], true, true, true, [[1], ["a"]]]
+none: "ArgumentError: wrong number of arguments (given 0, expected 1)"
+two: "ArgumentError: wrong number of arguments (given 2, expected 1)"
+splat: true
+splat_two: "ArgumentError: wrong number of arguments (given 2, expected 1)"
+keywords: true
+no_keywords: "ArgumentError: wrong number of arguments (given 0, expected 1)"
+with_block: true
+safe: [true, nil]
+in_a_bang: false
+-- a `===` of its own
+ByDef: [[true, true, true, true], [false, false, false, false], [true, true, true, true], [false, false, false, false]]
+ModDef: [[true, true, true, true], [false, false, false, false], [false, false, false, false], [false, false, false, false]]
+ByExtend: [[:yes, true, true, true], [false, false, false, false], [false, false, false, false], [false, false, false, false]]
+ByPrepend: [[:yes, true, true, true], [false, false, false, false], [false, false, false, false], [false, false, false, false]]
+Sub: [[true, true, true, true], [false, false, false, false], [true, true, true, true], [false, false, false, false]]
+missing: [[:===, [1]], true]
+hidden: "NoMethodError: private method '===' called for class Hidden"
+[false, false, false, false]
+[[true, true, true, true], [false, false, false, false]]
+[[false, false, false, false], [true, true, true, true]]
+[[:yes, true, true, true], [true, true, true, true]]
+[false, true]
+[true, false]
+raises: "RuntimeError: asked"
+-- delegators
+[Delegator, SimpleDelegator, BasicObject]
+[Delegator, SimpleDelegator, Wrapped, BasicObject]
+[Delegator, Typed, BasicObject]
+[[true, true, true, true], [false, false, false, false]]
+-- refined
+[:refined, true, true, true, false, false]
+[:refined, true, true, true, false, false]
+-- traced
+sent: []
+own: [:===]
+own_case: [:===]
+-- replaced
+[[true, false], 2]
+[[true, false], 2]
+[[true, false], 2]
+[:rescued, 2]
+[true, true, true, true, true, :number]
+[[true, true, true, true], [false, false, false, false], [true, true, true, true, true, true]]
+[true, true, true, true, true, false]
+[[true, true, true, true], [false, false, false, false], [true, true, true, true, true, true]]
+-- replaced, and the core library's own rescues
+[[[[1, 1], [2, 2], [3, nil]], false], [[[1, 1], [2, 2], [3, nil]], false], [[[1, 1], [2, 2], [3, nil]], false], [[[1, 1], [2, 2], [3, nil]], false]]
+[]
+-- in Ractors
+[{1 => 13, 2 => 25, 3 => 12}]

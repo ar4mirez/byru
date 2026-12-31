@@ -394,6 +394,8 @@ pub enum Native {
     StrCall(StrCall),
     /// The same of a method of `core/array.rb`: `array_calls.rs` (#131).
     ArrayCall(ArrayCall),
+    /// The same of `core/module.rb`'s `Module#===` (#131).
+    ModuleCaseEq,
     /// `Module#include` and `Module#prepend` — splices a module into the
     /// ancestor chain, which is a write to the class table.
     ///

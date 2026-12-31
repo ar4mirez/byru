@@ -50,8 +50,8 @@ use crate::bytecode::{
 use crate::callcache::{CallCaches, Callable, Direct, Entered, NativePlan, Plan, Yielded};
 use crate::class::Builtin;
 use crate::class::{
-    ARRAY_GUARD, ClassId, CrefId, HASH_GUARD, Kind, Method, NIL_P_GUARD, OBJECT_GUARD,
-    STRING_GUARD, ScopeDefault, Visibility,
+    ARRAY_GUARD, ClassId, CrefId, HASH_GUARD, Kind, MODULE_GUARD, Method, NIL_P_GUARD,
+    OBJECT_GUARD, STRING_GUARD, ScopeDefault, Visibility,
 };
 use crate::heap::{Handle, HandleScope, Heap, Payload};
 use crate::method::{
@@ -3700,7 +3700,8 @@ fn run<'h>(
                     Insn::BinOp(_)
                     | Insn::PushFloat(_)
                     | Insn::GetConst(..)
-                    | Insn::SetIvar(..) => {
+                    | Insn::SetIvar(..)
+                    | Insn::CaseEq => {
                         let depth = stack.len();
                         let top_value = stack.last().copied();
                         let below = if depth > 1 {
@@ -5494,7 +5495,8 @@ fn run<'h>(
                     Insn::CheckMatch => {
                         let class = stack.pop().expect("a rescue class on the stack");
                         let exception = *stack.last().expect("an exception to match against");
-                        match rescue_match(scope, exception, class)? {
+                        let asks_replaced = !is_internal(&frames[top].iseq);
+                        match rescue_match(scope, exception, class, asks_replaced)? {
                             Some(matched) => stack.push(bool_value(matched)),
                             // `rescue X` is `X === exception`, and this `X`
                             // has a `===` of its own (#835). Its answer is
@@ -6711,8 +6713,8 @@ fn send_bound<const SPLATS: bool>(
             return None;
         }
         if matches!(scope.call_caches().plan(slot), Plan::Unknown) {
-            // A method of `core/hash.rb`, `core/string.rb` or `core/array.rb`
-            // whose plain cases are answered as a primitive's light form is
+            // A method of `core/hash.rb`, `core/string.rb`, `core/array.rb` or
+            // `core/module.rb` whose plain cases are answered as a primitive's light form is
             // (#131). What that declines runs the method, which is still what
             // the entry holds.
             let shortcut = scope.classes().shortcut(method.body);
@@ -7111,6 +7113,7 @@ fn has_native_light(native: Native, argc: usize) -> bool {
         Native::Hash(op) => op.has_light(argc),
         Native::StrCall(op) => op.has_light(argc),
         Native::ArrayCall(op) => op.has_light(argc),
+        Native::ModuleCaseEq => argc == 1,
         Native::KeyHash => argc == 1,
         _ => false,
     }
@@ -7222,6 +7225,7 @@ fn native_light(
         Native::Hash(op) => hash::light(scope, plan, op, receiver, args, may_allocate),
         Native::StrCall(op) => string_calls::light(scope, plan, op, receiver, args, may_allocate),
         Native::ArrayCall(op) => array_calls::light(scope, plan, op, receiver, args, may_allocate),
+        Native::ModuleCaseEq => light_module_case_eq(scope, receiver, *args.first()?, may_allocate),
         Native::KeyHash => Some(hash::key_code(scope, *args.first()?).unwrap_or(Value::NIL)),
         _ => None,
     }
@@ -7325,6 +7329,34 @@ fn light_math(args: &[Value]) -> Option<Value> {
 fn light_kind_of(scope: &mut HandleScope<'_>, args: &[Value]) -> Option<Value> {
     let &[object, module] = args else { return None };
     let class = known_class_of(scope, object)?;
+    Some(bool_value(reaches_module(scope, class, module)))
+}
+
+/// `core/module.rb`'s `Module#===`, for a call site and a `case` that found
+/// it to be what `module === object` calls (#131). It declines an object
+/// whose class only an allocation can say, without leave for one.
+#[inline(never)]
+fn light_module_case_eq(
+    scope: &mut HandleScope<'_>,
+    module: Value,
+    object: Value,
+    may_allocate: bool,
+) -> Option<Value> {
+    // An instance of the very class asked about, by its header alone.
+    if scope.class_object_of(object) == Some(module) {
+        return Some(Value::TRUE);
+    }
+    let class = match known_class_of(scope, object) {
+        None if may_allocate => class_of(&mut scope.nested(), object)?,
+        known => known?,
+    };
+    Some(bool_value(reaches_module(scope, class, module)))
+}
+
+/// Whether the class object `module` is in the ancestry of `class`; no for a
+/// value that is no class object. Cannot collect.
+#[inline]
+fn reaches_module(scope: &mut HandleScope<'_>, class: ClassId, module: Value) -> bool {
     let module = match scope.remembered_class_id_of(module) {
         Some(module) => Some(module),
         None => {
@@ -7337,10 +7369,7 @@ fn light_kind_of(scope: &mut HandleScope<'_>, args: &[Value]) -> Option<Value> {
             found
         }
     };
-    Some(match module {
-        Some(module) => bool_value(scope.classes().reaches(class, module)),
-        None => Value::FALSE,
-    })
+    module.is_some_and(|module| scope.classes().reaches(class, module))
 }
 
 /// `a[i]` for an index `index_arg` reads, as the primitive's own arm
@@ -7461,7 +7490,7 @@ fn send_declined(
     };
     if !matches!(
         plan.native,
-        Native::Hash(_) | Native::StrCall(_) | Native::ArrayCall(_)
+        Native::Hash(_) | Native::StrCall(_) | Native::ArrayCall(_) | Native::ModuleCaseEq
     ) {
         return None;
     }
@@ -10810,7 +10839,7 @@ fn exception_matches(
     exception: Value,
     class: Value,
 ) -> Result<bool, Error> {
-    rescue_match(scope, exception, class)?.ok_or(Error::Unknowable {
+    rescue_match(scope, exception, class, false)?.ok_or(Error::Unknowable {
         what: "`rescue *list` against a class with its own `===`",
         needs: "a Ruby call from the exception matcher (#28)",
     })
@@ -10822,12 +10851,17 @@ fn exception_matches(
 /// Ruby's `rescue X` is `X === exception`, and `Module#===` is `is_a?` — the
 /// ancestor walk below, which is why it has always agreed. `core/module.rb`'s
 /// `Module#===` is the default, so the override test is "the method this lookup
-/// found is not that one". The `TypeError` for a non-`Module` comes first, as
-/// in CRuby's `checkmatch`, whatever `===` the value has.
+/// found is not that one" ([`module_case_eq`]). A method the program put in its
+/// place on `Module` itself counts only when `asks_replaced`: a `rescue` in
+/// program code asks it, as CRuby's does, and one in the core library, which is
+/// C in CRuby and matches by ancestry, and a `rescue *list` do not. The
+/// `TypeError` for a non-`Module` comes first, as in CRuby's `checkmatch`,
+/// whatever `===` the value has.
 fn rescue_match(
     scope: &mut HandleScope<'_>,
     exception: Value,
     class: Value,
+    asks_replaced: bool,
 ) -> Result<Option<bool>, Error> {
     let Some(wanted) = class_id_of(scope, class) else {
         return Err(Error::raise(
@@ -10835,17 +10869,63 @@ fn rescue_match(
             "class or module required for rescue clause",
         ));
     };
-    let comparison = crate::shared::symbols::intern("===");
-    if let Some(class_of_class) = class_of(scope, class)
-        && let Some(method) = scope.lookup_method(class_of_class, comparison)
-        && method.owner != Builtin::Module.id()
+    // Nothing is sealed while the core library loads, and nothing of a
+    // program's can be in the way yet.
+    if let Some(sealed) = scope.classes().sealed_operator(MODULE_GUARD, CASE_GUARD)[0]
+        && let Some(class_of_class) = class_of(scope, class)
+        && module_case_eq(scope, class_of_class, sealed).is_none()
+        && (asks_replaced
+            || scope
+                .lookup_method(class_of_class, sealed.0)
+                .is_some_and(|method| method.owner != Builtin::Module.id()))
     {
         return Ok(None);
     }
     let Some(actual) = class_of(scope, exception) else {
         return Ok(Some(false));
     };
-    Ok(Some(scope.classes().ancestors(actual).contains(&wanted)))
+    Ok(Some(scope.classes().reaches(actual, wanted)))
+}
+
+/// What `===` finds on `class`, a class object's own class, when that is the
+/// `Module#===` of the core library, `sealed` as [`watch_optimised`] sealed it.
+fn module_case_eq(
+    scope: &mut HandleScope<'_>,
+    class: ClassId,
+    (name, body): (SymbolId, Value),
+) -> Option<Method> {
+    scope
+        .lookup_method(class, name)
+        .filter(|method| method.body == body)
+}
+
+/// `condition === subject` for a `when` or an `in` of a class or a module, by
+/// `Module#===` (#131). `None`, with nothing changed, for any other condition,
+/// one with a `===` of its own, and what [`native_send`] leaves to `dispatch`:
+/// the closure's arm decides those. It takes no handle and cannot collect.
+fn light_case_eq(
+    scope: &mut HandleScope<'_>,
+    frame: &Call,
+    condition: Value,
+    subject: Value,
+) -> Option<Value> {
+    if condition.is_immediate() {
+        return None;
+    }
+    let class = known_class_of(scope, condition)?;
+    let classes = scope.classes();
+    let sealed = classes.sealed_operator(MODULE_GUARD, CASE_GUARD)[0]?;
+    if scope.has_pending_warning()
+        || classes.has_redefined()
+        || (classes.cref_refined(frame.cref)
+            && classes
+                .refined_lookup(class, sealed.0, frame.cref)
+                .is_some())
+        || module_case_eq(scope, class, sealed)?.visibility != Visibility::Public
+    {
+        return None;
+    }
+    light_module_case_eq(scope, condition, subject, false)
 }
 
 /// A [`CrefId`] as a `Value`, for the slots that must hold one.
@@ -11614,8 +11694,9 @@ const OPTIMISED_METHODS: &[(Builtin, &[&str])] = &[
 /// finds it (see [`nil_answers_nil_p`]). So are the comparisons the operator
 /// instructions answer for a String and an Array, the `!=` of a number, and
 /// the methods `hash.rs` and `string_calls.rs` answer for, and the `==`
-/// and `eql?` an object inherits; and the bodies of the methods those files
-/// and `array_calls.rs` have a shortcut for are remembered (#131).
+/// and `eql?` an object inherits, and `Module#===`; and the bodies of the
+/// methods those files and `array_calls.rs` have a shortcut for, and of
+/// `Module#===` again, are remembered (#131).
 pub fn watch_optimised(scope: &mut HandleScope<'_>) {
     let methods: Vec<(ClassId, SymbolId)> = OPTIMISED_METHODS
         .iter()
@@ -11657,6 +11738,7 @@ pub fn watch_optimised(scope: &mut HandleScope<'_>) {
         (HASH_GUARD, hash_class, hash::DEFAULT_GUARD, default),
         (OBJECT_GUARD, object, BinOp::Eq as usize, eq),
         (OBJECT_GUARD, object, hash::EQL_GUARD, eql),
+        (MODULE_GUARD, Builtin::Module.id(), CASE_GUARD, case_eq),
     ]
     .into_iter()
     .chain(string_calls::steps())
@@ -11689,9 +11771,14 @@ pub fn watch_optimised(scope: &mut HandleScope<'_>) {
             Some((method.body, Native::ArrayCall(op)))
         })
         .collect::<Vec<_>>();
+    let of_module = scope
+        .lookup_method(Builtin::Module.id(), case_eq)
+        .map(|method| (method.body, Native::ModuleCaseEq))
+        .into_iter()
+        .collect();
     scope
         .classes_mut()
-        .set_shortcuts([shortcuts, of_string, of_array].concat());
+        .set_shortcuts([shortcuts, of_string, of_array, of_module].concat());
 }
 
 /// `Warning[:performance]`'s "Redefining 'Integer#+' disables interpreter and
@@ -18246,10 +18333,12 @@ fn native_call<'h>(
         }
 
         // No method is one: a call site's plan is all that names it.
-        Native::StrCall(_) | Native::ArrayCall(_) => Err(Error::NoDispatch {
-            op: "a call site's own answer",
-            operands: "a call that did not come from one",
-        }),
+        Native::StrCall(_) | Native::ArrayCall(_) | Native::ModuleCaseEq => {
+            Err(Error::NoDispatch {
+                op: "a call site's own answer",
+                operands: "a call that did not come from one",
+            })
+        }
         Native::Hash(op) => {
             let answer = hash::call(scope, op, call.receiver, &call.args)?;
             stack.push(answer);
@@ -23042,9 +23131,10 @@ enum More {
 /// returns, and [`more_stretch`] in its light loop (#750): a Float literal that fits a flonum; a `GetConst` from a
 /// scope whose site's cache holds the read for that scope at the current
 /// epoch, with no autoload waiting on the name; a `SetIvar` of `top` that
-/// [`HandleScope::cached_set_ivar`] answers on `self`; and a `BinOp` of two
+/// [`HandleScope::cached_set_ivar`] answers on `self`; a `BinOp` of two
 /// flonums, `below` and `top`, whose answer is a flonum or a boolean, under
-/// an operator `Float` still has as its own. `Decline` leaves everything as
+/// an operator `Float` still has as its own; and a `CaseEq` whose condition,
+/// `top`, is a class or a module that [`light_case_eq`] answers for (#131). `Decline` leaves everything as
 /// it was, for the closure.
 ///
 /// Only `light_step`'s `MORE` form runs them, the one `more_stretch` is
@@ -23106,6 +23196,10 @@ fn light_more(
             }
             More::Replace(value)
         }
+        Insn::CaseEq => match top.and_then(|top| light_case_eq(scope, frame, top, below)) {
+            Some(answer) => More::Replace(answer),
+            None => More::Decline,
+        },
         _ => More::Decline,
     }
 }
@@ -23836,7 +23930,11 @@ fn calls_loop<const MORE: bool>(
                 // What `run` answers before its closure through `light_more`,
                 // as it answers it; a value it stores may be one a stretch left
                 // on the stack unrooted, so what is fresh is rooted first.
-                Insn::BinOp(_) | Insn::PushFloat(_) | Insn::GetConst(..) | Insn::SetIvar(..)
+                Insn::BinOp(_)
+                | Insn::PushFloat(_)
+                | Insn::GetConst(..)
+                | Insn::SetIvar(..)
+                | Insn::CaseEq
                     if scope.rooted() + stack.len() <= state.root_limit =>
                 {
                     if !calls_more(scope, stack, frame, insn) {

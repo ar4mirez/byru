@@ -204,6 +204,23 @@ part "features" do |at, one, two, three|
   show "ahead", "a", "#{one}/a"
 end
 
+# A list of many features edited one element at a time, at each of its ends
+# and between, with a `require` after each edit.
+part "edited in place" do |at, one, two, three|
+  file("#{at}/one/a.rb")
+  $LOADED_FEATURES.concat(100.times.map { |i| "#{two}/f#{i}.rb" })
+  first = $LOADED_FEATURES.size - 100
+  show "listed", "a", "a", "f0", "f99"
+  [0, 1, 30, 31, 32, 33, 63, 64, 98, 99].each do |i|
+    held, $LOADED_FEATURES[first + i] = $LOADED_FEATURES[first + i], "#{three}/g#{i}.rb"
+    show "element #{i}", "f#{i}", "g#{i}", "a"
+    $LOADED_FEATURES[first + i] = held
+    show "put back", "f#{i}", "g#{i}"
+  end
+  $LOADED_FEATURES[first], $LOADED_FEATURES[-1] = "#{one}/a", "a"
+  show "an extension less", "a", "a.rb"
+end
+
 part "relatives" do |at, one, two, three|
   file("#{at}/one/part.rb"); file("#{at}/part.rb")
   file("#{at}/one/r.rb", "$r = [require_relative('part'), require_relative('../part'), require('part'), require_relative('part.rb'), begin; require_relative('zz'); rescue LoadError => e; [short(e.message), short(e.path)]; end]")

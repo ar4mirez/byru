@@ -41,6 +41,7 @@
 //! A map that fails any of them is not used.
 
 use std::collections::HashMap;
+use std::hash::{BuildHasherDefault, Hasher};
 use std::io;
 use std::os::unix::ffi::OsStrExt as _;
 use std::os::unix::fs::MetadataExt as _;
@@ -387,10 +388,74 @@ struct Node {
     check: Check,
 }
 
+/// A name relative to a load path entry, ready to be looked for in many.
+pub struct Wanted {
+    /// The name's length.
+    length: usize,
+    /// Its components, in lower case, each as long as it was.
+    folded: Vec<Vec<u8>>,
+}
+
+impl Wanted {
+    /// None for a name the map cannot tell about. It can only about names
+    /// `expand_path` leaves as they are: no empty, `.` or `..` component, and
+    /// no NUL, which the look on disk refuses its own way. And only ASCII
+    /// ones: a file system may normalize the rest, and on macOS a path is
+    /// handed over transcoded from its String's encoding, so its bytes there
+    /// need not be the String's.
+    pub fn new(file: &[u8]) -> Option<Wanted> {
+        if !file.is_ascii() || file.contains(&0) {
+            return None;
+        }
+        let parts = file.split(|&b| b == b'/');
+        Some(Wanted {
+            length: file.len(),
+            folded: parts
+                .map(|part| match part {
+                    b"" | b"." | b".." => None,
+                    part => Some(part.to_ascii_lowercase()),
+                })
+                .collect::<Option<_>>()?,
+        })
+    }
+}
+
+/// The hash of a root's path, eight bytes at a time: `require` asks for every
+/// entry of the load path for every new file, and the paths are long (#131).
+/// Nothing hostile picks them, as nothing hostile picks the load path.
+#[derive(Default)]
+struct PathHasher(u64);
+
+impl Hasher for PathHasher {
+    fn write(&mut self, bytes: &[u8]) {
+        let words = bytes.chunks_exact(8);
+        let mut last = [0; 8];
+        last[..words.remainder().len()].copy_from_slice(words.remainder());
+        for word in words {
+            self.write_u64(u64::from_le_bytes(word.try_into().expect("eight bytes")));
+        }
+        self.write_u64(u64::from_le_bytes(last));
+    }
+
+    fn write_u64(&mut self, word: u64) {
+        self.0 = (self.0.rotate_left(5) ^ word).wrapping_mul(0x517c_c1b7_2722_0a95);
+    }
+
+    fn write_usize(&mut self, length: usize) {
+        self.write_u64(length as u64);
+    }
+
+    fn finish(&self) -> u64 {
+        // The table takes its place from the low bits, which a product
+        // leaves the weakest.
+        self.0 ^ (self.0 >> 32)
+    }
+}
+
 /// A map read back, as one process uses it.
 pub struct RequireMap {
     data: Vec<u8>,
-    roots: HashMap<Vec<u8>, u32>,
+    roots: HashMap<Vec<u8>, u32, BuildHasherDefault<PathHasher>>,
     nodes: Vec<Node>,
 }
 
@@ -532,47 +597,49 @@ impl RequireMap {
     /// as `require` makes one: what `File.file?` of `File.expand_path(file,
     /// dir)` would say, or [`Probe::Unknown`] when the map cannot tell.
     pub fn probe(&mut self, dir: &[u8], file: &[u8]) -> Probe {
-        let Some(&root) = self.roots.get(dir) else {
+        match Wanted::new(file) {
+            Some(wanted) => self.probe_path(&[dir, b"/", file].concat(), dir.len(), &wanted),
+            None => Probe::Unknown,
+        }
+    }
+
+    /// [`RequireMap::probe`] of the entry that is the first `dir` bytes of
+    /// `path`, for the name `wanted`, which `path` ends in: for a caller that
+    /// asks many entries about one name, and has the path made already
+    /// (#131).
+    pub fn probe_path(&mut self, path: &[u8], dir: usize, wanted: &Wanted) -> Probe {
+        let Some(&root) = self.roots.get(&path[..dir]) else {
             return Probe::Unknown;
         };
-        // Only names `expand_path` leaves as they are: no empty, `.` or `..`
-        // component, and no NUL, which the look on disk refuses its own way.
-        // And only ASCII ones: a file system may normalize the rest, and on
-        // macOS a path is handed over transcoded from its String's encoding,
-        // so its bytes there need not be the String's.
-        let parts: Vec<&[u8]> = file.split(|&b| b == b'/').collect();
-        if !file.is_ascii()
-            || file.contains(&0)
-            || parts
-                .iter()
-                .any(|p| p.is_empty() || *p == b"." || *p == b"..")
-        {
-            return Probe::Unknown;
-        }
         let mut node = root;
-        let mut path = dir.to_vec();
-        let (last, dirs) = parts.split_last().expect("split yields one part at least");
+        // Where the directory `node` lists ends in `path`, and where the part
+        // looked for in it starts.
+        let (mut end, mut start) = (dir, path.len() - wanted.length);
+        let (last, dirs) = wanted
+            .folded
+            .split_last()
+            .expect("split yields one part at least");
         let answer = 'walk: {
-            for part in dirs {
-                if !self.fresh(node, &path) {
+            for folded in dirs {
+                if !self.fresh(node, &path[..end]) {
                     return Probe::Unknown;
                 }
-                match self.lookup(node, part) {
+                let part = start..start + folded.len();
+                match self.lookup(node, &path[part.clone()]) {
                     Some((Kind::Dir, child)) => {
                         node = child;
-                        path.push(b'/');
-                        path.extend_from_slice(part);
+                        (end, start) = (part.end, part.end + 1);
                     }
                     // A file where a directory would be: nothing under it.
                     Some((Kind::File, _)) => break 'walk Probe::Absent,
                     Some((Kind::Other, _)) => return Probe::Unknown,
-                    None => break 'walk self.absent(node, part),
+                    None => break 'walk self.absent(node, folded),
                 }
             }
-            if !self.fresh(node, &path) {
+            if !self.fresh(node, &path[..end]) {
                 return Probe::Unknown;
             }
-            match self.lookup(node, last) {
+            match self.lookup(node, &path[start..]) {
                 Some((Kind::File, _)) => Probe::Present,
                 Some((Kind::Dir, _)) => Probe::Absent,
                 Some((Kind::Other, _)) => Probe::Unknown,
@@ -582,7 +649,7 @@ impl RequireMap {
         // A file added since the directory was first looked at would be
         // missed by an absent answer alone, so the directory that gave it is
         // looked at again.
-        if answer == Probe::Absent && !self.check(node, &path) {
+        if answer == Probe::Absent && !self.check(node, &path[..end]) {
             return Probe::Unknown;
         }
         answer
@@ -598,15 +665,12 @@ impl RequireMap {
         Some((kind, child))
     }
 
-    /// A name the directory does not have: absent, unless a case-insensitive
-    /// file system could take it for one it does have.
-    fn absent(&self, node: u32, name: &[u8]) -> Probe {
-        let folded = name.to_ascii_lowercase();
-        if self.nodes[node as usize]
-            .folded
-            .binary_search(&folded)
-            .is_ok()
-        {
+    /// A name the directory does not have, `folded` to lower case: absent,
+    /// unless a case-insensitive file system could take it for one it does
+    /// have.
+    fn absent(&self, node: u32, folded: &[u8]) -> Probe {
+        let names = &self.nodes[node as usize].folded;
+        if names.binary_search_by(|name| name[..].cmp(folded)).is_ok() {
             Probe::Unknown
         } else {
             Probe::Absent
@@ -704,6 +768,12 @@ mod tests {
         assert_eq!(map.probe(&root, b"foo.rb/x.rb"), Probe::Absent);
         assert_eq!(map.probe(&root, b"./foo.rb"), Probe::Unknown);
         assert_eq!(map.probe(&root, b"foo//bar.rb"), Probe::Unknown);
+        assert_eq!(map.probe(&root, b"foo/baz.rb"), Probe::Absent);
+        assert_eq!(map.probe(&root, b"foo/bar.rb/x.rb"), Probe::Absent);
+        assert_eq!(map.probe(&root, b"foo/BAR.rb"), Probe::Unknown);
+        for odd in [&b""[..], b"/foo.rb", b"foo/", b"foo/../foo.rb", b"foo.rb\0"] {
+            assert_eq!(map.probe(&root, odd), Probe::Unknown);
+        }
         // Another case, or a name a file system may normalize: on disk.
         assert_eq!(map.probe(&root, b"FOO.rb"), Probe::Unknown);
         assert_eq!(map.probe(&root, "fóo.rb".as_bytes()), Probe::Unknown);
