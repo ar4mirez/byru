@@ -1,0 +1,359 @@
+each: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+each_pair: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+each_key: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+each_value: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+for: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+select!: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+filter!: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+keep_if: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+reject!: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+delete_if: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+any?: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+any?(pattern): RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+transform_values!: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+transform_keys: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+to_h: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+map: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+flat_map: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+filter_map: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+find: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+find_all: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+count: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+all?: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+none?: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+inject: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+sum: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+min_by: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+sort_by: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+group_by: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+partition: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+each_with_index: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+each_with_object: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+each_slice: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+each_entry: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+cycle: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+zip: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+lazy: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+each.with_index: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+merge's receiver: RuntimeError: can't add a new key into hash during iteration; 2 runs, 3 keys, then 0
+merge's argument: RuntimeError: can't add a new key into hash during iteration; 2 runs, 3 keys, then 0
+value?: RuntimeError: can't add a new key into hash during iteration; 1 runs, 3 keys, then 0
+key: RuntimeError: can't add a new key into hash during iteration; 1 runs, 3 keys, then 0
+assoc: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+rassoc: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+==: RuntimeError: can't add a new key into hash during iteration; 1 runs, 3 keys, then 0
+<=: RuntimeError: can't add a new key into hash during iteration; 1 runs, 3 keys, then 0
+inspect: RuntimeError: can't add a new key into hash during iteration; 1 runs, 3 keys, then 0
+hash: RuntimeError: can't add a new key into hash during iteration; 1 runs, 3 keys, then 0
+invert: RuntimeError: can't add a new key into hash during iteration; 1 runs, 3 keys, then 0
+rehash: RuntimeError: can't add a new key into hash during iteration; 1 runs, 4 keys, then 0
+select: 1; 3 runs, 4 keys, then 0
+filter: 1; 3 runs, 4 keys, then 0
+reject: 1; 3 runs, 4 keys, then 0
+transform_values: 1; 3 runs, 4 keys, then 0
+transform_keys!: 1; 3 runs, 4 keys, then 0
+sort: 1; 2 runs, 4 keys, then 0
+reverse_each: 1; 3 runs, 4 keys, then 0
+to_a.each: 1; 3 runs, 4 keys, then 0
+default block: 1; 1 runs, 4 keys, then 0
+fetch: 1; 1 runs, 4 keys, then 0
+delete: 1; 1 runs, 4 keys, then 0
+rehash in each: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in each_pair: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in each_key: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in each_value: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in for: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in select!: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in filter!: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in keep_if: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in reject!: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in delete_if: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in any?: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in any?(pattern): RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in transform_values!: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in transform_keys: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in to_h: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in map: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in flat_map: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in filter_map: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in find: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in find_all: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in count: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in all?: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in none?: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in inject: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in sum: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in min_by: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in sort_by: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in group_by: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in partition: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in each_with_index: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in each_with_object: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in each_slice: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in each_entry: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in cycle: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in zip: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in lazy: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in each.with_index: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in merge's receiver: RuntimeError: rehash during iteration; 2 runs, 3 keys, then 0
+rehash in merge's argument: RuntimeError: rehash during iteration; 2 runs, 3 keys, then 0
+rehash in value?: RuntimeError: rehash during iteration; 1 runs, 3 keys, then 0
+rehash in key: RuntimeError: rehash during iteration; 1 runs, 3 keys, then 0
+rehash in assoc: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in rassoc: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+rehash in ==: RuntimeError: rehash during iteration; 1 runs, 3 keys, then 0
+rehash in <=: RuntimeError: rehash during iteration; 1 runs, 3 keys, then 0
+rehash in inspect: RuntimeError: rehash during iteration; 1 runs, 3 keys, then 0
+rehash in hash: RuntimeError: rehash during iteration; 1 runs, 3 keys, then 0
+rehash in invert: RuntimeError: rehash during iteration; 1 runs, 3 keys, then 0
+rehash in select: itself; 3 runs, 3 keys, then 0
+rehash in filter: itself; 3 runs, 3 keys, then 0
+rehash in reject: itself; 3 runs, 3 keys, then 0
+rehash in transform_values: itself; 3 runs, 3 keys, then 0
+rehash in transform_keys!: itself; 3 runs, 3 keys, then 0
+rehash in sort: itself; 2 runs, 3 keys, then 0
+rehash in reverse_each: itself; 3 runs, 3 keys, then 0
+rehash in to_a.each: itself; 3 runs, 3 keys, then 0
+rehash in default block: itself; 1 runs, 3 keys, then 0
+rehash in fetch: itself; 1 runs, 3 keys, then 0
+rehash in delete: itself; 1 runs, 3 keys, then 0
+[]= new in each: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+[]= old in each: 9; 3 runs, 3 keys, then 0
+[]= String in each: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+store in each: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+default block stores in each: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+fetch block stores in each: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+merge! new in each: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+merge! old in each: itself; 3 runs, 3 keys, then 0
+update, block in each: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+merge! itself in each: itself; 3 runs, 3 keys, then 0
+delete this in each: 1; 3 runs, 2 keys, then 0
+delete next in each: 2; 2 runs, 2 keys, then 0
+delete all to come in each: 3; 1 runs, 1 keys, then 0
+delete and store in each: RuntimeError: can't add a new key into hash during iteration; 2 runs, 2 keys, then 0
+shift in each: [:a, 1]; 3 runs, 2 keys, then 0
+clear in each: itself; 1 runs, 0 keys, then 0
+clear and store in each: RuntimeError: can't add a new key into hash during iteration; 1 runs, 0 keys, then 0
+delete_if in each: itself; 2 runs, 2 keys, then 0
+compact! in each: nil; 3 runs, 3 keys, then 0
+replace in each: RuntimeError: can't replace hash during iteration; 3 runs, 3 keys, then 0
+replace(5) in each: RuntimeError: can't replace hash during iteration; 3 runs, 3 keys, then 0
+replace(itself) in each: itself; 3 runs, 3 keys, then 0
+initialize_copy in each: RuntimeError: can't replace hash during iteration; 3 runs, 3 keys, then 0
+initialize_copy(itself) in each: itself; 3 runs, 3 keys, then 0
+rehash in each: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+compare_by_identity in each: RuntimeError: compare_by_identity during iteration; 3 runs, 3 keys, then 0
+transform_keys! in each: RuntimeError: can't add a new key into hash during iteration; 3 runs, 2 keys, then 0
+transform_values! in each: itself; 3 runs, 3 keys, then 0
+dup and add in each: 4; 3 runs, 3 keys, then 0
+clone and add in each: 4; 3 runs, 3 keys, then 0
+merge and add in each: 5; 3 runs, 3 keys, then 0
+Marshal and add in each: 4; 3 runs, 3 keys, then 0
+what shows in each: [[], "{a: 1, b: 2, c: 3}", true, true, 3]; 3 runs, 3 keys, then 0
+[]= new in each_value: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+[]= old in each_value: 9; 3 runs, 3 keys, then 0
+[]= String in each_value: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+store in each_value: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+default block stores in each_value: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+fetch block stores in each_value: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+merge! new in each_value: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+merge! old in each_value: itself; 3 runs, 3 keys, then 0
+update, block in each_value: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+merge! itself in each_value: itself; 3 runs, 3 keys, then 0
+delete this in each_value: 1; 3 runs, 2 keys, then 0
+delete next in each_value: 2; 2 runs, 2 keys, then 0
+delete all to come in each_value: 3; 1 runs, 1 keys, then 0
+delete and store in each_value: RuntimeError: can't add a new key into hash during iteration; 2 runs, 2 keys, then 0
+shift in each_value: [:a, 1]; 3 runs, 2 keys, then 0
+clear in each_value: itself; 1 runs, 0 keys, then 0
+clear and store in each_value: RuntimeError: can't add a new key into hash during iteration; 1 runs, 0 keys, then 0
+delete_if in each_value: itself; 2 runs, 2 keys, then 0
+compact! in each_value: nil; 3 runs, 3 keys, then 0
+replace in each_value: RuntimeError: can't replace hash during iteration; 3 runs, 3 keys, then 0
+replace(5) in each_value: RuntimeError: can't replace hash during iteration; 3 runs, 3 keys, then 0
+replace(itself) in each_value: itself; 3 runs, 3 keys, then 0
+initialize_copy in each_value: RuntimeError: can't replace hash during iteration; 3 runs, 3 keys, then 0
+initialize_copy(itself) in each_value: itself; 3 runs, 3 keys, then 0
+rehash in each_value: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+compare_by_identity in each_value: RuntimeError: compare_by_identity during iteration; 3 runs, 3 keys, then 0
+transform_keys! in each_value: RuntimeError: can't add a new key into hash during iteration; 3 runs, 2 keys, then 0
+transform_values! in each_value: itself; 3 runs, 3 keys, then 0
+dup and add in each_value: 4; 3 runs, 3 keys, then 0
+clone and add in each_value: 4; 3 runs, 3 keys, then 0
+merge and add in each_value: 5; 3 runs, 3 keys, then 0
+Marshal and add in each_value: 4; 3 runs, 3 keys, then 0
+what shows in each_value: [[], "{a: 1, b: 2, c: 3}", true, true, 3]; 3 runs, 3 keys, then 0
+[]= new in any?: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+[]= old in any?: 9; 3 runs, 3 keys, then 0
+[]= String in any?: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+store in any?: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+default block stores in any?: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+fetch block stores in any?: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+merge! new in any?: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+merge! old in any?: itself; 3 runs, 3 keys, then 0
+update, block in any?: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+merge! itself in any?: itself; 3 runs, 3 keys, then 0
+delete this in any?: 1; 3 runs, 2 keys, then 0
+delete next in any?: 2; 2 runs, 2 keys, then 0
+delete all to come in any?: 3; 1 runs, 1 keys, then 0
+delete and store in any?: RuntimeError: can't add a new key into hash during iteration; 2 runs, 2 keys, then 0
+shift in any?: [:a, 1]; 3 runs, 2 keys, then 0
+clear in any?: itself; 1 runs, 0 keys, then 0
+clear and store in any?: RuntimeError: can't add a new key into hash during iteration; 1 runs, 0 keys, then 0
+delete_if in any?: itself; 2 runs, 2 keys, then 0
+compact! in any?: nil; 3 runs, 3 keys, then 0
+replace in any?: RuntimeError: can't replace hash during iteration; 3 runs, 3 keys, then 0
+replace(5) in any?: RuntimeError: can't replace hash during iteration; 3 runs, 3 keys, then 0
+replace(itself) in any?: itself; 3 runs, 3 keys, then 0
+initialize_copy in any?: RuntimeError: can't replace hash during iteration; 3 runs, 3 keys, then 0
+initialize_copy(itself) in any?: itself; 3 runs, 3 keys, then 0
+rehash in any?: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+compare_by_identity in any?: RuntimeError: compare_by_identity during iteration; 3 runs, 3 keys, then 0
+transform_keys! in any?: RuntimeError: can't add a new key into hash during iteration; 3 runs, 2 keys, then 0
+transform_values! in any?: itself; 3 runs, 3 keys, then 0
+dup and add in any?: 4; 3 runs, 3 keys, then 0
+clone and add in any?: 4; 3 runs, 3 keys, then 0
+merge and add in any?: 5; 3 runs, 3 keys, then 0
+Marshal and add in any?: 4; 3 runs, 3 keys, then 0
+what shows in any?: [[], "{a: 1, b: 2, c: 3}", true, true, 3]; 3 runs, 3 keys, then 0
+[]= new in delete_if: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+[]= old in delete_if: 9; 3 runs, 3 keys, then 0
+[]= String in delete_if: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+store in delete_if: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+default block stores in delete_if: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+fetch block stores in delete_if: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+merge! new in delete_if: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+merge! old in delete_if: itself; 3 runs, 3 keys, then 0
+update, block in delete_if: RuntimeError: can't add a new key into hash during iteration; 3 runs, 3 keys, then 0
+merge! itself in delete_if: itself; 3 runs, 3 keys, then 0
+delete this in delete_if: 1; 3 runs, 2 keys, then 0
+delete next in delete_if: 2; 2 runs, 2 keys, then 0
+delete all to come in delete_if: 3; 1 runs, 1 keys, then 0
+delete and store in delete_if: RuntimeError: can't add a new key into hash during iteration; 2 runs, 2 keys, then 0
+shift in delete_if: [:a, 1]; 3 runs, 2 keys, then 0
+clear in delete_if: itself; 1 runs, 0 keys, then 0
+clear and store in delete_if: RuntimeError: can't add a new key into hash during iteration; 1 runs, 0 keys, then 0
+delete_if in delete_if: itself; 2 runs, 2 keys, then 0
+compact! in delete_if: nil; 3 runs, 3 keys, then 0
+replace in delete_if: RuntimeError: can't replace hash during iteration; 3 runs, 3 keys, then 0
+replace(5) in delete_if: RuntimeError: can't replace hash during iteration; 3 runs, 3 keys, then 0
+replace(itself) in delete_if: itself; 3 runs, 3 keys, then 0
+initialize_copy in delete_if: RuntimeError: can't replace hash during iteration; 3 runs, 3 keys, then 0
+initialize_copy(itself) in delete_if: itself; 3 runs, 3 keys, then 0
+rehash in delete_if: RuntimeError: rehash during iteration; 3 runs, 3 keys, then 0
+compare_by_identity in delete_if: RuntimeError: compare_by_identity during iteration; 3 runs, 3 keys, then 0
+transform_keys! in delete_if: RuntimeError: can't add a new key into hash during iteration; 3 runs, 2 keys, then 0
+transform_values! in delete_if: itself; 3 runs, 3 keys, then 0
+dup and add in delete_if: 4; 3 runs, 3 keys, then 0
+clone and add in delete_if: 4; 3 runs, 3 keys, then 0
+merge and add in delete_if: 5; 3 runs, 3 keys, then 0
+Marshal and add in delete_if: 4; 3 runs, 3 keys, then 0
+what shows in delete_if: [[], "{a: 1, b: 2, c: 3}", true, true, 3]; 3 runs, 3 keys, then 0
+after its end: 0
+after next: 0
+5
+after break: 0
+after return: 0
+after throw: 0
+raise raised RuntimeError
+after raise: 0
+after retry: 0
+between: RuntimeError: can't add a new key into hash during iteration
+after a nested break: 0
+300 deep: RuntimeError: can't add a new key into hash during iteration
+after 300 deep: 0
+a full stack raised SystemStackError
+after a full stack: 0
+a refusal raised RuntimeError
+after a refusal: 0
+after exit: 0
+in a thread: RuntimeError: can't add a new key into hash during iteration
+after Thread#kill: 0
+after a thread's own end: 0
+after Thread#raise: 0
+after many threads: 0
+after a fiber under way: RuntimeError: can't add a new key into hash during iteration
+after a fiber's end: 0
+Fiber#raise raised RuntimeError
+after Fiber#raise: 0
+after Fiber#kill: 0
+after each.next: RuntimeError: can't add a new key into hash during iteration
+after each_key.peek: RuntimeError: can't add a new key into hash during iteration
+after map.next: RuntimeError: can't add a new key into hash during iteration
+after each.next to its end: 0
+after rewind: RuntimeError: can't add a new key into hash during iteration
+after an enumerator collected: RuntimeError: can't add a new key into hash during iteration
+after what takes the first: 0
+after an empty Hash: 0
+in a subclass: RuntimeError: can't add a new key into hash during iteration, its copy: 0
+after a subclass: 0
+by identity: RuntimeError: can't add a new key into hash during iteration
+after an identity Hash: 0
+20
+after many pairs: 0
+rehash: RuntimeError: rehash during iteration
+rehash: FrozenError: can't modify frozen Hash: {a: 1, b: 2, c: 3}
+after frozen inside: FrozenError: can't modify frozen Hash: {a: 1, b: 2, c: 3}
+its copy: 0
+after frozen: FrozenError: can't modify frozen Hash: {a: 1}
+in a Ractor: 4
+Set add: RuntimeError: can't add a new item into set during iteration
+Set add old: Set[1, 2]
+Set add?: RuntimeError: can't add a new item into set during iteration
+Set merge: RuntimeError: cannot add to set during iteration
+Set replace: RuntimeError: cannot replace set during iteration
+Set replace(itself): Set[1, 2]
+Set initialize_copy: RuntimeError: cannot replace set during iteration
+Set initialize_copy(itself): Set[1, 2]
+Set reset: RuntimeError: reset during iteration
+Set compare_by_identity: RuntimeError: compare_by_identity during iteration
+Set dup and add: Set[1, 2, 3]
+add in Set#each: RuntimeError: can't add a new item into set during iteration
+add in Set#map: RuntimeError: can't add a new item into set during iteration
+add in Set#any?: RuntimeError: can't add a new item into set during iteration
+add in Set#delete_if: RuntimeError: can't add a new item into set during iteration
+add in Set#keep_if: RuntimeError: can't add a new item into set during iteration
+add in Set#select!: RuntimeError: can't add a new item into set during iteration
+add in Set#reject!: RuntimeError: can't add a new item into set during iteration
+add in Set#map!: RuntimeError: can't add a new item into set during iteration
+after: Set[1, 2, 3]
+0 1 2 3 4 5 6 8 -1 9 10 11 13 15 -4 -5 -8 -11 -13 -15 -17 17 left 4 8 15 17
+0 1 2 3 0 -1 -3 -4 -5 -6 5 0 6 left 0 5 6
+0 1 -1 -2 6 7 8 -1 -6 -8 -11 11 left 6 11
+0 1 2 3 4 0 -1 7 10 11 0 -1 -4 -7 15 17 -1 -4 -7 -11 -15 -17 -19 left 4 7 11
+0 0 1 0 -3 3 4 -3 -4 -7 -8 8 11 12 13 -8 left 8 11 13
+0 0 -1 -3 left 
+0 1 2 3 4 5 7 9 10 11 -1 -3 12 14 17 -1 -4 -9 19 -1 -4 left 1 10 11 12 14 17 19
+0 2 3 4 6 7 -4 -6 -8 10 11 12 14 17 -6 -10 -11 -14 left 6 10 11 17
+0 0 -2 -3 -5 -6 -8 -9 -12 -13 -14 -16 3 14 17 18 left 0 3 14 17 18
+0 1 2 3 5 6 -1 7 -2 -3 -5 -6 -8 8 left 6 8
+0 1 -1 -2 -4 4 left 4
+0 1 2 3 -1 -2 -4 -5 -8 -9 -11 -12 -14 -16 -17 -20 4 5 8 -2 -8 11 16 17 20 left 20
+0 0 -1 -3 1 3 left 0 1 3
+0 2 3 -2 -3 -5 -6 -8 -9 -10 5 -3 left 3
+0 1 2 -1 -2 -5 -7 5 7 -1 -5 -7 left 1 5 7
+0 1 2 0 -1 -2 -3 -4 3 -3 left 3
+0 2 3 5 6 7 8 -3 -6 10 12 13 left 7 8 13
+0 1 2 3 -1 -2 -3 5 6 7 8 10 13 14 16 -5 -6 -8 -10 -14 -16 left 16
+0 1 0 -2 -4 2 -2 4 -4 left 
+0 1 0 -1 -4 4 left 4
+0 0 -2 2 -2 -4 -5 4 -4 -5 5 left 5
+0 1 2 0 3 4 5 7 8 9 11 12 -5 -7 -9 -11 left 7 12
+0 1 2 5 6 -2 -5 left 
+0 1 3 4 5 0 left 1 3 5
+0 1 2 3 5 0 -1 6 9 11 12 -1 -9 -11 -13 13 15 17 18 left 11 13 15 17 18
+0 1 2 4 -1 -2 -4 5 7 8 9 left 1 2 4 5 7 8
+0 0 -1 -4 1 5 6 9 10 11 -10 left 10
+0 1 2 4 -1 -4 -5 -8 5 left 1 4 5
+0 1 2 3 -1 4 5 -2 -4 -8 -10 8 10 -4 -8 -10 -13 -14 -17 13 14 18 19 20 -10 21 left 14 18 19 20 21
+0 1 2 5 6 8 11 13 15 16 18 19 20 -8 -15 -18 left 18
+0 -1 2 3 4 5 6 7 left 6 7
+0 1 2 3 4 0 6 7 -1 -2 -4 -7 -8 -9 -12 -13 8 9 13 14 -9 -13 -14 -17 -19 -21 -22 17 19 -17 -19 21 -21 left 21
+0 1 2 4 5 6 7 9 11 13 15 16 22 left 4 5 6 7 9 13 15 22
+0 1 2 4 5 6 8 9 10 left 4 5 8 9 10
+0 1 2 0 3 0 -2 -4 6 left 2 6
+0 0 -1 1 3 4 5 7 8 13 14 15 -3 -4 -7 -13 -15 -19 19 left 3 7 13 15 19
+0 1 -1 -4 -5 6 7 8 9 10 12 -8 -9 -12 -14 -19 -20 19 20 -8 left 8 12 19 20
+0 0 -2 -4 2 4 5 -2 -4 -7 -8 7 8 11 12 -7 -11 left 7 11
+0 1 2 3 5 6 7 8 9 10 12 -5 -7 -10 left 7 10
+0 2 3 5 6 7 10 left 6 7 10

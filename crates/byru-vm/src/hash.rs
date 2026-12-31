@@ -21,7 +21,7 @@ use super::{
 };
 use crate::callcache::NativePlan;
 use crate::class::{ARRAY_GUARD, Builtin, HASH_GUARD, STRING_GUARD, Visibility};
-use crate::heap::HandleScope;
+use crate::heap::{Handle, HandleScope};
 use crate::method::HashOp;
 use crate::shape::ShapeId;
 use crate::value::Value;
@@ -48,6 +48,45 @@ struct Parts {
     identity: bool,
     default: Value,
     default_is_proc: bool,
+}
+
+/// The slot that counts the iterations of a Hash that are under way, CRuby's
+/// `iter_lev`: nil when there is none. It is the VM's, so no reflection, copy
+/// or dump of a Hash can show it, and it is beside the instance variables, in
+/// room the cell has anyway.
+const SLOT_ITERATIONS: usize = SLOT_IVARS + 1;
+
+/// How many iterations of `hash` are under way.
+fn iterations(scope: &HandleScope<'_>, hash: Value) -> i64 {
+    scope
+        .slots_of::<{ SLOT_ITERATIONS + 1 }>(hash)
+        .and_then(|slots| slots[SLOT_ITERATIONS].as_fixnum())
+        .unwrap_or(0)
+}
+
+/// `Hash#__iterate__`: count an iteration that begins, and whether it was
+/// counted. A frozen Hash is not written, as in CRuby's `rb_hash_foreach`: it
+/// takes no key anyway, and other Ractors may be reading it.
+fn iterate(scope: &mut HandleScope<'_>, hash: Value) -> bool {
+    if scope.is_frozen_or_chilled_of(hash) {
+        return false;
+    }
+    set_iterations(scope, hash, iterations(scope, hash) + 1);
+    true
+}
+
+fn set_iterations(scope: &mut HandleScope<'_>, hash: Value, count: i64) {
+    let count = if count > 0 {
+        Value::fixnum(count).unwrap_or(Value::NIL)
+    } else {
+        Value::NIL
+    };
+    scope.set_slot_of(hash, SLOT_ITERATIONS, count);
+}
+
+/// `copy` has just been made of a Hash, whose iterations are not its own.
+pub(crate) fn not_iterated<'h>(scope: &mut HandleScope<'h>, copy: Handle<'h>) {
+    scope.set_slot(copy, SLOT_ITERATIONS, Value::NIL);
 }
 
 /// `None` for an object that does not keep its instance variables where a
@@ -501,7 +540,9 @@ fn position(at: usize) -> Value {
         .expect("a position in an Array is a fixnum")
 }
 
-/// `Hash#__append__`: file a pair `hash` has no key for. The code goes with
+/// `Hash#__append__`: file a pair `hash` has no key for, which every new key
+/// goes through, and which a Hash that is being iterated refuses: the
+/// iteration would go on into the pairs it adds. The code goes with
 /// the codes — a Hash with no pairs starts keeping them here — and into the
 /// table while that stays half empty; past that the table is dropped, for the
 /// next look-up to build one twice the size, which keeps a store amortised
@@ -513,6 +554,12 @@ fn append(
     value: Value,
     code: Value,
 ) -> Result<(), Error> {
+    if iterations(scope, hash) > 0 {
+        return Err(Error::raise(
+            "RuntimeError",
+            "can't add a new key into hash during iteration",
+        ));
+    }
     let mut nested = scope.nested();
     let scope = &mut nested;
     let hash_handle = scope.root(hash);
@@ -624,6 +671,8 @@ impl HashOp {
             HashOp::Set | HashOp::Seek => argc == 2,
             HashOp::Fetch => argc == 1 || argc == 2,
             HashOp::Walk => argc == 6,
+            HashOp::Iterate | HashOp::Iterated | HashOp::Iterating => argc == 0,
+            HashOp::Pair => argc == 3,
             HashOp::Table | HashOp::Append => false,
         }
     }
@@ -694,8 +743,35 @@ pub(super) fn light(
             Some(value)
         }
         (HashOp::Walk, args) => walk_from_ruby(scope, receiver, args),
+        (HashOp::Pair, &[walked, now, at]) => pair_at(scope, walked, now, at),
+        (op, []) => count_iteration(scope, op, receiver),
         _ => None,
     }
+}
+
+/// `Hash#__pair__(walked, now, at)`, a step of an iteration in one call: the
+/// end, a pair, or that the block has deleted one. The caller reads `now` from
+/// its instance variable, which costs it less than it would here.
+fn pair_at(scope: &HandleScope<'_>, walked: Value, now: Value, at: Value) -> Option<Value> {
+    if walked != now {
+        return Some(Value::FALSE);
+    }
+    let at = usize::try_from(at.as_fixnum()?).ok()?;
+    let pair = array_slice_of(scope, walked)?.get(at).copied();
+    Some(pair.unwrap_or(Value::NIL))
+}
+
+/// The three that keep the count of iterations, and none of the others.
+fn count_iteration(scope: &mut HandleScope<'_>, op: HashOp, hash: Value) -> Option<Value> {
+    Some(match op {
+        HashOp::Iterate => super::bool_value(iterate(scope, hash)),
+        HashOp::Iterated => {
+            set_iterations(scope, hash, iterations(scope, hash) - 1);
+            Value::NIL
+        }
+        HashOp::Iterating => super::bool_value(iterations(scope, hash) > 0),
+        _ => return None,
+    })
 }
 
 /// `Hash#__seek__(key, code)`: the key's position, nil when it is not there,
@@ -768,6 +844,8 @@ pub(super) fn call(
             append(scope, receiver, key, value, code)?;
             Some(value)
         }
+        (HashOp::Pair, &[walked, now, at]) => pair_at(scope, walked, now, at),
+        (op, []) => count_iteration(scope, op, receiver),
         _ => None,
     }
     .ok_or_else(not_a_hash)

@@ -748,6 +748,7 @@ impl<'h> HandleScope<'h> {
                 .class
                 .is_some_and(|id| scope.classes().reaches(id, hash))
             {
+                crate::interp::hash::not_iterated(scope, handle);
                 hashes.push(scope.get(handle));
             }
         }

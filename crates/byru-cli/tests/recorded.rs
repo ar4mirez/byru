@@ -264,6 +264,14 @@ fn hash_keys_are_found_as_ruby_finds_them() {
     prints_what_ruby_does_compiled("hash_keys");
 }
 
+/// What a Hash or a Set refuses while it is being iterated, which methods
+/// iterate, and that every way out of an iteration ends it (#131).
+#[test]
+fn an_iterated_hash_takes_no_new_key() {
+    prints_what_ruby_does("hash_iteration");
+    prints_what_ruby_does_compiled("hash_iteration");
+}
+
 /// `index`, `include?`, `split`, `sub` and the rest of a String's calls that
 /// answer where they stand, the ones beside them that do not, and `$~` after
 /// each (#131).
