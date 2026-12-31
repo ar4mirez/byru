@@ -165,6 +165,30 @@ p plain(Sub.new(" a ")), plain(" a "), Sub.new(" a ").strip!
 one = " a ".dup
 def one.strip = "one's own"
 p plain(one), plain(" b ")
+# What the bodies might ask, replaced one at a time: the first call at a site
+# asks what the later ones do.
+[
+  [String, %i[+@ b valid_encoding?]], [Integer, %i[& | << >>]], [Encoding, %i[ascii_compatible?]], [Hash, %i[[]]]
+].each do |owner, names|
+  names.each do |name|
+    kept = owner.instance_method(name)
+    watching = asked = false
+    site = eval("->(text, name) { [text.dump, text.dup.force_encoding(name)] }")
+    owner.define_method(name) do |*arguments|
+      asked = true if watching
+      kept.bind_call(self, *arguments)
+    end
+    seen = 4.times.map do
+      asked = false
+      watching = true
+      answer = site.call("a\u00e9\u{1f600}\n", "ascii-8bit")
+      watching = false
+      [text(answer), asked]
+    end
+    owner.define_method(name, kept)
+    puts "#{owner}##{name}: #{seen.uniq.inspect}"
+  end
+end
 class String
   alias old_lstrip lstrip
   alias old_rstrip rstrip

@@ -68,7 +68,10 @@ const OF_INTEGER: u32 = 1 << BinOp::Add as usize
     | 1 << BinOp::Gt as usize
     | 1 << BinOp::Ge as usize
     | guards(FIRST_OF_INTEGER, INTEGER_STEPS.len());
-const OF_STRING: u32 = 1 << BinOp::Eq as usize | guards(FIRST_OF_STRING, STRING_STEPS.len());
+/// `eql?` is what the Hash of encoding names asks for `force_encoding`.
+const OF_STRING: u32 = 1 << BinOp::Eq as usize
+    | 1 << super::hash::EQL_GUARD
+    | guards(FIRST_OF_STRING, STRING_STEPS.len());
 const OF_ARRAY: u32 = guards(FIRST_OF_ARRAY, ARRAY_STEPS.len());
 
 /// The steps, for [`super::watch_optimised`] to seal.

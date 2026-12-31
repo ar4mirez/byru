@@ -47,6 +47,7 @@ class Encoding
   def ascii_compatible?
     @__ascii_compatible__
   end
+  alias __ascii_compatible__ ascii_compatible?
 
   def dummy?
     @__dummy__
@@ -116,8 +117,8 @@ class Encoding
     # By name, ignoring case; an Encoding is itself. `internal` is the default
     # internal encoding, which may be nil.
     def find(name)
-      return name if name.is_a?(Encoding)
-      unless name.is_a?(String)
+      return name if Encoding === name
+      unless String === name
         unless name.respond_to?(:to_str)
           raise TypeError, "no implicit conversion of #{name.nil? ? 'nil' : name.class} into String"
         end
@@ -127,7 +128,7 @@ class Encoding
       return __locale__ if key == "LOCALE"
       return default_external if key == "EXTERNAL" || key == "FILESYSTEM"
       return default_internal if key == "INTERNAL"
-      found = __by_name__[key]
+      found = __by_name__.__aref__(key)
       return found unless found.nil?
       raise ArgumentError, "unknown encoding name - #{name}"
     end
@@ -137,8 +138,16 @@ class Encoding
     def __by_name__
       return @__by_name__ unless @__by_name__.nil?
       table = {}
-      LIST.each do |encoding|
-        encoding.__names_without_runtime__.each { |candidate| table[candidate.__ascii_upcase__] = encoding }
+      i = 0
+      while i < LIST.__size__
+        encoding = LIST.__aref__(i)
+        names = encoding.__names_without_runtime__
+        at = 0
+        while at < names.__size__
+          table[names.__aref__(at).__ascii_upcase__.__freeze__] = encoding
+          at += 1
+        end
+        i += 1
       end
       @__by_name__ = table
     end

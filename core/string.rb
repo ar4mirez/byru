@@ -639,7 +639,7 @@ class String
     raise ArgumentError, "empty string" if __empty__
     offsets = __char_offsets__
     char = __byteslice__(0, offsets[1])
-    raise ArgumentError, "invalid byte sequence in #{__encoding__.name}" unless char.valid_encoding?
+    raise ArgumentError, "invalid byte sequence in #{__encoding__.name}" unless char.__valid_encoding__
     case __encoding_index__
     when 1, 9, 95, 97, 101
       # UTF-8, and UTF8-MAC and the carriers' UTF8-DoCoMo, -KDDI and -SoftBank.
@@ -697,9 +697,9 @@ class String
   end
 
   def dump
-    out = +"\""
+    out = "\"".__copy__
     bytes = __bytes__
-    utf8 = __encoding__ == Encoding::UTF_8 && __valid_encoding__
+    utf8 = __encoding_index__ == 1 && __valid_encoding__
     i = 0
     while i < bytes.size
       byte = bytes[i]
@@ -721,8 +721,9 @@ class String
       i += 1
     end
     out << "\""
-    out << ".dup.force_encoding(\"#{__encoding__}\")" unless __encoding__.ascii_compatible?
-    out.__relabel__(__encoding__.ascii_compatible? ? __encoding__ : Encoding::US_ASCII)
+    ascii = __encoding__.__ascii_compatible__
+    out << ".dup.force_encoding(\"#{__encoding__}\")" unless ascii
+    out.__force_encoding__(ascii ? __encoding_index__ : 2)
   end
 
   # A character past ASCII is shown as itself only when the string is in the
