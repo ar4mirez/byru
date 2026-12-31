@@ -12,6 +12,8 @@ DATE_TIME = DateTime.new(1970, 1, 1)
 def show
   value = yield
   value.size > 60 ? "#{value.size} characters, #{value[0, 6].inspect} to #{value[-6, 6].inspect}" : value.inspect
+rescue SystemCallError => e
+  "#{e.class}: #{e.message.sub(e.class.new.message, "refused")}"
 rescue => e
   "#{e.class}: #{e.message}"
 end
