@@ -58,7 +58,7 @@ descriptor, and `access` asks by the effective ids for `File.readable?` and
 by the real ones for `readable_real?`.
 
 **What a path adds.** `File.fnmatch` is `dir.c`'s `fnmatch_helper`,
-`fnmatch` and `bracket` ported over characters, with `ruby_brace_expand`
+`fnmatch` and `bracket`, ported (`glob.rs`), with `ruby_brace_expand`
 for `FNM_EXTGLOB`. `File::Stat` gains its times, `<=>`, device numbers and
 the permission questions of `rb_stat_r` and friends. `File.utime`, `lutime`,
 `chown`, `truncate`, `link`, `mkfifo`, `split`, `identical?`, and the
