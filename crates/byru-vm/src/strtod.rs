@@ -320,18 +320,21 @@ mod tests {
     #[test]
     fn strict_wants_a_number_from_end_to_end() {
         for text in [
-            "", " ", ".", "1_", "_1", "1__0", "1e", "0x", "0x1p", "0x0_1", "1 2", "1\0",
+            "", " ", ".", "1_", "_1", "1__0", "1e", "0x", "0x1p", "1 2", "1\0",
         ] {
             assert_eq!(float(text), None, "{text:?}");
         }
-        for (text, value) in [
-            ("1.", 1.0),
-            (" .5 ", 0.5),
-            ("1_0.e5", 1e6),
-            ("-0x1.8p1", -3.0),
-        ] {
+        for (text, value) in [("1.", 1.0), (" .5 ", 0.5), ("1_0.e5", 1e6)] {
             assert_eq!(float(text), Some(value), "{text:?}");
         }
+    }
+
+    // Miri cannot call libm's `ldexp`, which scales a hexadecimal number.
+    #[test]
+    #[cfg_attr(miri, ignore)]
+    fn strict_reads_a_hexadecimal_number_from_end_to_end() {
+        assert_eq!(float("-0x1.8p1"), Some(-3.0));
+        assert_eq!(float("0x0_1"), None);
     }
 
     #[test]
