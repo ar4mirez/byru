@@ -378,9 +378,11 @@ pub enum Insn {
     /// body compiles to.
     Raise,
     /// Pops a class and peeks the exception beneath it; pushes whether the
-    /// exception is an instance of that class. A class with a `===` of its own
-    /// is sent it instead, and its answer is pushed as returned (#835): only
-    /// the `JumpIf` after this reads it, and only for truthiness.
+    /// exception is an instance of that class. A class with a `===` of its own,
+    /// or any class in program code once the program has replaced
+    /// `Module#===` (#131), is sent it instead, and its answer is pushed as
+    /// returned (#835): only the `JumpIf` after this reads it, and only for
+    /// truthiness.
     ///
     /// Peeks rather than pops the exception because the next clause has to try
     /// its own class against the same one, and the handler ends by either
