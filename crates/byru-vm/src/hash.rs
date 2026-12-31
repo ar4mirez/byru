@@ -243,7 +243,10 @@ fn walk(
         let held = codes[at];
         if held == code || same_code(scope, held, code) {
             let pair = *array_slice_of(scope, pairs)?.get(at)?;
-            let stored = *array_slice_of(scope, pair)?.first()?;
+            let stored = array_slice_of(scope, pair)?
+                .first()
+                .copied()
+                .unwrap_or(Value::NIL);
             if identity || stored == key {
                 return Some(Found::At(at));
             }
@@ -417,7 +420,7 @@ fn look(
         parts.table
     };
     let found = walk(
-        scope,
+        &mut scope.nested(),
         [parts.pairs, parts.hashes, index],
         parts.identity,
         key,
