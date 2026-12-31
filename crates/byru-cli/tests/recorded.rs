@@ -312,3 +312,13 @@ fn a_require_finds_the_file_ruby_does() {
     prints_what_ruby_does("require_search");
     prints_what_ruby_does_compiled("require_search");
 }
+
+/// What a program can see of the steps a load takes beside running the file:
+/// what `$LOADED_FEATURES` lists and when, a load that does not finish, one
+/// thread waiting for another, an autoload around it, and what `load`,
+/// `require_relative` and a `require` of the program's own answer.
+#[test]
+fn a_load_is_recorded_as_ruby_records_it() {
+    prints_what_ruby_does("load_bookkeeping");
+    prints_what_ruby_does_compiled("load_bookkeeping");
+}

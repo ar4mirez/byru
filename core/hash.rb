@@ -658,25 +658,9 @@ class Hash
       return yield(key) if block_given?
       return nil
     end
-    pairs = @__pairs__
-    hashes = @__hashes__
-    gone = pairs[at][1]
-    kept = []
-    codes = hashes.nil? ? nil : []
-    i = 0
-    while i < pairs.size
-      unless i == at
-        kept.push(pairs[i])
-        codes.push(hashes[i]) unless codes.nil?
-      end
-      i = i + 1
-    end
-    # The codes the remaining keys were stored under go with them: a key
+    # The codes the remaining keys were stored under stay with them: a key
     # mutated since it was stored stays where it was until `rehash`.
-    @__pairs__ = kept
-    @__hashes__ = codes
-    @__table__ = nil
-    gone
+    __cut__(at)
   end
 
   # A Hash is its own hash pattern subject (#165). The key list is ignored:

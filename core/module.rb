@@ -619,6 +619,8 @@ class Module
     settled = false
     __const_owners__(how, nesting).each do |owner|
       waited = owner.__autoloading_elsewhere__(name)
+      # Most of them hold no autoload of that name.
+      next if !waited && owner.__autoload_entry__(name).nil?
       path = owner.__autoload_due__(name)
       if path.nil?
         # Another thread was loading it, and that load may have defined it.
@@ -658,24 +660,10 @@ class Module
   # identity, as CRuby tells them: a program may define `hash` or `==` on a
   # module of its own, or undefine `equal?` and `ancestors`, and a constant's
   # lookup calls none of them. A module's own constants come before those of
-  # one prepended to it.
+  # one prepended to it. A `const_get` with a path, `:path`, goes no further
+  # than `A::B` does.
   def __const_owners__(how, nesting)
-    owners = case how
-             when :lexical
-               first = nesting.first || self
-               nesting + [first] + first.__ancestors__ + [Object] + Object.ancestors
-             when :top then [Object] + Object.ancestors
-             when :inherit
-               own = [self] + __ancestors__
-               Class === self ? own : own + [Object] + Object.ancestors
-             when :own then [self]
-             else
-               own = [self] + __ancestors__
-               Object.equal?(self) ? own : own.reject { |owner| Object.equal?(owner) }
-             end
-    seen = {}.compare_by_identity
-    owners.each { |owner| seen[owner] = true }
-    seen.keys
+    __reflect_const_owners__(self, how, nesting)
   end
   private :__const_owners__
   alias __ancestors__ ancestors

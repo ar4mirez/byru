@@ -1,0 +1,253 @@
+== plain
+-- a load that does not finish
+raises: [RuntimeError, "no"] 1 []
+raises: [RuntimeError, "no"] 2 []
+raises: true 3 ["/raises.rb"]
+raises: false 3 []
+throws: :thrown 1 []
+throws: true 2 ["/throws.rb"]
+throws: false 2 []
+exits: [SystemExit, "exit"] 1 []
+exits: true 2 ["/exits.rb"]
+exits: false 2 []
+syntax: SyntaxError []
+syntax, mended: true ["/broken.rb"]
+the inner one stays: [RuntimeError, "outer"] ["/inner.rb"]
+the inner one stays: true ["/outer.rb"]
+returns: true 9 ["/returns.rb"]
+killed: true ["/killed.rb"]
+interrupted: [ArgumentError, "stop"] []
+interrupted: true ["/interrupted.rb"]
+-- circular
+itself: true [false, false, false]
+itself: ["loading in progress, circular require considered harmful - /own.rb", "loading in progress, circular require considered harmful - /own.rb", "loading in progress, circular require considered harmful - /own.rb"] ["/own.rb"]
+round: true [false, 0, true, true]
+round: ["loading in progress, circular require considered harmful - /one.rb"] ["/three.rb", "/two.rb", "/one.rb"]
+load in require: true [0, 1, 2, false, false, false] ["/again.rb"]
+-- $LOADED_FEATURES during a load
+pushed: true false false ["/made/up.rb", "madeup.rb", "/pushes.rb"]
+removed: true true true ["/removes.rb", "/beside.rb"]
+cleared: true ["/clears.rb"]
+put back: false false ["/clears.rb"]
+swapped: true "/swaps.rb" false false
+itself: true false 2
+frozen: true #<Encoding:UTF-8>
+one name twice: true true false false [:a, :b] ["/a/same.rb", "/b/same.rb"]
+a third: true false [:a, :b, :c] ["/same.rb"]
+one gone: false true false [:a, :b, :c, :b]
+names: true false true false LoadError [:hidden, :dots] ["/.hidden.rb", "/two.dots.rb"]
+-- symlinks
+first: true ["/real/near.rb", "/linked/lib.rb"]
+others: false false false false []
+ran: ["/linked/lib.rb", "/real/near.rb"]
+removed: true false ["/linked/lib.rb", "/real/near.rb", "/alias.rb"] ["/alias.rb"]
+itself by another name: true [false, true] ["/loop.rb", "/moving/x.rb"]
+-- require_relative
+from: true
+  "/rel/x.rb"
+  "/rel"
+  ["../x", true]
+  ["./../x.rb", false]
+  ["..//x", false]
+  ["deep/../x", false]
+  ["/../rel/x", false]
+  :z
+  ["z", true]
+  ["./z", false]
+  ["z.rb", false]
+  ["./nowhere", [LoadError, "cannot load such file -- /nowhere", ["/nowhere", #<Encoding:UTF-8>]]]
+  ["", [LoadError, "cannot load such file -- /rel/deep", ["/rel/deep", #<Encoding:UTF-8>]]]
+  [".", [LoadError, "cannot load such file -- /rel/deep", ["/rel/deep", #<Encoding:UTF-8>]]]
+  ["..", [LoadError, "cannot load such file -- /rel", ["/rel", #<Encoding:UTF-8>]]]
+  ["nope", [LoadError, "cannot load such file -- /rel/deep/nope", ["/rel/deep/nope", #<Encoding:UTF-8>]]]
+  ["../", [LoadError, "cannot load such file -- /rel", ["/rel", #<Encoding:UTF-8>]]]
+  :tilde
+  ["~z", true]
+  ["z/", false]
+  :space
+  ["a b", true]
+  false
+  [TypeError, "no implicit conversion of nil into String", false]
+  [ArgumentError, "path name contains null byte", false]
+  [Encoding::CompatibilityError, "path name must be ASCII-compatible (UTF-16LE): \"z\"", false]
+  false
+  [LoadError, "cannot infer basepath", nil]
+  false
+  [false]
+  false
+  false
+added: ["/rel/x.rb", "/rel/deep/z.rb", "/rel/deep/~z.rb", "/rel/deep/a b.rb", "/rel/deep/y.rb"]
+-- autoload
+before: "au/plain" true [:Plain]
+reference: 1 [[nil, false, [:Plain]], [nil, true, 1]] ["/au/plain.rb"] nil [:Plain]
+required: true [[nil, false], [nil, 2]] nil 2 ["/au/required.rb"]
+missing: NameError [:ran] nil false [:Plain, :Required]
+missing: NameError [:ran] nil false [:Plain, :Required]
+removed: NameError nil ["/au/missing.rb", "/au/removed.rb"]
+fails: [RuntimeError, "fails"] "au/fails" true []
+fails: 4 nil 2 ["/au/fails.rb"]
+nested: Space::Nest [nil, nil, Space::Nest::Egg] ["/au/nest/egg.rb", "/au/nest.rb"]
+two of one file: 6 nil 5 ["/au/pair.rb"]
+many: [7, 3, 39, 0, 21] 35 ["/au/many7.rb", "/au/many3.rb", "/au/many39.rb", "/au/many0.rb", "/au/many21.rb"]
+the rest: 780 0 35
+registered by its own file: true [nil] 7 nil ["/au/late.rb"]
+reopened: :hi :ho ["/au/klass.rb"]
+named Dot: true ["dot.so"] "" 1 ["/dot.rb"]
+named Bc: true [nil] "" 1 ["/b.c.rb"]
+named Abs: true [nil] "" 1 ["/au/abs.rb"]
+named Odd: true ["/au/./odd"] "" 1 ["/au/odd.rb"]
+named Rel: true [nil] "" 1 ["/rel.rb"]
+named Twice: true ["au//twice"] "" 1 ["/au/twice.rb"]
+an odd entry is asked: [2, 3, 2, 1, 0] ["/odd25.rb", "/odd05.rb", "/odd15.rb"]
+inner: [NameError, :mix, :pre, :own, :top] ["/au/w_mix.rb", "/au/w_pre.rb", "/au/w_own.rb", "/au/w_top.rb"]
+own: [NameError, NameError, NameError, :own, NameError] []
+path: [NameError, :mix, :pre, :own, NameError] []
+scoped: [NameError, :mix, :pre, :own, NameError] []
+lexical: [:lex, :mix, :pre, :own, :top] ["/au/w_lex.rb"]
+-- load
+load: true true true [["main", 0], ["main", 0]] []
+wrapped: true false true [:Within] [:within] [["main", 0], ["main", 0], ["main", 1], ["main", 1]] []
+none: [LoadError, "cannot load such file -- nothing.rb"] [LoadError, "cannot load such file -- loaded"]
+raises: [RuntimeError, "bad"] []
+raises: [RuntimeError, "bad"] []
+then required: true ["/loaded.rb"]
+-- require redefined
+through it: true false [:a, :b, ["over/b", true, "/over/b.rb", 1], :c, ["over/a", true, "/over/a.rb", 3], ["over/a", false, "/over/a.rb", 0]] ["/over/b.rb", "/over/c.rb", "/over/a.rb"]
+autoload: 1 [:d, ["over/d", true, "/over/d.rb", 1]] ["/over/d.rb"]
+-- a Fiber in a load
+yielded: :middle true ["/meanwhile.rb"]
+finished: true false [:start, :meanwhile, :end] ["/fib.rb"]
+-- threads
+all wait: true [false, false] 1 [] ["/slow.rb"]
+the first fails: [RuntimeError, "first"] [false, true] 2 [] ["/slow.rb"]
+each its own: [true, true, true, true] [0, 1, 2, 3] ["/free0.rb", "/free1.rb", "/free2.rb", "/free3.rb"]
+== déjà
+-- a load that does not finish
+raises: [RuntimeError, "no"] 1 []
+raises: [RuntimeError, "no"] 2 []
+raises: true 3 ["/raises.rb"]
+raises: false 3 []
+throws: :thrown 1 []
+throws: true 2 ["/throws.rb"]
+throws: false 2 []
+exits: [SystemExit, "exit"] 1 []
+exits: true 2 ["/exits.rb"]
+exits: false 2 []
+syntax: SyntaxError []
+syntax, mended: true ["/broken.rb"]
+the inner one stays: [RuntimeError, "outer"] ["/inner.rb"]
+the inner one stays: true ["/outer.rb"]
+returns: true 9 ["/returns.rb"]
+killed: true ["/killed.rb"]
+interrupted: [ArgumentError, "stop"] []
+interrupted: true ["/interrupted.rb"]
+-- circular
+itself: true [false, false, false]
+itself: nil ["/own.rb"]
+round: true [false, 4, true, true]
+round: nil ["/three.rb", "/two.rb", "/one.rb"]
+load in require: true [0, 1, 2, false, false, false] ["/again.rb"]
+-- $LOADED_FEATURES during a load
+pushed: true false false ["/pushes.rb"]
+removed: true true true ["/removes.rb", "/beside.rb"]
+cleared: true ["/clears.rb"]
+put back: false false ["/clears.rb"]
+swapped: true "/swaps.rb" false false
+itself: true false 4
+frozen: true #<Encoding:UTF-8>
+one name twice: true true false false [:a, :b] ["/a/same.rb", "/b/same.rb"]
+a third: true false [:a, :b, :c] ["/same.rb"]
+one gone: false true false [:a, :b, :c, :b]
+names: true false true false LoadError [:hidden, :dots] ["/.hidden.rb", "/two.dots.rb"]
+-- symlinks
+first: true ["/real/near.rb", "/linked/lib.rb"]
+others: false false false false []
+ran: ["/linked/lib.rb", "/real/near.rb"]
+removed: true false ["/linked/lib.rb", "/real/near.rb", "/alias.rb"] ["/alias.rb"]
+itself by another name: true [false, true] ["/loop.rb", "/moving/x.rb"]
+-- require_relative
+from: true
+  "/rel/x.rb"
+  "/rel"
+  ["../x", true]
+  ["./../x.rb", false]
+  ["..//x", false]
+  ["deep/../x", false]
+  ["/../rel/x", false]
+  :z
+  ["z", true]
+  ["./z", false]
+  ["z.rb", false]
+  ["./nowhere", [LoadError, "cannot load such file -- /nowhere", ["/nowhere", #<Encoding:UTF-8>]]]
+  ["", [LoadError, "cannot load such file -- /rel/deep", ["/rel/deep", #<Encoding:UTF-8>]]]
+  [".", [LoadError, "cannot load such file -- /rel/deep", ["/rel/deep", #<Encoding:UTF-8>]]]
+  ["..", [LoadError, "cannot load such file -- /rel", ["/rel", #<Encoding:UTF-8>]]]
+  ["nope", [LoadError, "cannot load such file -- /rel/deep/nope", ["/rel/deep/nope", #<Encoding:UTF-8>]]]
+  ["../", [LoadError, "cannot load such file -- /rel", ["/rel", #<Encoding:UTF-8>]]]
+  :tilde
+  ["~z", true]
+  ["z/", false]
+  :space
+  ["a b", true]
+  false
+  [TypeError, "no implicit conversion of nil into String", false]
+  [ArgumentError, "path name contains null byte", false]
+  [Encoding::CompatibilityError, "path name must be ASCII-compatible (UTF-16LE): \"z\"", false]
+  false
+  [LoadError, "cannot infer basepath", nil]
+  false
+  [false]
+  false
+  false
+added: ["/rel/x.rb", "/rel/deep/z.rb", "/rel/deep/~z.rb", "/rel/deep/a b.rb", "/rel/deep/y.rb"]
+-- autoload
+before: "au/plain" true [:Plain]
+reference: 1 [[nil, false, [:Plain]], [nil, true, 1]] ["/au/plain.rb"] nil [:Plain]
+required: true [[nil, false], [nil, 2]] nil 2 ["/au/required.rb"]
+missing: NameError [:ran] nil false [:Plain, :Required]
+missing: NameError [:ran] nil false [:Plain, :Required]
+removed: NameError nil ["/au/missing.rb", "/au/removed.rb"]
+fails: [RuntimeError, "fails"] "au/fails" true []
+fails: 4 nil 2 ["/au/fails.rb"]
+nested: Space::Nest [nil, nil, Space::Nest::Egg] ["/au/nest/egg.rb", "/au/nest.rb"]
+two of one file: 6 nil 5 ["/au/pair.rb"]
+many: [7, 3, 39, 0, 21] 35 ["/au/many7.rb", "/au/many3.rb", "/au/many39.rb", "/au/many0.rb", "/au/many21.rb"]
+the rest: 780 0 35
+registered by its own file: true [nil] 7 nil ["/au/late.rb"]
+reopened: :hi :ho ["/au/klass.rb"]
+named Dot: true ["dot.so"] "" 1 ["/dot.rb"]
+named Bc: true [nil] "" 1 ["/b.c.rb"]
+named Abs: true [nil] "" 1 ["/au/abs.rb"]
+named Odd: true ["/au/./odd"] "" 1 ["/au/odd.rb"]
+named Rel: true [nil] "" 1 ["/rel.rb"]
+named Twice: true ["au//twice"] "" 1 ["/au/twice.rb"]
+an odd entry is asked: [2, 3, 2, 1, 0] ["/odd26.rb", "/odd06.rb", "/odd16.rb"]
+inner: [NameError, :mix, :pre, :own, :top] ["/au/w_mix.rb", "/au/w_pre.rb", "/au/w_own.rb", "/au/w_top.rb"]
+own: [NameError, NameError, NameError, :own, NameError] []
+path: [NameError, :mix, :pre, :own, NameError] []
+scoped: [NameError, :mix, :pre, :own, NameError] []
+lexical: [:lex, :mix, :pre, :own, :top] ["/au/w_lex.rb"]
+-- load
+load: true true true [["main", 0], ["main", 0]] []
+wrapped: true false true [:Within] [:within] [["main", 0], ["main", 0], ["main", 1], ["main", 1]] []
+none: [LoadError, "cannot load such file -- nothing.rb"] [LoadError, "cannot load such file -- loaded"]
+raises: [RuntimeError, "bad"] []
+raises: [RuntimeError, "bad"] []
+then required: true ["/loaded.rb"]
+-- require redefined
+through it: true false [:a, :b, ["over/b", true, "/over/b.rb", 1], :c, ["over/a", true, "/over/a.rb", 3], ["over/a", false, "/over/a.rb", 0]] ["/over/b.rb", "/over/c.rb", "/over/a.rb"]
+autoload: 1 [:d, ["over/d", true, "/over/d.rb", 1]] ["/over/d.rb"]
+-- a Fiber in a load
+yielded: :middle true ["/meanwhile.rb"]
+finished: true false [:start, :meanwhile, :end] ["/fib.rb"]
+-- threads
+all wait: true [false, false] 1 [] ["/slow.rb"]
+the first fails: [RuntimeError, "first"] [false, true] 2 [] ["/slow.rb"]
+each its own: [true, true, true, true] [0, 1, 2, 3] ["/free0.rb", "/free1.rb", "/free2.rb", "/free3.rb"]
+-- core methods redefined
+Array#size: true []
+Hash#[]=: true []
+Binding#source_location: true []
+-- a frozen list
+frozen in the load: [RuntimeError, "$LOADED_FEATURES is frozen; cannot append feature"] [:last] false
+and again: [RuntimeError, "$LOADED_FEATURES is frozen; cannot append feature"] [:last, :last]

@@ -1,4 +1,5 @@
-//! `require`'s search for a plain name, in one step (#131).
+//! `require`'s search for a plain name, in one step, and the steps it takes
+//! around the file it found (#131).
 //!
 //! `core/load.rb` says what `require` looks for, for every name and every load
 //! path there is. Nearly every call has a plain name, `foo/bar` or
@@ -6,7 +7,8 @@
 //! whole search is here: `$LOADED_FEATURES` by its index, the files still
 //! loading, then the load path and the disk ([`call`]). It declines anything
 //! else before it has changed a thing, and `core/load.rb` goes on as if it had
-//! not been asked.
+//! not been asked. So do the others: [`take`] before the file runs, [`record`]
+//! once it has, [`relative`] for `require_relative`.
 //!
 //! Nothing is kept here. The lists are the ones `core/load.rb` keeps, handed
 //! over at each call, and a call first checks that they are still of
@@ -19,7 +21,8 @@
 use std::os::unix::ffi::{OsStrExt as _, OsStringExt as _};
 
 use super::{
-    HeapKind, array_elements_of, hash, heap_kind, is_string, new_array, string_bytes_in, symbol,
+    HeapKind, array_elements_of, array_push, hash, heap_kind, is_string, new_array,
+    string_bytes_in, symbol,
 };
 use crate::class::Builtin;
 use crate::heap::HandleScope;
@@ -107,6 +110,13 @@ pub(super) fn call(scope: &mut HandleScope<'_>, op: FeatureOp, args: &[Value]) -
         FeatureOp::Plain => plain_feature(&mut nested, args),
         FeatureOp::Walk => walk_from_ruby(&mut nested, args),
         FeatureOp::Directory => directory(&mut nested, args),
+        FeatureOp::Request => request(&mut nested, args),
+        FeatureOp::Relative => relative(&mut nested, args),
+        FeatureOp::Take => take(&mut nested, args),
+        FeatureOp::Record => record(&mut nested, args),
+        FeatureOp::Names => {
+            return names(&mut nested, args).map_or(Value::NIL, super::bool_value);
+        }
     };
     answer.unwrap_or(Value::FALSE)
 }
@@ -273,6 +283,205 @@ fn directory(scope: &mut HandleScope<'_>, args: &[Value]) -> Option<Value> {
     };
     real.is_ascii()
         .then(|| string_bytes_in(scope, Builtin::String.id(), &real, encoding))
+}
+
+/// `Kernel.__plain_request__?(name)`: a String `File.__path__` answers as it
+/// is, and `core/load.rb`'s `__builtin_feature__` not at all.
+fn request(scope: &mut HandleScope<'_>, args: &[Value]) -> Option<Value> {
+    let &[name] = args else {
+        return None;
+    };
+    let name = String::from_utf8(text(scope, name)?.0.to_vec()).ok()?;
+    let stem = name
+        .strip_suffix(".so")
+        .or_else(|| name.strip_suffix(".rb"))
+        .unwrap_or(&name);
+    let own = matches!(stem, "rbconfig" | "rbconfig/sizeof" | "io/wait")
+        || scope.library(&name).is_some()
+        || scope.library(stem).is_some();
+    (!own && !name.contains('\0')).then_some(Value::TRUE)
+}
+
+/// `Kernel.__plain_relative__(name, file)`: `name` beside the real path of
+/// `file`, with its `.` and `..` resolved, for ASCII names and paths.
+fn relative(scope: &mut HandleScope<'_>, args: &[Value]) -> Option<Value> {
+    let &[name, file] = args else {
+        return None;
+    };
+    let name = text(scope, name)?.0.to_vec();
+    let (file, _) = text(scope, file)?;
+    if !name.is_ascii() || name.contains(&0) || name.first() == Some(&b'/') {
+        return None;
+    }
+    // An `eval` with no file of its own is beside nothing, which Ruby raises.
+    if !file.is_ascii() || file.starts_with(b"(eval at ") {
+        return None;
+    }
+    let real = std::fs::canonicalize(std::ffi::OsStr::from_bytes(file)).ok()?;
+    let mut path = real.into_os_string().into_vec();
+    if !path.is_ascii() {
+        return None;
+    }
+    // Up to the last separator and without it, so nothing for the root.
+    let up = |path: &mut Vec<u8>| path.truncate(path.iter().rposition(|&b| b == b'/').unwrap_or(0));
+    up(&mut path);
+    for part in name.split(|&b| b == b'/') {
+        match part {
+            b"" | b"." => {}
+            b".." => up(&mut path),
+            part => {
+                path.push(b'/');
+                path.extend_from_slice(part);
+            }
+        }
+    }
+    if path.is_empty() {
+        path.push(b'/');
+    }
+    Some(string_bytes_in(
+        scope,
+        Builtin::String.id(),
+        &path,
+        strings::UTF_8,
+    ))
+}
+
+/// `Kernel.__take_file__`: what `require` does between finding a file and
+/// running it, for an absolute ASCII path whose realpath is ASCII too.
+fn take(scope: &mut HandleScope<'_>, args: &[Value]) -> Option<Value> {
+    let &[path, thread, features, known, realpaths, others, loaders] = args else {
+        return None;
+    };
+    if !same_elements(scope, features, known) {
+        return None;
+    }
+    let bytes = text(scope, path)?.0.to_vec();
+    if bytes.first() != Some(&b'/') || !bytes.is_ascii() {
+        return None;
+    }
+    let real = match hash::fetch(scope, realpaths, path)? {
+        Some(real) => real,
+        None => match std::fs::canonicalize(std::ffi::OsStr::from_bytes(&bytes)) {
+            Ok(real) => {
+                let real = real.into_os_string().into_vec();
+                if !real.is_ascii() {
+                    return None;
+                }
+                if real == bytes {
+                    path
+                } else {
+                    let id = Builtin::String.id();
+                    string_bytes_in(scope, id, &real, strings::UTF_8)
+                }
+            }
+            Err(_) => path,
+        },
+    };
+    let held = scope.root(real);
+    if hash::fetch(scope, others, real)?.is_some() {
+        return Some(Value::NIL);
+    }
+    // An entry of the list that is its own realpath.
+    if let Some(entry) = hash::fetch(scope, realpaths, real)?
+        && same_text(scope, entry, real)?
+    {
+        return Some(Value::NIL);
+    }
+    let last = &bytes[bytes
+        .iter()
+        .rposition(|&b| b == b'/')
+        .map_or(0, |at| at + 1)..];
+    let key = &last[..last.iter().rposition(|&b| b == b'.').unwrap_or(last.len())];
+    let key = string_bytes_in(scope, Builtin::String.id(), key, BINARY);
+    scope.root(key);
+    let real = scope.get(held);
+    let answer = new_array(scope, &[real, key]);
+    scope.root(answer);
+    // Last, so that all before it can still be left to Ruby.
+    hash::add(scope, loaders, path, thread)?;
+    Some(answer)
+}
+
+/// `Kernel.__names_file__?`: one entry of `core/load.rb`'s
+/// `__autoloads_naming__`, for a plain name that says Ruby or nothing.
+fn names(scope: &mut HandleScope<'_>, args: &[Value]) -> Option<bool> {
+    let &[name, path, load_path] = args else {
+        return None;
+    };
+    let (bytes, encoding) = text(scope, name)?;
+    let ruby = match extension(bytes) {
+        None => false,
+        Some(b".rb") => true,
+        Some(_) => return None,
+    };
+    let name = Name {
+        bytes: plain(bytes).then(|| bytes.to_vec())?,
+        encoding,
+        ruby,
+    };
+    if name.bytes[0] != b'/' {
+        return Some(under_load_path(scope, path, &name, load_path)?.is_some());
+    }
+    let (path, encoding) = text(scope, path)?;
+    let dot = dot_of(path)?;
+    if ruby && &path[dot..] != b".rb" {
+        return Some(false);
+    }
+    equal((&path[..dot], encoding), (name.base(), name.encoding))
+}
+
+/// `Kernel.__record_file__`: `core/load.rb`'s `__provide_feature__` with the
+/// lists up to date.
+fn record(scope: &mut HandleScope<'_>, args: &[Value]) -> Option<Value> {
+    let &[path, real, key, features, known, index, realpaths, others] = args else {
+        return None;
+    };
+    if scope.is_frozen_or_chilled_of(features)
+        || !same_elements(scope, features, known)
+        || !is_string(scope, path)
+    {
+        return None;
+    }
+    // Everything that can be left to Ruby is asked before anything changes.
+    let own = same_text(scope, real, path)?;
+    let listed = hash::fetch(scope, realpaths, path)?.is_some();
+    let under = hash::fetch(scope, index, key)?;
+    let apart = !own && hash::fetch(scope, others, real)?.is_none();
+    if listed {
+        return None;
+    }
+    for held in [path, real, key] {
+        let held = scope.root(held);
+        scope.freeze(held);
+    }
+    match under {
+        None => hash::add(scope, index, key, path)?,
+        Some(under) if is_string(scope, under) => {
+            let both = new_array(scope, &[under, path]);
+            scope.root(both);
+            hash::replace(scope, index, key, both)?;
+        }
+        Some(under) => push(scope, under, path),
+    }
+    hash::add(scope, realpaths, path, if own { path } else { real })?;
+    if apart {
+        hash::add(scope, others, real, Value::TRUE)?;
+    }
+    push(scope, known, path);
+    push(scope, features, path);
+    Some(Value::TRUE)
+}
+
+/// [`equal`] of two Strings.
+fn same_text(scope: &mut HandleScope<'_>, one: Value, other: Value) -> Option<bool> {
+    let (bytes, encoding) = text(scope, one)?;
+    let bytes = bytes.to_vec();
+    equal((&bytes, encoding), text(scope, other)?)
+}
+
+fn push(scope: &mut HandleScope<'_>, array: Value, value: Value) {
+    let array = scope.root(array);
+    array_push(scope, array, value);
 }
 
 /// Whether two Arrays hold the very same objects.

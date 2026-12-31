@@ -150,3 +150,30 @@ random = Random.new(7)
   end
   puts "#{seen.join(" ")} left #{hash.keys.join(" ")}"
 end
+
+# A key taken out: the others stay in order and are found, a Hash of any size
+# and one that is being iterated.
+puts "-- delete"
+big = {}
+40.times { |i| big["k#{i}"] = i }
+20.times { |i| big.delete("k#{i * 2}") }
+p big.size, big["k1"], big["k2"], big.delete("k39"), big.key?("k39"), big.delete("k39"), big.to_a.last
+seen = []
+going = { a: 1, b: 2, c: 3, d: 4 }
+going.each do |key, _|
+  seen << key
+  going.delete(key)
+  going.delete(:c)
+end
+p seen, going
+moved = [1]
+held = { moved => 1, 2 => 2 }
+moved << 2
+p held.delete(moved), held.delete([1]), held.delete(2), held.size
+held.rehash
+p held.delete(moved), held
+# What an iteration was handed is the program's to change.
+cut = { a: 1, b: 2, c: 3 }
+cut.each_pair { |pair| pair.pop if pair[0] == :b }
+cut.delete(:b)
+p cut

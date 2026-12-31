@@ -1310,6 +1310,9 @@ pub enum BindingOp {
     /// `Kernel#binding`: the caller's frame. With `caller`, the frame below
     /// it — what `Kernel#eval`, written in Ruby, was called from.
     Capture { caller: bool },
+    /// `Kernel.__caller_file__`: the file of the frame `Capture` takes for the
+    /// caller, without making a `Binding` of it.
+    CallerFile,
     /// `Binding#__eval__(source, file, line)`: compile against the binding's
     /// locals and run in a frame inside its environment.
     Eval,
@@ -1440,6 +1443,9 @@ pub enum ReflectOp {
     /// value to its caller, which in a non-main Ractor is the program's read
     /// when the program called it (#117).
     ConstLookup,
+    /// `__reflect_const_owners__(module, how, nesting)`: the modules a constant
+    /// reference looks in, in order, each once.
+    ConstOwners,
     /// `(mod, name, value)` → value, naming an anonymous module it holds.
     ConstSet,
     /// `(mod, name, inherit)` → `[path, line]` where the constant `ConstLookup`
@@ -2034,6 +2040,9 @@ pub enum HashOp {
     /// come to, nil past the last, and false when the Hash's pairs are `now`
     /// others.
     Pair,
+    /// `Hash#__cut__(at)`: the Hash without the pair at that position, whose
+    /// value it answers.
+    Cut,
 }
 
 /// What `core/load.rb` asks of `feature.rs`. Each answers `false` for what it
@@ -2055,6 +2064,26 @@ pub enum FeatureOp {
     /// `Kernel.__plain_directory__(entry)`: a load path entry resolved through
     /// its symlinks.
     Directory,
+    /// `Kernel.__plain_request__?(name)`: whether `name` is a String `require`
+    /// takes as it is and searches for, being nothing Byru provides itself.
+    Request,
+    /// `Kernel.__plain_relative__(name, file)`: the path `require_relative`
+    /// requires for `name` in `file`.
+    Relative,
+    /// `Kernel.__take_file__(path, thread, features, known, realpaths, others,
+    /// loaders)`: record `thread` as the one loading the file `path`, and
+    /// answer `[realpath, key]`, or nil for a file `features` has by another
+    /// name. The lists are [`FeatureOp::Plain`]'s, and `others` the realpaths
+    /// that are not an entry's own name.
+    Take,
+    /// `Kernel.__record_file__(path, real, key, features, known, index,
+    /// realpaths, others)`: put a file that has loaded at the end of
+    /// `features`, and in what is kept beside it. Answers true.
+    Record,
+    /// `Kernel.__names_file__?(name, path, load_path)`: whether `require` of
+    /// `name` means the file `path` by the expanded load path `load_path`,
+    /// which only a relative name needs, or nil for what is left to Ruby.
+    Names,
 }
 
 #[cfg(test)]
