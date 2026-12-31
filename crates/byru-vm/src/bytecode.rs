@@ -870,7 +870,7 @@ pub enum Literal {
     /// `FrozenStr` is one.
     ChilledStr(Box<[u8]>, u8),
     /// A regexp literal: the pattern as written, plus the flags it carries —
-    /// [`Insn::NewRegexp`]'s operand, encoding bits and all.
+    /// [`Insn::NewRegexp`]'s first operand, encoding bits and all.
     ///
     /// Held as source rather than as a compiled pattern because an `Iseq`
     /// outlives any one heap, and the compiled form lives in the heap's own
