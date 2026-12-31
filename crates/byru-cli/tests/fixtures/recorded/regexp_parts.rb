@@ -65,3 +65,13 @@ puts answer { A.match?("é") }
   end
 end
 p Regexp.new("b", 48).match?("b\xff".b), Regexp.new("b", A.options | 32).match?("b\xff".b)
+# Each part is read under the literal's own `x`, where a comment's escapes are
+# not. ruby ends a message with the pattern's modifiers, left out here.
+users = 'a # C:\users'; hex = 'a # \x'; control = '\d+ # up to \c'
+property = "a # \\p{L}\n"; byte = "a # \\xff\n".b; on = "(?x)a"
+{
+  "users x" => -> { /#{users}/x }, "hex x" => -> { /#{hex}/x }, "control x" => -> { /#{control}/x },
+  "hex xn" => -> { /#{hex}/xn }, "hex xo" => -> { /#{hex}/xo }, "property, binary x" => -> { /#{property}#{/\xff/n}/x }, "byte é x" => -> { /#{byte}é/x },
+  "users" => -> { /#{users}/ }, "hex" => -> { /#{hex}/ }, "byte é" => -> { /#{byte}é/ },
+  "(?-x:hex) x" => -> { /(?-x:#{hex})/x }, "on, hex" => -> { /#{on}#{hex}/ },
+}.each { |name, block| puts "#{name}: #{answer(&block).sub(%r{/[mixn]+"\z}, '/"')}" }

@@ -1345,3 +1345,15 @@ new(x, 48) EUC-JP "\xA4\xA2": RegexpError: "/.../n has a non escaped non ASCII c
 new(x, 48) EUC-JP "\xC3\xA9": RegexpError: "/.../n has a non escaped non ASCII character in non ASCII-8BIT script: /\\x{C3A9}/"
 true
 true
+users x: US-ASCII fixed=false options=2 "a # C:\\users"
+hex x: US-ASCII fixed=false options=2 "a # \\x"
+control x: US-ASCII fixed=false options=2 "\\d+ # up to \\c"
+hex xn: US-ASCII fixed=false options=34 "a # \\x"
+hex xo: US-ASCII fixed=false options=2 "a # \\x"
+property, binary x: ASCII-8BIT fixed=true options=18 "a # \\p{L}\n(?-mix:\\xff)"
+byte é x: UTF-8 fixed=true options=18 "a # \\xff\n\xC3\xA9"
+users: ArgumentError: "invalid Unicode escape"
+hex: ArgumentError: "invalid hex escape"
+byte é: RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and UTF-8"
+(?-x:hex) x: RegexpError: "invalid hex escape: /(?-x:a # \\x)/"
+on, hex: ArgumentError: "invalid hex escape"

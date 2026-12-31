@@ -721,7 +721,8 @@ a fresh frozen `Regexp` each time — which is what Ruby does, measured. The par
 are not concatenated as Strings, since an ASCII String forgets the encoding its
 escapes were written for: `[\xC2-\xDF]` from a `/n` regexp is ASCII, and is only
 a pattern in BINARY. `NewRegexp` takes them all from the stack, and
-`regexp::part_encoding` reads each alone, as CRuby's `rb_reg_preprocess` does. A
+`regexp::part_encoding` reads each alone, as CRuby's `rb_reg_preprocess` does,
+under the literal's own `x`: an escape in a `#` comment there is not read. A
 part that names a character past ASCII, escaped or not, or has a `\p{}`, fixes
 the pattern to its encoding, and two that disagree are a `RegexpError`. `/o` is
 the exception: it interpolates once and caches the

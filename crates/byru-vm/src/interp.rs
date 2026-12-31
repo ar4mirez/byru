@@ -25077,6 +25077,7 @@ fn regexp_interpolated(
     use crate::regexp::{FIXEDENCODING, LITERAL_ENCODING_SHIFT, NOENCODING};
     use crate::strings::BINARY;
     let binary = options & NOENCODING != 0;
+    let extended = options & byru_regex::Flags::EXTENDED != 0;
     let mut source = Vec::new();
     let mut joined = None;
     let mut fixed: Option<u8> = None;
@@ -25102,7 +25103,7 @@ fn regexp_interpolated(
             }
             read_as = BINARY;
         }
-        if let Some(own) = crate::regexp::part_encoding(&bytes, read_as, false)
+        if let Some(own) = crate::regexp::part_encoding(&bytes, read_as, extended)
             .map_err(|message| Error::raise("ArgumentError", message))?
         {
             let first = *fixed.get_or_insert(own);

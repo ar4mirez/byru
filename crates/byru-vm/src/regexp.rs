@@ -279,8 +279,9 @@ pub const fn match_shape() -> (Payload, u32) {
 /// The encoding a regexp source, or one part of an interpolated literal, fixes
 /// the pattern to, if it names a character past ASCII, or the message CRuby
 /// refuses it with: its `rb_reg_preprocess`, step for step. An interpolated
-/// literal's parts are each read alone, without the literal's own `x`, before
-/// the whole they join to is. Measured on ruby 4.0.10.
+/// literal's parts are each read alone, before the whole they join to is, and
+/// each starts `extended` as the literal's own `x` says, whatever the part
+/// before it switched. Measured on ruby 4.0.10.
 ///
 /// A raw character fixes the part's own encoding, and so does an escaped
 /// byte past ASCII or a `\p{}`, where neither a `\u` before it nor another
