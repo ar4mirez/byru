@@ -408,9 +408,9 @@ fn split(scope: &mut HandleScope<'_>, receiver: Value, args: &[Value]) -> Option
     Some(new_array(&mut nested, &pieces))
 }
 
-/// Where each field of `text` starts and how long it is, as CRuby's
-/// `rb_str_split_m` finds them: between runs of ASCII whitespace with no
-/// `separator`, a character each with an empty one.
+/// Where each field of `text` starts and how long it is, as `core/string.rb`
+/// finds them: `__split_awk__` with no `separator`, `__split_chars__` with an
+/// empty one and `__split_string__` with any other.
 fn fields(
     (encoding, bytes): Text<'_>,
     separator: Option<&[u8]>,
@@ -487,6 +487,10 @@ struct How {
     bang: bool,
     quiet: bool,
 }
+
+/// The most matches a `gsub` is answered for where it stands. A longer walk is
+/// the Ruby method's, which lets signals and other threads in between matches.
+const MOST_MATCHES: usize = 255;
 
 /// What a pattern found: where each match starts and ends, and the last one's
 /// offsets as a `MatchData` keeps them.
@@ -588,8 +592,9 @@ fn converts_as_text(scope: &mut HandleScope<'_>) -> bool {
 }
 
 /// The matches of a String, `Some(None)` when it has none. `None` for what a
-/// Regexp made of it would raise for, and for an empty one everywhere, which
-/// matches between characters.
+/// Regexp made of it would raise for, for an empty one everywhere, which
+/// matches between characters, and for more than [`MOST_MATCHES`], a walk that
+/// has to let signals and other threads in.
 fn matches_of_text(text: Text<'_>, pattern: Text<'_>, global: bool) -> Option<Option<Matches>> {
     strings::compatible(text, pattern)?;
     if strings::valid(pattern.0, pattern.1) != Some(true) || (global && pattern.1.is_empty()) {
@@ -604,6 +609,9 @@ fn matches_of_text(text: Text<'_>, pattern: Text<'_>, global: bool) -> Option<Op
     }
     let mut spans = vec![(at, at + pattern.1.len())];
     while global && let Some(next) = strings::find(bytes, pattern.1, at + pattern.1.len()) {
+        if spans.len() == MOST_MATCHES {
+            return None;
+        }
         at = next;
         spans.push((at, at + pattern.1.len()));
     }
@@ -612,9 +620,10 @@ fn matches_of_text(text: Text<'_>, pattern: Text<'_>, global: bool) -> Option<Op
 }
 
 /// The matches of a Regexp, `Some(None)` when it has none. `None` for one with
-/// a time limit, for what raises or warns, for an empty match of a `gsub`, and
-/// for a search long enough to be asked whether to stop: starting it again is
-/// `Regexp#__match__`'s to do, which can let another thread run.
+/// a time limit, for what raises or warns, for an empty match of a `gsub`, for
+/// more than [`MOST_MATCHES`], and for a search long enough to be asked whether
+/// to stop: a long search or a long walk is the Ruby method's to do, which lets
+/// signals and other threads in.
 fn matches_of_regexp(
     scope: &mut HandleScope<'_>,
     receiver: Value,
@@ -644,6 +653,9 @@ fn matches_of_regexp(
     let mut last = None;
     let mut from = 0;
     while let Some(caps) = Seek::From(from).run(&program, bytes, engine, limits).ok()? {
+        if spans.len() == MOST_MATCHES {
+            return None;
+        }
         let (start, end) = caps.group(0)?;
         spans.push((start, end));
         last = Some(caps);

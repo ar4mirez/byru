@@ -120,6 +120,19 @@ p $~[0]
 def each_line_of(text) = text.split(" ").map { |one| one.sub("a", "-"); $~ && $~.begin(0) }
 p each_line_of("abc bca bbb")
 
+puts "-- a gsub of many matches"
+[255, 256, 1000].each do |count|
+  [",", /,/].each do |pattern|
+    long = "é," * count
+    answer = long.gsub(pattern, "--")
+    puts "#{count} #{pattern.inspect}: #{answer == "é--" * count} #{$~.begin(0)} #{$~.regexp.inspect} #{$~.string == long}"
+    "before" =~ /for/
+    copy = long.dup
+    copy.gsub!(pattern, "")
+    puts "#{count} #{pattern.inspect} in place: #{copy == "é" * count} #{$~.begin(0)} #{$~.regexp.inspect} #{$~.string == long}"
+  end
+end
+
 puts "-- what the program defines"
 class Asked < String
   def respond_to?(*args) = (puts "respond_to? #{args.inspect}"; super)

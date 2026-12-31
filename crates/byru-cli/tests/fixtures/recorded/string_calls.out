@@ -771,6 +771,19 @@ true
 #<MatchData "c">
 "b"
 [0, 2, nil]
+-- a gsub of many matches
+255 ",": true 509 /,/ true
+255 "," in place: true 509 /,/ true
+255 /,/: true 509 /,/ true
+255 /,/ in place: true 509 /,/ true
+256 ",": true 511 /,/ true
+256 "," in place: true 511 /,/ true
+256 /,/: true 511 /,/ true
+256 /,/ in place: true 511 /,/ true
+1000 ",": true 1999 /,/ true
+1000 "," in place: true 1999 /,/ true
+1000 /,/: true 1999 /,/ true
+1000 /,/ in place: true 1999 /,/ true
 -- what the program defines
 respond_to? [:to_hash, true]
 a subclass's respond_to?: "axc":UTF-8
