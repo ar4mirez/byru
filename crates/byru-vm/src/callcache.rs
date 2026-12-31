@@ -126,9 +126,10 @@ pub enum Plan {
     /// A `yield` site's: the block body it last yielded to, and whether a
     /// yield from it binds on the stack. See [`Yielded`].
     Yielded(Arc<Yielded>),
-    /// The call is to a primitive, or a method of `core/hash.rb` or
-    /// `core/string.rb` the VM has a shortcut for, that answers from the operand stack, for the cases it
-    /// can, without a `Pending`: see [`NativePlan`].
+    /// The call is to a primitive, or a method of `core/hash.rb`,
+    /// `core/string.rb` or `core/array.rb` the VM has a shortcut for, that
+    /// answers from the operand stack, for the cases it can, without a
+    /// `Pending`: see [`NativePlan`].
     Native(NativePlan),
 }
 

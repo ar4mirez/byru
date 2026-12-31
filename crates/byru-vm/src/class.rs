@@ -720,11 +720,13 @@ pub struct Classes {
     /// still the core library's, which it asks too (#130), whether
     /// `NilClass#nil?` is, which a call asks before it answers `nil.nil?`
     /// without a frame (#751), and whether the methods a `Hash`'s look-up and
-    /// store stand in for are (#131). See [`Classes::operator_is_native`] and
+    /// store stand in for are, and the `==` and `eql?` an object inherits
+    /// (#131). See [`Classes::operator_is_native`] and
     /// [`Classes::fresh_nil_p`].
     operator_guards: [OperatorGuard; 7],
-    /// The methods of `core/hash.rb` and `core/string.rb` a call site answers
-    /// without a frame when it can, by body: see [`Classes::set_shortcuts`].
+    /// The methods of `core/hash.rb`, `core/string.rb` and `core/array.rb` a
+    /// call site answers without a frame when it can, by body: see
+    /// [`Classes::set_shortcuts`].
     shortcuts: Vec<(Value, Native)>,
     /// Cleared by every [`Classes::invalidate`], so the guards are re-read only
     /// after something was defined somewhere.
@@ -937,8 +939,9 @@ impl Classes {
     /// instances an operator instruction answers for without a send. It is
     /// [`NIL_P_GUARD`] for `NilClass`, whose `nil?` is the one name sealed
     /// there, as `op` 0, and whose body is Ruby's rather than a primitive, and
-    /// [`STRING_GUARD`], [`ARRAY_GUARD`] and [`HASH_GUARD`] for those
-    /// classes' methods, the ones `hash.rs` answers for (#131) among them.
+    /// [`STRING_GUARD`], [`ARRAY_GUARD`], [`HASH_GUARD`] and [`OBJECT_GUARD`]
+    /// for those classes' methods, the ones `hash.rs` answers for (#131)
+    /// among them.
     /// `owner` is where the method is: `class`, or what `class` has it from.
     pub fn seal_operator(
         &mut self,

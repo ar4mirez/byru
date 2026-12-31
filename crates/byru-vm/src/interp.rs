@@ -6544,9 +6544,10 @@ fn send_bound<const SPLATS: bool>(
             return None;
         }
         if matches!(scope.call_caches().plan(slot), Plan::Unknown) {
-            // A method of `core/hash.rb` or `core/string.rb` whose plain cases are answered as a
-            // primitive's light form is (#131). What that declines runs the
-            // method, which is still what the entry holds.
+            // A method of `core/hash.rb`, `core/string.rb` or `core/array.rb`
+            // whose plain cases are answered as a primitive's light form is
+            // (#131). What that declines runs the method, which is still what
+            // the entry holds.
             let shortcut = scope.classes().shortcut(method.body);
             // Public, or private from a site with no receiver written,
             // which is a call `visible_send` answers yes for every time:
