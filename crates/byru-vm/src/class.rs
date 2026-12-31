@@ -723,8 +723,8 @@ pub struct Classes {
     /// store stand in for are (#131). See [`Classes::operator_is_native`] and
     /// [`Classes::fresh_nil_p`].
     operator_guards: [OperatorGuard; 6],
-    /// The methods of `core/hash.rb` a call site answers without a frame
-    /// when it can, by body: see [`Classes::set_shortcuts`].
+    /// The methods of `core/hash.rb` and `core/string.rb` a call site answers
+    /// without a frame when it can, by body: see [`Classes::set_shortcuts`].
     shortcuts: Vec<(Value, Native)>,
     /// Cleared by every [`Classes::invalidate`], so the guards are re-read only
     /// after something was defined somewhere.

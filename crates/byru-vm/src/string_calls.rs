@@ -436,6 +436,10 @@ fn fields(
             let mut inside = false;
             for (at, byte) in bytes.iter().enumerate() {
                 if !matches!(byte, b' ' | 0x09..=0x0d) {
+                    // The last field starts after the whole run of whitespace.
+                    if full(&fields) {
+                        break;
+                    }
                     inside = true;
                     continue;
                 }
@@ -444,9 +448,6 @@ fn fields(
                     inside = false;
                 }
                 rest = at + 1;
-                if full(&fields) && !fields.is_empty() {
-                    break;
-                }
             }
         }
         Some([]) => {

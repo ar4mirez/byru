@@ -26372,7 +26372,8 @@ impl Subject {
     }
 }
 
-/// A `MatchData`'s three parts: its regexp, its subject text, and its offsets.
+/// A `MatchData`'s three parts: its regexp, or the String a `sub` looked for,
+/// its subject text, and its offsets.
 fn match_parts(scope: &mut HandleScope<'_>, value: Value) -> Option<MatchParts> {
     if !is_builtin(scope, value, Builtin::MatchData) {
         return None;

@@ -1591,9 +1591,10 @@ class String
           skip = true
           beg = ptr + 1
           count += 1
-          break if lim > 0 && lim <= count
         end
       else
+        # The last field starts after the whole run of whitespace.
+        break if lim > 0 && lim <= count
         skip = false
         finish = ptr + 1
       end

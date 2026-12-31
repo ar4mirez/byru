@@ -60,6 +60,12 @@ show("index 1.9") { text.index("b", 1.9) }
 [1, 2, 3, -1].each { |limit| show("split chars #{limit}") { "añb".split("", limit) } }
 show("split") { " a\tb\n\v c\0 ".split }
 show("split runs") { "  a  b  c  ".split(" ") }
+class Space
+  def to_str = " "
+end
+[["a  b c", 2], ["a  ", 2], [" a \t b\n\nc d ", 3], ["a b  ", 3]].each do |whole, limit|
+  show("split runs #{limit}") { [whole.split(" ", limit), whole.split(nil, limit), whole.split(Space.new, limit)] }
+end
 show("split nil") { " a b ".split(nil) }
 show("split empties") { ",,,".split(",") }
 show("start_with? several") { "abc".start_with?("b", "ab") }
