@@ -22,12 +22,12 @@ use std::os::unix::ffi::{OsStrExt as _, OsStringExt as _};
 
 use super::{
     HeapKind, array_elements_of, array_push, hash, heap_kind, is_string, new_array,
-    string_bytes_in, symbol,
+    string_bytes_in, string_calls, symbol,
 };
 use crate::class::Builtin;
 use crate::heap::HandleScope;
 use crate::method::FeatureOp;
-use crate::require_map::Probe;
+use crate::require_map::{Probe, Wanted};
 use crate::strings::{self, BINARY, US_ASCII};
 use crate::value::Value;
 
@@ -487,14 +487,32 @@ fn push(scope: &mut HandleScope<'_>, array: Value, value: Value) {
 /// Whether two Arrays hold the very same objects.
 fn same_elements(scope: &mut HandleScope<'_>, one: Value, other: Value) -> bool {
     // By `heap_kind`: `$LOAD_PATH` has a singleton class.
-    heap_kind(scope, one) == Some(HeapKind::Array)
-        && heap_kind(scope, other) == Some(HeapKind::Array)
-        && array_elements_of(scope, one) == array_elements_of(scope, other)
+    if heap_kind(scope, one) != Some(HeapKind::Array)
+        || heap_kind(scope, other) != Some(HeapKind::Array)
+    {
+        return false;
+    }
+    let (one, other) = (
+        array_elements_of(scope, one),
+        array_elements_of(scope, other),
+    );
+    let (Some(one), Some(other)) = (one, other) else {
+        return one == other;
+    };
+    // Every `require` compares all of `$LOADED_FEATURES`, and nearly always
+    // finds it the same: a run at a time with no way out part-way, which
+    // compiles to compares of several elements at once.
+    one.len() == other.len()
+        && one.chunks(32).zip(other.chunks(32)).all(|(one, other)| {
+            let pairs = one.iter().zip(other);
+            pairs.fold(true, |same, (one, other)| same & (one == other))
+        })
 }
 
 /// The bytes and the encoding of a String a path can be.
 fn text<'s>(scope: &'s mut HandleScope<'_>, value: Value) -> Option<(&'s [u8], u8)> {
-    if !is_string(scope, value) {
+    // A String itself, as nearly every one is, by its header alone.
+    if !string_calls::is_plain(scope, value) && !is_string(scope, value) {
         return None;
     }
     strings::content_of(scope, value).filter(|&(_, encoding)| strings::ascii_compatible(encoding))
@@ -620,18 +638,21 @@ fn loading(
         (LOADABLE[1], Kind::Shared),
         (LOADABLE[2], Kind::Shared),
     ];
-    for (ext, kind) in &ways[..if name.ruby { 1 } else { ways.len() }] {
-        for &path in &paths {
-            let held = text(scope, path)?;
-            let Some(stem) = held.0.strip_suffix(*ext) else {
-                continue;
-            };
-            if equal((&name.bytes, name.encoding), (stem, held.1))? {
-                return Some(Some((*kind, path)));
-            }
+    // The first way that any of them is, so each path is read once.
+    let mut first = if name.ruby { 1 } else { ways.len() };
+    let mut found = None;
+    for &path in &paths {
+        let (held, encoding) = text(scope, path)?;
+        let Some(ext) = held.strip_prefix(&name.bytes[..]) else {
+            continue;
+        };
+        if let Some(way) = ways[..first].iter().position(|way| way.0 == ext) {
+            let stem = &held[..name.bytes.len()];
+            equal((&name.bytes, name.encoding), (stem, encoding))?;
+            (first, found) = (way, Some((ways[way].1, path)));
         }
     }
-    Some(None)
+    Some(found)
 }
 
 /// `core/load.rb`'s `__candidates__`: the entries the index has under `key`
@@ -746,6 +767,8 @@ fn walk(
     let ascii = name.is_ascii();
     let mut path = Vec::new();
     for (which, ext) in exts.iter().enumerate() {
+        let file = [b"/", name, ext].concat();
+        let wanted = Wanted::new(&file[1..]);
         for &dir in dirs {
             path.clear();
             let (bytes, own) = text(scope, dir)?;
@@ -758,15 +781,11 @@ fn walk(
                 own => own,
             };
             let size = path.len();
-            if path != b"/" {
-                path.push(b'/');
-            }
-            let from = path.len();
-            path.extend_from_slice(name);
-            path.extend_from_slice(ext);
+            // The root is the one entry that ends in a separator.
+            path.extend_from_slice(&file[usize::from(path == b"/")..]);
             // The require map (#66) answers for the directories it lists.
-            let probe = match scope.require_map_mut() {
-                Some(map) => map.probe(&path[..size], &path[from..]),
+            let probe = match scope.require_map_mut().zip(wanted.as_ref()) {
+                Some((map, wanted)) => map.probe_path(&path, size, wanted),
                 None => Probe::Unknown,
             };
             let there = match probe {

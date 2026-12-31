@@ -145,8 +145,9 @@ pub enum Plan {
 /// answers.
 #[derive(Debug, Clone, Copy)]
 pub struct NativePlan {
-    /// The primitive, or the [`Native::Hash`], [`Native::StrCall`] or
-    /// [`Native::ArrayCall`] standing in for the method.
+    /// The primitive, or the [`Native::Hash`], [`Native::StrCall`],
+    /// [`Native::ArrayCall`] or [`Native::ModuleCaseEq`] standing in for the
+    /// method.
     pub native: Native,
     /// The receiver class the entry holds the method for.
     pub class: ClassId,

@@ -363,6 +363,23 @@ fn a_load_is_recorded_as_ruby_records_it() {
     prints_what_ruby_does_compiled("load_bookkeeping");
 }
 
+/// `Module#===` where it is called, in a `case`, an `in` and a `rescue`, for
+/// every kind of module and object, and with a `===` of the program's own by
+/// each way there is to give one, before and after each site has run (#131).
+#[test]
+fn a_module_matches_what_ruby_says() {
+    prints_what_ruby_does("module_case_eq");
+    prints_what_ruby_does_compiled("module_case_eq");
+}
+
+/// The same collecting at every allocation, over objects and classes nothing
+/// else holds.
+#[test]
+fn a_module_match_keeps_what_it_holds() {
+    prints_what_ruby_does("module_case_eq_gc");
+    prints_what_ruby_does_compiled("module_case_eq_gc");
+}
+
 /// `include?`, `join`, `flatten`, `|` and `uniq!`, which answer where they
 /// stand for plain elements, for every kind of element there is; and a walk
 /// whose block changes the Array, leaves it or asks for its block (#131).

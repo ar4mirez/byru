@@ -1,0 +1,36 @@
+[:comparable, "a0"]
+[:array, ["b0", "0"]]
+[:class, nil]
+[:error, "c0"]
+[:other, "Hash"]
+false
+true
+false
+["e0", true, true]
+[true, true, "f0!"]
+["g0"]
+[false, true]
+[:comparable, "a1"]
+[:array, ["b1", "1"]]
+[:class, nil]
+[:error, "c1"]
+[:other, "Hash"]
+false
+true
+false
+["e1", true, true]
+[true, true, "f1!"]
+["g1"]
+[false, true]
+[:comparable, "a2"]
+[:array, ["b2", "2"]]
+[:class, nil]
+[:error, "c2"]
+[:other, "Hash"]
+false
+true
+false
+["e2", true, true]
+[true, true, "f2!"]
+["g2"]
+[false, true]
