@@ -318,7 +318,7 @@ class Hash
     #
     # A frozen hash cannot keep a table it builds, so one frozen without
     # `freeze` building it first — by the VM, not the method — is scanned.
-    index = @__table__ || ((count = __count__) <= 16 || __frozen__ ? count : __build_table__)
+    index = @__table__ || ((count = pairs.__size__) <= 16 || __frozen__ ? count : __build_table__)
     if at < -1
       pair = pairs[-2 - at]
       return -2 - at if pair && key.eql?(pair[0])

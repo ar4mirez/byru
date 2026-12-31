@@ -15,9 +15,9 @@
 //! would run them.
 
 use super::{
-    ARRAY_LENGTH, ARRAY_LENGTH_BITS, ARRAY_STORAGE, Error, HeapKind, SLOT_IVARS, array_get,
-    array_len, array_push, array_set, array_slice_of, dup_value, hash_value, heap_kind, ivar_set,
-    known_class_of, native_mask, new_array,
+    ARRAY_LENGTH, ARRAY_LENGTH_BITS, ARRAY_STORAGE, Error, HeapKind, SLOT_IVARS, array_elements_of,
+    array_get, array_len, array_push, array_set, array_slice_of, dup_value, hash_value, heap_kind,
+    ivar_set, known_class_of, native_mask, new_array,
 };
 use crate::callcache::NativePlan;
 use crate::class::{ARRAY_GUARD, Builtin, HASH_GUARD, STRING_GUARD, Visibility};
@@ -192,7 +192,7 @@ fn walk(
     let probing = count.is_none();
     let mask = match count {
         Some(_) => 0,
-        None => array_slice_of(scope, index)?.len().checked_sub(1)?,
+        None => array_elements_of(scope, index)?.len().checked_sub(1)?,
     };
     let mut place = match from {
         From::Place(place) if probing => place & mask,
@@ -202,7 +202,7 @@ fn walk(
         From::Start | From::Past(_) => first_slot(scope, code, mask),
     };
     if probing && let From::Past(at) = from {
-        let table = array_slice_of(scope, index)?;
+        let table = array_elements_of(scope, index)?;
         while table[place] != Value::NIL {
             let passed = table[place] == position(at);
             place = (place + 1) & mask;
@@ -215,16 +215,16 @@ fn walk(
     let mut asked = None;
     loop {
         // To the next candidate, over slices nothing can move meanwhile.
-        let codes = array_slice_of(scope, hashes)?;
+        let codes = array_elements_of(scope, hashes)?;
         let candidate = |held: Value| held == code || !(held.is_immediate() || code.is_immediate());
         let at = if probing {
-            let table = array_slice_of(scope, index)?;
+            let table = array_elements_of(scope, index)?;
             loop {
                 let Some(at) = table[place].as_fixnum() else {
                     return Some(Found::Absent);
                 };
                 let at = at as usize;
-                if candidate(*codes.get(at)?) {
+                if codes.get(at).is_some_and(|&held| candidate(held)) {
                     break at;
                 }
                 place = (place + 1) & mask;
@@ -242,8 +242,10 @@ fn walk(
         };
         let held = codes[at];
         if held == code || same_code(scope, held, code) {
-            let pair = *array_slice_of(scope, pairs)?.get(at)?;
-            let stored = array_slice_of(scope, pair)?
+            let Some(&pair) = array_elements_of(scope, pairs)?.get(at) else {
+                return Some(Found::Ask(place));
+            };
+            let stored = array_elements_of(scope, pair)?
                 .first()
                 .copied()
                 .unwrap_or(Value::NIL);
@@ -478,7 +480,7 @@ fn codes_of(scope: &mut HandleScope<'_>, hash: Value, parts: &Parts) -> Option<V
 /// `Hash#__index_codes__`: a table at most half full from each code to its
 /// position.
 fn index_codes(scope: &mut HandleScope<'_>, hashes: Value) -> Option<Value> {
-    let codes = array_slice_of(scope, hashes)?.to_vec();
+    let codes = array_elements_of(scope, hashes)?.to_vec();
     let size = (codes.len() * 2 + 2).next_power_of_two().max(16);
     let mut table = vec![Value::NIL; size];
     for (at, code) in codes.into_iter().enumerate() {
@@ -537,7 +539,7 @@ fn append(
     let hashes = scope.root(parts.hashes);
     let code = scope.get(code);
     array_push(scope, hashes, code);
-    let slots = match array_slice_of(scope, parts.table) {
+    let slots = match array_elements_of(scope, parts.table) {
         Some(table) => table.len(),
         None => return Ok(()),
     };
@@ -622,7 +624,6 @@ impl HashOp {
             HashOp::Set | HashOp::Seek => argc == 2,
             HashOp::Fetch => argc == 1 || argc == 2,
             HashOp::Walk => argc == 6,
-            HashOp::Count => argc == 0,
             HashOp::Table | HashOp::Append => false,
         }
     }
@@ -693,15 +694,8 @@ pub(super) fn light(
             Some(value)
         }
         (HashOp::Walk, args) => walk_from_ruby(scope, receiver, args),
-        (HashOp::Count, []) => count(scope, receiver),
         _ => None,
     }
-}
-
-/// `Hash#__count__`: how many pairs there are.
-fn count(scope: &mut HandleScope<'_>, hash: Value) -> Option<Value> {
-    let pairs = parts_of(scope, hash)?.pairs;
-    Some(position(array_slice_of(scope, pairs)?.len()))
 }
 
 /// `Hash#__seek__(key, code)`: the key's position, nil when it is not there,
@@ -769,7 +763,6 @@ pub(super) fn call(
     match (op, args) {
         (HashOp::Seek, &[key, code]) => seek(scope, receiver, key, code, true),
         (HashOp::Walk, args) => walk_from_ruby(scope, receiver, args),
-        (HashOp::Count, []) => count(scope, receiver),
         (HashOp::Table, &[hashes]) => index_codes(scope, hashes),
         (HashOp::Append, &[key, value, code]) => {
             append(scope, receiver, key, value, code)?;

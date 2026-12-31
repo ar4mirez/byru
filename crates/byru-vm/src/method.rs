@@ -1984,8 +1984,6 @@ pub enum HashOp {
     /// `Hash#__walk__(pairs, hashes, index, key, code, from)`: the same from
     /// a place on, over arrays Ruby holds.
     Walk,
-    /// `Hash#__count__`: how many pairs there are.
-    Count,
     /// `Hash#__index_codes__(hashes)`: a new `@__table__`.
     Table,
     /// `Hash#__append__(key, value, code)`: a pair the Hash does not have.

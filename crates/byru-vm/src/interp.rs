@@ -19608,7 +19608,6 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
         (Builtin::Kernel, &["__any_hash__"], Native::KeyHash),
         (Builtin::Hash, &["__seek__"], Native::Hash(HashOp::Seek)),
         (Builtin::Hash, &["__walk__"], Native::Hash(HashOp::Walk)),
-        (Builtin::Hash, &["__count__"], Native::Hash(HashOp::Count)),
         (
             Builtin::Hash,
             &["__index_codes__"],
