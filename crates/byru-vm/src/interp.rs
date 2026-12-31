@@ -1403,6 +1403,37 @@ fn str_native(
             stack.push(answer);
             return Ok(None);
         }
+        StrOp::ReadInteger => {
+            let strict = arg(1).is_truthy();
+            let base = if arg(0).is_nil() {
+                -8
+            } else {
+                c_int(scope, arg(0))?
+            };
+            // `Integer()` takes a negative base for the one to read in when
+            // no prefix names another; `to_i` takes none.
+            let invalid = |base| Error::raise("ArgumentError", format!("invalid radix {base}"));
+            if base < 0 && !strict && !arg(0).is_nil() {
+                return Err(invalid(base));
+            }
+            if !strings::ascii_compatible(encoding) {
+                return Err(Error::raise(
+                    "Encoding::CompatibilityError",
+                    format!("ASCII incompatible encoding: {}", encoding_label(encoding)),
+                ));
+            }
+            let reading = crate::inum::read(strings::live(scope, receiver), base, strict)
+                .map_err(|bad| invalid(bad.0))?;
+            stack.push(match reading {
+                None => Value::NIL,
+                Some(crate::inum::Reading::Small(n)) => match Value::fixnum(n) {
+                    Some(n) => n,
+                    None => crate::bignum::value(scope, &n.into()),
+                },
+                Some(crate::inum::Reading::Big(n)) => crate::bignum::value(scope, &n),
+            });
+            return Ok(None);
+        }
         StrOp::CharByte => {
             let char = usize::try_from(index_arg(0)?).unwrap_or(0);
             let bytes = strings::live(scope, receiver);
@@ -1722,6 +1753,7 @@ fn str_native(
         | StrOp::CharCount
         | StrOp::ByteTr
         | StrOp::ReadFloat
+        | StrOp::ReadInteger
         | StrOp::Compatible
         | StrOp::FnMatch
         | StrOp::EncodingInstall
@@ -1735,6 +1767,34 @@ fn str_native(
     };
     stack.push(value);
     Ok(None)
+}
+
+/// CRuby's `NUM2INT` of an Integer, with its message for one that is no C int.
+fn c_int(scope: &mut HandleScope<'_>, value: Value) -> Result<i32, Error> {
+    if let Some(n) = value.as_fixnum().and_then(|n| i32::try_from(n).ok()) {
+        return Ok(n);
+    }
+    let Some(n) = crate::bignum::read(scope, value) else {
+        return Err(Error::NoDispatch {
+            op: "a String primitive",
+            operands: "a number that is not an Integer",
+        });
+    };
+    i32::try_from(&n).map_err(|_| {
+        Error::raise(
+            "RangeError",
+            if i64::try_from(&n).is_ok() {
+                let size = if n.sign() == num_bigint::Sign::Minus {
+                    "small"
+                } else {
+                    "big"
+                };
+                format!("integer {n} too {size} to convert to 'int'")
+            } else {
+                "bignum too big to convert into 'long'".to_owned()
+            },
+        )
+    })
 }
 
 /// The refusal for a character operation in an encoding whose boundaries this
@@ -21915,6 +21975,11 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
             Builtin::String,
             &["__read_float__"],
             Native::Str(StrOp::ReadFloat),
+        ),
+        (
+            Builtin::String,
+            &["__read_integer__"],
+            Native::Str(StrOp::ReadInteger),
         ),
         (
             Builtin::String,

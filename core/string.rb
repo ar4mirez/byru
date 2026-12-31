@@ -2324,137 +2324,26 @@ class String
 
   # --- integers ----------------------------------------------------------------
 
-  def to_i(base = 10)
-    base = Integer.__index__(base)
-    raise ArgumentError, "invalid radix #{base}" if base < 0 || base == 1 || base > 36
-    __parse_integer__(base, false)
+  # `__read_integer__` is `inum.rs`: leading whitespace, a sign, a base prefix
+  # where the base allows one, then digits with single underscores between them,
+  # to the first character that is not one. Base 0 is chosen by the prefix.
+  # With `true` it is `Kernel#Integer`'s, which wants the whole String or nil.
+  def to_i(base = (ten = true; 10))
+    base = Integer.__index__(base) unless ten || Integer === base
+    __read_integer__(base, false)
   end
 
   def hex
-    __parse_integer__(16, false)
+    __read_integer__(16, false)
   end
 
   # Base 8, but any of Ruby's prefixes decides instead: `"0x1f".oct` is 31.
   def oct
-    __parse_integer__(8, true)
-  end
-
-  # Leading whitespace, a sign, a base prefix where the base allows one, then
-  # digits with single underscores between them; parsing stops at the first
-  # character that is not one. Base 0 is chosen by the prefix.
-  def __parse_integer__(base, any_prefix)
-    i = 0
-    i += 1 while i < __bytesize__ && __strippable__(__getbyte__(i)) && __getbyte__(i) != 0
-    negative = false
-    if i < __bytesize__ && (__getbyte__(i) == 0x2d || __getbyte__(i) == 0x2b)
-      negative = __getbyte__(i) == 0x2d
-      i += 1
-    end
-    if i + 1 < __bytesize__ && __getbyte__(i) == 0x30
-      prefixed =
-        case __getbyte__(i + 1) | 0x20
-        when 0x78 then 16
-        when 0x62 then 2
-        when 0x6f then 8
-        when 0x64 then 10
-        end
-      if prefixed && (base == 0 || any_prefix || base == prefixed)
-        base = prefixed
-        i += 2
-      elsif base == 0 || (any_prefix && base == 8)
-        base = 8
-      end
-    end
-    base = 10 if base == 0
-    value = 0
-    digits = 0
-    previous_underscore = false
-    while i < __bytesize__
-      byte = __getbyte__(i)
-      if byte == 0x5f
-        break if previous_underscore || digits == 0
-        previous_underscore = true
-        i += 1
-        next
-      end
-      digit =
-        if byte >= 0x30 && byte <= 0x39 then byte - 0x30
-        elsif byte >= 0x61 && byte <= 0x7a then byte - 0x61 + 10
-        elsif byte >= 0x41 && byte <= 0x5a then byte - 0x41 + 10
-        end
-      break if digit.nil? || digit >= base
-      value = value * base + digit
-      digits += 1
-      previous_underscore = false
-      i += 1
-    end
-    negative ? -value : value
+    __read_integer__(nil, false)
   end
 
   def chr
     __index__(0, 1)
-  end
-
-  # `Kernel#Integer`'s parse: the whole String, or nil. Whitespace around it,
-  # a sign, a prefix where the base allows one, and digits with single
-  # underscores between them — nothing else, not even a NUL. Measured.
-  def __strict_integer__(base)
-    n = __bytesize__
-    i = 0
-    i += 1 while i < n && __strippable__(__getbyte__(i)) && __getbyte__(i) != 0
-    negative = false
-    if i < n && (__getbyte__(i) == 0x2d || __getbyte__(i) == 0x2b)
-      negative = __getbyte__(i) == 0x2d
-      i += 1
-    end
-    # Whether the last thing read was a digit: an underscore needs one on
-    # each side.
-    after_digit = false
-    if i + 1 < n && __getbyte__(i) == 0x30
-      prefixed =
-        case __getbyte__(i + 1) | 0x20
-        when 0x78 then 16
-        when 0x62 then 2
-        when 0x6f then 8
-        when 0x64 then 10
-        end
-      if prefixed && (base == 0 || base == prefixed)
-        base = prefixed
-        i += 2
-      elsif base == 0
-        # A bare leading zero is octal, and is a digit itself.
-        base = 8
-        i += 1
-        after_digit = true
-      end
-    end
-    base = 10 if base == 0
-    value = 0
-    digits = after_digit ? 1 : 0
-    while i < n
-      byte = __getbyte__(i)
-      if byte == 0x5f
-        return nil unless after_digit
-        after_digit = false
-        i += 1
-        next
-      end
-      digit =
-        if byte >= 0x30 && byte <= 0x39 then byte - 0x30
-        elsif byte >= 0x61 && byte <= 0x7a then byte - 0x61 + 10
-        elsif byte >= 0x41 && byte <= 0x5a then byte - 0x41 + 10
-        end
-      break if digit.nil?
-      return nil if digit >= base
-      value = value * base + digit
-      digits += 1
-      after_digit = true
-      i += 1
-    end
-    return nil if digits == 0 || !after_digit
-    i += 1 while i < n && __strippable__(__getbyte__(i)) && __getbyte__(i) != 0
-    return nil unless i == n
-    negative ? -value : value
   end
 end
 

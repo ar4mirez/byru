@@ -93,6 +93,7 @@ pub mod format;
 pub mod glob;
 pub mod heap;
 pub mod interp;
+pub mod inum;
 pub mod iobuf;
 pub mod iso2022jp;
 pub mod jis;
