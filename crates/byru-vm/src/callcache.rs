@@ -146,8 +146,8 @@ pub enum Plan {
 #[derive(Debug, Clone, Copy)]
 pub struct NativePlan {
     /// The primitive, or the [`Native::Hash`], [`Native::StrCall`],
-    /// [`Native::ArrayCall`] or [`Native::ModuleCaseEq`] standing in for the
-    /// method.
+    /// [`Native::ArrayCall`], [`Native::ModuleCaseEq`] or [`Native::IsA`]
+    /// standing in for the method.
     pub native: Native,
     /// The receiver class the entry holds the method for.
     pub class: ClassId,
@@ -517,6 +517,16 @@ impl CallCaches {
             Some(entry) if entry.class == class && entry.serial == serial => Some(entry.method),
             _ => None,
         }
+    }
+
+    /// What `slot` holds, whichever class it is for.
+    ///
+    /// # Panics
+    ///
+    /// As [`CallCaches::get`].
+    #[must_use]
+    pub fn held(&self, slot: u32) -> Option<(ClassId, u64, Method)> {
+        self.entries[slot as usize].map(|entry| (entry.class, entry.serial, entry.method))
     }
 
     /// Memoise what a full lookup just answered.

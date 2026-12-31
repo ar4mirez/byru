@@ -380,6 +380,30 @@ fn a_module_match_keeps_what_it_holds() {
     prints_what_ruby_does_compiled("module_case_eq_gc");
 }
 
+/// `is_a?` and `kind_of?` for every kind of object and module, and with a
+/// method of the program's own by each way there is to give one, before and
+/// after each site has run (#131).
+#[test]
+fn a_kind_is_what_ruby_says() {
+    prints_what_ruby_does("is_a");
+    prints_what_ruby_does_compiled("is_a");
+}
+
+/// The lists of a class's and an object's methods, whatever hides, moves or
+/// narrows a method (#131).
+#[test]
+fn methods_are_listed_as_ruby_lists_them() {
+    prints_what_ruby_does("method_lists");
+    prints_what_ruby_does_compiled("method_lists");
+}
+
+/// Both, collecting at every allocation.
+#[test]
+fn a_list_and_a_kind_keep_what_they_hold() {
+    prints_what_ruby_does("method_lists_gc");
+    prints_what_ruby_does_compiled("method_lists_gc");
+}
+
 /// `include?`, `join`, `flatten`, `|` and `uniq!`, which answer where they
 /// stand for plain elements, for every kind of element there is; and a walk
 /// whose block changes the Array, leaves it or asks for its block (#131).

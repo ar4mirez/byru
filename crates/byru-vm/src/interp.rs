@@ -2047,42 +2047,23 @@ fn reflect_native(
             bool_value(held)
         }
         ReflectOp::MethodNames => {
-            let module = module_arg(scope, 0)?;
-            let inherit = arg(1).is_truthy();
-            let which = arg(2).as_fixnum().unwrap_or(0);
-            let chain = if inherit {
-                scope.classes().ancestors(module)
-            } else {
-                vec![module]
-            };
-            // The first definition along the chain decides: an `undef`, or a
-            // subclass narrowing a method to private, hides what is further
-            // up.
-            let mut seen: Vec<SymbolId> = Vec::new();
-            let mut names: Vec<Value> = Vec::new();
-            for class in chain {
-                let mut entries = scope.classes().own_method_entries(class);
-                entries.sort_by_key(|&(name, _, _)| crate::shared::symbols::name(name));
-                for (name, body, visibility) in entries {
-                    if seen.contains(&name) {
-                        continue;
-                    }
-                    seen.push(name);
-                    if is_core_helper(name) || (body == Value::UNDEF) != (which == 4) {
-                        continue;
-                    }
-                    let wanted = match which {
-                        4 => true,
-                        1 => visibility == Visibility::Public,
-                        2 => visibility == Visibility::Protected,
-                        3 => visibility == Visibility::Private,
-                        _ => visibility != Visibility::Private,
-                    };
-                    if wanted {
-                        names.push(Value::symbol(name));
+            // A module, with its ancestors or alone, or an Array of the
+            // modules of a chain.
+            let chain = match array_elements(scope, arg(0)) {
+                Some(modules) => modules
+                    .into_iter()
+                    .filter_map(|module| class_id_of(scope, module))
+                    .collect(),
+                None => {
+                    let module = module_arg(scope, 0)?;
+                    if arg(1).is_truthy() {
+                        scope.classes().ancestors(module)
+                    } else {
+                        vec![module]
                     }
                 }
-            }
+            };
+            let names = method_names(scope, &chain, arg(2).as_fixnum().unwrap_or(0));
             new_array(scope, &names)
         }
         ReflectOp::ClassOf => {
@@ -6707,7 +6688,12 @@ fn send_bound<const SPLATS: bool>(
             None if scope.call_caches_mut().promote(slot, class, serial) => {
                 scope.call_caches().get(slot, class, serial)?
             }
-            None => return None,
+            None => {
+                if !SPLATS && argc == 1 && given == 0 {
+                    plan_held_is_a(scope, slot, frame.iseq.symbol_ids()[site.name as usize]);
+                }
+                return None;
+            }
         };
         if !visible_send(method.visibility, site, frame, receiver) {
             return None;
@@ -6984,6 +6970,14 @@ fn send_promoted(
     ids: &mut u64,
 ) -> Promoted {
     let top = frames.len() - 1;
+    // A plan `send_simple` has just made for another class than the
+    // receiver's, and which answers for this one: see [`plan_held_is_a`].
+    let slot = frames[top].cache_base + index;
+    if matches!(scope.call_caches().plan(slot), Plan::Native(plan) if matches!(plan.native, Native::IsA))
+        && light_send_here(scope, stack, frames, index)
+    {
+        return Promoted::Answered;
+    }
     if !promote_site(scope, stack, &frames[top], index) {
         return Promoted::No;
     }
@@ -7113,7 +7107,7 @@ fn has_native_light(native: Native, argc: usize) -> bool {
         Native::Hash(op) => op.has_light(argc),
         Native::StrCall(op) => op.has_light(argc),
         Native::ArrayCall(op) => op.has_light(argc),
-        Native::ModuleCaseEq => argc == 1,
+        Native::ModuleCaseEq | Native::IsA => argc == 1,
         Native::KeyHash => argc == 1,
         _ => false,
     }
@@ -7226,6 +7220,7 @@ fn native_light(
         Native::StrCall(op) => string_calls::light(scope, plan, op, receiver, args, may_allocate),
         Native::ArrayCall(op) => array_calls::light(scope, plan, op, receiver, args, may_allocate),
         Native::ModuleCaseEq => light_module_case_eq(scope, receiver, *args.first()?, may_allocate),
+        Native::IsA => light_is_a(scope, plan.class, *args.first()?),
         Native::KeyHash => Some(hash::key_code(scope, *args.first()?).unwrap_or(Value::NIL)),
         _ => None,
     }
@@ -7353,11 +7348,90 @@ fn light_module_case_eq(
     Some(bool_value(reaches_module(scope, class, module)))
 }
 
+/// `core/kernel.rb`'s `Kernel#is_a?`, and `kind_of?`, which is the same
+/// method, for an object of `class` at a call site that found it to be what
+/// the call runs (#131). It declines an argument that is no class or module,
+/// for the method to raise.
+#[inline(never)]
+fn light_is_a(scope: &mut HandleScope<'_>, class: ClassId, module: Value) -> Option<Value> {
+    let module = module_id(scope, module)?;
+    Some(bool_value(scope.classes().reaches(class, module)))
+}
+
+/// Make the plan of a site whose entry holds the core library's public `is_a?`
+/// for another class than the receiver's, if it has none yet: the plan answers
+/// for either ([`is_a_of_another`]), and a site whose every receiver is of a
+/// new class would never make one. `name` is what the site calls, with one
+/// plain argument and no block. Cannot collect.
+#[inline]
+fn plan_held_is_a(scope: &mut HandleScope<'_>, slot: u32, name: SymbolId) {
+    let caches = scope.call_caches();
+    if !matches!(caches.plan(slot), Plan::Unknown) {
+        return;
+    }
+    let Some((class, serial, method)) = caches.held(slot) else {
+        return;
+    };
+    if scope.classes().is_a_body() != Some(method.body) || method.visibility != Visibility::Public {
+        return;
+    }
+    let plan = Plan::Native(NativePlan {
+        native: Native::IsA,
+        class,
+        class_object: scope.class_object(class),
+        serial,
+        name,
+        argc: 1,
+    });
+    scope.call_caches_mut().set_plan(slot, plan);
+}
+
+/// [`light_is_a`] for a receiver of another class than the site's plan was
+/// made for, an immediate included: most sites ask `is_a?` of whatever a
+/// caller passed. Answered when the core library's method, public, is what the
+/// receiver finds by `name`, without the site's entry changing hands; `None`,
+/// with nothing changed, otherwise, and wherever [`native_send`] leaves a call to
+/// `dispatch`. Without leave to allocate it reads only what is remembered,
+/// so that it cannot collect.
+#[inline(never)]
+fn is_a_of_another(
+    scope: &mut HandleScope<'_>,
+    frame: &Call,
+    name: SymbolId,
+    receiver: Value,
+    module: Value,
+    may_allocate: bool,
+) -> Option<Value> {
+    let classes = scope.classes();
+    if scope.has_pending_warning() || classes.has_redefined() || classes.cref_refined(frame.cref) {
+        return None;
+    }
+    let body = classes.is_a_body()?;
+    let class = match known_class_of(scope, receiver) {
+        None if may_allocate => class_of(&mut scope.nested(), receiver)?,
+        known => known?,
+    };
+    let found = match scope.classes().cached_lookup(class, name) {
+        None if may_allocate => scope.lookup_method(class, name),
+        cached => cached?,
+    }?;
+    if found.body != body || found.visibility != Visibility::Public {
+        return None;
+    }
+    light_is_a(scope, class, module)
+}
+
 /// Whether the class object `module` is in the ancestry of `class`; no for a
 /// value that is no class object. Cannot collect.
 #[inline]
 fn reaches_module(scope: &mut HandleScope<'_>, class: ClassId, module: Value) -> bool {
-    let module = match scope.remembered_class_id_of(module) {
+    module_id(scope, module).is_some_and(|module| scope.classes().reaches(class, module))
+}
+
+/// [`class_id_of`], remembered. Cannot collect.
+#[inline]
+fn module_id(scope: &mut HandleScope<'_>, module: Value) -> Option<ClassId> {
+    match scope.remembered_class_id_of(module) {
         Some(module) => Some(module),
         None => {
             // Remembered from here on, as `class_of` remembers the class of
@@ -7368,8 +7442,7 @@ fn reaches_module(scope: &mut HandleScope<'_>, class: ClassId, module: Value) ->
             }
             found
         }
-    };
-    module.is_some_and(|module| scope.classes().reaches(class, module))
+    }
 }
 
 /// `a[i]` for an index `index_arg` reads, as the primitive's own arm
@@ -7490,7 +7563,11 @@ fn send_declined(
     };
     if !matches!(
         plan.native,
-        Native::Hash(_) | Native::StrCall(_) | Native::ArrayCall(_) | Native::ModuleCaseEq
+        Native::Hash(_)
+            | Native::StrCall(_)
+            | Native::ArrayCall(_)
+            | Native::ModuleCaseEq
+            | Native::IsA
     ) {
         return None;
     }
@@ -7600,6 +7677,11 @@ fn native_send(
             && nil_answers_nil_p(scope, frame, plan.name)
         {
             return Some((at, Value::TRUE));
+        }
+        if matches!(plan.native, Native::IsA) {
+            let module = stack[at + 1];
+            return is_a_of_another(scope, frame, plan.name, receiver, module, may_allocate)
+                .map(|answer| (at, answer));
         }
         return None;
     }
@@ -11484,19 +11566,74 @@ fn cvar_owner(scope: &mut HandleScope<'_>, cref: CrefId) -> Result<ClassId, Erro
     Ok(class)
 }
 
-/// Whether a method name is one of the core library's own `__name__` helpers,
-/// which reflection leaves out. CRuby's own five are real methods and stay.
-fn is_core_helper(name: SymbolId) -> bool {
-    let Some(text) = crate::shared::symbols::name(name) else {
-        return false;
-    };
-    text.len() > 4
-        && text.starts_with("__")
-        && text.ends_with("__")
+/// The names of the methods the modules of `chain` define, for
+/// [`ReflectOp::MethodNames`], whose `which` this is: each module's in order of
+/// their text, one module after another. The first definition along the chain
+/// decides: an `undef`, or a subclass narrowing a method to private, hides
+/// what is further up.
+///
+/// Symbols alone, so the caller has nothing to root. It reads each entry once
+/// and orders only what it answers: most of what a class inherits is not
+/// asked for, and a `Kernel` holds hundreds of names of its own (#131).
+fn method_names(scope: &HandleScope<'_>, chain: &[ClassId], which: i64) -> Vec<Value> {
+    let (classes, definitions) = (scope.classes(), scope.definitions());
+    // One module says a name once.
+    let several = chain.len() > 1;
+    let mut seen = crate::value::SymbolSet::default();
+    if several {
+        seen.reserve(
+            chain
+                .iter()
+                .map(|&class| classes.own_method_entries(class).len())
+                .sum(),
+        );
+    }
+    let mut names = Vec::new();
+    crate::shared::symbols::with_names(|text| {
+        let mut own = Vec::new();
+        for &class in chain {
+            for (name, body, visibility) in classes.own_method_entries(class) {
+                let wanted = match which {
+                    _ if (body == Value::UNDEF) != (which == 4) => false,
+                    4 => true,
+                    1 => visibility == Visibility::Public,
+                    2 => visibility == Visibility::Protected,
+                    3 => visibility == Visibility::Private,
+                    _ => visibility != Visibility::Private,
+                };
+                if (several && !seen.insert(name)) || !wanted {
+                    continue;
+                }
+                let bytes = text.bytes(name);
+                if !is_core_helper(bytes, || match definitions.get(body) {
+                    Some(Definition::Iseq(iseq)) => is_internal(iseq),
+                    // A program's `attr_accessor :__name` is a primitive too.
+                    Some(Definition::Native(native)) => {
+                        !matches!(native, Native::IvarReader(_) | Native::IvarWriter(_))
+                    }
+                    _ => false,
+                }) {
+                    own.push((String::from_utf8_lossy(bytes), name));
+                }
+            }
+            own.sort_by(|(a, _), (b, _)| a.cmp(b));
+            names.extend(own.drain(..).map(|(_, name)| Value::symbol(name)));
+        }
+    });
+    names
+}
+
+/// Whether a method's name is one of the core library's own helpers, which
+/// reflection leaves out: `__name__`, and any other name that starts with two
+/// underscores when the core library is what defines it, as `internal` says.
+/// CRuby's own five are real methods and stay.
+fn is_core_helper(name: &[u8], internal: impl FnOnce() -> bool) -> bool {
+    name.starts_with(b"__")
         && !matches!(
-            text.as_str(),
-            "__send__" | "__id__" | "__method__" | "__callee__" | "__dir__"
+            name,
+            b"__send__" | b"__id__" | b"__method__" | b"__callee__" | b"__dir__"
         )
+        && (name.len() > 4 && name.ends_with(b"__") || internal())
 }
 
 /// The call re-aimed at the receiver's `method_missing`, when the program
@@ -11696,7 +11833,7 @@ const OPTIMISED_METHODS: &[(Builtin, &[&str])] = &[
 /// the methods `hash.rs` and `string_calls.rs` answer for, and the `==`
 /// and `eql?` an object inherits, and `Module#===`; and the bodies of the
 /// methods those files and `array_calls.rs` have a shortcut for, and of
-/// `Module#===` again, are remembered (#131).
+/// `Module#===` again and `Kernel#is_a?`, are remembered (#131).
 pub fn watch_optimised(scope: &mut HandleScope<'_>) {
     let methods: Vec<(ClassId, SymbolId)> = OPTIMISED_METHODS
         .iter()
@@ -11776,9 +11913,14 @@ pub fn watch_optimised(scope: &mut HandleScope<'_>) {
         .map(|method| (method.body, Native::ModuleCaseEq))
         .into_iter()
         .collect();
+    let of_kernel = scope
+        .lookup_method(object, crate::shared::symbols::intern("is_a?"))
+        .map(|method| (method.body, Native::IsA))
+        .into_iter()
+        .collect();
     scope
         .classes_mut()
-        .set_shortcuts([shortcuts, of_string, of_array, of_module].concat());
+        .set_shortcuts([shortcuts, of_string, of_array, of_module, of_kernel].concat());
 }
 
 /// `Warning[:performance]`'s "Redefining 'Integer#+' disables interpreter and
@@ -18179,7 +18321,8 @@ fn native_call<'h>(
                     operands: "an argument that is not a Module",
                 })?;
             let mut methods = Vec::new();
-            for (name, body, _) in scope.classes().own_method_entries(module) {
+            let entries: Vec<_> = scope.classes().own_method_entries(module).collect();
+            for (name, body, _) in entries {
                 // Only a body compiled from the program's Ruby: a core
                 // method stands for a C one, and a `define_method` block or
                 // an `undef` is not an iseq method in CRuby either.
@@ -18333,7 +18476,7 @@ fn native_call<'h>(
         }
 
         // No method is one: a call site's plan is all that names it.
-        Native::StrCall(_) | Native::ArrayCall(_) | Native::ModuleCaseEq => {
+        Native::StrCall(_) | Native::ArrayCall(_) | Native::ModuleCaseEq | Native::IsA => {
             Err(Error::NoDispatch {
                 op: "a call site's own answer",
                 operands: "a call that did not come from one",
@@ -31026,7 +31169,7 @@ impl JsonGenerator {
             return Some(class);
         }
         let superclass = classes.superclass(class)?;
-        (classes.own_method_entries(class).is_empty()
+        (classes.own_method_entries(class).len() == 0
             && classes.ancestors(class).len() == classes.ancestors(superclass).len() + 1)
             .then_some(superclass)
     }

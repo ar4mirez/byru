@@ -1,0 +1,172 @@
+NameError: method 'taken' not defined in Sub
+Base:
+  instance_methods: [:+, :[], :__asks__?, :__mine, :__set, :__set=, :again, :ask?, :bang!, :both, :both=, :gone, :guarded, :made, :narrowed, :opened, :other, :read, :set=, :shown_one, :shown_two, :taken, :"with space", :written=, :été, :名前] own [:+, :[], :__asks__?, :__mine, :__set, :__set=, :again, :ask?, :bang!, :both, :both=, :gone, :guarded, :made, :narrowed, :opened, :other, :read, :set=, :shown_one, :shown_two, :taken, :"with space", :written=, :été, :名前]
+  public_instance_methods: [:+, :[], :__asks__?, :__mine, :__set, :__set=, :again, :ask?, :bang!, :both, :both=, :gone, :made, :narrowed, :other, :read, :set=, :shown_one, :shown_two, :taken, :"with space", :written=, :été, :名前] own [:+, :[], :__asks__?, :__mine, :__set, :__set=, :again, :ask?, :bang!, :both, :both=, :gone, :made, :narrowed, :other, :read, :set=, :shown_one, :shown_two, :taken, :"with space", :written=, :été, :名前]
+  protected_instance_methods: [:guarded, :opened] own [:guarded, :opened]
+  private_instance_methods: [:hidden, :hidden_other, :raised] own [:hidden, :hidden_other, :initialize, :raised]
+  undefined: []
+Sub:
+  instance_methods: [:+, :[], :__asks__?, :__mine, :__set, :__set=, :again, :ask?, :bang!, :both, :both=, :guarded, :made, :opened, :other, :raised, :read, :set=, :shown_one, :shown_two, :taken, :"with space", :written=, :été, :名前] own [:again, :opened, :raised, :shown_two]
+  public_instance_methods: [:+, :[], :__asks__?, :__mine, :__set, :__set=, :again, :ask?, :bang!, :both, :both=, :made, :opened, :other, :raised, :read, :set=, :shown_one, :taken, :"with space", :written=, :été, :名前] own [:again, :opened, :raised]
+  protected_instance_methods: [:guarded, :shown_two] own [:shown_two]
+  private_instance_methods: [:hidden, :hidden_other, :narrowed] own [:narrowed]
+  undefined: [:gone, :late]
+Under:
+  instance_methods: [:+, :[], :__asks__?, :__mine, :__set, :__set=, :again, :ask?, :bang!, :both, :both=, :gone, :guarded, :made, :narrowed, :opened, :other, :raised, :read, :set=, :shown_one, :shown_two, :taken, :"with space", :written=, :été, :名前] own [:gone, :narrowed]
+  public_instance_methods: [:+, :[], :__asks__?, :__mine, :__set, :__set=, :again, :ask?, :bang!, :both, :both=, :gone, :made, :narrowed, :opened, :other, :raised, :read, :set=, :shown_one, :taken, :"with space", :written=, :été, :名前] own [:gone, :narrowed]
+  protected_instance_methods: [:guarded, :shown_two] own []
+  private_instance_methods: [:hidden, :hidden_other] own []
+  undefined: []
+Base, changed:
+  instance_methods: [:+, :[], :__asks__?, :__mine, :__set, :__set=, :ask?, :bang!, :both, :both=, :gone, :guarded, :made, :narrowed, :opened, :other, :read, :set=, :shown_one, :shown_two, :"with space", :written=, :été, :名前] own [:+, :[], :__asks__?, :__mine, :__set, :__set=, :ask?, :bang!, :both, :both=, :gone, :guarded, :made, :narrowed, :opened, :other, :read, :set=, :shown_one, :shown_two, :"with space", :written=, :été, :名前]
+  public_instance_methods: [:+, :[], :__asks__?, :__mine, :__set, :__set=, :ask?, :bang!, :both, :both=, :gone, :made, :narrowed, :other, :read, :set=, :shown_one, :shown_two, :"with space", :written=, :été, :名前] own [:+, :[], :__asks__?, :__mine, :__set, :__set=, :ask?, :bang!, :both, :both=, :gone, :made, :narrowed, :other, :read, :set=, :shown_one, :shown_two, :"with space", :written=, :été, :名前]
+  protected_instance_methods: [:guarded, :opened] own [:guarded, :opened]
+  private_instance_methods: [:hidden, :hidden_other, :raised] own [:hidden, :hidden_other, :initialize, :raised]
+  undefined: [:again]
+Under, changed:
+  instance_methods: [:+, :[], :__asks__?, :__mine, :__set, :__set=, :again, :ask?, :bang!, :both, :both=, :gone, :guarded, :made, :narrowed, :opened, :other, :raised, :read, :set=, :shown_one, :shown_two, :"with space", :written=, :été, :名前] own [:gone, :narrowed]
+  public_instance_methods: [:+, :[], :__asks__?, :__mine, :__set, :__set=, :again, :ask?, :bang!, :both, :both=, :gone, :made, :narrowed, :opened, :other, :raised, :read, :set=, :shown_one, :"with space", :written=, :été, :名前] own [:gone, :narrowed]
+  protected_instance_methods: [:guarded, :shown_two] own []
+  private_instance_methods: [:hidden, :hidden_other] own []
+  undefined: []
+-- modules
+Helps:
+  instance_methods: [:help, :shown_one] own [:help, :shown_one]
+  public_instance_methods: [:help, :shown_one] own [:help, :shown_one]
+  protected_instance_methods: [] own []
+  private_instance_methods: [:also_both, :both_ways, :helps_quietly] own [:also_both, :both_ways, :helps_quietly]
+  undefined: []
+Mixed:
+  instance_methods: [:+, :[], :__asks__?, :__mine, :__set, :__set=, :ask?, :bang!, :both, :both=, :gone, :guarded, :help, :made, :narrowed, :opened, :other, :read, :set=, :shown_last, :shown_one, :"with space", :written=, :été, :名前] own [:help, :lead]
+  public_instance_methods: [:+, :[], :__asks__?, :__mine, :__set, :__set=, :ask?, :bang!, :both, :both=, :gone, :help, :made, :narrowed, :other, :read, :set=, :shown_last, :shown_one, :"with space", :written=, :été, :名前] own [:help, :lead]
+  protected_instance_methods: [:guarded, :opened] own []
+  private_instance_methods: [:also_both, :both_ways, :helps_quietly, :hidden, :hidden_other, :raised, :shown_two] own []
+  undefined: []
+Mixed, a module added to one:
+  instance_methods: [:+, :[], :__asks__?, :__mine, :__set, :__set=, :ask?, :bang!, :both, :both=, :gone, :guarded, :help, :inner, :made, :narrowed, :opened, :other, :read, :set=, :shown_last, :shown_one, :"with space", :written=, :été, :名前] own [:help, :lead]
+  public_instance_methods: [:+, :[], :__asks__?, :__mine, :__set, :__set=, :ask?, :bang!, :both, :both=, :gone, :help, :inner, :made, :narrowed, :other, :read, :set=, :shown_last, :shown_one, :"with space", :written=, :été, :名前] own [:help, :lead]
+  protected_instance_methods: [:guarded, :opened] own []
+  private_instance_methods: [:also_both, :both_ways, :helps_quietly, :hidden, :hidden_other, :raised, :shown_two] own []
+  undefined: []
+Helps:
+  methods: [:also_both, :both_ways]
+  public_methods: [:also_both, :both_ways]
+  protected_methods: []
+  private_methods: [:append_features, :extend_object, :module_function, :prepend_features, :refine]
+  singleton_methods: [:also_both, :both_ways]
+  own: [:also_both, :both_ways] [:also_both, :both_ways] []
+-- refined
+Base, refined:
+  instance_methods: [:+, :[], :__asks__?, :__mine, :__set, :__set=, :ask?, :bang!, :both, :both=, :gone, :guarded, :made, :narrowed, :opened, :other, :read, :set=, :shown_one, :shown_two, :"with space", :written=, :été, :名前] own [:+, :[], :__asks__?, :__mine, :__set, :__set=, :ask?, :bang!, :both, :both=, :gone, :guarded, :made, :narrowed, :opened, :other, :read, :set=, :shown_one, :shown_two, :"with space", :written=, :été, :名前]
+  public_instance_methods: [:+, :[], :__asks__?, :__mine, :__set, :__set=, :ask?, :bang!, :both, :both=, :gone, :made, :narrowed, :other, :read, :set=, :shown_one, :shown_two, :"with space", :written=, :été, :名前] own [:+, :[], :__asks__?, :__mine, :__set, :__set=, :ask?, :bang!, :both, :both=, :gone, :made, :narrowed, :other, :read, :set=, :shown_one, :shown_two, :"with space", :written=, :été, :名前]
+  protected_instance_methods: [:guarded, :opened] own [:guarded, :opened]
+  private_instance_methods: [:hidden, :hidden_other, :raised] own [:hidden, :hidden_other, :initialize, :raised]
+  undefined: [:again]
+[:refined, :shown_one]
+-- objects
+plain:
+  methods: [:+, :[], :__asks__?, :__mine, :__set, :__set=, :ask?, :bang!, :both, :both=, :gone, :guarded, :made, :narrowed, :opened, :other, :read, :set=, :shown_one, :shown_two, :"with space", :written=, :été, :名前]
+  public_methods: [:+, :[], :__asks__?, :__mine, :__set, :__set=, :ask?, :bang!, :both, :both=, :gone, :made, :narrowed, :other, :read, :set=, :shown_one, :shown_two, :"with space", :written=, :été, :名前]
+  protected_methods: [:guarded, :opened]
+  private_methods: [:hidden, :hidden_other, :raised]
+  singleton_methods: []
+  own: [] [] [:guarded, :opened]
+one:
+  methods: [:+, :[], :__asks__?, :__mine, :__set, :__set=, :again, :ask?, :bang!, :both, :both=, :gone, :guarded, :made, :narrowed, :opened, :other, :raised, :read, :set=, :shown_one, :shown_two, :single, :single_guarded, :"with space", :written=, :été, :名前]
+  public_methods: [:+, :[], :__asks__?, :__mine, :__set, :__set=, :again, :ask?, :bang!, :both, :both=, :gone, :made, :narrowed, :opened, :other, :raised, :read, :set=, :shown_one, :single, :"with space", :written=, :été, :名前]
+  protected_methods: [:guarded, :shown_two, :single_guarded]
+  private_methods: [:hidden, :hidden_other, :single_quietly]
+  singleton_methods: [:shown_one, :single, :single_guarded]
+  own: [:shown_one, :single, :single_guarded] [:shown_one, :single, :single_guarded] [:single_guarded]
+one, extended:
+  methods: [:+, :[], :__asks__?, :__mine, :__set, :__set=, :again, :ask?, :bang!, :both, :both=, :far, :gone, :guarded, :made, :narrowed, :near, :opened, :other, :raised, :read, :set=, :shown_one, :shown_two, :single, :single_guarded, :"with space", :written=, :été, :名前]
+  public_methods: [:+, :[], :__asks__?, :__mine, :__set, :__set=, :again, :ask?, :bang!, :both, :both=, :far, :gone, :made, :narrowed, :near, :opened, :other, :raised, :read, :set=, :shown_one, :single, :"with space", :written=, :été, :名前]
+  protected_methods: [:guarded, :shown_two, :single_guarded]
+  private_methods: [:far_quietly, :hidden, :hidden_other, :nearer_hides, :single_quietly]
+  singleton_methods: [:both, :far, :near, :shown_one, :single, :single_guarded]
+  own: [:shown_one, :single, :single_guarded] [:shown_one, :single, :single_guarded] [:single_guarded]
+one, prepended:
+  methods: [:+, :[], :__asks__?, :__mine, :__set, :__set=, :again, :ask?, :bang!, :both, :both=, :far, :gone, :guarded, :in_front, :made, :narrowed, :near, :opened, :other, :raised, :read, :set=, :shown_one, :shown_two, :single, :single_guarded, :"with space", :written=, :été, :名前]
+  public_methods: [:+, :[], :__asks__?, :__mine, :__set, :__set=, :again, :ask?, :bang!, :both, :both=, :far, :gone, :in_front, :made, :narrowed, :near, :opened, :other, :raised, :read, :set=, :shown_one, :single, :"with space", :written=, :été, :名前]
+  protected_methods: [:guarded, :shown_two, :single_guarded]
+  private_methods: [:far_quietly, :hidden, :hidden_other, :nearer_hides, :single_quietly]
+  singleton_methods: [:both, :far, :in_front, :near, :shown_one, :single, :single_guarded]
+  own: [:shown_one, :single, :single_guarded] [:shown_one, :single, :single_guarded] [:single_guarded]
+range:
+  methods: [:%, :all?, :any?, :begin, :bsearch, :chain, :chunk, :chunk_while, :collect, :collect_concat, :compact, :count, :cover?, :cycle, :detect, :drop, :drop_while, :each, :each_cons, :each_entry, :each_slice, :each_with_index, :each_with_object, :end, :entries, :exclude_end?, :filter, :filter_map, :find, :find_all, :find_index, :first, :flat_map, :grep, :grep_v, :group_by, :include?, :inject, :last, :lazy, :map, :max, :max_by, :member?, :min, :min_by, :minmax, :minmax_by, :none?, :one?, :overlap?, :partition, :reduce, :reject, :reverse_each, :select, :size, :slice_after, :slice_before, :slice_when, :sort, :sort_by, :step, :sum, :take, :take_while, :tally, :to_a, :to_h, :to_set, :uniq, :zip]
+  public_methods: [:%, :all?, :any?, :begin, :bsearch, :chain, :chunk, :chunk_while, :collect, :collect_concat, :compact, :count, :cover?, :cycle, :detect, :drop, :drop_while, :each, :each_cons, :each_entry, :each_slice, :each_with_index, :each_with_object, :end, :entries, :exclude_end?, :filter, :filter_map, :find, :find_all, :find_index, :first, :flat_map, :grep, :grep_v, :group_by, :include?, :inject, :last, :lazy, :map, :max, :max_by, :member?, :min, :min_by, :minmax, :minmax_by, :none?, :one?, :overlap?, :partition, :reduce, :reject, :reverse_each, :select, :size, :slice_after, :slice_before, :slice_when, :sort, :sort_by, :step, :sum, :take, :take_while, :tally, :to_a, :to_h, :to_set, :uniq, :zip]
+  protected_methods: []
+  private_methods: []
+  singleton_methods: []
+  own: [] [] []
+symbol:
+  methods: [:<, :<=, :=~, :>, :>=, :[], :between?, :capitalize, :casecmp, :casecmp?, :clamp, :downcase, :empty?, :encoding, :end_with?, :id2name, :intern, :length, :match, :match?, :name, :next, :size, :slice, :start_with?, :succ, :swapcase, :to_proc, :to_sym, :upcase]
+  public_methods: [:<, :<=, :=~, :>, :>=, :[], :between?, :capitalize, :casecmp, :casecmp?, :clamp, :downcase, :empty?, :encoding, :end_with?, :id2name, :intern, :length, :match, :match?, :name, :next, :size, :slice, :start_with?, :succ, :swapcase, :to_proc, :to_sym, :upcase]
+  protected_methods: []
+  private_methods: []
+  singleton_methods: []
+  own: [] [] []
+nil:
+  methods: [:&, :=~, :^, :rationalize, :to_a, :to_c, :to_f, :to_h, :to_i, :to_r, :|]
+  public_methods: [:&, :=~, :^, :rationalize, :to_a, :to_c, :to_f, :to_h, :to_i, :to_r, :|]
+  protected_methods: []
+  private_methods: []
+  singleton_methods: []
+  own: [] [] []
+-- classes
+Upper:
+  methods: [:closed, :dropped, :kept, :made_here, :setting, :setting=]
+  public_methods: [:closed, :dropped, :made_here, :setting, :setting=]
+  protected_methods: [:kept]
+  private_methods: [:quiet]
+  singleton_methods: [:closed, :dropped, :kept, :made_here, :setting, :setting=]
+  own: [:closed, :dropped, :kept, :made_here, :setting, :setting=] [:closed, :dropped, :kept, :made_here, :setting, :setting=] [:kept]
+Lower:
+  methods: [:both, :far, :kept, :lower, :made_here, :nearer_gone, :nearer_hides, :setting, :setting=]
+  public_methods: [:both, :far, :lower, :made_here, :nearer_gone, :nearer_hides, :setting, :setting=]
+  protected_methods: [:kept]
+  private_methods: [:closed, :far_quietly, :quiet]
+  singleton_methods: [:both, :far, :kept, :lower, :made_here, :nearer_gone, :nearer_hides, :setting, :setting=]
+  own: [:lower] [:lower] [:kept]
+[:both, :far, :lower, :made_here, :nearer_gone, :nearer_hides, :setting, :setting=]
+[:closed, :dropped, :made_here, :setting, :setting=]
+[:closed, :far_quietly, :quiet]
+[:lower]
+[]
+a copy:
+  methods: [:both, :far, :kept, :lower, :made_here, :nearer_gone, :nearer_hides, :setting, :setting=]
+  public_methods: [:both, :far, :lower, :made_here, :nearer_gone, :nearer_hides, :setting, :setting=]
+  protected_methods: [:kept]
+  private_methods: [:closed, :far_quietly, :quiet]
+  singleton_methods: [:both, :far, :kept, :lower, :made_here, :nearer_gone, :nearer_hides, :setting, :setting=]
+  own: [:lower] [:lower] [:kept]
+a copy of Sub:
+  instance_methods: [:+, :[], :__asks__?, :__mine, :__set, :__set=, :again, :ask?, :bang!, :both, :both=, :guarded, :made, :opened, :other, :raised, :read, :set=, :shown_one, :shown_two, :"with space", :written=, :été, :名前] own [:again, :opened, :raised, :shown_two]
+  public_instance_methods: [:+, :[], :__asks__?, :__mine, :__set, :__set=, :again, :ask?, :bang!, :both, :both=, :made, :opened, :other, :raised, :read, :set=, :shown_one, :"with space", :written=, :été, :名前] own [:again, :opened, :raised]
+  protected_instance_methods: [:guarded, :shown_two] own [:shown_two]
+  private_instance_methods: [:hidden, :hidden_other, :narrowed] own [:narrowed]
+  undefined: [:gone, :late]
+-- defined while a list is walked
+Grows:
+  instance_methods: [:a1, :a2] own [:a1, :a2]
+  public_instance_methods: [:a1, :a2] own [:a1, :a2]
+  protected_instance_methods: [] own []
+  private_instance_methods: [:a3] own [:a3]
+  undefined: [:a1_more, :a2_more]
+[[:a1_more, true, false], [:a2_more, true, false], [:a3, false, true]]
+[:a1, :a2]
+false
+-- arguments
+[:again, :opened, :raised, :shown_two]
+[:+, :[], :__asks__?, :__mine, :__set, :__set=, :again, :ask?, :bang!, :both, :both=, :guarded, :made, :opened, :other, :raised, :read, :set=, :shown_one, :shown_two, :"with space", :written=, :été, :名前]
+wrong number of arguments (given 2, expected 0..1)
+[:!, :!=, :==, :__id__, :__send__, :equal?, :instance_eval, :instance_exec]
+[:!, :!=, :==, :__id__, :__send__, :equal?, :instance_eval, :instance_exec]
+[]
+[]
+-- names that spell alike in two encodings
+[[[195, 169], "UTF-8"], [[233], "ISO-8859-1"], [[255], "ASCII-8BIT"]]
+-- many
+[[600, 600, 0, 0, 0], [300, 300, 0, 200, 100]]
+-- in Ractors
+[[[[:again, :opened, :raised, :shown_two], [:guarded, :shown_two], [:both, :far, :kept, :lower, :made_here, :nearer_gone, :nearer_hides, :setting, :setting=]]]]

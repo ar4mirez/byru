@@ -1,0 +1,152 @@
+int: Integer Numeric Comparable Kernel Object BasicObject
+big: Integer Numeric Comparable Kernel Object BasicObject
+float: Numeric Float Comparable Kernel Object BasicObject
+odd_float: Numeric Float Comparable Kernel Object BasicObject
+nil: NilClass Kernel Object BasicObject
+true: TrueClass Kernel Object BasicObject
+false: FalseClass Kernel Object BasicObject
+sym: Symbol Comparable Kernel Object BasicObject
+dsym: Symbol Comparable Kernel Object BasicObject
+str: String Comparable Kernel Object BasicObject
+ary: Array Enumerable Kernel Object BasicObject
+hash: Hash Enumerable Kernel Object BasicObject
+range: Enumerable Kernel Object BasicObject
+regexp: Kernel Object BasicObject
+proc: Kernel Object BasicObject
+rational: Numeric Comparable Kernel Object BasicObject
+complex: Numeric Comparable Kernel Object BasicObject
+animal: Kernel Object BasicObject Animal Walks
+duck: Kernel Object BasicObject Animal Walks Duck
+bare_walker: Kernel BasicObject Walks
+liar: Kernel Object BasicObject Liar
+single: Kernel Object BasicObject Animal Walks singleton
+frozen: Kernel Object BasicObject Animal Walks
+klass: Kernel Object BasicObject Class Module singleton
+mod: Kernel Object BasicObject Module
+meta: Kernel Object BasicObject Class Module
+struct: Enumerable Kernel Object BasicObject
+oops: Kernel Object BasicObject Walks StandardError Oops Exception
+method: Kernel Object BasicObject Method
+main: Kernel Object BasicObject
+enum: Enumerable Kernel Object BasicObject
+thread: Kernel Object BasicObject
+io: Enumerable Kernel Object BasicObject IO
+time: Comparable Kernel Object BasicObject
+binding: Kernel Object BasicObject
+-- modules added after the first call
+[[false, false], [false, false], [false, false], [false, false]]
+[[true, true], [true, true]]
+[[true, true], [false, false]]
+[[true, true], [false, false]]
+[[true, true], [true, true], [true, true], [false, false]]
+[[true, true], [true, true], [false, false]]
+-- arguments that are no modules
+bad 0: "TypeError: class or module required"
+bad 0 kind_of?: "TypeError: class or module required"
+bad 1: "TypeError: class or module required"
+bad 1 kind_of?: "TypeError: class or module required"
+bad 2: "TypeError: class or module required"
+bad 2 kind_of?: "TypeError: class or module required"
+bad 3: "TypeError: class or module required"
+bad 3 kind_of?: "TypeError: class or module required"
+bad 4: "TypeError: class or module required"
+bad 4 kind_of?: "TypeError: class or module required"
+bad 5: "TypeError: class or module required"
+bad 5 kind_of?: "TypeError: class or module required"
+bad 6: "TypeError: class or module required"
+bad 6 kind_of?: "TypeError: class or module required"
+none: "ArgumentError: wrong number of arguments (given 0, expected 1)"
+two: "ArgumentError: wrong number of arguments (given 2, expected 1)"
+two_kind: "ArgumentError: wrong number of arguments (given 2, expected 1)"
+splat: true
+splat_two: "ArgumentError: wrong number of arguments (given 2, expected 1)"
+keywords: "TypeError: class or module required"
+no_keywords: true
+with_block: true
+block_argument: true
+safe: [true, nil]
+["in 'Kernel#is_a?'", "in 'Object#deep'"]
+-- other ways to it
+send: "TypeError: class or module required"
+method: [true, true, Kernel, 1, :is_a?]
+kind_of_method: [true, Kernel, 1, :kind_of?, :kind_of?]
+block: [[true, false], [false, true], [false, false]]
+to_proc: [true, false]
+symbol: [1, "a"]
+nested: true
+bare: "NoMethodError: undefined method 'is_a?' for an instance of BasicObject"
+defined: ["method", nil]
+-- of its own
+ByDef mine: true
+ByDef mine kind_of?: "TypeError: class or module required"
+ByDef ByDef: true
+ByDef ByDef kind_of?: true
+ByDef String: false
+ByDef String kind_of?: false
+ByDef 1: "TypeError: class or module required"
+ByDef 1 kind_of?: "TypeError: class or module required"
+ByKind mine: "TypeError: class or module required"
+ByKind mine kind_of?: true
+ByKind ByKind: true
+ByKind ByKind kind_of?: true
+ByKind String: false
+ByKind String kind_of?: false
+ByKind 1: "TypeError: class or module required"
+ByKind 1 kind_of?: "TypeError: class or module required"
+ByInclude mine: :yes
+ByInclude mine kind_of?: :kind
+ByInclude ByInclude: true
+ByInclude ByInclude kind_of?: true
+ByInclude String: false
+ByInclude String kind_of?: false
+ByInclude 1: "TypeError: class or module required"
+ByInclude 1 kind_of?: "TypeError: class or module required"
+ByPrepend mine: :yes
+ByPrepend mine kind_of?: :kind
+ByPrepend ByPrepend: true
+ByPrepend ByPrepend kind_of?: true
+ByPrepend String: false
+ByPrepend String kind_of?: false
+ByPrepend 1: "TypeError: class or module required"
+ByPrepend 1 kind_of?: "TypeError: class or module required"
+SubDef mine: true
+SubDef mine kind_of?: "TypeError: class or module required"
+SubDef SubDef: true
+SubDef SubDef kind_of?: true
+SubDef String: false
+SubDef String kind_of?: false
+SubDef 1: "TypeError: class or module required"
+SubDef 1 kind_of?: "TypeError: class or module required"
+missing: [[:is_a?, ByMissing], true]
+quiet: "NoMethodError: private method 'is_a?' called for an instance of Quiet"
+quiet: "NoMethodError: private method 'is_a?' called for an instance of Quiet"
+quiet_kind: true
+quiet_inside: [true, false]
+guarded: "NoMethodError: protected method 'kind_of?' called for an instance of Guarded"
+guarded_inside: true
+[[true, true], [false, false]]
+[[:single, true], [true, true]]
+[true, true]
+[[true, true], [false, false], true]
+[:reopened, true]
+[true, true]
+[[:integer, true], [:integer, true], [true, true], [true, true]]
+[true, true]
+-- delegators
+[Delegator, SimpleDelegator, BasicObject]
+[Delegator, SimpleDelegator, Wrapped, BasicObject]
+[Delegator, Typed, BasicObject]
+-- refined
+refined: [:refined, true, :refined, :number, true, [true, true], [false, false]]
+refined: [:refined, true, :refined, :number, true, [true, true], [false, false]]
+-- traced
+plain: []
+own: [:is_a?, :kind_of?]
+-- replaced
+[[true, false, true], 3]
+[[true, false], 0]
+[[[true, true], [false, false], [true, true]], 0]
+[[true, :object], [false, :object], [true, :object]]
+[[true, true], [false, false], [true, true]]
+-- in Ractors
+[{[true, false, false] => 10, [false, false, false] => 20, [false, false, true] => 10, [false, true, false] => 10}]

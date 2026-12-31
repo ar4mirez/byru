@@ -2847,7 +2847,11 @@ end
   class << self
     # The last `Errno::EPIPE` that ends the program by SIGPIPE if it is what
     # ended it.
-    attr_accessor :__epipe_signal__
+    attr_reader :__epipe_signal__
+
+    def __epipe_signal__=(error)
+      @__epipe_signal__ = error
+    end
   end
 
   def __signal_on_epipe__ = @__sigpipe__

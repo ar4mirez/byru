@@ -27,15 +27,13 @@ module Kernel
   # The ancestry is the object's real one, singleton class first (#202): a
   # module it was `extend`ed with counts, and an overridden `class` does not.
   # The class table answers it in place; building `ancestors` to search it
-  # was most of what `gsub` and `split` cost per call (#299).
+  # was most of what `gsub` and `split` cost per call (#299). A call site
+  # answers it without coming here (#131), except to raise. `kind_of?` is this
+  # method too: `core/aliases.rb`.
   def is_a?(mod)
     return true if __reflect_kind_of__(self, mod)
     raise TypeError, "class or module required" if __reflect_module_kind__(mod).nil?
     false
-  end
-
-  def kind_of?(mod)
-    is_a?(mod)
   end
 
   def instance_of?(mod)
@@ -353,39 +351,32 @@ module Kernel
   # A name met nearer, in any visibility, hides it further up: a module's
   # public `module_function :initialize` is not also `Module`'s private one.
   def __own_method_names__(which)
-    names = []
-    hidden = []
-    __reflect_class_of__(self).ancestors.each do |ancestor|
-      __reflect_method_names__(ancestor, false, which).each do |name|
-        names.push(name) unless hidden.include?(name) || names.include?(name)
-      end
-      hidden.concat(__reflect_method_names__(ancestor, false, 0))
-      hidden.concat(__reflect_method_names__(ancestor, false, 3))
-      break if ancestor.instance_of?(Class) && !__reflect_is_singleton__(ancestor)
-    end
-    names
+    chain = __reflect_class_of__(self).ancestors
+    ordinary = chain.index { |ancestor| Class === ancestor && !__reflect_is_singleton__(ancestor) }
+    __reflect_method_names__(chain[0..ordinary], false, which)
   end
 
   # The methods on this object's own singleton class — and with `all`, those
   # of modules it was extended with and, for a class, its superclasses'
-  # singleton methods. Measured.
+  # singleton methods. A name met nearer hides it further up, whether it is
+  # private or undefined there. Measured.
   def singleton_methods(all = true)
     klass = __reflect_class_of__(self)
     return [] unless __reflect_is_singleton__(klass)
-    names = __reflect_method_names__(klass, false, 0)
-    return names unless all
+    return __reflect_method_names__(klass, false, 0) unless all
     # Up to the first ordinary class, and not into what was prepended to it:
     # a module prepended to `Module` comes before it in a module's chain and
     # is every module's, not this one's. Measured.
     chain = klass.ancestors
     ordinary = chain.find { |ancestor| Class === ancestor && !__reflect_is_singleton__(ancestor) }
     before = ordinary.nil? ? [] : ordinary.ancestors.take_while { |ancestor| !ancestor.equal?(ordinary) }
+    own = [klass]
     chain.each do |ancestor|
       next if ancestor.equal?(klass)
       break if ancestor.equal?(ordinary) || before.any? { |prepended| prepended.equal?(ancestor) }
-      __reflect_method_names__(ancestor, false, 0).each { |name| names.push(name) unless names.include?(name) }
+      own.push(ancestor)
     end
-    names
+    __reflect_method_names__(own, false, 0)
   end
 end
 

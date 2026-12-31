@@ -283,6 +283,28 @@ pub fn with_bytes<R>(id: SymbolId, f: impl FnOnce(&[u8]) -> R) -> Option<R> {
         .map(|(bytes, _)| f(bytes))
 }
 
+/// The names of the table, borrowed under one read lock: see [`with_names`].
+#[derive(Debug, Clone, Copy)]
+pub struct Names<'a>(&'a Table);
+
+impl<'a> Names<'a> {
+    /// The bytes `id` was interned under; none for an id that never was.
+    #[must_use]
+    pub fn bytes(self, id: SymbolId) -> &'a [u8] {
+        self.0
+            .names
+            .get(id.0 as usize)
+            .map_or(&[], |(bytes, _)| bytes)
+    }
+}
+
+/// `f` of every name, under one read lock: [`with_bytes`] for a primitive that
+/// reads and compares many. `f` must not come back to this table, whose lock
+/// it holds.
+pub fn with_names<R>(f: impl FnOnce(Names<'_>) -> R) -> R {
+    f(Names(&lock!(read)))
+}
+
 /// The bytes and encoding `id` was interned under, or `None` if it was never
 /// interned: US-ASCII for an ASCII name in any ASCII-compatible encoding.
 #[must_use]

@@ -573,7 +573,11 @@ class Exception
   # numbers the frames. Every string here was measured against ruby 4.0.7.
   class << self
     # `--backtrace-limit`, or nil for none.
-    attr_accessor :__backtrace_limit__
+    attr_reader :__backtrace_limit__
+
+    def __backtrace_limit__=(limit)
+      @__backtrace_limit__ = limit
+    end
   end
 
   def full_message(highlight: __no_highlight__, order: :top, **options)
