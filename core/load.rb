@@ -976,10 +976,10 @@ module Kernel
     nil
   end
 
-  # `File.expand_path(file, dir)` for `dir` in the expanded load path. Nearly
-  # every feature is a plain name, and its path is the two put together: no
-  # more than that is done for one, since a `require` that loads a file does
-  # it several times.
+  # `File.expand_path(file, dir)` for `dir` in the expanded load path. The path
+  # of a plain name is the two put together, and no more than that is done for
+  # one. Few come here: `__walk_load_path__` answers for a plain name unless
+  # its encoding and an entry's have to be reconciled.
   def self.__in_directory__(file, dir)
     return File.expand_path(file, dir) unless dir.encoding.equal?(file.encoding) && __plain_path__?(file)
     dir == "/" ? dir + file : dir + "/" + file

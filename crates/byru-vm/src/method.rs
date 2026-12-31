@@ -290,9 +290,9 @@ pub enum Native {
     /// deep structure, and of a recursion that runs away through one.
     ArrayHolds,
     /// `Array#__shared_prefix__(other)`: how many elements from the first on
-    /// are the very same objects in both Arrays. `require` asks it at every
-    /// call whether `$LOADED_FEATURES` is still the list its index was made
-    /// from (`core/load.rb`), so it is a run of word compares and no call.
+    /// are the very same objects in both Arrays. `core/load.rb` asks it how
+    /// much of `$LOADED_FEATURES` is still the list its index was made from,
+    /// for each file it loads, so it is a run of word compares and no call.
     ArraySharedPrefix,
     /// `Array#shift` — moves the head offset up (#733).
     ArrayShift,
