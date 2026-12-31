@@ -17,7 +17,16 @@ class Sink
 end
 
 def fresh(n) = Array.new(n) { |i| "s#{i}" }
+
+class Odd < Array; end
+
+# An Array whose class is not Array itself: a subclass's, and one with a
+# singleton class.
+def odd(n) = Odd.new(fresh(n))
+def single(n) = fresh(n).tap { |array| def array.mine = 1 }
+
 def bracketed((a, *b), c) = [a, b, c, "x" + "y"]
+def both_sides((a, *b, c), d) = [a, b, c, d]
 
 GC.stress = true
 out = []
@@ -39,6 +48,16 @@ out = []
   [[fresh(2), "m"]].each { |(x, y), z| out << [x, y, z] }
   for x, *y in [fresh(3)]
     out << [x, y]
+  end
+  [:odd, :single].each do |kind|
+    a, *b, c = send(kind, 4)
+    out << [kind, a, b, c]
+    a, (b, *c, d), e = ["l", send(kind, 4), "r"]
+    out << [kind, a, b, c, d, e]
+    out << [kind, *both_sides(send(kind, 4), "z#{n}")]
+    for x, *y, z in [send(kind, 4)]
+      out << [kind, x, y, z]
+    end
   end
   x = (a, b = fresh(2))
   out << x << a << b

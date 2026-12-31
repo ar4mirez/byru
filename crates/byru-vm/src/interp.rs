@@ -3779,8 +3779,9 @@ fn run<'h>(
                         rest,
                         after,
                     } => {
-                        // Has its class remembered, which `array_slice_of`
-                        // asks for, an Array with a singleton class included.
+                        // Has its class remembered, which `expand_array` asks
+                        // for before it allocates anything, an Array with a
+                        // singleton class included.
                         let value = *stack.last().expect("a value to expand");
                         class_of(scope, value);
                         expand_array(scope, &mut stack, before as usize, rest, after as usize);
@@ -8333,8 +8334,11 @@ fn splat_sends_to_a(scope: &mut HandleScope<'_>, value: Value) -> bool {
 /// [`Insn::ExpandArray`]: the value on top of the stack gives way to one value
 /// for each target, the first target's on top.
 ///
-/// With `rest` this allocates, so the value must be rooted then. What it
-/// pushes is fresh on the stack, for the loop to root as anything else there.
+/// The value's class must be remembered if it is an `Array`'s (see
+/// [`array_slice_of`]). With `rest` this allocates, so the value must be
+/// rooted then; a collection forgets the remembered classes, so whether it is
+/// an `Array` is asked before that, once. What it pushes is fresh on the
+/// stack, for the loop to root as anything else there.
 #[inline(never)]
 fn expand_array(
     scope: &mut HandleScope<'_>,
@@ -8345,23 +8349,28 @@ fn expand_array(
 ) {
     let value = stack.pop().expect("a value to expand");
     let alone = [value];
+    let is_array = array_slice_of(scope, value).is_some();
     fn elements<'s>(
         scope: &'s HandleScope<'_>,
-        value: Value,
         alone: &'s [Value; 1],
+        is_array: bool,
     ) -> &'s [Value] {
-        array_slice_of(scope, value).unwrap_or(alone)
+        if is_array {
+            array_elements_of(scope, alone[0]).expect("array_slice_of read it as an Array")
+        } else {
+            alone
+        }
     }
     // Where the targets after the splat start. When there are fewer values
     // than targets they fill from here rather than from the end, which is why
     // `*a, b, c = [1]` leaves `b` 1 and `c` nil.
     let stop = |length: usize| length.saturating_sub(after).max(before);
     let middle = rest.then(|| {
-        let held = elements(scope, value, &alone);
+        let held = elements(scope, &alone, is_array);
         let middle = held.get(before..stop(held.len())).unwrap_or(&[]).to_vec();
         new_array(scope, &middle)
     });
-    let held = elements(scope, value, &alone);
+    let held = elements(scope, &alone, is_array);
     let stop = stop(held.len());
     let at = |index: usize| held.get(index).copied().unwrap_or(Value::NIL);
     stack.values.extend((stop..stop + after).rev().map(at));
@@ -23284,9 +23293,10 @@ fn may_run_call(scope: &HandleScope<'_>, frame: &Call, insn: Insn) -> bool {
 
 /// The call a [`light_stretch`] stopped at, and the light stretches after
 /// it, for as long as they keep stopping at calls [`send_simple`] and
-/// [`yield_simple`] take, at the returns from the frames this pushed, and at
-/// Array literals, which [`calls_new_array`] makes once it has rooted what
-/// is fresh on the stack:
+/// [`yield_simple`] take, at the returns from the frames this pushed, at
+/// Array literals, which [`calls_new_array`] makes, and at the cuts of
+/// multiple assignments, where [`expand_array`] makes a named splat's Array,
+/// each allocation once what is fresh on the stack is rooted:
 /// the frame is pushed and popped here, and the stretch goes on in the
 /// callee, then in the caller again, without the trip through [`run`]'s
 /// loop each call and each return made. [`run`] enters it at a `Send`, a
