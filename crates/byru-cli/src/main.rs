@@ -1686,6 +1686,9 @@ fn gem_prelude(features: ruby_args::GemFeatures) -> String {
     if features.gems {
         code.push_str("module Gem; end\n");
     }
+    if features.error_highlight {
+        code.push_str("module ErrorHighlight; end\n");
+    }
     if features.did_you_mean {
         code.push_str("module DidYouMean; end\n");
     }
@@ -1812,8 +1815,8 @@ fn run_program(
         outcome = byru_vm::interp::eval_in(&mut scope, &mut frame, &compiled)
             .map(|_| byru_vm::Value::NIL);
     }
-    // RubyGems and did_you_mean, after `-I` and before `-r`, as `ruby` runs
-    // `gem_prelude.rb` between them.
+    // RubyGems, error_highlight and did_you_mean, after `-I` and before `-r`,
+    // as `ruby` runs `gem_prelude.rb` between them.
     let gem_prelude = gem_prelude(gem_features);
     let (library_name, library) = library.unwrap_or(("", ""));
     for (name, code) in [

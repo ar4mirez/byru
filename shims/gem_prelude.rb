@@ -1,15 +1,13 @@
 # Byru's gem prelude (docs/cli.md, "What every program starts with").
 #
 # CRuby's `gem_prelude.rb`, which every `ruby` runs before the `-r` files and
-# the program. The CLI defines `Gem` and `DidYouMean` as empty modules first
-# for the features the command line leaves on, as `ruby.c` does, and this
-# loads what each one stands for: `--disable-gems` leaves both undefined,
-# `--disable=did_you_mean` the second.
+# the program. The CLI defines `Gem`, `ErrorHighlight` and `DidYouMean` as
+# empty modules first for the features the command line leaves on, as `ruby.c`
+# does, and this loads what each one stands for: `--disable-gems` leaves them
+# all undefined, `--disable=error_highlight` and `--disable=did_you_mean` one.
 #
-# ponytail: CRuby's prelude also loads `error_highlight` and
-# `syntax_suggest/core_ext`; Byru does not yet, so `--enable` naming them
-# changes nothing. Each wants its own slice: error_highlight reads the code
-# at a backtrace location, which needs `RubyVM::AbstractSyntaxTree`.
+# ponytail: CRuby's prelude also loads `syntax_suggest/core_ext`; Byru does not
+# yet, so `--enable` naming it changes nothing. It wants a slice of its own.
 
 begin
   require "rubygems"
@@ -36,6 +34,12 @@ else
     Gem.register_default_spec(spec)
   end
 end if defined?(Gem)
+
+begin
+  require "error_highlight"
+rescue LoadError
+  warn "`error_highlight' was not loaded."
+end if defined?(ErrorHighlight)
 
 begin
   require "did_you_mean"

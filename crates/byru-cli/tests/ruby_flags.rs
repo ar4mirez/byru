@@ -152,12 +152,7 @@ fn record_separator() {
 #[test]
 fn features_byru_does_not_have_are_accepted() {
     assert_eq!(
-        out(&[
-            "--disable=error_highlight,syntax_suggest",
-            "--enable=jit",
-            "-e",
-            "puts :ok"
-        ]),
+        out(&["--disable=syntax_suggest", "--enable=jit", "-e", "puts :ok"]),
         "ok\n"
     );
 }
@@ -193,6 +188,57 @@ fn gems_and_did_you_mean_load_unless_disabled() {
         args.extend(["-e", probe]);
         assert_eq!(out(&args), expected, "{flags:?}");
     }
+}
+
+/// `error_highlight` too, and `RUBYOPT` can leave it out. Measured on ruby
+/// 4.0.10.
+#[test]
+fn error_highlight_loads_unless_disabled() {
+    let probe = "p [defined?(ErrorHighlight.spot), defined?(DidYouMean::SpellChecker)]";
+    let both = "[\"method\", \"constant\"]\n";
+    let other = "[nil, \"constant\"]\n";
+    let neither = "[nil, nil]\n";
+    for (flags, expected) in [
+        (&[][..], both),
+        (&["--enable=error_highlight"][..], both),
+        (&["--disable=error_highlight"][..], other),
+        (&["--disable-error-highlight"][..], other),
+        (&["--disable=e-h"][..], other),
+        (&["--disable-gems"][..], neither),
+        (&["--disable-all"][..], neither),
+        (&["--disable-gems", "--enable=error_highlight"][..], neither),
+    ] {
+        let mut args = flags.to_vec();
+        args.extend(["-e", probe]);
+        assert_eq!(out(&args), expected, "{flags:?}");
+    }
+    let output = Command::new(BYRU)
+        .args(["-e", probe])
+        .env("RUBYOPT", "--disable=error_highlight")
+        .output()
+        .expect("byru runs");
+    assert_eq!(String::from_utf8_lossy(&output.stdout), other);
+    // Left out, it can still be required.
+    let required = "p require(\"error_highlight\"), ErrorHighlight.spot(NameError.new)";
+    assert_eq!(
+        out(&["--disable=error_highlight", "-e", required]),
+        "true\nnil\n"
+    );
+}
+
+/// No spot is found, so an exception says what it said without the library:
+/// the gem appends the line and a marker to these three on CRuby.
+#[test]
+fn error_highlight_leaves_messages_alone() {
+    let raise = "def f(a) = a
+        [-> { nil.foo }, -> { 1 + nil }, -> { f }, -> { Nope }].each do |code|
+          code.call
+        rescue => e
+          puts e.message, e.detailed_message, e.full_message(highlight: false)
+        end";
+    let with = out(&["-e", raise]);
+    assert!(with.contains("undefined method 'foo' for nil (NoMethodError)"));
+    assert_eq!(with, out(&["--disable=error_highlight", "-e", raise]));
 }
 
 #[test]

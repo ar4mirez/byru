@@ -235,7 +235,7 @@ pub fn lower(insn: Insn, pc: usize, iseq: &Iseq) -> Option<Op> {
         | Insn::Raise
         | Insn::CheckMatch
         | Insn::CheckMatchAny
-        | Insn::NewRegexp(_)
+        | Insn::NewRegexp(..)
         | Insn::NewRegexpOnce(..)
         | Insn::OnceGet(..)
         | Insn::OnceSet(_)
@@ -765,8 +765,8 @@ mod tests {
             (Insn::Raise, false),
             (Insn::CheckMatch, false),
             (Insn::CheckMatchAny, false),
-            (Insn::NewRegexp(0), false),
-            (Insn::NewRegexpOnce(0, 0), false),
+            (Insn::NewRegexp(0, 1), false),
+            (Insn::NewRegexpOnce(0, 1, 0), false),
             (Insn::OnceGet(0, 0), false),
             (Insn::OnceSet(0), false),
             (Insn::GetCvar(0), false),

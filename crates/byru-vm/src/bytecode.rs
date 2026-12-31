@@ -380,19 +380,22 @@ pub enum Insn {
     /// successful match and read straight out of the `MatchData` the VM keeps.
     /// Giving them their own instruction keeps the global table free of names
     /// no assignment ever writes.
-    /// `/a#{b}c/`: compile a pattern from the `String` on top of the stack.
+    /// `/a#{b}c/`: compile a pattern from the `String`s on top of the stack,
+    /// one a part, deepest first.
     ///
     /// An interpolated pattern cannot be an [`Iseq`] literal — literals are
     /// immutable and shared across Ractors, and this one is not known until the
-    /// frame runs — so the source is built the way an interpolated string is
-    /// and this turns it into a `Regexp`. The operand is the literal's flags,
-    /// with the encoding a `/u`, `/e` or `/s` fixed above Ruby's own bits
-    /// ([`crate::regexp::LITERAL_ENCODING_SHIFT`]).
+    /// frame runs — so this joins the parts and turns them into a `Regexp`.
+    /// They are not joined before, as an interpolated string's are, because
+    /// each part's encoding has a say in the pattern's
+    /// ([`crate::regexp::part_encoding`]). The operands are the literal's
+    /// flags, with the encoding a `/u`, `/e` or `/s` fixed above Ruby's own
+    /// bits ([`crate::regexp::LITERAL_ENCODING_SHIFT`]), and how many parts.
     ///
     /// Not the literal cache: `2.times { rs << /#{b}/ }` pushes two objects
     /// where `2.times { rs << /a/ }` pushes one, measured. Frozen, like every
     /// other `Regexp` literal, which is what `Regexp.new` is not.
-    NewRegexp(i64),
+    NewRegexp(u32, u32),
 
     /// `/a#{b}c/o`: the same, interpolated **once** and cached per literal
     /// site.
@@ -400,12 +403,12 @@ pub enum Insn {
     /// Measured: a method holding one answers the same object on every call,
     /// built from the first interpolation — `def f(b) = /#{b}/o` makes
     /// `f(1).equal?(f(2))` true with `source` `"1"`. So the cache is keyed by
-    /// the site rather than by the source, and the operand is that site's index
-    /// within this `Iseq`.
+    /// the site rather than by the source, and the last operand is that site's
+    /// index within this `Iseq`.
     ///
     /// The cache is per heap, not in the `Iseq`: an `Iseq` is immutable and
     /// shared across Ractors, and a `Regexp` is a heap object that cannot be.
-    NewRegexpOnce(i64, u32),
+    NewRegexpOnce(u32, u32, u32),
 
     /// A literal whose object is built once per site and reused for ever
     /// (#21): `(1..3)` with literal ends is one frozen Range in CRuby, so
@@ -867,7 +870,7 @@ pub enum Literal {
     /// `FrozenStr` is one.
     ChilledStr(Box<[u8]>, u8),
     /// A regexp literal: the pattern as written, plus the flags it carries —
-    /// [`Insn::NewRegexp`]'s operand, encoding bits and all.
+    /// [`Insn::NewRegexp`]'s first operand, encoding bits and all.
     ///
     /// Held as source rather than as a compiled pattern because an `Iseq`
     /// outlives any one heap, and the compiled form lives in the heap's own

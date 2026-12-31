@@ -1,0 +1,24 @@
+"constant"
+Module
+false
+[:formatter, :formatter=, :spot]
+-2
+0.7.2
+ErrorHighlight::DefaultFormatter
+
+
+nil.foo
+    ^^^
+never raised: nil
+never raised, args: nil
+not a location: nil
+no location: nil
+another option: nil
+nothing: ArgumentError: wrong number of arguments (given 0, expected 1)
+two: ArgumentError: wrong number of arguments (given 2, expected 1)
+a hash: ArgumentError: wrong number of arguments (given 2, expected 1)
+not an exception: TypeError: Exception is expected
+eval: nil
+undefined method 'foo' for nil
+undefined method 'foo' for nil (NoMethodError)
+wrong number of arguments (given 2, expected 0..1) (ArgumentError)

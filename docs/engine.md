@@ -716,9 +716,16 @@ table, which is why `defined?($&)` is nil until something has matched while
 A literal whose source is known at compile time is an `Iseq` literal, and two
 evaluations of one are the same object. An interpolated literal cannot be:
 literals are immutable and shared across Ractors, and this one is not known
-until the frame runs. So the source is concatenated at run time and compiled
-from the result, giving a fresh frozen `Regexp` each time — which is what Ruby
-does, measured. `/o` is the exception: it interpolates once and caches the
+until the frame runs. So its parts are joined at run time and compiled, giving
+a fresh frozen `Regexp` each time — which is what Ruby does, measured. The parts
+are not concatenated as Strings, since an ASCII String forgets the encoding its
+escapes were written for: `[\xC2-\xDF]` from a `/n` regexp is ASCII, and is only
+a pattern in BINARY. `NewRegexp` takes them all from the stack, and
+`regexp::part_encoding` reads each alone, as CRuby's `rb_reg_preprocess` does,
+under the literal's own `x`: an escape in a `#` comment there is not read. A
+part that names a character past ASCII, escaped or not, or has a `\p{}`, fixes
+the pattern to its encoding, and two that disagree are a `RegexpError`. `/o` is
+the exception: it interpolates once and caches the
 *object* per literal site, so a method holding one answers the same `Regexp` on
 every call. That cache is per heap, keyed by the body and the site's index
 within it, and holds an `Arc` of the body so the address it is keyed by cannot

@@ -422,6 +422,11 @@ impl Lower<'_> {
                 let n = get!(node, as_regular_expression_node);
                 ExprKind::Regexp(Box::new(RegexpLit {
                     parts: vec![StrPart::Bytes(bytes(n.unescaped()))],
+                    forced: vec![forced(
+                        n.is_forced_utf8_encoding(),
+                        n.is_forced_binary_encoding(),
+                        n.is_forced_us_ascii_encoding(),
+                    )],
                     flags: regexp_flags_literal(&n),
                     checked: self
                         .origin
@@ -434,6 +439,7 @@ impl Lower<'_> {
                 let parts = self.str_parts(&n.parts());
                 ExprKind::Regexp(Box::new(RegexpLit {
                     parts,
+                    forced: n.parts().iter().map(|part| part_forced(&part)).collect(),
                     flags: regexp_flags_interpolated(&n),
                     checked: false,
                 }))
@@ -442,6 +448,11 @@ impl Lower<'_> {
                 let n = get!(node, as_match_last_line_node);
                 ExprKind::MatchLastLine(Box::new(RegexpLit {
                     parts: vec![StrPart::Bytes(bytes(n.unescaped()))],
+                    forced: vec![forced(
+                        n.is_forced_utf8_encoding(),
+                        n.is_forced_binary_encoding(),
+                        n.is_forced_us_ascii_encoding(),
+                    )],
                     flags: regexp_flags_last_line(&n),
                     checked: self
                         .origin
@@ -454,6 +465,7 @@ impl Lower<'_> {
                 let parts = self.str_parts(&n.parts());
                 ExprKind::MatchLastLine(Box::new(RegexpLit {
                     parts,
+                    forced: n.parts().iter().map(|part| part_forced(&part)).collect(),
                     flags: regexp_flags_interpolated_last_line(&n),
                     checked: false,
                 }))
@@ -2027,6 +2039,17 @@ fn parts_encoding(list: &pm::NodeList<'_>) -> ForcedEncoding {
         .unwrap_or_default()
 }
 
+/// The encoding a part of an interpolated regexp is pinned to by its escapes.
+fn part_forced(part: &pm::Node<'_>) -> ForcedEncoding {
+    part.as_string_node().map_or(ForcedEncoding::None, |n| {
+        forced(
+            n.is_forced_utf8_encoding(),
+            n.is_forced_binary_encoding(),
+            false,
+        )
+    })
+}
+
 fn forced(utf8: bool, binary: bool, us_ascii: bool) -> ForcedEncoding {
     if utf8 {
         ForcedEncoding::Utf8
@@ -2070,11 +2093,6 @@ macro_rules! regexp_flags_fn {
                 } else {
                     RegexpEncoding::None
                 },
-                forced: forced(
-                    n.is_forced_utf8_encoding(),
-                    n.is_forced_binary_encoding(),
-                    n.is_forced_us_ascii_encoding(),
-                ),
             }
         }
     };

@@ -277,6 +277,10 @@ const LIBRARIES: &[(&str, &str)] = &[
         "openssl/byru/kdf",
         include_str!("../../../lib/openssl/byru/kdf.rb"),
     ),
+    (
+        "error_highlight",
+        include_str!("../../../lib/error_highlight.rb"),
+    ),
     ("psych/byru", include_str!("../../../lib/psych/byru.rb")),
     (
         "bigdecimal/byru",

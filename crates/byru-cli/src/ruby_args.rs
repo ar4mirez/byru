@@ -599,12 +599,13 @@ pub fn requires(args: &RubyArgs) -> String {
     out
 }
 
-/// What the gem prelude loads: `--disable-gems` turns off both, as `ruby.c`
-/// defines the other features' modules only with `gems` on.
+/// What the gem prelude loads: `--disable-gems` turns off all of it, as
+/// `ruby.c` defines the other features' modules only with `gems` on.
 pub fn gem_features(args: &RubyArgs) -> GemFeatures {
     let gems = feature_enabled(args, "gems", true);
     GemFeatures {
         gems,
+        error_highlight: gems && feature_enabled(args, "error_highlight", true),
         did_you_mean: gems && feature_enabled(args, "did_you_mean", true),
     }
 }
@@ -614,15 +615,18 @@ pub fn gem_features(args: &RubyArgs) -> GemFeatures {
 pub struct GemFeatures {
     /// RubyGems, `--disable-gems`.
     pub gems: bool,
+    /// `error_highlight`, `--disable=error_highlight`.
+    pub error_highlight: bool,
     /// `did_you_mean`, `--disable=did_you_mean`.
     pub did_you_mean: bool,
 }
 
 impl Default for GemFeatures {
-    /// A program run with no flags has both.
+    /// A program run with no flags has them all.
     fn default() -> Self {
         GemFeatures {
             gems: true,
+            error_highlight: true,
             did_you_mean: true,
         }
     }
@@ -731,20 +735,31 @@ mod tests {
     }
 
     #[test]
-    fn did_you_mean_needs_gems() {
+    fn the_other_libraries_need_gems() {
         let features = |words: &[&str]| gem_features(&parse(&args(words)).unwrap());
         assert_eq!(features(&["-e", "0"]), GemFeatures::default());
         assert_eq!(
             features(&["--disable=did_you_mean", "-e", "0"]),
             GemFeatures {
                 gems: true,
+                error_highlight: true,
                 did_you_mean: false
             }
         );
         assert_eq!(
-            features(&["--disable-gems", "--enable=did_you_mean", "-e", "0"]),
+            features(&["--disable=error_highlight", "-e", "0"]),
+            GemFeatures {
+                gems: true,
+                error_highlight: false,
+                did_you_mean: true
+            }
+        );
+        let enabled = "--enable=error_highlight,did_you_mean";
+        assert_eq!(
+            features(&["--disable-gems", enabled, "-e", "0"]),
             GemFeatures {
                 gems: false,
+                error_highlight: false,
                 did_you_mean: false
             }
         );

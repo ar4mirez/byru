@@ -1001,8 +1001,8 @@ impl Compiler {
             // Pops the value and pushes its Array, directly or as what the
             // conversion's send returns: net zero either way.
             Insn::SplatArray => 0,
-            // Pops the built source and pushes the pattern: net zero.
-            Insn::NewRegexp(_) | Insn::NewRegexpOnce(_, _) => 0,
+            // Pops the parts of the source and pushes the pattern.
+            Insn::NewRegexp(_, parts) | Insn::NewRegexpOnce(_, parts, _) => 1 - parts as isize,
             // The fall-through path, which goes on to build the value; the
             // jump path pushes the cached one, and both meet one deeper.
             Insn::OnceGet(_, _) | Insn::OnceSet(_) => 0,
@@ -1544,31 +1544,38 @@ impl Compiler {
                         let index = self.literal(Literal::Regexp {
                             source: source.into_boxed_str(),
                             options,
-                            encoding: self.source_encoding(),
+                            encoding: self.regexp_part_encoding(&regexp.forced),
                             parser_warned: regexp.checked,
                         });
                         self.emit(Insn::PushLit(index));
                     }
-                    // An interpolated one is built at run time — the same
-                    // concatenation #154 gave strings — and compiled from the
-                    // result. Interpolation sends `to_s`, so a `Regexp` operand
-                    // embeds its own options the way Ruby does, with no special
-                    // case here.
+                    // An interpolated one is built at run time from its parts,
+                    // each as it is: which encoding each is in decides the
+                    // pattern's, and a String joined from them has forgotten.
+                    // Interpolation sends `to_s`, so a `Regexp` operand embeds
+                    // its own options the way Ruby does, with no special case
+                    // here.
                     None => {
                         // `/o` interpolates once and caches the *object*: a
                         // method holding one answers the same `Regexp` on every
                         // call, built from the first interpolation. Measured.
-                        // The source is still built every time — the cache is
-                        // consulted after it, which is what keeps the
+                        // The parts are still evaluated every time — the cache
+                        // is consulted after them, which is what keeps the
                         // instruction's stack effect the same as the plain
                         // form's.
-                        self.interpolated(&regexp.parts, self.source_encoding())?;
+                        let modifier = match regexp.flags.encoding {
+                            byru_ast::RegexpEncoding::Ascii8Bit => Some(crate::strings::BINARY),
+                            _ => fixed,
+                        };
+                        let count = self.regexp_parts(regexp, modifier)?;
+                        let options =
+                            u32::try_from(options).expect("flags and an encoding fit in 32 bits");
                         if regexp.flags.once {
                             let site = self.once_regexps;
                             self.once_regexps += 1;
-                            self.emit(Insn::NewRegexpOnce(options, site));
+                            self.emit(Insn::NewRegexpOnce(options, count, site));
                         } else {
-                            self.emit(Insn::NewRegexp(options));
+                            self.emit(Insn::NewRegexp(options, count));
                         }
                     }
                 }
@@ -1723,17 +1730,68 @@ impl Compiler {
                 }
                 // A lone statement in `#{}` is not one a `:line` event
                 // fires for, as Prism unflags it (#127); several are.
-                StrPart::Interp(exprs) => {
-                    match exprs.as_slice() {
-                        [only] => self.expr(only)?,
-                        _ => self.statements(exprs, true)?,
-                    }
-                    self.emit_send("to_s", 0);
-                }
+                StrPart::Interp(exprs) => self.interpolated_part(exprs)?,
             }
             self.emit_send("+", 1);
         }
         Ok(())
+    }
+
+    /// The value of one `#{}`, asked for `to_s`.
+    fn interpolated_part(&mut self, exprs: &[Expr]) -> Emit {
+        match exprs {
+            [only] => self.expr(only)?,
+            _ => self.statements(exprs, true)?,
+        }
+        self.emit_send("to_s", 0);
+        Ok(())
+    }
+
+    /// The encoding of what a regexp literal with no modifier writes out: the
+    /// file's, but BINARY in a US-ASCII file where an escape names a byte past
+    /// ASCII. Measured on ruby 4.0.10.
+    fn regexp_part_encoding(&self, forced: &[byru_ast::ForcedEncoding]) -> u8 {
+        let source = self.source_encoding();
+        if source == crate::strings::US_ASCII && forced.contains(&byru_ast::ForcedEncoding::Binary)
+        {
+            crate::strings::BINARY
+        } else {
+            source
+        }
+    }
+
+    /// The parts of an interpolated regexp, pushed for [`Insn::NewRegexp`] to
+    /// join, and how many there are. What is written out is in the encoding a
+    /// `modifier` names, or [`Self::regexp_part_encoding`]. An interpolation
+    /// alone has an empty part before it, as CRuby compiles one, whose encoding
+    /// is the pattern's where the interpolation is ASCII: `/#{"a"}/e` is
+    /// EUC-JP.
+    fn regexp_parts(
+        &mut self,
+        regexp: &byru_ast::RegexpLit,
+        modifier: Option<u8>,
+    ) -> Result<u32, Unsupported> {
+        let mut count = 0;
+        if regexp.parts.len() == 1 {
+            let encoding = modifier.unwrap_or_else(|| self.source_encoding());
+            let empty = self.literal(Literal::Str(Box::from(&b""[..]), encoding));
+            self.emit(Insn::PushLit(empty));
+            count += 1;
+        }
+        for (part, forced) in regexp.parts.iter().zip(&regexp.forced) {
+            match part {
+                StrPart::Bytes(bytes) => {
+                    let encoding = modifier
+                        .unwrap_or_else(|| self.regexp_part_encoding(std::slice::from_ref(forced)));
+                    let index =
+                        self.literal(Literal::Str(bytes.to_vec().into_boxed_slice(), encoding));
+                    self.emit(Insn::PushLit(index));
+                }
+                StrPart::Interp(exprs) => self.interpolated_part(exprs)?,
+            }
+            count += 1;
+        }
+        Ok(count)
     }
 
     /// Push the value of a top-level constant by name.
