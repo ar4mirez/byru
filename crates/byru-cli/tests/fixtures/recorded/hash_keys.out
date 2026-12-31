@@ -1,0 +1,88 @@
+-- beside 2 pairs
+same bytes: [:ascii, :ascii, :ascii]
+UTF-16 of them: nil
+accent: [:accent, nil, nil]
+broken: [:broken, nil, nil]
+part of a String: :ascii
+a Symbol is not one: nil
+numbers: [:one, nil, nil, :two]
+zeros: [:zero, :zero, nil]
+NaN: [:nan, nil]
+big ones: [:big, nil, :edge, nil]
+nil, true, false: [1, 2, 3]
+the same object: :one (hash 1)
+an equal one: :two (hash 2 2 eql? 1 2 eql? 2)
+the last: :three (hash 3 3 eql? 1 3 eql? 2 3 eql? 3)
+none: false (hash 4 4 eql? 1 4 eql? 2 4 eql? 3)
+another code: nil (hash 1)
+a code past a word: nil (hash 1)
+store over: :again (hash 2 2 eql? 1 2 eql? 2)
+the key kept: [false, true, false]
+store new: :five (hash 5 5 eql? 1 5 eql? 2 5 eql? 3)
+delete: :one (hash 1 1 eql? 1)
+after it: :three (hash 3 3 eql? 2 3 eql? 3)
+raising in hash: RuntimeError: hash (hash 1)
+raising in eql?: RuntimeError: eql? (hash 9 9 eql? 2)
+storing in hash: [nil, 1] (hash 9 9 eql? 2 9 eql? 3 9 eql? 5)
+storing many in eql?: [nil, 39, []]
+a Text for a String: :plain (Text#eql?)
+a String for a Text: :text
+changed: [nil, nil, nil]
+rehashed: [nil, 1]
+copied: [["mine", true, false], ["theirs", false, true]]
+identity: [1, nil, 2, nil, false]
+frozen: [1, nil, 2] (hash 2 2 eql? 2)
+frozen store: FrozenError
+shareable: [1, 2, nil]
+-- beside 30 pairs
+same bytes: [:ascii, :ascii, :ascii]
+UTF-16 of them: nil
+accent: [:accent, nil, nil]
+broken: [:broken, nil, nil]
+part of a String: :ascii
+a Symbol is not one: nil
+numbers: [:one, nil, nil, :two]
+zeros: [:zero, :zero, nil]
+NaN: [:nan, nil]
+big ones: [:big, nil, :edge, nil]
+nil, true, false: [1, 2, 3]
+the same object: :one (hash 1)
+an equal one: :two (hash 2 2 eql? 1 2 eql? 2)
+the last: :three (hash 3 3 eql? 1 3 eql? 2 3 eql? 3)
+none: false (hash 4 4 eql? 1 4 eql? 2 4 eql? 3)
+another code: nil (hash 1)
+a code past a word: nil (hash 1)
+store over: :again (hash 2 2 eql? 1 2 eql? 2)
+the key kept: [false, true, false]
+store new: :five (hash 5 5 eql? 1 5 eql? 2 5 eql? 3)
+delete: :one (hash 1 1 eql? 1)
+after it: :three (hash 3 3 eql? 2 3 eql? 3)
+raising in hash: RuntimeError: hash (hash 1)
+raising in eql?: RuntimeError: eql? (hash 9 9 eql? 2)
+storing in hash: [nil, 1] (hash 9 9 eql? 2 9 eql? 3 9 eql? 5)
+storing many in eql?: [nil, 39, []]
+a Text for a String: :plain (Text#eql?)
+a String for a Text: :text
+changed: [nil, nil, nil]
+rehashed: [nil, 1]
+copied: [["mine", true, false], ["theirs", false, true]]
+identity: [1, nil, 2, nil, false]
+frozen: [1, nil, 2] (hash 2 2 eql? 2)
+frozen store: FrozenError
+shareable: [1, 2, nil]
+keywords: [1, nil, 3, 5, nil]
+stored in them: [6, 7, 2, 5]
+default overridden: [1, "no b", 0]
+a default: [5, 8]
+on one object: [1, "single b"]
+fetch: KeyError: key not found: :b
+fetch with a block: [:b]
+one site: [3, "loud 1", 2, "x", 4]
+redefined: [["mine 3", "loud mine 1", "mine 2"], 3]
+a subclass: [1, 2, 2, nil]
+with its own ==: [1, false]
+with an eql? on one object: [nil, 1] (one.eql?)
+a subclass: [1, 2, 2, nil]
+with its own ==: [1, false]
+with an eql? on one object: [nil, 1] (one.eql?)
+with an eql? added later: [1, 1] (Name#eql? Name#eql?)

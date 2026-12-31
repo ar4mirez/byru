@@ -40,6 +40,7 @@ use std::sync::Arc;
 
 use crate::bytecode::BinOp;
 use crate::heap::{Handle, HandleScope, Payload};
+use crate::method::HashOp;
 use crate::shared::symbols::class_id_ivar;
 use crate::value::{SymbolId, SymbolMap, Value};
 
@@ -716,11 +717,15 @@ pub struct Classes {
     /// Whether `Integer`'s and `Float`'s operators are still the VM's own, which
     /// is the question an operator instruction asks before it answers without
     /// dispatching (#239), whether `String`'s and `Array`'s comparisons are
-    /// still the core library's, which it asks too (#130), and whether
+    /// still the core library's, which it asks too (#130), whether
     /// `NilClass#nil?` is, which a call asks before it answers `nil.nil?`
-    /// without a frame (#751). See [`Classes::operator_is_native`] and
+    /// without a frame (#751), and whether the methods a `Hash`'s look-up and
+    /// store stand in for are (#131). See [`Classes::operator_is_native`] and
     /// [`Classes::fresh_nil_p`].
-    operator_guards: [OperatorGuard; 5],
+    operator_guards: [OperatorGuard; 6],
+    /// The methods of `core/hash.rb` a call site answers without a frame
+    /// when it can, by body: see [`Classes::set_shortcuts`].
+    shortcuts: Vec<(Value, HashOp)>,
     /// Cleared by every [`Classes::invalidate`], so the guards are re-read only
     /// after something was defined somewhere.
     operators_fresh: bool,
@@ -762,6 +767,9 @@ pub const STRING_GUARD: usize = 3;
 
 /// The same for `Array`.
 pub const ARRAY_GUARD: usize = 4;
+
+/// The same for `Hash`, whose `default` a miss asks (#131).
+pub const HASH_GUARD: usize = 5;
 
 /// `==`'s number among the sealed operators.
 const EQ: usize = BinOp::Eq as usize;
@@ -924,7 +932,8 @@ impl Classes {
     /// instances an operator instruction answers for without a send. It is
     /// [`NIL_P_GUARD`] for `NilClass`, whose `nil?` is the one name sealed
     /// there, as `op` 0, and whose body is Ruby's rather than a primitive, and
-    /// [`STRING_GUARD`] and [`ARRAY_GUARD`] for those two's comparisons.
+    /// [`STRING_GUARD`], [`ARRAY_GUARD`] and [`HASH_GUARD`] for those
+    /// classes' methods, the ones `hash.rs` answers for (#131) among them.
     /// `owner` is where the method is: `class`, or what `class` has it from.
     pub fn seal_operator(
         &mut self,
@@ -2005,6 +2014,25 @@ impl Classes {
                 (class, name, body)
             })
             .collect();
+    }
+
+    /// The bodies `core/hash.rb` gave the methods whose plain cases the VM
+    /// answers where they are called (`hash.rs`), each with what it
+    /// does. By body, so an alias of one is one too, and a method a program
+    /// defines in its place is not. Called once, when the core library has
+    /// finished loading.
+    pub fn set_shortcuts(&mut self, bodies: Vec<(Value, HashOp)>) {
+        self.shortcuts = bodies;
+    }
+
+    /// What the method with `body` does, when it is one of
+    /// [`Classes::set_shortcuts`]'s.
+    #[must_use]
+    pub fn shortcut(&self, body: Value) -> Option<HashOp> {
+        self.shortcuts
+            .iter()
+            .find(|&&(known, _)| known == body)
+            .map(|&(_, op)| op)
     }
 
     /// The optimised methods a program has changed since the last call, in

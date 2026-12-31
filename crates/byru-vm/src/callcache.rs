@@ -126,8 +126,9 @@ pub enum Plan {
     /// A `yield` site's: the block body it last yielded to, and whether a
     /// yield from it binds on the stack. See [`Yielded`].
     Yielded(Arc<Yielded>),
-    /// The call is to a primitive that answers from the operand stack, for
-    /// the cases it can, without a `Pending`: see [`NativePlan`].
+    /// The call is to a primitive, or a method of `core/hash.rb` the VM has a
+    /// shortcut for, that answers from the operand stack, for the cases it
+    /// can, without a `Pending`: see [`NativePlan`].
     Native(NativePlan),
 }
 
@@ -135,11 +136,14 @@ pub enum Plan {
 /// arguments where they stand on the operand stack and answers the cases it
 /// can — `String#<<` of a String it can append in place, for one — leaving
 /// every other to the general path, which then decides them as it always
-/// has. Made only for a public method, a site with positional arguments
-/// alone, and a receiver class `known_class_of` answers.
+/// has. A method of `core/hash.rb` that `Classes::set_shortcuts` names gets
+/// one too (#131), and what that leaves runs the method. Made only for a
+/// public method, or a private one called with no receiver written, a site
+/// with positional arguments alone, and a receiver class `known_class_of`
+/// answers.
 #[derive(Debug, Clone, Copy)]
 pub struct NativePlan {
-    /// The primitive.
+    /// The primitive, or the [`Native::Hash`] standing in for the method.
     pub native: Native,
     /// The receiver class the entry holds the method for.
     pub class: ClassId,
