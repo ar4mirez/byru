@@ -16,6 +16,9 @@ libc = "0.2.189"
 # neither a system libffi nor its headers are needed.
 libffi = "5.2.0"
 md-5 = "0.11.0"
+# A String's search for another (#131): vectorised, and linear whatever the two
+# hold, where comparing at every byte is neither.
+memchr = "2.8.3"
 num-bigint = "0.4.8"
 num-traits = "0.2.19"
 # `openssl` (#106): the built-in gem's digests, HMAC and random bytes, from

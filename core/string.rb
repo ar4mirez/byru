@@ -15,6 +15,13 @@
 # call is written as the plain send it is: `succ` in `upto`, `inspect` in a
 # FrozenError, `to_s` on a block's answer. `crates/byru-vm/tests/overrides.txt`
 # holds the two apart, with the calls CRuby 4.0.9 makes.
+#
+# A call site answers the plain calls of `index`, `rindex`, `include?`,
+# `start_with?`, `end_with?`, `delete_prefix`, `delete_suffix`, `split`, `sub`
+# and `gsub`, and of their bang forms, without running the body here
+# (`crates/byru-vm/src/string_calls.rs`, #131). The body is still what the
+# method means and what answers every other call, so a change to one is a
+# change to both.
 class String
   # A subclass's instance answers a plain String copy. Measured.
   def to_s

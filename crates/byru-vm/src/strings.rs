@@ -740,6 +740,28 @@ fn every_byte_a_char(encoding: u8) -> bool {
     encoding == BINARY || encoding == US_ASCII || bytewise(encoding) || dummy(encoding)
 }
 
+/// Whether `encoding` is one whose text a search can go through by its bytes:
+/// UTF-8, whose characters never have another's first byte inside them, or
+/// one that reads a character per byte. All are ASCII-compatible, and no
+/// dummy is among them.
+#[must_use]
+pub fn plain(encoding: u8) -> bool {
+    encoding <= US_ASCII || bytewise(encoding)
+}
+
+/// Whether a character of a [`plain`] encoding starts at byte `at`, as the
+/// walk from the start of `bytes` finds it. In UTF-8 a byte that is no trail
+/// always starts one, however broken what is before it; a trail starts one
+/// only where it stands alone, which takes the walk to tell.
+#[must_use]
+pub fn starts_char(encoding: u8, bytes: &[u8], at: usize) -> bool {
+    encoding != UTF_8
+        || bytes.get(at).is_none_or(|byte| byte & 0xc0 != 0x80)
+        || char_count(encoding, bytes, 0, at)
+            .and_then(|char| char_byte(encoding, bytes, char))
+            .is_some_and(|start| start == Some(at))
+}
+
 /// The byte offset of character `char`, what `char_offsets(..)[char]` is,
 /// walking from the start only as far as it rather than building the table:
 /// a search near the start of a long String then costs what the search does
@@ -749,6 +771,10 @@ fn every_byte_a_char(encoding: u8) -> bool {
 pub fn char_byte(encoding: u8, bytes: &[u8], char: usize) -> Option<Option<usize>> {
     if every_byte_a_char(encoding) {
         return Some((char <= bytes.len()).then_some(char));
+    }
+    // As many bytes of ASCII are as many characters.
+    if ascii_compatible(encoding) && bytes.get(..char).is_some_and(<[u8]>::is_ascii) {
+        return Some(Some(char));
     }
     // Refused at once, as the table refuses it, rather than only when the
     // walk reaches a character.
@@ -779,6 +805,18 @@ pub fn char_count(encoding: u8, bytes: &[u8], from: usize, to: usize) -> Option<
     let to = to.min(bytes.len());
     if every_byte_a_char(encoding) {
         return Some(to.saturating_sub(from));
+    }
+    if ascii_compatible(encoding) {
+        let between = bytes.get(from..to).unwrap_or_default();
+        if between.is_ascii() {
+            return Some(between.len());
+        }
+        // Read whole, faster than a character at a time.
+        if encoding == UTF_8
+            && let Ok(text) = std::str::from_utf8(between)
+        {
+            return Some(text.chars().count());
+        }
     }
     let engine = multibyte(encoding);
     let mut at = from;
@@ -1147,10 +1185,7 @@ pub fn find(haystack: &[u8], needle: &[u8], start: usize) -> Option<usize> {
     if needle.is_empty() {
         return Some(start);
     }
-    haystack[start..]
-        .windows(needle.len())
-        .position(|window| window == needle)
-        .map(|at| at + start)
+    memchr::memmem::find(&haystack[start..], needle).map(|at| at + start)
 }
 
 /// The last `needle` in `haystack` starting at or before byte `start`.
@@ -1160,9 +1195,7 @@ pub fn rfind(haystack: &[u8], needle: &[u8], start: usize) -> Option<usize> {
         return None;
     }
     let last = start.min(haystack.len() - needle.len());
-    (0..=last)
-        .rev()
-        .find(|&at| &haystack[at..at + needle.len()] == needle)
+    memchr::memmem::rfind(&haystack[..last + needle.len()], needle)
 }
 
 /// Which of `tr`'s family [`byte_tr`] runs.

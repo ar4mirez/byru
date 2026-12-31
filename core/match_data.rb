@@ -10,6 +10,18 @@ class MatchData
     undef_method :new, :allocate
   end
 
+  # The Regexp that matched. A `sub` or `gsub` of a String finds it without one
+  # and leaves the String here, and the Regexp that finds it is made when it is
+  # first asked for, as CRuby makes it (#131).
+  def regexp
+    pattern = __pattern__
+    return pattern unless String === pattern
+    return @__regexp__ unless @__regexp__.nil?
+    made = Regexp.new(Regexp.escape(pattern))
+    @__regexp__ = made unless __frozen__
+    made
+  end
+
   # The whole match, which is group 0. Without this, `Kernel#to_s` would answer
   # `#<MatchData>` — a plausible string that is not the matched text.
   def to_s

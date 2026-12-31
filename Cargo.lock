@@ -298,6 +298,7 @@ dependencies = [
  "libc",
  "libffi",
  "md-5",
+ "memchr",
  "num-bigint",
  "num-traits",
  "openssl-sys",

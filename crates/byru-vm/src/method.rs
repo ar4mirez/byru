@@ -387,6 +387,10 @@ pub enum Native {
     /// a program looks up, and because the methods in `core/hash.rb` that a
     /// call site answers itself (#131) need them as intrinsics.
     Hash(HashOp),
+    /// What a call site answers itself of a method of `core/string.rb`:
+    /// `string_calls.rs` (#131). Never installed as a method: only a site's
+    /// plan names one, and a call it does not take runs the method.
+    StrCall(StrCall),
     /// `Module#include` and `Module#prepend` — splices a module into the
     /// ancestor chain, which is a write to the class table.
     ///
@@ -1958,6 +1962,35 @@ impl Definitions {
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
     }
+}
+
+/// What a [`Native::StrCall`] answers, for Strings and nothing to convert, raise
+/// or warn about.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StrCall {
+    /// `String#index`.
+    Index,
+    /// `String#rindex` from the end.
+    Rindex,
+    /// `String#include?`.
+    Include,
+    /// `String#start_with?`.
+    StartWith,
+    /// `String#end_with?`.
+    EndWith,
+    /// `String#delete_prefix` and `#delete_suffix`, and with `bang` the forms
+    /// that change the receiver.
+    Delete { suffix: bool, bang: bool },
+    /// `String#split` without a block.
+    Split,
+    /// `String#sub`, and with `global` `#gsub`, with a replacement String;
+    /// with `bang` the forms that change the receiver, and with `quiet` the
+    /// core library's own, which leave `$~` as it was.
+    Sub {
+        global: bool,
+        bang: bool,
+        quiet: bool,
+    },
 }
 
 /// What a [`Native::Hash`] does.
