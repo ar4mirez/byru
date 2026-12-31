@@ -7,7 +7,6 @@ OBJECT_LISTS = %i[methods public_methods protected_methods private_methods singl
 # What `list` names that a plain object's has not, each name once.
 def shown(list, plain = [])
   raise "a name twice: #{list.tally.select { |_, n| n > 1 }}" unless list.uniq.size == list.size
-  raise "a helper: #{list}" if list.any? { |name| name.start_with?("__") && !%i[__send__ __id__ __method__ __callee__ __dir__ __mine __asks__? __set __set=].include?(name) }
   (list - plain).sort.inspect
 end
 
@@ -221,6 +220,24 @@ puts "-- many"
 Many = Class.new { 600.times { |i| define_method(:"m#{i}") {} } }
 More = Class.new(Many) { 300.times { |i| private(:"m#{i}") }; 100.times { |i| undef_method(:"m#{i}") } }
 puts [Many, More].map { |mod| LISTS.map { |list| (mod.__send__(list) - Object.__send__(list)).size } + [mod.undefined_instance_methods.size] }.inspect
+
+puts "-- a program's own names for core methods"
+class String
+  alias __size_by_alias size
+  alias_method :__size_by_alias_method, :size
+  define_method(:__size_by_define_method, instance_method(:size))
+end
+class Object
+  alias __puts_by_alias puts
+  alias_method :__puts_by_alias_method, :puts
+  define_method(:__puts_by_define_method, Kernel.instance_method(:puts))
+  private :__puts_by_define_method
+end
+def own_names(list) = list.grep(/\A__(size|puts)_by_/).sort.inspect
+[String, Object].each do |mod|
+  puts "#{mod}: #{own_names(mod.instance_methods(false))} #{own_names(mod.private_instance_methods)} #{own_names(mod.private_instance_methods(false))}"
+end
+["text", Object.new].each { |object| puts "#{object.class}: #{own_names(object.methods)} #{own_names(object.private_methods)}" }
 
 puts "-- in Ractors"
 Warning[:experimental] = false

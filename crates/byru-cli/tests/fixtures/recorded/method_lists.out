@@ -168,5 +168,10 @@ wrong number of arguments (given 2, expected 0..1)
 [[[195, 169], "UTF-8"], [[233], "ISO-8859-1"], [[255], "ASCII-8BIT"]]
 -- many
 [[600, 600, 0, 0, 0], [300, 300, 0, 200, 100]]
+-- a program's own names for core methods
+String: [:__size_by_alias, :__size_by_alias_method, :__size_by_define_method] [:__puts_by_alias, :__puts_by_alias_method, :__puts_by_define_method] []
+Object: [] [:__puts_by_alias, :__puts_by_alias_method, :__puts_by_define_method] [:__puts_by_alias, :__puts_by_alias_method, :__puts_by_define_method]
+String: [:__size_by_alias, :__size_by_alias_method, :__size_by_define_method] [:__puts_by_alias, :__puts_by_alias_method, :__puts_by_define_method]
+Object: [] [:__puts_by_alias, :__puts_by_alias_method, :__puts_by_define_method]
 -- in Ractors
 [[[[:again, :opened, :raised, :shown_two], [:guarded, :shown_two], [:both, :far, :kept, :lower, :made_here, :nearer_gone, :nearer_hides, :setting, :setting=]]]]

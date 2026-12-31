@@ -11576,7 +11576,7 @@ fn cvar_owner(scope: &mut HandleScope<'_>, cref: CrefId) -> Result<ClassId, Erro
 /// and orders only what it answers: most of what a class inherits is not
 /// asked for, and a `Kernel` holds hundreds of names of its own (#131).
 fn method_names(scope: &HandleScope<'_>, chain: &[ClassId], which: i64) -> Vec<Value> {
-    let (classes, definitions) = (scope.classes(), scope.definitions());
+    let classes = scope.classes();
     // One module says a name once.
     let several = chain.len() > 1;
     let mut seen = crate::value::SymbolSet::default();
@@ -11605,14 +11605,7 @@ fn method_names(scope: &HandleScope<'_>, chain: &[ClassId], which: i64) -> Vec<V
                     continue;
                 }
                 let bytes = text.bytes(name);
-                if !is_core_helper(bytes, || match definitions.get(body) {
-                    Some(Definition::Iseq(iseq)) => is_internal(iseq),
-                    // A program's `attr_accessor :__name` is a primitive too.
-                    Some(Definition::Native(native)) => {
-                        !matches!(native, Native::IvarReader(_) | Native::IvarWriter(_))
-                    }
-                    _ => false,
-                }) {
+                if !is_core_helper(bytes) {
                     own.push((String::from_utf8_lossy(bytes), name));
                 }
             }
@@ -11623,17 +11616,16 @@ fn method_names(scope: &HandleScope<'_>, chain: &[ClassId], which: i64) -> Vec<V
     names
 }
 
-/// Whether a method's name is one of the core library's own helpers, which
-/// reflection leaves out: `__name__`, and any other name that starts with two
-/// underscores when the core library is what defines it, as `internal` says.
-/// CRuby's own five are real methods and stay.
-fn is_core_helper(name: &[u8], internal: impl FnOnce() -> bool) -> bool {
-    name.starts_with(b"__")
+/// Whether a method name is one of the core library's own `__name__` helpers,
+/// which reflection leaves out. CRuby's own five are real methods and stay.
+fn is_core_helper(name: &[u8]) -> bool {
+    name.len() > 4
+        && name.starts_with(b"__")
+        && name.ends_with(b"__")
         && !matches!(
             name,
             b"__send__" | b"__id__" | b"__method__" | b"__callee__" | b"__dir__"
         )
-        && (name.len() > 4 && name.ends_with(b"__") || internal())
 }
 
 /// The call re-aimed at the receiver's `method_missing`, when the program
