@@ -840,9 +840,10 @@ fn matches_of_text(text: Text<'_>, pattern: Text<'_>, global: bool) -> Option<Op
 }
 
 /// The matches of a Regexp, `Some(None)` when it has none. `None` for one with
-/// a time limit, for what raises or warns, for more than [`MOST_MATCHES`], and for a search long enough to be asked whether
-/// to stop: a long search or a long walk is the Ruby method's to do, which lets
-/// signals and other threads in.
+/// a time limit, for what raises or warns, for more than [`MOST_MATCHES`], and
+/// for a search long enough to be asked whether to stop: a long search or a
+/// long walk is the Ruby method's to do, which lets signals and other threads
+/// in.
 fn matches_of_regexp(
     scope: &mut HandleScope<'_>,
     receiver: Value,
