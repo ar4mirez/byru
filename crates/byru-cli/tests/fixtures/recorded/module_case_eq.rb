@@ -244,6 +244,27 @@ class Class
 end
 puts [every(String, "a"), every(String, 1), every(Oops, Loud.new)].inspect
 
+puts "-- replaced, and the core library's own rescues"
+def rescues_inside = [(1..3).zip((1..2).each), (1..3).cover?(1.0...3.5)]
+$log = []
+class Module
+  def ===(other)
+    return plain_case_eq(other) unless Exception.plain_case_eq(other)
+    $log << [self, other.class]
+    false
+  end
+end
+answers = 2.times.map { rescues_inside }
+logged = $log.dup
+class Module
+  def ===(other) = Exception.plain_case_eq(other) ? raise("asked") : plain_case_eq(other)
+end
+answers += 2.times.map { rescues_inside }
+class Module
+  alias === plain_case_eq
+end
+puts answers.inspect, logged.inspect
+
 puts "-- in Ractors"
 Warning[:experimental] = false
 puts 3.times.map { |i| Ractor.new(i) { |n| 50.times.map { |k| [n, "a", :b, nil][k % 4] }.map { |x| case x; when Integer then 1; when String, Symbol then 2; else (NilClass === x ? 3 : 4); end }.tally } }.map(&:value).uniq.inspect

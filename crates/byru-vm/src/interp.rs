@@ -3701,8 +3701,7 @@ fn run<'h>(
                     | Insn::PushFloat(_)
                     | Insn::GetConst(..)
                     | Insn::SetIvar(..)
-                    | Insn::CaseEq
-                    | Insn::CaseEqLiteral => {
+                    | Insn::CaseEq => {
                         let depth = stack.len();
                         let top_value = stack.last().copied();
                         let below = if depth > 1 {
@@ -5496,7 +5495,8 @@ fn run<'h>(
                     Insn::CheckMatch => {
                         let class = stack.pop().expect("a rescue class on the stack");
                         let exception = *stack.last().expect("an exception to match against");
-                        match rescue_match(scope, exception, class)? {
+                        let asks_replaced = !is_internal(&frames[top].iseq);
+                        match rescue_match(scope, exception, class, asks_replaced)? {
                             Some(matched) => stack.push(bool_value(matched)),
                             // `rescue X` is `X === exception`, and this `X`
                             // has a `===` of its own (#835). Its answer is
@@ -10839,22 +10839,10 @@ fn exception_matches(
     exception: Value,
     class: Value,
 ) -> Result<bool, Error> {
-    if let Some(matched) = rescue_match(scope, exception, class)? {
-        return Ok(matched);
-    }
-    // A `Module#===` the program replaced has no say here either.
-    let comparison = crate::shared::symbols::intern("===");
-    if let Some(class_of_class) = class_of(scope, class)
-        && let Some(method) = scope.lookup_method(class_of_class, comparison)
-        && method.owner != Builtin::Module.id()
-    {
-        return Err(Error::Unknowable {
-            what: "`rescue *list` against a class with its own `===`",
-            needs: "a Ruby call from the exception matcher (#28)",
-        });
-    }
-    let actual = class_of(scope, exception);
-    Ok(actual.is_some_and(|actual| reaches_module(scope, actual, class)))
+    rescue_match(scope, exception, class, false)?.ok_or(Error::Unknowable {
+        what: "`rescue *list` against a class with its own `===`",
+        needs: "a Ruby call from the exception matcher (#28)",
+    })
 }
 
 /// [`exception_matches`], or `None` when `class` has a `===` of its own and only
@@ -10863,12 +10851,17 @@ fn exception_matches(
 /// Ruby's `rescue X` is `X === exception`, and `Module#===` is `is_a?` — the
 /// ancestor walk below, which is why it has always agreed. `core/module.rb`'s
 /// `Module#===` is the default, so the override test is "the method this lookup
-/// found is not that one" ([`module_case_eq`]). The `TypeError` for a non-`Module` comes first, as
-/// in CRuby's `checkmatch`, whatever `===` the value has.
+/// found is not that one" ([`module_case_eq`]). A method the program put in its
+/// place on `Module` itself counts only when `asks_replaced`: a `rescue` in
+/// program code asks it, as CRuby's does, and one in the core library, which is
+/// C in CRuby and matches by ancestry, and a `rescue *list` do not. The
+/// `TypeError` for a non-`Module` comes first, as in CRuby's `checkmatch`,
+/// whatever `===` the value has.
 fn rescue_match(
     scope: &mut HandleScope<'_>,
     exception: Value,
     class: Value,
+    asks_replaced: bool,
 ) -> Result<Option<bool>, Error> {
     let Some(wanted) = class_id_of(scope, class) else {
         return Err(Error::raise(
@@ -10881,6 +10874,10 @@ fn rescue_match(
     if let Some(sealed) = scope.classes().sealed_operator(MODULE_GUARD, CASE_GUARD)[0]
         && let Some(class_of_class) = class_of(scope, class)
         && module_case_eq(scope, class_of_class, sealed).is_none()
+        && (asks_replaced
+            || scope
+                .lookup_method(class_of_class, sealed.0)
+                .is_some_and(|method| method.owner != Builtin::Module.id()))
     {
         return Ok(None);
     }
@@ -23199,12 +23196,10 @@ fn light_more(
             }
             More::Replace(value)
         }
-        Insn::CaseEq | Insn::CaseEqLiteral => {
-            match top.and_then(|top| light_case_eq(scope, frame, top, below)) {
-                Some(answer) => More::Replace(answer),
-                None => More::Decline,
-            }
-        }
+        Insn::CaseEq => match top.and_then(|top| light_case_eq(scope, frame, top, below)) {
+            Some(answer) => More::Replace(answer),
+            None => More::Decline,
+        },
         _ => More::Decline,
     }
 }
@@ -23940,7 +23935,6 @@ fn calls_loop<const MORE: bool>(
                 | Insn::GetConst(..)
                 | Insn::SetIvar(..)
                 | Insn::CaseEq
-                | Insn::CaseEqLiteral
                     if scope.rooted() + stack.len() <= state.root_limit =>
                 {
                     if !calls_more(scope, stack, frame, insn) {
