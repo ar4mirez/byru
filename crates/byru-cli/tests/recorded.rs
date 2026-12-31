@@ -304,6 +304,23 @@ fn string_calls_answer_as_ruby_does() {
     prints_what_ruby_does_compiled("string_calls");
 }
 
+/// The same of `strip`, `chars`, `dump`, `force_encoding` and a `gsub` of empty
+/// matches, in every kind of encoding, broken Strings among them, and with
+/// methods they might ask replaced by the program (#131).
+#[test]
+fn more_string_calls_answer_as_ruby_does() {
+    prints_what_ruby_does("string_calls_more");
+    prints_what_ruby_does_compiled("string_calls_more");
+}
+
+/// Those collecting at every allocation, over Strings nothing but the call
+/// holds; and what their errors, a deep stack, a `Ractor` and threads see.
+#[test]
+fn more_string_calls_keep_what_they_hold() {
+    prints_what_ruby_does("string_calls_more_gc");
+    prints_what_ruby_does_compiled("string_calls_more_gc");
+}
+
 /// Every way to make a regexp of other regexps and Strings: the encoding it
 /// takes, and the mixes that are refused (#131).
 #[test]

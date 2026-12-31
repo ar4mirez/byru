@@ -4,6 +4,13 @@
 # `**` are primitives: they are fixnum bit patterns, and the JIT wants them as
 # intrinsics. Everything below is Ruby.
 class Integer
+  # The bitwise operators `__utf8_decode__` calls, under names a program does
+  # not replace: `String#dump` reads a character through it.
+  alias __and__ &
+  alias __or__ |
+  alias __shl__ <<
+  alias __shr__ >>
+
   def times
     return to_enum(:times) { self < 0 ? 0 : self } unless block_given?
     i = 0
@@ -587,7 +594,7 @@ class Integer
 
   # A one-byte BINARY String.
   def self.__byte_string__(byte)
-    string = "\0".b
+    string = "\0".__copy__.__force_encoding__(0)
     string.__setbyte__(0, byte)
     string
   end
@@ -612,10 +619,10 @@ class Integer
     first = bytes[0]
     return first if first < 0x80
     count = bytes.size
-    code = first & (0xff >> (count + 1))
+    code = first.__and__(0xff.__shr__(count + 1))
     i = 1
     while i < count
-      code = (code << 6) | (bytes[i] & 0x3f)
+      code = code.__shl__(6).__or__(bytes[i].__and__(0x3f))
       i += 1
     end
     code

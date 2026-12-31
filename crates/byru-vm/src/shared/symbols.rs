@@ -163,11 +163,21 @@ pub fn hash_ivars() -> &'static [SymbolId; HASH_IVARS.len()] {
 
 /// The names `string_calls.rs` looks up at a call, memoised as
 /// [`class_id_ivar`] is (#131): what a replacement is asked before it is taken
-/// for text, and `split`'s default separator, last.
+/// for text, `split`'s default separator, and where an Encoding keeps its
+/// index, last.
 #[must_use]
-pub fn string_calls() -> &'static [SymbolId; 4] {
-    static IDS: OnceLock<[SymbolId; 4]> = OnceLock::new();
-    IDS.get_or_init(|| ["respond_to?", "respond_to_missing?", "to_hash", "$;"].map(intern))
+pub fn string_calls() -> &'static [SymbolId; 5] {
+    static IDS: OnceLock<[SymbolId; 5]> = OnceLock::new();
+    IDS.get_or_init(|| {
+        [
+            "respond_to?",
+            "respond_to_missing?",
+            "to_hash",
+            "$;",
+            "@__index__",
+        ]
+        .map(intern)
+    })
 }
 
 /// The names `array_calls.rs` looks up at a call, memoised as
