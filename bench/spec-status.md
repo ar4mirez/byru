@@ -55,7 +55,7 @@ Guards are answered for the platform the run is on. CI generates this file on Li
 | `core/set` | 57 | 170 | 169 | 0 | 1 | 0 | 99% |
 | `core/signal` | 3 | 53 | 53 | 0 | 0 | 0 | 100% |
 | `core/sizedqueue` | 16 | 61 | 61 | 0 | 0 | 0 | 100% |
-| `core/string` | 151 | 3964 | 3874 | 0 | 78 | 12 | 98% |
+| `core/string` | 151 | 3964 | 3875 | 0 | 77 | 12 | 98% |
 | `core/struct` | 30 | 170 | 170 | 0 | 0 | 0 | 100% |
 | `core/symbol` | 29 | 270 | 269 | 0 | 0 | 1 | 100% |
 | `core/systemexit` | 2 | 6 | 6 | 0 | 0 | 0 | 100% |
@@ -130,5 +130,5 @@ Guards are answered for the platform the run is on. CI generates this file on Li
 | `library/zlib` | 42 | 148 | 148 | 0 | 0 | 0 | 100% |
 | `optional/capi` | 47 | 0 | 0 | 0 | 0 | 0 | — |
 | `optional/thread_safety` | 1 | 5 | 4 | 0 | 0 | 1 | 80% |
-| `security` | 13 | 34 | 32 | 0 | 2 | 0 | 94% |
-| **total** | 3841 | 33013 | 31467 | 0 | 1447 | 99 | 95% |
+| `security` | 13 | 34 | 33 | 0 | 1 | 0 | 97% |
+| **total** | 3841 | 33013 | 31469 | 0 | 1445 | 99 | 95% |

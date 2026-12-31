@@ -111,6 +111,7 @@ pub mod shared;
 pub mod signal;
 pub mod socket;
 pub mod strings;
+pub mod strtod;
 pub mod transcode;
 pub mod value;
 pub(crate) mod vm;

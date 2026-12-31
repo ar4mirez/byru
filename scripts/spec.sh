@@ -138,18 +138,7 @@ else
   export LC_ALL=C.UTF-8
 fi
 if [[ -n "$tagged" ]]; then export BYRU_SPEC_TAGGED=1; fi
-# The longest process first, so that it runs beside the others rather than alone
-# after them. The files each process gets are the same in any order.
-#
-# ponytail: one file, named by hand, because one stands out: minutes for a Float
-# of a million digits, where every other process ends in seconds. The report
-# below says when that changes; past a few names, keep the last run's times.
-slowest=security/cve_2013_4164_spec.rb
-first=() rest=()
-for index in "${!units[@]}"; do
-  if grep -qF "/$slowest" "$scratch/$index.files"; then first+=("$index"); else rest+=("$index"); fi
-done
-printf '%s\0' ${first[@]+"${first[@]}"} ${rest[@]+"${rest[@]}"} | xargs -0 -n 1 -P "${SPEC_JOBS:-$(getconf _NPROCESSORS_ONLN)}" \
+printf '%s\0' "${!units[@]}" | xargs -0 -n 1 -P "${SPEC_JOBS:-$(getconf _NPROCESSORS_ONLN)}" \
   sh -c 'status=0; began=$(date +%s); SPEC_TEMP_DIR="$4/$5" "$0" run "$1" -B "$2" $(cat "$3/$5.files") > "$3/$5.out" 2> "$3/$5.err" || status=$?; echo "$status" > "$3/$5.status"; echo "$(($(date +%s) - began)) $5" > "$3/$5.seconds"' \
   "$byru" "$mspec/bin/mspec-run" "$repo_root/spec/byru.mspec" "$scratch" "$spec_tmp"
 
