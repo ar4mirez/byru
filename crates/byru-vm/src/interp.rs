@@ -4449,22 +4449,15 @@ fn run<'h>(
                         }
                     }
 
-                    // `/a#{b}c/`. The source was concatenated on the stack; this
-                    // compiles it. Deliberately not `regexp_literal`'s cache: two
+                    // `/a#{b}c/`. The parts are on the stack; this joins and
+                    // compiles them. Deliberately not `regexp_literal`'s cache: two
                     // evaluations of an interpolated literal are two objects,
                     // measured, and a cache keyed by the built source would make
                     // them one.
-                    Insn::NewRegexp(options) => {
-                        let source = stack.pop().expect("newregexp on an empty stack");
-                        let (Some(bytes), Some(encoding)) =
-                            (string_bytes(scope, source), string_encoding(scope, source))
-                        else {
-                            return Err(Error::NoDispatch {
-                                op: "a regexp literal",
-                                operands: "an interpolation that is not a String",
-                            });
-                        };
-                        let value = regexp_new(scope, &bytes, encoding, options)?;
+                    Insn::NewRegexp(options, count) => {
+                        let at = stack.len() - count as usize;
+                        let value = regexp_interpolated(scope, &stack[at..], options.into())?;
+                        stack.truncate(at);
                         stack.push(value);
                         if let Some(message) = scope.take_pending_warning()
                             && let Some(unwind) = vm_warn(
@@ -4494,25 +4487,19 @@ fn run<'h>(
                         scope.regexps_mut().cache_once(&iseq, site, value);
                     }
 
-                    // `/a#{b}c/o`. The source is still built every time — the
+                    // `/a#{b}c/o`. The parts are still evaluated every time — the
                     // flag changes what happens after, not before — and then the
                     // site's first answer is reused for ever. Measured.
-                    Insn::NewRegexpOnce(options, site) => {
-                        let source = stack.pop().expect("newregexponce on an empty stack");
+                    Insn::NewRegexpOnce(options, count, site) => {
+                        let at = stack.len() - count as usize;
                         let iseq = frames[top].iseq.to_arc();
                         if let Some(cached) = scope.regexps().once_cached(&iseq, site) {
+                            stack.truncate(at);
                             stack.push(cached);
                         } else {
-                            let (Some(bytes), Some(encoding)) =
-                                (string_bytes(scope, source), string_encoding(scope, source))
-                            else {
-                                return Err(Error::NoDispatch {
-                                    op: "a regexp literal",
-                                    operands: "an interpolation that is not a String",
-                                });
-                            };
-                            let value = regexp_new(scope, &bytes, encoding, options)?;
+                            let value = regexp_interpolated(scope, &stack[at..], options.into())?;
                             scope.regexps_mut().cache_once(&iseq, site, value);
+                            stack.truncate(at);
                             stack.push(value);
                             if let Some(message) = scope.take_pending_warning()
                                 && let Some(unwind) = vm_warn(
@@ -19051,16 +19038,15 @@ fn native_call<'h>(
                 let dash = if off.is_empty() { "" } else { "-" };
                 format!("(?{on}{dash}{off}:{})", escape_slashes(&source))
             };
-            let value = if inspect || engine == byru_regex::Encoding::Utf8 {
+            let value = if inspect {
                 string_new(scope, &text)
             } else {
-                let bytes: Vec<u8> = text.chars().flat_map(|c| engine.char_bytes(c)).collect();
-                let source = {
-                    let mut nested = scope.nested();
-                    let handle = nested.root(call.receiver);
-                    nested.slot(handle, crate::regexp::REGEXP_SOURCE)
+                let bytes: Vec<u8> = if engine == byru_regex::Encoding::Utf8 {
+                    text.into_bytes()
+                } else {
+                    text.chars().flat_map(|c| engine.char_bytes(c)).collect()
                 };
-                let encoding = string_encoding(scope, source).unwrap_or(crate::strings::BINARY);
+                let encoding = source_encoding.unwrap_or(crate::strings::BINARY);
                 let string = class_handle(scope, Builtin::String);
                 string_alloc(scope, string, &bytes, encoding)
             };
@@ -24847,136 +24833,46 @@ fn regexp_error(error: &byru_regex::Error) -> Error {
     }
 }
 
-/// Whether an ASCII regexp source has a `\uHHHH` or `\u{H…}` escape for a
-/// character past ASCII.
-fn names_non_ascii(source: &str) -> bool {
-    let bytes = source.as_bytes();
-    let mut at = 0;
-    while at + 1 < bytes.len() {
-        if bytes[at] != b'\\' {
-            at += 1;
-            continue;
-        }
-        if bytes[at + 1] != b'u' {
-            // An escaped backslash, or any other escape: skip both bytes.
-            at += 2;
-            continue;
-        }
-        let after = &source[at + 2..];
-        let codes: Vec<&str> = match after.strip_prefix('{') {
-            Some(inner) => inner
-                .split('}')
-                .next()
-                .unwrap_or("")
-                .split_whitespace()
-                .collect(),
-            None => vec![after.get(..4).unwrap_or("")],
-        };
-        if codes
-            .iter()
-            .any(|code| u32::from_str_radix(code, 16).is_ok_and(|n| n > 0x7F))
-        {
-            return true;
-        }
-        at += 2;
-    }
-    false
-}
-
-/// Whether a regexp source names a `\p{}` property, which fixes an ASCII
-/// pattern to its encoding as a character past ASCII would: `/\p{L}/` is
-/// UTF-8 and `/\p{Alpha}/n` BINARY, both fixed. Measured on CRuby 4.0.9.
-fn names_a_property(source: &[u8]) -> bool {
-    let mut at = 0;
-    while at + 2 < source.len() {
-        if source[at] != b'\\' {
-            at += 1;
-            continue;
-        }
-        if matches!(source[at + 1], b'p' | b'P') && source[at + 2] == b'{' {
-            return true;
-        }
-        at += 2;
-    }
-    false
-}
-
-/// Whether an ASCII regexp source has a `\xHH` or octal escape for a byte past
-/// ASCII, which under `/n` makes the pattern BINARY: `/\xff/n.encoding`.
-fn escapes_a_byte(source: &[u8]) -> bool {
-    let mut at = 0;
-    while at + 1 < source.len() {
-        if source[at] != b'\\' {
-            at += 1;
-            continue;
-        }
-        let rest = &source[at + 1..];
-        let byte = if rest[0] == b'x' {
-            let hex: Vec<u8> = rest[1..]
-                .iter()
-                .take(2)
-                .copied()
-                .take_while(u8::is_ascii_hexdigit)
-                .collect();
-            std::str::from_utf8(&hex)
-                .ok()
-                .and_then(|h| u32::from_str_radix(h, 16).ok())
-        } else {
-            let octal: Vec<u8> = rest
-                .iter()
-                .take(3)
-                .copied()
-                .take_while(|b| (b'0'..=b'7').contains(b))
-                .collect();
-            (octal.len() == 3)
-                .then(|| std::str::from_utf8(&octal).ok())
-                .flatten()
-                .and_then(|o| u32::from_str_radix(o, 8).ok())
-        };
-        if byte.is_some_and(|b| b > 0x7f) {
-            return true;
-        }
-        at += 2;
-    }
-    false
-}
-
 /// A regexp's encoding and the options it answers, from its source and the
 /// options it was asked for: CRuby's `rb_reg_initialize`, measured (#222).
 ///
-/// A modifier fixes the encoding outright. `/n` is US-ASCII for a source that
-/// is ASCII through and through and BINARY, fixed, for one that names a byte
-/// past it. `FIXEDENCODING` asked for keeps the source String's encoding. And
-/// otherwise an ASCII source is US-ASCII and free to match in any
-/// ASCII-compatible encoding, while one past ASCII is fixed to its own.
-fn regexp_encoding(source: &[u8], encoding: u8, options: i64, fixed: Option<u8>) -> (u8, i64) {
+/// A modifier fixes a literal's encoding outright. Otherwise a source that
+/// names a character past ASCII is fixed to the encoding it is in, or to UTF-8
+/// by a `\u`; `/n` reads it as BINARY. One that names none is US-ASCII and free
+/// to match in any ASCII-compatible encoding, unless `FIXEDENCODING` asked to
+/// keep the source String's.
+///
+/// # Errors
+///
+/// A broken escape or character, and a source in another encoding than the
+/// one `/n` or `FIXEDENCODING` asked for.
+fn regexp_encoding(
+    source: &[u8],
+    encoding: u8,
+    options: i64,
+    fixed: Option<u8>,
+) -> Result<(u8, i64), Error> {
     use crate::regexp::{FIXEDENCODING, NOENCODING};
-    let text = std::str::from_utf8(source).unwrap_or("");
-    let names_unicode = source.is_ascii() && names_non_ascii(text);
-    let ascii =
-        source.is_ascii() && !names_unicode && !escapes_a_byte(source) && !names_a_property(source);
     if let Some(encoding) = fixed {
-        (encoding, options | FIXEDENCODING)
-    } else if crate::transcode::wide(encoding) {
-        // UTF-16 and UTF-32 meet no other encoding, so a pattern in one is
-        // fixed to it whatever it spells. Measured.
-        (encoding, options | FIXEDENCODING)
-    } else if options & NOENCODING != 0 {
-        if ascii {
-            (crate::strings::US_ASCII, options)
-        } else {
-            (crate::strings::BINARY, options | FIXEDENCODING)
-        }
-    } else if names_unicode {
-        // A `\u` escape past ASCII makes the pattern UTF-8 as much as writing
-        // the character would.
-        (crate::strings::UTF_8, options | FIXEDENCODING)
-    } else if options & FIXEDENCODING != 0 {
-        (encoding, options)
-    } else if ascii {
-        (crate::strings::US_ASCII, options)
+        return Ok((encoding, options | FIXEDENCODING));
+    }
+    let read_as = if options & NOENCODING != 0 {
+        crate::strings::BINARY
     } else {
-        (encoding, options | FIXEDENCODING)
+        encoding
+    };
+    let extended = options & byru_regex::Flags::EXTENDED != 0;
+    let refused = |message: &str| {
+        let shown = regexp_shown(source, encoding);
+        Error::raise("RegexpError", format!("{message}: /{shown}/"))
+    };
+    match crate::regexp::part_encoding(source, read_as, extended).map_err(refused)? {
+        Some(own) if own != read_as && options & (NOENCODING | FIXEDENCODING) != 0 => {
+            Err(refused("incompatible character encoding"))
+        }
+        Some(own) => Ok((own, options | FIXEDENCODING)),
+        None if options & FIXEDENCODING != 0 => Ok((encoding, options)),
+        None => Ok((crate::strings::US_ASCII, options)),
     }
 }
 
@@ -25165,6 +25061,94 @@ fn regexp_new(
     )
 }
 
+/// `/a#{b}c/` from its parts: CRuby's `rb_reg_preprocess_dstr`, step for step.
+/// Measured on ruby 4.0.10.
+///
+/// The parts that name a character past ASCII say which encoding the pattern
+/// is in, whatever a modifier asks for: `/#{/\xff/n}/u` is BINARY. Two that
+/// disagree are refused, and so is a broken one, before it can be completed by
+/// the next. When none does, the pattern is in the encoding the parts join to,
+/// which only a modifier fixes it to.
+fn regexp_interpolated(
+    scope: &mut HandleScope<'_>,
+    parts: &[Value],
+    options: i64,
+) -> Result<Value, Error> {
+    use crate::regexp::{FIXEDENCODING, LITERAL_ENCODING_SHIFT, NOENCODING};
+    use crate::strings::BINARY;
+    let binary = options & NOENCODING != 0;
+    let mut source = Vec::new();
+    let mut joined = None;
+    let mut fixed: Option<u8> = None;
+    for &part in parts {
+        let (Some(bytes), Some(encoding)) =
+            (string_bytes(scope, part), string_encoding(scope, part))
+        else {
+            return Err(Error::raise(
+                "TypeError",
+                format!(
+                    "no implicit conversion of {} into String",
+                    class_name_of(scope, part)
+                ),
+            ));
+        };
+        let mut read_as = encoding;
+        if binary && encoding != BINARY {
+            if !crate::strings::ascii_compatible(encoding) || !bytes.is_ascii() {
+                return Err(Error::raise(
+                    "RegexpError",
+                    "/.../n has a non escaped non ASCII character in non ASCII-8BIT script",
+                ));
+            }
+            read_as = BINARY;
+        }
+        if let Some(own) = crate::regexp::part_encoding(&bytes, read_as, false)
+            .map_err(|message| Error::raise("ArgumentError", message))?
+        {
+            let first = *fixed.get_or_insert(own);
+            if first != own {
+                return Err(Error::raise(
+                    "RegexpError",
+                    format!(
+                        "encoding mismatch in dynamic regexp : {} and {}",
+                        crate::strings::name(first),
+                        crate::strings::name(own)
+                    ),
+                ));
+            }
+        }
+        joined = Some(match joined {
+            None => encoding,
+            Some(left) => crate::strings::compatible((left, &source), (encoding, &bytes))
+                .ok_or_else(|| {
+                    Error::raise(
+                        "Encoding::CompatibilityError",
+                        format!(
+                            "incompatible character encodings: {} and {}",
+                            encoding_label(left),
+                            encoding_label(encoding)
+                        ),
+                    )
+                })?,
+        });
+        source.extend_from_slice(&bytes);
+    }
+    let encoding = fixed.or(joined).unwrap_or(crate::strings::US_ASCII);
+    let modifier = if options >> LITERAL_ENCODING_SHIFT == 0 {
+        0
+    } else {
+        FIXEDENCODING
+    };
+    regexp_build(
+        scope,
+        &source,
+        encoding,
+        options & ((1 << LITERAL_ENCODING_SHIFT) - 1) | modifier,
+        None,
+        None,
+    )
+}
+
 /// The pattern behind both constructors: a new frozen `Regexp` for a literal,
 /// or, given `into`, the uninitialised one `Regexp.new` allocated.
 ///
@@ -25184,7 +25168,7 @@ fn regexp_build(
     // any other encoding it is a character, which CRuby refuses. Measured.
     if options & crate::regexp::NOENCODING != 0
         && fixed.is_none()
-        && !source.is_ascii()
+        && !(source.is_ascii() && crate::strings::ascii_compatible(encoding))
         && encoding != crate::strings::BINARY
     {
         let message = "/.../n has a non escaped non ASCII character in non ASCII-8BIT script";
@@ -25193,7 +25177,7 @@ fn regexp_build(
             if frozen {
                 message.to_owned()
             } else {
-                format!("{message}: /{}/", String::from_utf8_lossy(source))
+                format!("{message}: /{}/", regexp_shown(source, encoding))
             },
         ));
     }
@@ -25208,7 +25192,7 @@ fn regexp_build(
             ),
         ));
     }
-    let (encoding, options) = regexp_encoding(source, encoding, options, fixed);
+    let (encoding, options) = regexp_encoding(source, encoding, options, fixed)?;
     // The engine reads each encoding it knows in its own way: a binary or
     // single-byte pattern a byte to a character, a multibyte one a multibyte
     // character to one (#339, #388). An ASCII source in any other encoding is the
@@ -25537,10 +25521,25 @@ fn regexp_engine(encoding: u8) -> Option<byru_regex::Encoding> {
     }
 }
 
+/// A refused source as the error shows it: as it stands in valid UTF-8, and
+/// otherwise escaped past ASCII, as CRuby does. Measured.
+fn regexp_shown(source: &[u8], encoding: u8) -> String {
+    if crate::strings::dummy(encoding) || crate::transcode::wide(encoding) {
+        return String::from_utf8_lossy(&regexp_wide_display(source, encoding)).into_owned();
+    }
+    match std::str::from_utf8(source) {
+        Ok(text) if encoding == crate::strings::UTF_8 => text.to_owned(),
+        _ => regexp_display(
+            source,
+            regexp_engine(encoding).unwrap_or(byru_regex::Encoding::Utf8),
+        ),
+    }
+}
+
 /// A broken pattern's bytes as the error names them, CRuby's
 /// `rb_reg_expr_str`: a character past ASCII as its codepoint in UTF-8,
 /// `\u00E9`, and as its code in any other encoding, `\xB1` or `\x{82A0}`; a
-/// byte that starts no character as `\xHH`. Measured on ruby 4.0.7.
+/// byte that starts no character as `\xHH`. Measured on ruby 4.0.10.
 fn regexp_display(bytes: &[u8], engine: byru_regex::Encoding) -> String {
     let mut shown = String::with_capacity(bytes.len());
     let mut at = 0;
@@ -25551,6 +25550,15 @@ fn regexp_display(bytes: &[u8], engine: byru_regex::Encoding) -> String {
             at += 1;
             continue;
         };
+        // What a backslash is before stands as it is, where a message can.
+        if rest[0] == b'\\'
+            && let Some(escaped) = engine.char_len(&rest[1..])
+            && let Ok(text) = std::str::from_utf8(&rest[..=escaped])
+        {
+            shown.push_str(text);
+            at += 1 + escaped;
+            continue;
+        }
         let text = engine.read_source(&rest[..len]).unwrap_or_default();
         if engine == byru_regex::Encoding::Utf8 {
             for c in text.chars() {

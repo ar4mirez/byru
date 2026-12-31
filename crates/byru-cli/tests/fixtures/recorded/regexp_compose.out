@@ -1,0 +1,1174 @@
+/#{x}/
+  US-ASCII fixed=false options=0 "(?-mix:a)" to_s=US-ASCII frozen=true: ascii re, ascii /n, ascii /u, ascii /e
+  ASCII-8BIT fixed=true options=16 "(?-mix:[\\xC2-\\xDF])" to_s=ASCII-8BIT frozen=true: binary re
+  UTF-8 fixed=true options=16 "(?-mix:\xC3\xA9)" to_s=UTF-8 frozen=true: utf8 re
+  UTF-8 fixed=true options=16 "(?-mix:\\u00e9)" to_s=UTF-8 frozen=true: escaped u
+  UTF-8 fixed=true options=16 "(?-mix:\\p{Alpha})" to_s=UTF-8 frozen=true: property
+  EUC-JP fixed=true options=16 "(?-mix:\xA4\xA2)" to_s=EUC-JP frozen=true: euc re
+  ISO-8859-1 fixed=true options=16 "(?-mix:\xE9)" to_s=ISO-8859-1 frozen=true: latin re
+  UTF-16LE fixed=true options=16 "(\x00?\x00-\x00m\x00i\x00x\x00:\x00a\x00)\x00" to_s=UTF-16LE frozen=true: utf16 re
+  US-ASCII fixed=false options=0 "a" to_s=US-ASCII frozen=true: ascii str, ascii bin str, ascii sjis str
+  US-ASCII fixed=false options=0 "" to_s=US-ASCII frozen=true: empty str, empty bin str, nil
+  UTF-8 fixed=true options=16 "\xC3\xA9" to_s=UTF-8 frozen=true: utf8 str, symbol
+  ASCII-8BIT fixed=true options=16 "\xC3" to_s=ASCII-8BIT frozen=true: binary str
+  ISO-8859-1 fixed=true options=16 "\xE9" to_s=ISO-8859-1 frozen=true: latin str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  UTF-16LE fixed=true options=16 "a\x00" to_s=UTF-16LE frozen=true: utf16 str
+  RegexpError: "can't make regexp with dummy encoding: /\\xFE\\xFF\\x00a/": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+  ASCII-8BIT fixed=true options=16 "\\xff" to_s=ASCII-8BIT frozen=true: escape bin str
+  ISO-8859-1 fixed=true options=16 "\\xff" to_s=ISO-8859-1 frozen=true: escape latin str
+  UTF-8 fixed=true options=16 "\\u00e9" to_s=UTF-8 frozen=true: \u str, \u bin str
+  UTF-8 fixed=true options=16 "\\p{Alpha}" to_s=UTF-8 frozen=true: \p str
+  ASCII-8BIT fixed=true options=16 "\\p{Alpha}" to_s=ASCII-8BIT frozen=true: \p bin str
+  US-ASCII fixed=false options=0 "12" to_s=US-ASCII frozen=true: integer
+/#{x}/n
+  US-ASCII fixed=false options=32 "(?-mix:a)" to_s=US-ASCII frozen=true: ascii re, ascii /n, ascii /u, ascii /e
+  ASCII-8BIT fixed=true options=48 "(?-mix:[\\xC2-\\xDF])" to_s=ASCII-8BIT frozen=true: binary re
+  RegexpError: "/.../n has a non escaped non ASCII character in non ASCII-8BIT script": utf8 re, euc re, latin re, utf16 re, utf8 str, latin str, us-ascii high, broken utf8, utf16 str, dummy str, symbol
+  RegexpError: "incompatible character encoding: /(?-mix:\\u00e9)/": escaped u
+  ASCII-8BIT fixed=true options=48 "(?-mix:\\p{Alpha})" to_s=ASCII-8BIT frozen=true: property
+  US-ASCII fixed=false options=32 "a" to_s=US-ASCII frozen=true: ascii str, ascii bin str, ascii sjis str
+  US-ASCII fixed=false options=32 "" to_s=US-ASCII frozen=true: empty str, empty bin str, nil
+  ASCII-8BIT fixed=true options=48 "\xC3" to_s=ASCII-8BIT frozen=true: binary str
+  ASCII-8BIT fixed=true options=48 "\\xff" to_s=ASCII-8BIT frozen=true: escape str, escape bin str, escape latin str
+  RegexpError: "incompatible character encoding: /\\u00e9/": \u str, \u bin str
+  ASCII-8BIT fixed=true options=48 "\\p{Alpha}" to_s=ASCII-8BIT frozen=true: \p str, \p bin str
+  US-ASCII fixed=false options=32 "12" to_s=US-ASCII frozen=true: integer
+/#{x}/u
+  UTF-8 fixed=true options=16 "(?-mix:a)" to_s=UTF-8 frozen=true: ascii re, ascii /n, ascii /u, ascii /e
+  ASCII-8BIT fixed=true options=16 "(?-mix:[\\xC2-\\xDF])" to_s=ASCII-8BIT frozen=true: binary re
+  UTF-8 fixed=true options=16 "(?-mix:\xC3\xA9)" to_s=UTF-8 frozen=true: utf8 re
+  UTF-8 fixed=true options=16 "(?-mix:\\u00e9)" to_s=UTF-8 frozen=true: escaped u
+  UTF-8 fixed=true options=16 "(?-mix:\\p{Alpha})" to_s=UTF-8 frozen=true: property
+  EUC-JP fixed=true options=16 "(?-mix:\xA4\xA2)" to_s=EUC-JP frozen=true: euc re
+  ISO-8859-1 fixed=true options=16 "(?-mix:\xE9)" to_s=ISO-8859-1 frozen=true: latin re
+  UTF-16LE fixed=true options=16 "(\x00?\x00-\x00m\x00i\x00x\x00:\x00a\x00)\x00" to_s=UTF-16LE frozen=true: utf16 re
+  UTF-8 fixed=true options=16 "a" to_s=UTF-8 frozen=true: ascii str, ascii bin str, ascii sjis str
+  UTF-8 fixed=true options=16 "" to_s=UTF-8 frozen=true: empty str, empty bin str, nil
+  UTF-8 fixed=true options=16 "\xC3\xA9" to_s=UTF-8 frozen=true: utf8 str, symbol
+  ASCII-8BIT fixed=true options=16 "\xC3" to_s=ASCII-8BIT frozen=true: binary str
+  ISO-8859-1 fixed=true options=16 "\xE9" to_s=ISO-8859-1 frozen=true: latin str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  UTF-16LE fixed=true options=16 "a\x00" to_s=UTF-16LE frozen=true: utf16 str
+  RegexpError: "can't make regexp with dummy encoding: /\\xFE\\xFF\\x00a/": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+  ASCII-8BIT fixed=true options=16 "\\xff" to_s=ASCII-8BIT frozen=true: escape bin str
+  ISO-8859-1 fixed=true options=16 "\\xff" to_s=ISO-8859-1 frozen=true: escape latin str
+  UTF-8 fixed=true options=16 "\\u00e9" to_s=UTF-8 frozen=true: \u str, \u bin str
+  UTF-8 fixed=true options=16 "\\p{Alpha}" to_s=UTF-8 frozen=true: \p str
+  ASCII-8BIT fixed=true options=16 "\\p{Alpha}" to_s=ASCII-8BIT frozen=true: \p bin str
+  UTF-8 fixed=true options=16 "12" to_s=UTF-8 frozen=true: integer
+/#{x}/e
+  EUC-JP fixed=true options=16 "(?-mix:a)" to_s=EUC-JP frozen=true: ascii re, ascii /n, ascii /u, ascii /e
+  ASCII-8BIT fixed=true options=16 "(?-mix:[\\xC2-\\xDF])" to_s=ASCII-8BIT frozen=true: binary re
+  UTF-8 fixed=true options=16 "(?-mix:\xC3\xA9)" to_s=UTF-8 frozen=true: utf8 re
+  UTF-8 fixed=true options=16 "(?-mix:\\u00e9)" to_s=UTF-8 frozen=true: escaped u
+  UTF-8 fixed=true options=16 "(?-mix:\\p{Alpha})" to_s=UTF-8 frozen=true: property
+  EUC-JP fixed=true options=16 "(?-mix:\xA4\xA2)" to_s=EUC-JP frozen=true: euc re
+  ISO-8859-1 fixed=true options=16 "(?-mix:\xE9)" to_s=ISO-8859-1 frozen=true: latin re
+  UTF-16LE fixed=true options=16 "(\x00?\x00-\x00m\x00i\x00x\x00:\x00a\x00)\x00" to_s=UTF-16LE frozen=true: utf16 re
+  EUC-JP fixed=true options=16 "a" to_s=EUC-JP frozen=true: ascii str, ascii bin str, ascii sjis str
+  EUC-JP fixed=true options=16 "" to_s=EUC-JP frozen=true: empty str, empty bin str, nil
+  UTF-8 fixed=true options=16 "\xC3\xA9" to_s=UTF-8 frozen=true: utf8 str, symbol
+  ASCII-8BIT fixed=true options=16 "\xC3" to_s=ASCII-8BIT frozen=true: binary str
+  ISO-8859-1 fixed=true options=16 "\xE9" to_s=ISO-8859-1 frozen=true: latin str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  UTF-16LE fixed=true options=16 "a\x00" to_s=UTF-16LE frozen=true: utf16 str
+  RegexpError: "can't make regexp with dummy encoding: /\\xFE\\xFF\\x00a/": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+  ASCII-8BIT fixed=true options=16 "\\xff" to_s=ASCII-8BIT frozen=true: escape bin str
+  ISO-8859-1 fixed=true options=16 "\\xff" to_s=ISO-8859-1 frozen=true: escape latin str
+  UTF-8 fixed=true options=16 "\\u00e9" to_s=UTF-8 frozen=true: \u str, \u bin str
+  UTF-8 fixed=true options=16 "\\p{Alpha}" to_s=UTF-8 frozen=true: \p str
+  ASCII-8BIT fixed=true options=16 "\\p{Alpha}" to_s=ASCII-8BIT frozen=true: \p bin str
+  EUC-JP fixed=true options=16 "12" to_s=EUC-JP frozen=true: integer
+/#{x}/s
+  Windows-31J fixed=true options=16 "(?-mix:a)" to_s=Windows-31J frozen=true: ascii re, ascii /n, ascii /u, ascii /e
+  ASCII-8BIT fixed=true options=16 "(?-mix:[\\xC2-\\xDF])" to_s=ASCII-8BIT frozen=true: binary re
+  UTF-8 fixed=true options=16 "(?-mix:\xC3\xA9)" to_s=UTF-8 frozen=true: utf8 re
+  UTF-8 fixed=true options=16 "(?-mix:\\u00e9)" to_s=UTF-8 frozen=true: escaped u
+  UTF-8 fixed=true options=16 "(?-mix:\\p{Alpha})" to_s=UTF-8 frozen=true: property
+  EUC-JP fixed=true options=16 "(?-mix:\xA4\xA2)" to_s=EUC-JP frozen=true: euc re
+  ISO-8859-1 fixed=true options=16 "(?-mix:\xE9)" to_s=ISO-8859-1 frozen=true: latin re
+  UTF-16LE fixed=true options=16 "(\x00?\x00-\x00m\x00i\x00x\x00:\x00a\x00)\x00" to_s=UTF-16LE frozen=true: utf16 re
+  Windows-31J fixed=true options=16 "a" to_s=Windows-31J frozen=true: ascii str, ascii bin str, ascii sjis str
+  Windows-31J fixed=true options=16 "" to_s=Windows-31J frozen=true: empty str, empty bin str, nil
+  UTF-8 fixed=true options=16 "\xC3\xA9" to_s=UTF-8 frozen=true: utf8 str, symbol
+  ASCII-8BIT fixed=true options=16 "\xC3" to_s=ASCII-8BIT frozen=true: binary str
+  ISO-8859-1 fixed=true options=16 "\xE9" to_s=ISO-8859-1 frozen=true: latin str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  UTF-16LE fixed=true options=16 "a\x00" to_s=UTF-16LE frozen=true: utf16 str
+  RegexpError: "can't make regexp with dummy encoding: /\\xFE\\xFF\\x00a/": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+  ASCII-8BIT fixed=true options=16 "\\xff" to_s=ASCII-8BIT frozen=true: escape bin str
+  ISO-8859-1 fixed=true options=16 "\\xff" to_s=ISO-8859-1 frozen=true: escape latin str
+  UTF-8 fixed=true options=16 "\\u00e9" to_s=UTF-8 frozen=true: \u str, \u bin str
+  UTF-8 fixed=true options=16 "\\p{Alpha}" to_s=UTF-8 frozen=true: \p str
+  ASCII-8BIT fixed=true options=16 "\\p{Alpha}" to_s=ASCII-8BIT frozen=true: \p bin str
+  Windows-31J fixed=true options=16 "12" to_s=Windows-31J frozen=true: integer
+/#{x}/ix
+  US-ASCII fixed=false options=3 "(?-mix:a)" to_s=US-ASCII frozen=true: ascii re, ascii /n, ascii /u, ascii /e
+  ASCII-8BIT fixed=true options=19 "(?-mix:[\\xC2-\\xDF])" to_s=ASCII-8BIT frozen=true: binary re
+  UTF-8 fixed=true options=19 "(?-mix:\xC3\xA9)" to_s=UTF-8 frozen=true: utf8 re
+  UTF-8 fixed=true options=19 "(?-mix:\\u00e9)" to_s=UTF-8 frozen=true: escaped u
+  UTF-8 fixed=true options=19 "(?-mix:\\p{Alpha})" to_s=UTF-8 frozen=true: property
+  EUC-JP fixed=true options=19 "(?-mix:\xA4\xA2)" to_s=EUC-JP frozen=true: euc re
+  ISO-8859-1 fixed=true options=19 "(?-mix:\xE9)" to_s=ISO-8859-1 frozen=true: latin re
+  UTF-16LE fixed=true options=19 "(\x00?\x00-\x00m\x00i\x00x\x00:\x00a\x00)\x00" to_s=UTF-16LE frozen=true: utf16 re
+  US-ASCII fixed=false options=3 "a" to_s=US-ASCII frozen=true: ascii str, ascii bin str, ascii sjis str
+  US-ASCII fixed=false options=3 "" to_s=US-ASCII frozen=true: empty str, empty bin str, nil
+  UTF-8 fixed=true options=19 "\xC3\xA9" to_s=UTF-8 frozen=true: utf8 str, symbol
+  ASCII-8BIT fixed=true options=19 "\xC3" to_s=ASCII-8BIT frozen=true: binary str
+  ISO-8859-1 fixed=true options=19 "\xE9" to_s=ISO-8859-1 frozen=true: latin str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  UTF-16LE fixed=true options=19 "a\x00" to_s=UTF-16LE frozen=true: utf16 str
+  US-ASCII fixed=false options=0 "a" to_s=US-ASCII frozen=true: dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+  ASCII-8BIT fixed=true options=19 "\\xff" to_s=ASCII-8BIT frozen=true: escape bin str
+  ISO-8859-1 fixed=true options=19 "\\xff" to_s=ISO-8859-1 frozen=true: escape latin str
+  UTF-8 fixed=true options=19 "\\u00e9" to_s=UTF-8 frozen=true: \u str, \u bin str
+  UTF-8 fixed=true options=19 "\\p{Alpha}" to_s=UTF-8 frozen=true: \p str
+  ASCII-8BIT fixed=true options=19 "\\p{Alpha}" to_s=ASCII-8BIT frozen=true: \p bin str
+  US-ASCII fixed=false options=3 "12" to_s=US-ASCII frozen=true: integer
+/b#{x}c/
+  US-ASCII fixed=false options=0 "b(?-mix:a)c" to_s=US-ASCII frozen=true: ascii re, ascii /n, ascii /u, ascii /e
+  ASCII-8BIT fixed=true options=16 "b(?-mix:[\\xC2-\\xDF])c" to_s=ASCII-8BIT frozen=true: binary re
+  UTF-8 fixed=true options=16 "b(?-mix:\xC3\xA9)c" to_s=UTF-8 frozen=true: utf8 re
+  UTF-8 fixed=true options=16 "b(?-mix:\\u00e9)c" to_s=UTF-8 frozen=true: escaped u
+  UTF-8 fixed=true options=16 "b(?-mix:\\p{Alpha})c" to_s=UTF-8 frozen=true: property
+  EUC-JP fixed=true options=16 "b(?-mix:\xA4\xA2)c" to_s=EUC-JP frozen=true: euc re
+  ISO-8859-1 fixed=true options=16 "b(?-mix:\xE9)c" to_s=ISO-8859-1 frozen=true: latin re
+  Encoding::CompatibilityError: "incompatible character encodings: UTF-8 and UTF-16LE": utf16 re, utf16 str
+  US-ASCII fixed=false options=0 "bac" to_s=US-ASCII frozen=true: ascii str, ascii bin str, ascii sjis str
+  US-ASCII fixed=false options=0 "bc" to_s=US-ASCII frozen=true: empty str, empty bin str, nil
+  UTF-8 fixed=true options=16 "b\xC3\xA9c" to_s=UTF-8 frozen=true: utf8 str, symbol
+  ASCII-8BIT fixed=true options=16 "b\xC3c" to_s=ASCII-8BIT frozen=true: binary str
+  ISO-8859-1 fixed=true options=16 "b\xE9c" to_s=ISO-8859-1 frozen=true: latin str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  Encoding::CompatibilityError: "incompatible character encodings: UTF-8 and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+  ASCII-8BIT fixed=true options=16 "b\\xffc" to_s=ASCII-8BIT frozen=true: escape bin str
+  ISO-8859-1 fixed=true options=16 "b\\xffc" to_s=ISO-8859-1 frozen=true: escape latin str
+  UTF-8 fixed=true options=16 "b\\u00e9c" to_s=UTF-8 frozen=true: \u str, \u bin str
+  UTF-8 fixed=true options=16 "b\\p{Alpha}c" to_s=UTF-8 frozen=true: \p str
+  ASCII-8BIT fixed=true options=16 "b\\p{Alpha}c" to_s=ASCII-8BIT frozen=true: \p bin str
+  US-ASCII fixed=false options=0 "b12c" to_s=US-ASCII frozen=true: integer
+/b#{x}c/n
+  US-ASCII fixed=false options=32 "b(?-mix:a)c" to_s=US-ASCII frozen=true: ascii re, ascii /n, ascii /u, ascii /e
+  ASCII-8BIT fixed=true options=48 "b(?-mix:[\\xC2-\\xDF])c" to_s=ASCII-8BIT frozen=true: binary re
+  RegexpError: "/.../n has a non escaped non ASCII character in non ASCII-8BIT script": utf8 re, euc re, latin re, utf16 re, utf8 str, latin str, us-ascii high, broken utf8, utf16 str, dummy str, symbol
+  RegexpError: "incompatible character encoding: /b(?-mix:\\u00e9)c/": escaped u
+  ASCII-8BIT fixed=true options=48 "b(?-mix:\\p{Alpha})c" to_s=ASCII-8BIT frozen=true: property
+  US-ASCII fixed=false options=32 "bac" to_s=US-ASCII frozen=true: ascii str, ascii bin str, ascii sjis str
+  US-ASCII fixed=false options=32 "bc" to_s=US-ASCII frozen=true: empty str, empty bin str, nil
+  ASCII-8BIT fixed=true options=48 "b\xC3c" to_s=ASCII-8BIT frozen=true: binary str
+  ASCII-8BIT fixed=true options=48 "b\\xffc" to_s=ASCII-8BIT frozen=true: escape str, escape bin str, escape latin str
+  RegexpError: "incompatible character encoding: /b\\u00e9c/": \u str, \u bin str
+  ASCII-8BIT fixed=true options=48 "b\\p{Alpha}c" to_s=ASCII-8BIT frozen=true: \p str, \p bin str
+  US-ASCII fixed=false options=32 "b12c" to_s=US-ASCII frozen=true: integer
+/b#{x}c/u
+  UTF-8 fixed=true options=16 "b(?-mix:a)c" to_s=UTF-8 frozen=true: ascii re, ascii /n, ascii /u, ascii /e
+  ASCII-8BIT fixed=true options=16 "b(?-mix:[\\xC2-\\xDF])c" to_s=ASCII-8BIT frozen=true: binary re
+  UTF-8 fixed=true options=16 "b(?-mix:\xC3\xA9)c" to_s=UTF-8 frozen=true: utf8 re
+  UTF-8 fixed=true options=16 "b(?-mix:\\u00e9)c" to_s=UTF-8 frozen=true: escaped u
+  UTF-8 fixed=true options=16 "b(?-mix:\\p{Alpha})c" to_s=UTF-8 frozen=true: property
+  EUC-JP fixed=true options=16 "b(?-mix:\xA4\xA2)c" to_s=EUC-JP frozen=true: euc re
+  ISO-8859-1 fixed=true options=16 "b(?-mix:\xE9)c" to_s=ISO-8859-1 frozen=true: latin re
+  Encoding::CompatibilityError: "incompatible character encodings: UTF-8 and UTF-16LE": utf16 re, utf16 str
+  UTF-8 fixed=true options=16 "bac" to_s=UTF-8 frozen=true: ascii str, ascii bin str, ascii sjis str
+  UTF-8 fixed=true options=16 "bc" to_s=UTF-8 frozen=true: empty str, empty bin str, nil
+  UTF-8 fixed=true options=16 "b\xC3\xA9c" to_s=UTF-8 frozen=true: utf8 str, symbol
+  ASCII-8BIT fixed=true options=16 "b\xC3c" to_s=ASCII-8BIT frozen=true: binary str
+  ISO-8859-1 fixed=true options=16 "b\xE9c" to_s=ISO-8859-1 frozen=true: latin str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  Encoding::CompatibilityError: "incompatible character encodings: UTF-8 and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+  ASCII-8BIT fixed=true options=16 "b\\xffc" to_s=ASCII-8BIT frozen=true: escape bin str
+  ISO-8859-1 fixed=true options=16 "b\\xffc" to_s=ISO-8859-1 frozen=true: escape latin str
+  UTF-8 fixed=true options=16 "b\\u00e9c" to_s=UTF-8 frozen=true: \u str, \u bin str
+  UTF-8 fixed=true options=16 "b\\p{Alpha}c" to_s=UTF-8 frozen=true: \p str
+  ASCII-8BIT fixed=true options=16 "b\\p{Alpha}c" to_s=ASCII-8BIT frozen=true: \p bin str
+  UTF-8 fixed=true options=16 "b12c" to_s=UTF-8 frozen=true: integer
+/é#{x}/
+  UTF-8 fixed=true options=16 "\xC3\xA9(?-mix:a)" to_s=UTF-8 frozen=true: ascii re, ascii /n, ascii /u, ascii /e
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and ASCII-8BIT": binary re, binary str, escape bin str, \p bin str
+  UTF-8 fixed=true options=16 "\xC3\xA9(?-mix:\xC3\xA9)" to_s=UTF-8 frozen=true: utf8 re
+  UTF-8 fixed=true options=16 "\xC3\xA9(?-mix:\\u00e9)" to_s=UTF-8 frozen=true: escaped u
+  UTF-8 fixed=true options=16 "\xC3\xA9(?-mix:\\p{Alpha})" to_s=UTF-8 frozen=true: property
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and EUC-JP": euc re
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and ISO-8859-1": latin re, latin str, escape latin str
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and UTF-16LE": utf16 re, utf16 str
+  UTF-8 fixed=true options=16 "\xC3\xA9a" to_s=UTF-8 frozen=true: ascii str, ascii bin str, ascii sjis str
+  UTF-8 fixed=true options=16 "\xC3\xA9" to_s=UTF-8 frozen=true: empty str, empty bin str, nil
+  UTF-8 fixed=true options=16 "\xC3\xA9\xC3\xA9" to_s=UTF-8 frozen=true: utf8 str, symbol
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+  UTF-8 fixed=true options=16 "\xC3\xA9\\u00e9" to_s=UTF-8 frozen=true: \u str, \u bin str
+  UTF-8 fixed=true options=16 "\xC3\xA9\\p{Alpha}" to_s=UTF-8 frozen=true: \p str
+  UTF-8 fixed=true options=16 "\xC3\xA912" to_s=UTF-8 frozen=true: integer
+/#{x}é/
+  UTF-8 fixed=true options=16 "(?-mix:a)\xC3\xA9" to_s=UTF-8 frozen=true: ascii re, ascii /n, ascii /u, ascii /e
+  RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and UTF-8": binary re, binary str, escape bin str, \p bin str
+  UTF-8 fixed=true options=16 "(?-mix:\xC3\xA9)\xC3\xA9" to_s=UTF-8 frozen=true: utf8 re
+  UTF-8 fixed=true options=16 "(?-mix:\\u00e9)\xC3\xA9" to_s=UTF-8 frozen=true: escaped u
+  UTF-8 fixed=true options=16 "(?-mix:\\p{Alpha})\xC3\xA9" to_s=UTF-8 frozen=true: property
+  RegexpError: "encoding mismatch in dynamic regexp : EUC-JP and UTF-8": euc re
+  RegexpError: "encoding mismatch in dynamic regexp : ISO-8859-1 and UTF-8": latin re, latin str, escape latin str
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-16LE and UTF-8": utf16 re, utf16 str
+  UTF-8 fixed=true options=16 "a\xC3\xA9" to_s=UTF-8 frozen=true: ascii str, ascii bin str, ascii sjis str
+  UTF-8 fixed=true options=16 "\xC3\xA9" to_s=UTF-8 frozen=true: empty str, empty bin str, nil
+  UTF-8 fixed=true options=16 "\xC3\xA9\xC3\xA9" to_s=UTF-8 frozen=true: utf8 str, symbol
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-16 and UTF-8": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+  UTF-8 fixed=true options=16 "\\u00e9\xC3\xA9" to_s=UTF-8 frozen=true: \u str, \u bin str
+  UTF-8 fixed=true options=16 "\\p{Alpha}\xC3\xA9" to_s=UTF-8 frozen=true: \p str
+  UTF-8 fixed=true options=16 "12\xC3\xA9" to_s=UTF-8 frozen=true: integer
+/#{x}é/u
+  UTF-8 fixed=true options=16 "(?-mix:a)\xC3\xA9" to_s=UTF-8 frozen=true: ascii re, ascii /n, ascii /u, ascii /e
+  RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and UTF-8": binary re, binary str, escape bin str, \p bin str
+  UTF-8 fixed=true options=16 "(?-mix:\xC3\xA9)\xC3\xA9" to_s=UTF-8 frozen=true: utf8 re
+  UTF-8 fixed=true options=16 "(?-mix:\\u00e9)\xC3\xA9" to_s=UTF-8 frozen=true: escaped u
+  UTF-8 fixed=true options=16 "(?-mix:\\p{Alpha})\xC3\xA9" to_s=UTF-8 frozen=true: property
+  RegexpError: "encoding mismatch in dynamic regexp : EUC-JP and UTF-8": euc re
+  RegexpError: "encoding mismatch in dynamic regexp : ISO-8859-1 and UTF-8": latin re, latin str, escape latin str
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-16LE and UTF-8": utf16 re, utf16 str
+  UTF-8 fixed=true options=16 "a\xC3\xA9" to_s=UTF-8 frozen=true: ascii str, ascii bin str, ascii sjis str
+  UTF-8 fixed=true options=16 "\xC3\xA9" to_s=UTF-8 frozen=true: empty str, empty bin str, nil
+  UTF-8 fixed=true options=16 "\xC3\xA9\xC3\xA9" to_s=UTF-8 frozen=true: utf8 str, symbol
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-16 and UTF-8": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+  UTF-8 fixed=true options=16 "\\u00e9\xC3\xA9" to_s=UTF-8 frozen=true: \u str, \u bin str
+  UTF-8 fixed=true options=16 "\\p{Alpha}\xC3\xA9" to_s=UTF-8 frozen=true: \p str
+  UTF-8 fixed=true options=16 "12\xC3\xA9" to_s=UTF-8 frozen=true: integer
+/\u00e9#{x}/
+  UTF-8 fixed=true options=16 "\\u00e9(?-mix:a)" to_s=UTF-8 frozen=true: ascii re, ascii /n, ascii /u, ascii /e
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and ASCII-8BIT": binary re, binary str, escape bin str, \p bin str
+  UTF-8 fixed=true options=16 "\\u00e9(?-mix:\xC3\xA9)" to_s=UTF-8 frozen=true: utf8 re
+  UTF-8 fixed=true options=16 "\\u00e9(?-mix:\\u00e9)" to_s=UTF-8 frozen=true: escaped u
+  UTF-8 fixed=true options=16 "\\u00e9(?-mix:\\p{Alpha})" to_s=UTF-8 frozen=true: property
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and EUC-JP": euc re
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and ISO-8859-1": latin re, latin str, escape latin str
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and UTF-16LE": utf16 re, utf16 str
+  UTF-8 fixed=true options=16 "\\u00e9a" to_s=UTF-8 frozen=true: ascii str, ascii bin str, ascii sjis str
+  UTF-8 fixed=true options=16 "\\u00e9" to_s=UTF-8 frozen=true: empty str, empty bin str, nil
+  UTF-8 fixed=true options=16 "\\u00e9\xC3\xA9" to_s=UTF-8 frozen=true: utf8 str, symbol
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+  UTF-8 fixed=true options=16 "\\u00e9\\u00e9" to_s=UTF-8 frozen=true: \u str, \u bin str
+  UTF-8 fixed=true options=16 "\\u00e9\\p{Alpha}" to_s=UTF-8 frozen=true: \p str
+  UTF-8 fixed=true options=16 "\\u00e912" to_s=UTF-8 frozen=true: integer
+/\xff#{x}/n
+  ASCII-8BIT fixed=true options=48 "\\xff(?-mix:a)" to_s=ASCII-8BIT frozen=true: ascii re, ascii /n, ascii /u, ascii /e
+  ASCII-8BIT fixed=true options=48 "\\xff(?-mix:[\\xC2-\\xDF])" to_s=ASCII-8BIT frozen=true: binary re
+  RegexpError: "/.../n has a non escaped non ASCII character in non ASCII-8BIT script": utf8 re, euc re, latin re, utf16 re, utf8 str, latin str, us-ascii high, broken utf8, utf16 str, dummy str, symbol
+  RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and UTF-8": escaped u, \u str, \u bin str
+  ASCII-8BIT fixed=true options=48 "\\xff(?-mix:\\p{Alpha})" to_s=ASCII-8BIT frozen=true: property
+  ASCII-8BIT fixed=true options=48 "\\xffa" to_s=ASCII-8BIT frozen=true: ascii str, ascii bin str, ascii sjis str
+  ASCII-8BIT fixed=true options=48 "\\xff" to_s=ASCII-8BIT frozen=true: empty str, empty bin str, nil
+  ASCII-8BIT fixed=true options=48 "\\xff\xC3" to_s=ASCII-8BIT frozen=true: binary str
+  ASCII-8BIT fixed=true options=48 "\\xff\\xff" to_s=ASCII-8BIT frozen=true: escape str, escape bin str, escape latin str
+  ASCII-8BIT fixed=true options=48 "\\xff\\p{Alpha}" to_s=ASCII-8BIT frozen=true: \p str, \p bin str
+  ASCII-8BIT fixed=true options=48 "\\xff12" to_s=ASCII-8BIT frozen=true: integer
+/#{x}\xff/n
+  ASCII-8BIT fixed=true options=48 "(?-mix:a)\\xff" to_s=ASCII-8BIT frozen=true: ascii re, ascii /n, ascii /u, ascii /e
+  ASCII-8BIT fixed=true options=48 "(?-mix:[\\xC2-\\xDF])\\xff" to_s=ASCII-8BIT frozen=true: binary re
+  RegexpError: "/.../n has a non escaped non ASCII character in non ASCII-8BIT script": utf8 re, euc re, latin re, utf16 re, utf8 str, latin str, us-ascii high, broken utf8, utf16 str, dummy str, symbol
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and ASCII-8BIT": escaped u, \u str, \u bin str
+  ASCII-8BIT fixed=true options=48 "(?-mix:\\p{Alpha})\\xff" to_s=ASCII-8BIT frozen=true: property
+  ASCII-8BIT fixed=true options=48 "a\\xff" to_s=ASCII-8BIT frozen=true: ascii str, ascii bin str, ascii sjis str
+  ASCII-8BIT fixed=true options=48 "\\xff" to_s=ASCII-8BIT frozen=true: empty str, empty bin str, nil
+  ASCII-8BIT fixed=true options=48 "\xC3\\xff" to_s=ASCII-8BIT frozen=true: binary str
+  ASCII-8BIT fixed=true options=48 "\\xff\\xff" to_s=ASCII-8BIT frozen=true: escape str, escape bin str, escape latin str
+  ASCII-8BIT fixed=true options=48 "\\p{Alpha}\\xff" to_s=ASCII-8BIT frozen=true: \p str, \p bin str
+  ASCII-8BIT fixed=true options=48 "12\\xff" to_s=ASCII-8BIT frozen=true: integer
+/#{x}\p{Alpha}/
+  UTF-8 fixed=true options=16 "(?-mix:a)\\p{Alpha}" to_s=UTF-8 frozen=true: ascii re, ascii /n, ascii /u, ascii /e
+  RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and UTF-8": binary re, binary str, escape bin str, \p bin str
+  UTF-8 fixed=true options=16 "(?-mix:\xC3\xA9)\\p{Alpha}" to_s=UTF-8 frozen=true: utf8 re
+  UTF-8 fixed=true options=16 "(?-mix:\\u00e9)\\p{Alpha}" to_s=UTF-8 frozen=true: escaped u
+  UTF-8 fixed=true options=16 "(?-mix:\\p{Alpha})\\p{Alpha}" to_s=UTF-8 frozen=true: property
+  RegexpError: "encoding mismatch in dynamic regexp : EUC-JP and UTF-8": euc re
+  RegexpError: "encoding mismatch in dynamic regexp : ISO-8859-1 and UTF-8": latin re, latin str, escape latin str
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-16LE and UTF-8": utf16 re, utf16 str
+  UTF-8 fixed=true options=16 "a\\p{Alpha}" to_s=UTF-8 frozen=true: ascii str, ascii bin str, ascii sjis str
+  UTF-8 fixed=true options=16 "\\p{Alpha}" to_s=UTF-8 frozen=true: empty str, empty bin str, nil
+  UTF-8 fixed=true options=16 "\xC3\xA9\\p{Alpha}" to_s=UTF-8 frozen=true: utf8 str, symbol
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-16 and UTF-8": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+  UTF-8 fixed=true options=16 "\\u00e9\\p{Alpha}" to_s=UTF-8 frozen=true: \u str, \u bin str
+  UTF-8 fixed=true options=16 "\\p{Alpha}\\p{Alpha}" to_s=UTF-8 frozen=true: \p str
+  UTF-8 fixed=true options=16 "12\\p{Alpha}" to_s=UTF-8 frozen=true: integer
+/#{x}/o
+  US-ASCII fixed=false options=0 "(?-mix:a)" to_s=US-ASCII frozen=true: ascii re, ascii /n, ascii /u, ascii /e
+  ASCII-8BIT fixed=true options=16 "(?-mix:[\\xC2-\\xDF])" to_s=ASCII-8BIT frozen=true: binary re
+  UTF-8 fixed=true options=16 "(?-mix:\xC3\xA9)" to_s=UTF-8 frozen=true: utf8 re
+  UTF-8 fixed=true options=16 "(?-mix:\\u00e9)" to_s=UTF-8 frozen=true: escaped u
+  UTF-8 fixed=true options=16 "(?-mix:\\p{Alpha})" to_s=UTF-8 frozen=true: property
+  EUC-JP fixed=true options=16 "(?-mix:\xA4\xA2)" to_s=EUC-JP frozen=true: euc re
+  ISO-8859-1 fixed=true options=16 "(?-mix:\xE9)" to_s=ISO-8859-1 frozen=true: latin re
+  UTF-16LE fixed=true options=16 "(\x00?\x00-\x00m\x00i\x00x\x00:\x00a\x00)\x00" to_s=UTF-16LE frozen=true: utf16 re
+  US-ASCII fixed=false options=0 "a" to_s=US-ASCII frozen=true: ascii str, ascii bin str, ascii sjis str
+  US-ASCII fixed=false options=0 "" to_s=US-ASCII frozen=true: empty str, empty bin str, nil
+  UTF-8 fixed=true options=16 "\xC3\xA9" to_s=UTF-8 frozen=true: utf8 str, symbol
+  ASCII-8BIT fixed=true options=16 "\xC3" to_s=ASCII-8BIT frozen=true: binary str
+  ISO-8859-1 fixed=true options=16 "\xE9" to_s=ISO-8859-1 frozen=true: latin str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  UTF-16LE fixed=true options=16 "a\x00" to_s=UTF-16LE frozen=true: utf16 str
+  RegexpError: "can't make regexp with dummy encoding: /\\xFE\\xFF\\x00a/": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+  ASCII-8BIT fixed=true options=16 "\\xff" to_s=ASCII-8BIT frozen=true: escape bin str
+  ISO-8859-1 fixed=true options=16 "\\xff" to_s=ISO-8859-1 frozen=true: escape latin str
+  UTF-8 fixed=true options=16 "\\u00e9" to_s=UTF-8 frozen=true: \u str, \u bin str
+  UTF-8 fixed=true options=16 "\\p{Alpha}" to_s=UTF-8 frozen=true: \p str
+  ASCII-8BIT fixed=true options=16 "\\p{Alpha}" to_s=ASCII-8BIT frozen=true: \p bin str
+  US-ASCII fixed=false options=0 "12" to_s=US-ASCII frozen=true: integer
+/#{x}#{y}/ ascii re
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=true: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, integer, nil
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=true: binary re, binary str, escape bin str, \p bin str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=true: utf8 re, escaped u, property, utf8 str, \u str, \u bin str, \p str, symbol
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=true: euc re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=true: latin re, latin str, escape latin str
+  Encoding::CompatibilityError: "incompatible character encodings: US-ASCII and UTF-16LE": utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  Encoding::CompatibilityError: "incompatible character encodings: US-ASCII and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ ascii /n
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=true: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, integer, nil
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=true: binary re, binary str, escape bin str, \p bin str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=true: utf8 re, escaped u, property, utf8 str, \u str, \u bin str, \p str, symbol
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=true: euc re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=true: latin re, latin str, escape latin str
+  Encoding::CompatibilityError: "incompatible character encodings: US-ASCII and UTF-16LE": utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  Encoding::CompatibilityError: "incompatible character encodings: US-ASCII and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ ascii /u
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=true: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, integer, nil
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=true: binary re, binary str, escape bin str, \p bin str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=true: utf8 re, escaped u, property, utf8 str, \u str, \u bin str, \p str, symbol
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=true: euc re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=true: latin re, latin str, escape latin str
+  Encoding::CompatibilityError: "incompatible character encodings: UTF-8 and UTF-16LE": utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  Encoding::CompatibilityError: "incompatible character encodings: UTF-8 and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ ascii /e
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=true: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, integer, nil
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=true: binary re, binary str, escape bin str, \p bin str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=true: utf8 re, escaped u, property, utf8 str, \u str, \u bin str, \p str, symbol
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=true: euc re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=true: latin re, latin str, escape latin str
+  Encoding::CompatibilityError: "incompatible character encodings: EUC-JP and UTF-16LE": utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  Encoding::CompatibilityError: "incompatible character encodings: EUC-JP and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ binary re
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=true: ascii re, ascii /n, ascii /u, ascii /e, binary re, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, binary str, escape bin str, \p bin str, integer, nil
+  RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and UTF-8": utf8 re, escaped u, property, utf8 str, \u str, \u bin str, \p str, symbol
+  RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and EUC-JP": euc re
+  RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and ISO-8859-1": latin re, latin str, escape latin str
+  RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and UTF-16LE": utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ utf8 re
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=true: ascii re, ascii /n, ascii /u, ascii /e, utf8 re, escaped u, property, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, utf8 str, \u str, \u bin str, \p str, symbol, integer, nil
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and ASCII-8BIT": binary re, binary str, escape bin str, \p bin str
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and EUC-JP": euc re
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and ISO-8859-1": latin re, latin str, escape latin str
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and UTF-16LE": utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ escaped u
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=true: ascii re, ascii /n, ascii /u, ascii /e, utf8 re, escaped u, property, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, utf8 str, \u str, \u bin str, \p str, symbol, integer, nil
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and ASCII-8BIT": binary re, binary str, escape bin str, \p bin str
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and EUC-JP": euc re
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and ISO-8859-1": latin re, latin str, escape latin str
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and UTF-16LE": utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ property
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=true: ascii re, ascii /n, ascii /u, ascii /e, utf8 re, escaped u, property, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, utf8 str, \u str, \u bin str, \p str, symbol, integer, nil
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and ASCII-8BIT": binary re, binary str, escape bin str, \p bin str
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and EUC-JP": euc re
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and ISO-8859-1": latin re, latin str, escape latin str
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and UTF-16LE": utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ euc re
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=true: ascii re, ascii /n, ascii /u, ascii /e, euc re, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, integer, nil
+  RegexpError: "encoding mismatch in dynamic regexp : EUC-JP and ASCII-8BIT": binary re, binary str, escape bin str, \p bin str
+  RegexpError: "encoding mismatch in dynamic regexp : EUC-JP and UTF-8": utf8 re, escaped u, property, utf8 str, \u str, \u bin str, \p str, symbol
+  RegexpError: "encoding mismatch in dynamic regexp : EUC-JP and ISO-8859-1": latin re, latin str, escape latin str
+  RegexpError: "encoding mismatch in dynamic regexp : EUC-JP and UTF-16LE": utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  RegexpError: "encoding mismatch in dynamic regexp : EUC-JP and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ latin re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=true: ascii re, ascii /n, ascii /u, ascii /e, latin re, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, latin str, escape latin str, integer, nil
+  RegexpError: "encoding mismatch in dynamic regexp : ISO-8859-1 and ASCII-8BIT": binary re, binary str, escape bin str, \p bin str
+  RegexpError: "encoding mismatch in dynamic regexp : ISO-8859-1 and UTF-8": utf8 re, escaped u, property, utf8 str, \u str, \u bin str, \p str, symbol
+  RegexpError: "encoding mismatch in dynamic regexp : ISO-8859-1 and EUC-JP": euc re
+  RegexpError: "encoding mismatch in dynamic regexp : ISO-8859-1 and UTF-16LE": utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  RegexpError: "encoding mismatch in dynamic regexp : ISO-8859-1 and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ utf16 re
+  Encoding::CompatibilityError: "incompatible character encodings: UTF-16LE and US-ASCII": ascii re, ascii /n, integer
+  Encoding::CompatibilityError: "incompatible character encodings: UTF-16LE and UTF-8": ascii /u, ascii str
+  Encoding::CompatibilityError: "incompatible character encodings: UTF-16LE and EUC-JP": ascii /e
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-16LE and ASCII-8BIT": binary re, binary str, escape bin str, \p bin str
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-16LE and UTF-8": utf8 re, escaped u, property, utf8 str, \u str, \u bin str, \p str, symbol
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-16LE and EUC-JP": euc re
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-16LE and ISO-8859-1": latin re, latin str, escape latin str
+  UTF-16LE fixed=true options=16 to_s=UTF-16LE frozen=true: utf16 re, empty str, empty bin str, utf16 str, nil
+  Encoding::CompatibilityError: "incompatible character encodings: UTF-16LE and BINARY (ASCII-8BIT)": ascii bin str
+  Encoding::CompatibilityError: "incompatible character encodings: UTF-16LE and Shift_JIS": ascii sjis str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-16LE and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ ascii str
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=true: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, integer, nil
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=true: binary re, binary str, escape bin str, \p bin str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=true: utf8 re, escaped u, property, utf8 str, \u str, \u bin str, \p str, symbol
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=true: euc re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=true: latin re, latin str, escape latin str
+  Encoding::CompatibilityError: "incompatible character encodings: UTF-8 and UTF-16LE": utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  Encoding::CompatibilityError: "incompatible character encodings: UTF-8 and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ ascii bin str
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=true: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, integer, nil
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=true: binary re, binary str, escape bin str, \p bin str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=true: utf8 re, escaped u, property, utf8 str, \u str, \u bin str, \p str, symbol
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=true: euc re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=true: latin re, latin str, escape latin str
+  Encoding::CompatibilityError: "incompatible character encodings: BINARY (ASCII-8BIT) and UTF-16LE": utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  Encoding::CompatibilityError: "incompatible character encodings: BINARY (ASCII-8BIT) and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ ascii sjis str
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=true: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, integer, nil
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=true: binary re, binary str, escape bin str, \p bin str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=true: utf8 re, escaped u, property, utf8 str, \u str, \u bin str, \p str, symbol
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=true: euc re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=true: latin re, latin str, escape latin str
+  Encoding::CompatibilityError: "incompatible character encodings: Shift_JIS and UTF-16LE": utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  Encoding::CompatibilityError: "incompatible character encodings: Shift_JIS and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ empty str
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=true: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, integer, nil
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=true: binary re, binary str, escape bin str, \p bin str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=true: utf8 re, escaped u, property, utf8 str, \u str, \u bin str, \p str, symbol
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=true: euc re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=true: latin re, latin str, escape latin str
+  UTF-16LE fixed=true options=16 to_s=UTF-16LE frozen=true: utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  RegexpError: "can't make regexp with dummy encoding": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ empty bin str
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=true: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, integer, nil
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=true: binary re, binary str, escape bin str, \p bin str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=true: utf8 re, escaped u, property, utf8 str, \u str, \u bin str, \p str, symbol
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=true: euc re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=true: latin re, latin str, escape latin str
+  UTF-16LE fixed=true options=16 to_s=UTF-16LE frozen=true: utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  RegexpError: "can't make regexp with dummy encoding": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ utf8 str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=true: ascii re, ascii /n, ascii /u, ascii /e, utf8 re, escaped u, property, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, utf8 str, \u str, \u bin str, \p str, symbol, integer, nil
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and ASCII-8BIT": binary re, binary str, escape bin str, \p bin str
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and EUC-JP": euc re
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and ISO-8859-1": latin re, latin str, escape latin str
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and UTF-16LE": utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ binary str
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=true: ascii re, ascii /n, ascii /u, ascii /e, binary re, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, binary str, escape bin str, \p bin str, integer, nil
+  RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and UTF-8": utf8 re, escaped u, property, utf8 str, \u str, \u bin str, \p str, symbol
+  RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and EUC-JP": euc re
+  RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and ISO-8859-1": latin re, latin str, escape latin str
+  RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and UTF-16LE": utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ latin str
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=true: ascii re, ascii /n, ascii /u, ascii /e, latin re, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, latin str, escape latin str, integer, nil
+  RegexpError: "encoding mismatch in dynamic regexp : ISO-8859-1 and ASCII-8BIT": binary re, binary str, escape bin str, \p bin str
+  RegexpError: "encoding mismatch in dynamic regexp : ISO-8859-1 and UTF-8": utf8 re, escaped u, property, utf8 str, \u str, \u bin str, \p str, symbol
+  RegexpError: "encoding mismatch in dynamic regexp : ISO-8859-1 and EUC-JP": euc re
+  RegexpError: "encoding mismatch in dynamic regexp : ISO-8859-1 and UTF-16LE": utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  RegexpError: "encoding mismatch in dynamic regexp : ISO-8859-1 and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ us-ascii high
+  ArgumentError: "invalid multibyte character": ascii re, ascii /n, ascii /u, ascii /e, binary re, utf8 re, escaped u, property, euc re, latin re, utf16 re, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, utf8 str, binary str, latin str, us-ascii high, broken utf8, utf16 str, dummy str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str, symbol, integer, nil
+/#{x}#{y}/ broken utf8
+  ArgumentError: "invalid multibyte character": ascii re, ascii /n, ascii /u, ascii /e, binary re, utf8 re, escaped u, property, euc re, latin re, utf16 re, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, utf8 str, binary str, latin str, us-ascii high, broken utf8, utf16 str, dummy str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str, symbol, integer, nil
+/#{x}#{y}/ utf16 str
+  Encoding::CompatibilityError: "incompatible character encodings: UTF-16LE and US-ASCII": ascii re, ascii /n, integer
+  Encoding::CompatibilityError: "incompatible character encodings: UTF-16LE and UTF-8": ascii /u, ascii str
+  Encoding::CompatibilityError: "incompatible character encodings: UTF-16LE and EUC-JP": ascii /e
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-16LE and ASCII-8BIT": binary re, binary str, escape bin str, \p bin str
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-16LE and UTF-8": utf8 re, escaped u, property, utf8 str, \u str, \u bin str, \p str, symbol
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-16LE and EUC-JP": euc re
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-16LE and ISO-8859-1": latin re, latin str, escape latin str
+  UTF-16LE fixed=true options=16 to_s=UTF-16LE frozen=true: utf16 re, empty str, empty bin str, utf16 str, nil
+  Encoding::CompatibilityError: "incompatible character encodings: UTF-16LE and BINARY (ASCII-8BIT)": ascii bin str
+  Encoding::CompatibilityError: "incompatible character encodings: UTF-16LE and Shift_JIS": ascii sjis str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-16LE and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ dummy str
+  Encoding::CompatibilityError: "incompatible character encodings: UTF-16 and US-ASCII": ascii re, ascii /n, integer
+  Encoding::CompatibilityError: "incompatible character encodings: UTF-16 and UTF-8": ascii /u, ascii str
+  Encoding::CompatibilityError: "incompatible character encodings: UTF-16 and EUC-JP": ascii /e
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-16 and ASCII-8BIT": binary re, binary str, escape bin str, \p bin str
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-16 and UTF-8": utf8 re, escaped u, property, utf8 str, \u str, \u bin str, \p str, symbol
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-16 and EUC-JP": euc re
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-16 and ISO-8859-1": latin re, latin str, escape latin str
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-16 and UTF-16LE": utf16 re, utf16 str
+  Encoding::CompatibilityError: "incompatible character encodings: UTF-16 and BINARY (ASCII-8BIT)": ascii bin str
+  Encoding::CompatibilityError: "incompatible character encodings: UTF-16 and Shift_JIS": ascii sjis str
+  RegexpError: "can't make regexp with dummy encoding": empty str, empty bin str, dummy str, nil
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ escape str
+  ArgumentError: "invalid multibyte escape": ascii re, ascii /n, ascii /u, ascii /e, binary re, utf8 re, escaped u, property, euc re, latin re, utf16 re, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, utf8 str, binary str, latin str, us-ascii high, broken utf8, utf16 str, dummy str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str, symbol, integer, nil
+/#{x}#{y}/ escape bin str
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=true: ascii re, ascii /n, ascii /u, ascii /e, binary re, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, binary str, escape bin str, \p bin str, integer, nil
+  RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and UTF-8": utf8 re, escaped u, property, utf8 str, \u str, \u bin str, \p str, symbol
+  RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and EUC-JP": euc re
+  RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and ISO-8859-1": latin re, latin str, escape latin str
+  RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and UTF-16LE": utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ escape latin str
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=true: ascii re, ascii /n, ascii /u, ascii /e, latin re, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, latin str, escape latin str, integer, nil
+  RegexpError: "encoding mismatch in dynamic regexp : ISO-8859-1 and ASCII-8BIT": binary re, binary str, escape bin str, \p bin str
+  RegexpError: "encoding mismatch in dynamic regexp : ISO-8859-1 and UTF-8": utf8 re, escaped u, property, utf8 str, \u str, \u bin str, \p str, symbol
+  RegexpError: "encoding mismatch in dynamic regexp : ISO-8859-1 and EUC-JP": euc re
+  RegexpError: "encoding mismatch in dynamic regexp : ISO-8859-1 and UTF-16LE": utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  RegexpError: "encoding mismatch in dynamic regexp : ISO-8859-1 and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ \u str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=true: ascii re, ascii /n, ascii /u, ascii /e, utf8 re, escaped u, property, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, utf8 str, \u str, \u bin str, \p str, symbol, integer, nil
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and ASCII-8BIT": binary re, binary str, escape bin str, \p bin str
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and EUC-JP": euc re
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and ISO-8859-1": latin re, latin str, escape latin str
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and UTF-16LE": utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ \u bin str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=true: ascii re, ascii /n, ascii /u, ascii /e, utf8 re, escaped u, property, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, utf8 str, \u str, \u bin str, \p str, symbol, integer, nil
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and ASCII-8BIT": binary re, binary str, escape bin str, \p bin str
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and EUC-JP": euc re
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and ISO-8859-1": latin re, latin str, escape latin str
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and UTF-16LE": utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ \p str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=true: ascii re, ascii /n, ascii /u, ascii /e, utf8 re, escaped u, property, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, utf8 str, \u str, \u bin str, \p str, symbol, integer, nil
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and ASCII-8BIT": binary re, binary str, escape bin str, \p bin str
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and EUC-JP": euc re
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and ISO-8859-1": latin re, latin str, escape latin str
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and UTF-16LE": utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ \p bin str
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=true: ascii re, ascii /n, ascii /u, ascii /e, binary re, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, binary str, escape bin str, \p bin str, integer, nil
+  RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and UTF-8": utf8 re, escaped u, property, utf8 str, \u str, \u bin str, \p str, symbol
+  RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and EUC-JP": euc re
+  RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and ISO-8859-1": latin re, latin str, escape latin str
+  RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and UTF-16LE": utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ symbol
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=true: ascii re, ascii /n, ascii /u, ascii /e, utf8 re, escaped u, property, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, utf8 str, \u str, \u bin str, \p str, symbol, integer, nil
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and ASCII-8BIT": binary re, binary str, escape bin str, \p bin str
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and EUC-JP": euc re
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and ISO-8859-1": latin re, latin str, escape latin str
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and UTF-16LE": utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ integer
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=true: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, integer, nil
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=true: binary re, binary str, escape bin str, \p bin str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=true: utf8 re, escaped u, property, utf8 str, \u str, \u bin str, \p str, symbol
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=true: euc re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=true: latin re, latin str, escape latin str
+  Encoding::CompatibilityError: "incompatible character encodings: US-ASCII and UTF-16LE": utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  Encoding::CompatibilityError: "incompatible character encodings: US-ASCII and UTF-16": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/ nil
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=true: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, integer, nil
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=true: binary re, binary str, escape bin str, \p bin str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=true: utf8 re, escaped u, property, utf8 str, \u str, \u bin str, \p str, symbol
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=true: euc re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=true: latin re, latin str, escape latin str
+  UTF-16LE fixed=true options=16 to_s=UTF-16LE frozen=true: utf16 re, utf16 str
+  ArgumentError: "invalid multibyte character": us-ascii high, broken utf8
+  RegexpError: "can't make regexp with dummy encoding": dummy str
+  ArgumentError: "invalid multibyte escape": escape str
+/#{x}#{y}/n utf8 re, utf8 re: RegexpError: "/.../n has a non escaped non ASCII character in non ASCII-8BIT script"
+/#{x}#{y}/u utf8 re, utf8 re: UTF-8 fixed=true options=16 "(?-mix:\xC3\xA9)(?-mix:\xC3\xA9)" to_s=UTF-8 frozen=true
+/#{x}#{y}/n utf8 re, binary re: RegexpError: "/.../n has a non escaped non ASCII character in non ASCII-8BIT script"
+/#{x}#{y}/u utf8 re, binary re: RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and ASCII-8BIT"
+/#{x}#{y}/n utf8 re, utf8 str: RegexpError: "/.../n has a non escaped non ASCII character in non ASCII-8BIT script"
+/#{x}#{y}/u utf8 re, utf8 str: UTF-8 fixed=true options=16 "(?-mix:\xC3\xA9)\xC3\xA9" to_s=UTF-8 frozen=true
+/#{x}#{y}/n utf8 re, binary str: RegexpError: "/.../n has a non escaped non ASCII character in non ASCII-8BIT script"
+/#{x}#{y}/u utf8 re, binary str: RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and ASCII-8BIT"
+/#{x}#{y}/n binary re, utf8 re: RegexpError: "/.../n has a non escaped non ASCII character in non ASCII-8BIT script"
+/#{x}#{y}/u binary re, utf8 re: RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and UTF-8"
+/#{x}#{y}/n binary re, binary re: ASCII-8BIT fixed=true options=48 "(?-mix:[\\xC2-\\xDF])(?-mix:[\\xC2-\\xDF])" to_s=ASCII-8BIT frozen=true
+/#{x}#{y}/u binary re, binary re: ASCII-8BIT fixed=true options=16 "(?-mix:[\\xC2-\\xDF])(?-mix:[\\xC2-\\xDF])" to_s=ASCII-8BIT frozen=true
+/#{x}#{y}/n binary re, utf8 str: RegexpError: "/.../n has a non escaped non ASCII character in non ASCII-8BIT script"
+/#{x}#{y}/u binary re, utf8 str: RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and UTF-8"
+/#{x}#{y}/n binary re, binary str: ASCII-8BIT fixed=true options=48 "(?-mix:[\\xC2-\\xDF])\xC3" to_s=ASCII-8BIT frozen=true
+/#{x}#{y}/u binary re, binary str: ASCII-8BIT fixed=true options=16 "(?-mix:[\\xC2-\\xDF])\xC3" to_s=ASCII-8BIT frozen=true
+/#{x}#{y}/n utf8 str, utf8 re: RegexpError: "/.../n has a non escaped non ASCII character in non ASCII-8BIT script"
+/#{x}#{y}/u utf8 str, utf8 re: UTF-8 fixed=true options=16 "\xC3\xA9(?-mix:\xC3\xA9)" to_s=UTF-8 frozen=true
+/#{x}#{y}/n utf8 str, binary re: RegexpError: "/.../n has a non escaped non ASCII character in non ASCII-8BIT script"
+/#{x}#{y}/u utf8 str, binary re: RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and ASCII-8BIT"
+/#{x}#{y}/n utf8 str, utf8 str: RegexpError: "/.../n has a non escaped non ASCII character in non ASCII-8BIT script"
+/#{x}#{y}/u utf8 str, utf8 str: UTF-8 fixed=true options=16 "\xC3\xA9\xC3\xA9" to_s=UTF-8 frozen=true
+/#{x}#{y}/n utf8 str, binary str: RegexpError: "/.../n has a non escaped non ASCII character in non ASCII-8BIT script"
+/#{x}#{y}/u utf8 str, binary str: RegexpError: "encoding mismatch in dynamic regexp : UTF-8 and ASCII-8BIT"
+/#{x}#{y}/n binary str, utf8 re: RegexpError: "/.../n has a non escaped non ASCII character in non ASCII-8BIT script"
+/#{x}#{y}/u binary str, utf8 re: RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and UTF-8"
+/#{x}#{y}/n binary str, binary re: ASCII-8BIT fixed=true options=48 "\xC3(?-mix:[\\xC2-\\xDF])" to_s=ASCII-8BIT frozen=true
+/#{x}#{y}/u binary str, binary re: ASCII-8BIT fixed=true options=16 "\xC3(?-mix:[\\xC2-\\xDF])" to_s=ASCII-8BIT frozen=true
+/#{x}#{y}/n binary str, utf8 str: RegexpError: "/.../n has a non escaped non ASCII character in non ASCII-8BIT script"
+/#{x}#{y}/u binary str, utf8 str: RegexpError: "encoding mismatch in dynamic regexp : ASCII-8BIT and UTF-8"
+/#{x}#{y}/n binary str, binary str: ASCII-8BIT fixed=true options=48 "\xC3\xC3" to_s=ASCII-8BIT frozen=true
+/#{x}#{y}/u binary str, binary str: ASCII-8BIT fixed=true options=16 "\xC3\xC3" to_s=ASCII-8BIT frozen=true
+new(source)
+  US-ASCII fixed=false options=0 "a" to_s=US-ASCII frozen=false: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str
+  ASCII-8BIT fixed=true options=16 "[\\xC2-\\xDF]" to_s=ASCII-8BIT frozen=false: binary re
+  UTF-8 fixed=true options=16 "\xC3\xA9" to_s=UTF-8 frozen=false: utf8 re, utf8 str
+  UTF-8 fixed=true options=16 "\\u00e9" to_s=UTF-8 frozen=false: escaped u, \u str, \u bin str
+  UTF-8 fixed=true options=16 "\\p{Alpha}" to_s=UTF-8 frozen=false: property, \p str
+  EUC-JP fixed=true options=16 "\xA4\xA2" to_s=EUC-JP frozen=false: euc re
+  ISO-8859-1 fixed=true options=16 "\xE9" to_s=ISO-8859-1 frozen=false: latin re, latin str
+  UTF-16LE fixed=true options=16 "a\x00" to_s=UTF-16LE frozen=false: utf16 re, utf16 str
+  US-ASCII fixed=false options=0 "" to_s=US-ASCII frozen=false: empty str, empty bin str
+  ASCII-8BIT fixed=true options=16 "\xC3" to_s=ASCII-8BIT frozen=false: binary str
+  RegexpError: "invalid multibyte character: /\\xE9/": us-ascii high
+  RegexpError: "invalid multibyte character: /\\xC3/": broken utf8
+  RegexpError: "can't make regexp with dummy encoding: /\\xFE\\xFF\\x00a/": dummy str
+  RegexpError: "invalid multibyte escape: /\\xff/": escape str
+  ASCII-8BIT fixed=true options=16 "\\xff" to_s=ASCII-8BIT frozen=false: escape bin str
+  ISO-8859-1 fixed=true options=16 "\\xff" to_s=ISO-8859-1 frozen=false: escape latin str
+  ASCII-8BIT fixed=true options=16 "\\p{Alpha}" to_s=ASCII-8BIT frozen=false: \p bin str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+new(source, 16)
+  US-ASCII fixed=true options=16 "a" to_s=US-ASCII frozen=false: ascii re, ascii /n
+  UTF-8 fixed=true options=16 "a" to_s=UTF-8 frozen=false: ascii /u, ascii str
+  EUC-JP fixed=true options=16 "a" to_s=EUC-JP frozen=false: ascii /e
+  ASCII-8BIT fixed=true options=16 "[\\xC2-\\xDF]" to_s=ASCII-8BIT frozen=false: binary re
+  UTF-8 fixed=true options=16 "\xC3\xA9" to_s=UTF-8 frozen=false: utf8 re, utf8 str
+  UTF-8 fixed=true options=16 "\\u00e9" to_s=UTF-8 frozen=false: escaped u, \u str
+  UTF-8 fixed=true options=16 "\\p{Alpha}" to_s=UTF-8 frozen=false: property, \p str
+  EUC-JP fixed=true options=16 "\xA4\xA2" to_s=EUC-JP frozen=false: euc re
+  ISO-8859-1 fixed=true options=16 "\xE9" to_s=ISO-8859-1 frozen=false: latin re, latin str
+  UTF-16LE fixed=true options=16 "a\x00" to_s=UTF-16LE frozen=false: utf16 re, utf16 str
+  ASCII-8BIT fixed=true options=16 "a" to_s=ASCII-8BIT frozen=false: ascii bin str
+  Shift_JIS fixed=true options=16 "a" to_s=Shift_JIS frozen=false: ascii sjis str
+  UTF-8 fixed=true options=16 "" to_s=UTF-8 frozen=false: empty str
+  ASCII-8BIT fixed=true options=16 "" to_s=ASCII-8BIT frozen=false: empty bin str
+  ASCII-8BIT fixed=true options=16 "\xC3" to_s=ASCII-8BIT frozen=false: binary str
+  RegexpError: "invalid multibyte character: /\\xE9/": us-ascii high
+  RegexpError: "invalid multibyte character: /\\xC3/": broken utf8
+  RegexpError: "can't make regexp with dummy encoding: /\\xFE\\xFF\\x00a/": dummy str
+  RegexpError: "invalid multibyte escape: /\\xff/": escape str
+  ASCII-8BIT fixed=true options=16 "\\xff" to_s=ASCII-8BIT frozen=false: escape bin str
+  ISO-8859-1 fixed=true options=16 "\\xff" to_s=ISO-8859-1 frozen=false: escape latin str
+  RegexpError: "incompatible character encoding: /\\u00e9/": \u bin str
+  ASCII-8BIT fixed=true options=16 "\\p{Alpha}" to_s=ASCII-8BIT frozen=false: \p bin str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+new(source, 32)
+  US-ASCII fixed=false options=32 "a" to_s=US-ASCII frozen=false: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str
+  ASCII-8BIT fixed=true options=48 "[\\xC2-\\xDF]" to_s=ASCII-8BIT frozen=false: binary re
+  RegexpError: "/.../n has a non escaped non ASCII character in non ASCII-8BIT script: /\xC3\xA9/": utf8 re, utf8 str
+  RegexpError: "incompatible character encoding: /\\u00e9/": escaped u, \u str, \u bin str
+  ASCII-8BIT fixed=true options=48 "\\p{Alpha}" to_s=ASCII-8BIT frozen=false: property, \p str, \p bin str
+  RegexpError: "/.../n has a non escaped non ASCII character in non ASCII-8BIT script: /\\x{A4A2}/": euc re
+  RegexpError: "/.../n has a non escaped non ASCII character in non ASCII-8BIT script: /\\xE9/": latin re, latin str, us-ascii high
+  RegexpError: "/.../n has a non escaped non ASCII character in non ASCII-8BIT script: /a\x00/": utf16 re, utf16 str
+  US-ASCII fixed=false options=32 "" to_s=US-ASCII frozen=false: empty str, empty bin str
+  ASCII-8BIT fixed=true options=48 "\xC3" to_s=ASCII-8BIT frozen=false: binary str
+  RegexpError: "/.../n has a non escaped non ASCII character in non ASCII-8BIT script: /\\xC3/": broken utf8
+  RegexpError: "/.../n has a non escaped non ASCII character in non ASCII-8BIT script: /\\xFE\\xFF\\x00a/": dummy str
+  ASCII-8BIT fixed=true options=48 "\\xff" to_s=ASCII-8BIT frozen=false: escape str, escape bin str, escape latin str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+new(x)
+  US-ASCII fixed=false options=0 "a" to_s=US-ASCII frozen=false: ascii re, ascii str, ascii bin str, ascii sjis str
+  US-ASCII fixed=false options=32 "a" to_s=US-ASCII frozen=false: ascii /n
+  UTF-8 fixed=true options=16 "a" to_s=UTF-8 frozen=false: ascii /u
+  EUC-JP fixed=true options=16 "a" to_s=EUC-JP frozen=false: ascii /e
+  ASCII-8BIT fixed=true options=48 "[\\xC2-\\xDF]" to_s=ASCII-8BIT frozen=false: binary re
+  UTF-8 fixed=true options=16 "\xC3\xA9" to_s=UTF-8 frozen=false: utf8 re, utf8 str
+  UTF-8 fixed=true options=16 "\\u00e9" to_s=UTF-8 frozen=false: escaped u, \u str, \u bin str
+  UTF-8 fixed=true options=16 "\\p{Alpha}" to_s=UTF-8 frozen=false: property, \p str
+  EUC-JP fixed=true options=16 "\xA4\xA2" to_s=EUC-JP frozen=false: euc re
+  ISO-8859-1 fixed=true options=16 "\xE9" to_s=ISO-8859-1 frozen=false: latin re, latin str
+  UTF-16LE fixed=true options=16 "a\x00" to_s=UTF-16LE frozen=false: utf16 re, utf16 str
+  US-ASCII fixed=false options=0 "" to_s=US-ASCII frozen=false: empty str, empty bin str
+  ASCII-8BIT fixed=true options=16 "\xC3" to_s=ASCII-8BIT frozen=false: binary str
+  RegexpError: "invalid multibyte character: /\\xE9/": us-ascii high
+  RegexpError: "invalid multibyte character: /\\xC3/": broken utf8
+  RegexpError: "can't make regexp with dummy encoding: /\\xFE\\xFF\\x00a/": dummy str
+  RegexpError: "invalid multibyte escape: /\\xff/": escape str
+  ASCII-8BIT fixed=true options=16 "\\xff" to_s=ASCII-8BIT frozen=false: escape bin str
+  ISO-8859-1 fixed=true options=16 "\\xff" to_s=ISO-8859-1 frozen=false: escape latin str
+  ASCII-8BIT fixed=true options=16 "\\p{Alpha}" to_s=ASCII-8BIT frozen=false: \p bin str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+new(to_s)
+  US-ASCII fixed=false options=0 "(?-mix:a)" to_s=US-ASCII frozen=false: ascii re, ascii /n, ascii /u, ascii /e
+  ASCII-8BIT fixed=true options=16 "(?-mix:[\\xC2-\\xDF])" to_s=ASCII-8BIT frozen=false: binary re
+  UTF-8 fixed=true options=16 "(?-mix:\xC3\xA9)" to_s=UTF-8 frozen=false: utf8 re
+  UTF-8 fixed=true options=16 "(?-mix:\\u00e9)" to_s=UTF-8 frozen=false: escaped u
+  UTF-8 fixed=true options=16 "(?-mix:\\p{Alpha})" to_s=UTF-8 frozen=false: property
+  EUC-JP fixed=true options=16 "(?-mix:\xA4\xA2)" to_s=EUC-JP frozen=false: euc re
+  ISO-8859-1 fixed=true options=16 "(?-mix:\xE9)" to_s=ISO-8859-1 frozen=false: latin re
+  UTF-16LE fixed=true options=16 "(\x00?\x00-\x00m\x00i\x00x\x00:\x00a\x00)\x00" to_s=UTF-16LE frozen=false: utf16 re
+  US-ASCII fixed=false options=0 "a" to_s=US-ASCII frozen=false: ascii str, ascii bin str, ascii sjis str
+  US-ASCII fixed=false options=0 "" to_s=US-ASCII frozen=false: empty str, empty bin str, nil
+  UTF-8 fixed=true options=16 "\xC3\xA9" to_s=UTF-8 frozen=false: utf8 str, symbol
+  ASCII-8BIT fixed=true options=16 "\xC3" to_s=ASCII-8BIT frozen=false: binary str
+  ISO-8859-1 fixed=true options=16 "\xE9" to_s=ISO-8859-1 frozen=false: latin str
+  RegexpError: "invalid multibyte character: /\\xE9/": us-ascii high
+  RegexpError: "invalid multibyte character: /\\xC3/": broken utf8
+  UTF-16LE fixed=true options=16 "a\x00" to_s=UTF-16LE frozen=false: utf16 str
+  RegexpError: "can't make regexp with dummy encoding: /\\xFE\\xFF\\x00a/": dummy str
+  RegexpError: "invalid multibyte escape: /\\xff/": escape str
+  ASCII-8BIT fixed=true options=16 "\\xff" to_s=ASCII-8BIT frozen=false: escape bin str
+  ISO-8859-1 fixed=true options=16 "\\xff" to_s=ISO-8859-1 frozen=false: escape latin str
+  UTF-8 fixed=true options=16 "\\u00e9" to_s=UTF-8 frozen=false: \u str, \u bin str
+  UTF-8 fixed=true options=16 "\\p{Alpha}" to_s=UTF-8 frozen=false: \p str
+  ASCII-8BIT fixed=true options=16 "\\p{Alpha}" to_s=ASCII-8BIT frozen=false: \p bin str
+  US-ASCII fixed=false options=0 "12" to_s=US-ASCII frozen=false: integer
+union(x)
+  US-ASCII fixed=false options=0 "a" to_s=US-ASCII frozen=true: ascii re
+  US-ASCII fixed=false options=32 "a" to_s=US-ASCII frozen=true: ascii /n
+  UTF-8 fixed=true options=16 "a" to_s=UTF-8 frozen=true: ascii /u
+  EUC-JP fixed=true options=16 "a" to_s=EUC-JP frozen=true: ascii /e
+  ASCII-8BIT fixed=true options=48 "[\\xC2-\\xDF]" to_s=ASCII-8BIT frozen=true: binary re
+  UTF-8 fixed=true options=16 "\xC3\xA9" to_s=UTF-8 frozen=true: utf8 re
+  UTF-8 fixed=true options=16 "\\u00e9" to_s=UTF-8 frozen=true: escaped u
+  UTF-8 fixed=true options=16 "\\p{Alpha}" to_s=UTF-8 frozen=true: property
+  EUC-JP fixed=true options=16 "\xA4\xA2" to_s=EUC-JP frozen=false: euc re
+  ISO-8859-1 fixed=true options=16 "\xE9" to_s=ISO-8859-1 frozen=false: latin re, latin str
+  UTF-16LE fixed=true options=16 "a\x00" to_s=UTF-16LE frozen=false: utf16 re, utf16 str
+  US-ASCII fixed=false options=0 "a" to_s=US-ASCII frozen=false: ascii str, ascii bin str, ascii sjis str
+  US-ASCII fixed=false options=0 "" to_s=US-ASCII frozen=false: empty str, empty bin str
+  UTF-8 fixed=true options=16 "\xC3\xA9" to_s=UTF-8 frozen=false: utf8 str, symbol
+  ASCII-8BIT fixed=true options=16 "\xC3" to_s=ASCII-8BIT frozen=false: binary str
+  RegexpError: "invalid multibyte character: /\\xE9/": us-ascii high
+  RegexpError: "invalid multibyte character: /\\xC3/": broken utf8
+  RegexpError: "can't make regexp with dummy encoding: /\\xFE\\xFF\\x00a/": dummy str
+  US-ASCII fixed=false options=0 "\\\\xff" to_s=US-ASCII frozen=false: escape str, escape bin str, escape latin str
+  US-ASCII fixed=false options=0 "\\\\u00e9" to_s=US-ASCII frozen=false: \u str, \u bin str
+  US-ASCII fixed=false options=0 "\\\\p\\{Alpha\\}" to_s=US-ASCII frozen=false: \p str, \p bin str
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) ascii re
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=false: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=false: binary re, binary str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=false: utf8 re, escaped u, property, utf8 str
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=false: euc re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=false: latin re, latin str
+  ArgumentError: "ASCII incompatible encoding: UTF-16LE": utf16 re, utf16 str
+  RegexpError: "invalid multibyte character": us-ascii high, broken utf8
+  ArgumentError: "ASCII incompatible encoding: UTF-16": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) ascii /n
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=false: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=false: binary re, binary str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=false: utf8 re, escaped u, property, utf8 str
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=false: euc re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=false: latin re, latin str
+  ArgumentError: "ASCII incompatible encoding: UTF-16LE": utf16 re, utf16 str
+  RegexpError: "invalid multibyte character": us-ascii high, broken utf8
+  ArgumentError: "ASCII incompatible encoding: UTF-16": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) ascii /u
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=false: ascii re, ascii /n, ascii /u, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ArgumentError: "incompatible encodings: UTF-8 and EUC-JP": ascii /e, euc re
+  ArgumentError: "incompatible encodings: UTF-8 and ASCII-8BIT": binary re, binary str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=false: utf8 re, escaped u, property, utf8 str
+  ArgumentError: "incompatible encodings: UTF-8 and ISO-8859-1": latin re, latin str
+  ArgumentError: "incompatible encodings: UTF-16LE and UTF-8": utf16 re, utf16 str
+  ArgumentError: "incompatible encodings: UTF-8 and US-ASCII": us-ascii high
+  RegexpError: "invalid multibyte character": broken utf8
+  ArgumentError: "incompatible encodings: UTF-16 and UTF-8": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) ascii /e
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=false: ascii re, ascii /n, ascii /e, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ArgumentError: "incompatible encodings: EUC-JP and UTF-8": ascii /u, utf8 re, escaped u, property, utf8 str, broken utf8
+  ArgumentError: "incompatible encodings: EUC-JP and ASCII-8BIT": binary re, binary str
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=false: euc re
+  ArgumentError: "incompatible encodings: EUC-JP and ISO-8859-1": latin re, latin str
+  ArgumentError: "incompatible encodings: UTF-16LE and EUC-JP": utf16 re, utf16 str
+  ArgumentError: "incompatible encodings: EUC-JP and US-ASCII": us-ascii high
+  ArgumentError: "incompatible encodings: UTF-16 and EUC-JP": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) binary re
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=false: ascii re, ascii /n, binary re, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, binary str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ArgumentError: "incompatible encodings: ASCII-8BIT and UTF-8": ascii /u, utf8 re, escaped u, property, utf8 str, broken utf8
+  ArgumentError: "incompatible encodings: ASCII-8BIT and EUC-JP": ascii /e, euc re
+  ArgumentError: "incompatible encodings: ASCII-8BIT and ISO-8859-1": latin re, latin str
+  ArgumentError: "incompatible encodings: UTF-16LE and ASCII-8BIT": utf16 re, utf16 str
+  ArgumentError: "incompatible encodings: ASCII-8BIT and US-ASCII": us-ascii high
+  ArgumentError: "incompatible encodings: UTF-16 and ASCII-8BIT": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) utf8 re
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=false: ascii re, ascii /n, ascii /u, utf8 re, escaped u, property, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, utf8 str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ArgumentError: "incompatible encodings: UTF-8 and EUC-JP": ascii /e, euc re
+  ArgumentError: "incompatible encodings: UTF-8 and ASCII-8BIT": binary re, binary str
+  ArgumentError: "incompatible encodings: UTF-8 and ISO-8859-1": latin re, latin str
+  ArgumentError: "incompatible encodings: UTF-16LE and UTF-8": utf16 re, utf16 str
+  ArgumentError: "incompatible encodings: UTF-8 and US-ASCII": us-ascii high
+  RegexpError: "invalid multibyte character": broken utf8
+  ArgumentError: "incompatible encodings: UTF-16 and UTF-8": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) escaped u
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=false: ascii re, ascii /n, ascii /u, utf8 re, escaped u, property, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, utf8 str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ArgumentError: "incompatible encodings: UTF-8 and EUC-JP": ascii /e, euc re
+  ArgumentError: "incompatible encodings: UTF-8 and ASCII-8BIT": binary re, binary str
+  ArgumentError: "incompatible encodings: UTF-8 and ISO-8859-1": latin re, latin str
+  ArgumentError: "incompatible encodings: UTF-16LE and UTF-8": utf16 re, utf16 str
+  ArgumentError: "incompatible encodings: UTF-8 and US-ASCII": us-ascii high
+  RegexpError: "invalid multibyte character": broken utf8
+  ArgumentError: "incompatible encodings: UTF-16 and UTF-8": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) property
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=false: ascii re, ascii /n, ascii /u, utf8 re, escaped u, property, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, utf8 str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ArgumentError: "incompatible encodings: UTF-8 and EUC-JP": ascii /e, euc re
+  ArgumentError: "incompatible encodings: UTF-8 and ASCII-8BIT": binary re, binary str
+  ArgumentError: "incompatible encodings: UTF-8 and ISO-8859-1": latin re, latin str
+  ArgumentError: "incompatible encodings: UTF-16LE and UTF-8": utf16 re, utf16 str
+  ArgumentError: "incompatible encodings: UTF-8 and US-ASCII": us-ascii high
+  RegexpError: "invalid multibyte character": broken utf8
+  ArgumentError: "incompatible encodings: UTF-16 and UTF-8": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) euc re
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=false: ascii re, ascii /n, ascii /e, euc re, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ArgumentError: "incompatible encodings: EUC-JP and UTF-8": ascii /u, utf8 re, escaped u, property, utf8 str, broken utf8
+  ArgumentError: "incompatible encodings: EUC-JP and ASCII-8BIT": binary re, binary str
+  ArgumentError: "incompatible encodings: EUC-JP and ISO-8859-1": latin re, latin str
+  ArgumentError: "incompatible encodings: UTF-16LE and EUC-JP": utf16 re, utf16 str
+  ArgumentError: "incompatible encodings: EUC-JP and US-ASCII": us-ascii high
+  ArgumentError: "incompatible encodings: UTF-16 and EUC-JP": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) latin re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=false: ascii re, ascii /n, latin re, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, latin str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ArgumentError: "incompatible encodings: ISO-8859-1 and UTF-8": ascii /u, utf8 re, escaped u, property, utf8 str, broken utf8
+  ArgumentError: "incompatible encodings: ISO-8859-1 and EUC-JP": ascii /e, euc re
+  ArgumentError: "incompatible encodings: ISO-8859-1 and ASCII-8BIT": binary re, binary str
+  ArgumentError: "incompatible encodings: UTF-16LE and ISO-8859-1": utf16 re, utf16 str
+  ArgumentError: "incompatible encodings: ISO-8859-1 and US-ASCII": us-ascii high
+  ArgumentError: "incompatible encodings: UTF-16 and ISO-8859-1": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) utf16 re
+  ArgumentError: "ASCII incompatible encoding: UTF-16LE": ascii re, ascii /n, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ArgumentError: "incompatible encodings: UTF-16LE and UTF-8": ascii /u, utf8 re, escaped u, property, utf8 str, broken utf8
+  ArgumentError: "incompatible encodings: UTF-16LE and EUC-JP": ascii /e, euc re
+  ArgumentError: "incompatible encodings: UTF-16LE and ASCII-8BIT": binary re, binary str
+  ArgumentError: "incompatible encodings: UTF-16LE and ISO-8859-1": latin re, latin str
+  UTF-16LE fixed=true options=16 to_s=UTF-16LE frozen=false: utf16 re, utf16 str
+  ArgumentError: "incompatible encodings: UTF-16LE and US-ASCII": us-ascii high
+  ArgumentError: "incompatible encodings: UTF-16LE and UTF-16": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) ascii str
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=false: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=false: binary re, binary str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=false: utf8 re, escaped u, property, utf8 str
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=false: euc re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=false: latin re, latin str
+  ArgumentError: "ASCII incompatible encoding: UTF-16LE": utf16 re, utf16 str
+  RegexpError: "invalid multibyte character": us-ascii high, broken utf8
+  ArgumentError: "ASCII incompatible encoding: UTF-16": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) ascii bin str
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=false: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=false: binary re, binary str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=false: utf8 re, escaped u, property, utf8 str
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=false: euc re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=false: latin re, latin str
+  ArgumentError: "ASCII incompatible encoding: UTF-16LE": utf16 re, utf16 str
+  RegexpError: "invalid multibyte character": us-ascii high, broken utf8
+  ArgumentError: "ASCII incompatible encoding: UTF-16": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) ascii sjis str
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=false: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=false: binary re, binary str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=false: utf8 re, escaped u, property, utf8 str
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=false: euc re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=false: latin re, latin str
+  ArgumentError: "ASCII incompatible encoding: UTF-16LE": utf16 re, utf16 str
+  RegexpError: "invalid multibyte character": us-ascii high, broken utf8
+  ArgumentError: "ASCII incompatible encoding: UTF-16": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) empty str
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=false: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=false: binary re, binary str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=false: utf8 re, escaped u, property, utf8 str
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=false: euc re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=false: latin re, latin str
+  ArgumentError: "ASCII incompatible encoding: UTF-16LE": utf16 re, utf16 str
+  RegexpError: "invalid multibyte character": us-ascii high, broken utf8
+  ArgumentError: "ASCII incompatible encoding: UTF-16": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) empty bin str
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=false: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=false: binary re, binary str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=false: utf8 re, escaped u, property, utf8 str
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=false: euc re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=false: latin re, latin str
+  ArgumentError: "ASCII incompatible encoding: UTF-16LE": utf16 re, utf16 str
+  RegexpError: "invalid multibyte character": us-ascii high, broken utf8
+  ArgumentError: "ASCII incompatible encoding: UTF-16": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) utf8 str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=false: ascii re, ascii /n, ascii /u, utf8 re, escaped u, property, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, utf8 str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ArgumentError: "incompatible encodings: UTF-8 and EUC-JP": ascii /e, euc re
+  ArgumentError: "incompatible encodings: UTF-8 and ASCII-8BIT": binary re, binary str
+  ArgumentError: "incompatible encodings: UTF-8 and ISO-8859-1": latin re, latin str
+  ArgumentError: "incompatible encodings: UTF-16LE and UTF-8": utf16 re, utf16 str
+  ArgumentError: "incompatible encodings: UTF-8 and US-ASCII": us-ascii high
+  RegexpError: "invalid multibyte character": broken utf8
+  ArgumentError: "incompatible encodings: UTF-16 and UTF-8": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) binary str
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=false: ascii re, ascii /n, binary re, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, binary str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ArgumentError: "incompatible encodings: ASCII-8BIT and UTF-8": ascii /u, utf8 re, escaped u, property, utf8 str, broken utf8
+  ArgumentError: "incompatible encodings: ASCII-8BIT and EUC-JP": ascii /e, euc re
+  ArgumentError: "incompatible encodings: ASCII-8BIT and ISO-8859-1": latin re, latin str
+  ArgumentError: "incompatible encodings: UTF-16LE and ASCII-8BIT": utf16 re, utf16 str
+  ArgumentError: "incompatible encodings: ASCII-8BIT and US-ASCII": us-ascii high
+  ArgumentError: "incompatible encodings: UTF-16 and ASCII-8BIT": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) latin str
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=false: ascii re, ascii /n, latin re, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, latin str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ArgumentError: "incompatible encodings: ISO-8859-1 and UTF-8": ascii /u, utf8 re, escaped u, property, utf8 str, broken utf8
+  ArgumentError: "incompatible encodings: ISO-8859-1 and EUC-JP": ascii /e, euc re
+  ArgumentError: "incompatible encodings: ISO-8859-1 and ASCII-8BIT": binary re, binary str
+  ArgumentError: "incompatible encodings: UTF-16LE and ISO-8859-1": utf16 re, utf16 str
+  ArgumentError: "incompatible encodings: ISO-8859-1 and US-ASCII": us-ascii high
+  ArgumentError: "incompatible encodings: UTF-16 and ISO-8859-1": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) us-ascii high
+  RegexpError: "invalid multibyte character": ascii re, ascii /n, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, us-ascii high, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ArgumentError: "incompatible encodings: US-ASCII and UTF-8": ascii /u, utf8 re, escaped u, property, utf8 str, broken utf8
+  ArgumentError: "incompatible encodings: US-ASCII and EUC-JP": ascii /e, euc re
+  ArgumentError: "incompatible encodings: US-ASCII and ASCII-8BIT": binary re, binary str
+  ArgumentError: "incompatible encodings: US-ASCII and ISO-8859-1": latin re, latin str
+  ArgumentError: "incompatible encodings: UTF-16LE and US-ASCII": utf16 re, utf16 str
+  ArgumentError: "incompatible encodings: UTF-16 and US-ASCII": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) broken utf8
+  RegexpError: "invalid multibyte character": ascii re, ascii /n, ascii /u, utf8 re, escaped u, property, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, utf8 str, broken utf8, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ArgumentError: "incompatible encodings: UTF-8 and EUC-JP": ascii /e, euc re
+  ArgumentError: "incompatible encodings: UTF-8 and ASCII-8BIT": binary re, binary str
+  ArgumentError: "incompatible encodings: UTF-8 and ISO-8859-1": latin re, latin str
+  ArgumentError: "incompatible encodings: UTF-16LE and UTF-8": utf16 re, utf16 str
+  ArgumentError: "incompatible encodings: UTF-8 and US-ASCII": us-ascii high
+  ArgumentError: "incompatible encodings: UTF-16 and UTF-8": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) utf16 str
+  ArgumentError: "ASCII incompatible encoding: UTF-16LE": ascii re, ascii /n, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ArgumentError: "incompatible encodings: UTF-16LE and UTF-8": ascii /u, utf8 re, escaped u, property, utf8 str, broken utf8
+  ArgumentError: "incompatible encodings: UTF-16LE and EUC-JP": ascii /e, euc re
+  ArgumentError: "incompatible encodings: UTF-16LE and ASCII-8BIT": binary re, binary str
+  ArgumentError: "incompatible encodings: UTF-16LE and ISO-8859-1": latin re, latin str
+  UTF-16LE fixed=true options=16 to_s=UTF-16LE frozen=false: utf16 re, utf16 str
+  ArgumentError: "incompatible encodings: UTF-16LE and US-ASCII": us-ascii high
+  ArgumentError: "incompatible encodings: UTF-16LE and UTF-16": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) dummy str
+  ArgumentError: "ASCII incompatible encoding: UTF-16": ascii re, ascii /n, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ArgumentError: "incompatible encodings: UTF-16 and UTF-8": ascii /u, utf8 re, escaped u, property, utf8 str, broken utf8
+  ArgumentError: "incompatible encodings: UTF-16 and EUC-JP": ascii /e, euc re
+  ArgumentError: "incompatible encodings: UTF-16 and ASCII-8BIT": binary re, binary str
+  ArgumentError: "incompatible encodings: UTF-16 and ISO-8859-1": latin re, latin str
+  ArgumentError: "incompatible encodings: UTF-16 and UTF-16LE": utf16 re, utf16 str
+  ArgumentError: "incompatible encodings: UTF-16 and US-ASCII": us-ascii high
+  RegexpError: "can't make regexp with dummy encoding": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) escape str
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=false: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=false: binary re, binary str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=false: utf8 re, escaped u, property, utf8 str
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=false: euc re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=false: latin re, latin str
+  ArgumentError: "ASCII incompatible encoding: UTF-16LE": utf16 re, utf16 str
+  RegexpError: "invalid multibyte character": us-ascii high, broken utf8
+  ArgumentError: "ASCII incompatible encoding: UTF-16": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) escape bin str
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=false: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=false: binary re, binary str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=false: utf8 re, escaped u, property, utf8 str
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=false: euc re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=false: latin re, latin str
+  ArgumentError: "ASCII incompatible encoding: UTF-16LE": utf16 re, utf16 str
+  RegexpError: "invalid multibyte character": us-ascii high, broken utf8
+  ArgumentError: "ASCII incompatible encoding: UTF-16": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) escape latin str
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=false: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=false: binary re, binary str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=false: utf8 re, escaped u, property, utf8 str
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=false: euc re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=false: latin re, latin str
+  ArgumentError: "ASCII incompatible encoding: UTF-16LE": utf16 re, utf16 str
+  RegexpError: "invalid multibyte character": us-ascii high, broken utf8
+  ArgumentError: "ASCII incompatible encoding: UTF-16": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) \u str
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=false: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=false: binary re, binary str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=false: utf8 re, escaped u, property, utf8 str
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=false: euc re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=false: latin re, latin str
+  ArgumentError: "ASCII incompatible encoding: UTF-16LE": utf16 re, utf16 str
+  RegexpError: "invalid multibyte character": us-ascii high, broken utf8
+  ArgumentError: "ASCII incompatible encoding: UTF-16": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) \u bin str
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=false: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=false: binary re, binary str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=false: utf8 re, escaped u, property, utf8 str
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=false: euc re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=false: latin re, latin str
+  ArgumentError: "ASCII incompatible encoding: UTF-16LE": utf16 re, utf16 str
+  RegexpError: "invalid multibyte character": us-ascii high, broken utf8
+  ArgumentError: "ASCII incompatible encoding: UTF-16": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) \p str
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=false: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=false: binary re, binary str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=false: utf8 re, escaped u, property, utf8 str
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=false: euc re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=false: latin re, latin str
+  ArgumentError: "ASCII incompatible encoding: UTF-16LE": utf16 re, utf16 str
+  RegexpError: "invalid multibyte character": us-ascii high, broken utf8
+  ArgumentError: "ASCII incompatible encoding: UTF-16": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) \p bin str
+  US-ASCII fixed=false options=0 to_s=US-ASCII frozen=false: ascii re, ascii /n, ascii /u, ascii /e, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str
+  ASCII-8BIT fixed=true options=16 to_s=ASCII-8BIT frozen=false: binary re, binary str
+  UTF-8 fixed=true options=16 to_s=UTF-8 frozen=false: utf8 re, escaped u, property, utf8 str
+  EUC-JP fixed=true options=16 to_s=EUC-JP frozen=false: euc re
+  ISO-8859-1 fixed=true options=16 to_s=ISO-8859-1 frozen=false: latin re, latin str
+  ArgumentError: "ASCII incompatible encoding: UTF-16LE": utf16 re, utf16 str
+  RegexpError: "invalid multibyte character": us-ascii high, broken utf8
+  ArgumentError: "ASCII incompatible encoding: UTF-16": dummy str
+  TypeError: "no implicit conversion of Symbol into String": symbol
+  TypeError: "no implicit conversion of Integer into String": integer
+  TypeError: "no implicit conversion of nil into String": nil
+union(x, y) symbol
+  TypeError: "no implicit conversion of Symbol into String": ascii re, ascii /n, ascii /u, ascii /e, binary re, utf8 re, escaped u, property, euc re, latin re, utf16 re, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, utf8 str, binary str, latin str, us-ascii high, broken utf8, utf16 str, dummy str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str, symbol, integer, nil
+union(x, y) integer
+  TypeError: "no implicit conversion of Integer into String": ascii re, ascii /n, ascii /u, ascii /e, binary re, utf8 re, escaped u, property, euc re, latin re, utf16 re, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, utf8 str, binary str, latin str, us-ascii high, broken utf8, utf16 str, dummy str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str, symbol, integer, nil
+union(x, y) nil
+  TypeError: "no implicit conversion of nil into String": ascii re, ascii /n, ascii /u, ascii /e, binary re, utf8 re, escaped u, property, euc re, latin re, utf16 re, ascii str, ascii bin str, ascii sjis str, empty str, empty bin str, utf8 str, binary str, latin str, us-ascii high, broken utf8, utf16 str, dummy str, escape str, escape bin str, escape latin str, \u str, \u bin str, \p str, \p bin str, symbol, integer, nil
+[true, 1, 1]
+match "\xC3\xA9" UTF-8: Encoding::CompatibilityError: incompatible encoding regexp match (BINARY (ASCII-8BIT) regexp with UTF-8 string)
+match "a" UTF-8: false
+match "\xC3" ASCII-8BIT: true
+match "\xC3" UTF-8: ArgumentError: invalid byte sequence in UTF-8
+ASCII-8BIT fixed=true options=16 "[\xC2]" to_s=ASCII-8BIT frozen=true
+UTF-8 fixed=true options=16 "\xC3\xA9" to_s=UTF-8 frozen=true
+[#<Encoding:BINARY (ASCII-8BIT)>, true]
+""
+US-ASCII
+é
+1

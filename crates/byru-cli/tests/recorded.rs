@@ -263,3 +263,25 @@ fn hash_keys_are_found_as_ruby_finds_them() {
     prints_what_ruby_does("hash_keys");
     prints_what_ruby_does_compiled("hash_keys");
 }
+
+/// Every way to make a regexp of other regexps and Strings: the encoding it
+/// takes, and the mixes that are refused (#131).
+#[test]
+fn a_regexp_takes_the_encoding_of_its_parts() {
+    prints_what_ruby_does("regexp_compose");
+    prints_what_ruby_does_compiled("regexp_compose");
+}
+
+/// The same for escapes, comments and parts in eight encodings.
+#[test]
+fn a_part_of_a_regexp_is_read_alone() {
+    prints_what_ruby_does("regexp_parts");
+    prints_what_ruby_does_compiled("regexp_parts");
+}
+
+/// `ErrorHighlight` before a program, where CRuby finds no spot either (#131).
+#[test]
+fn error_highlight_is_there_before_a_program() {
+    prints_what_ruby_does("error_highlight");
+    prints_what_ruby_does_compiled("error_highlight");
+}

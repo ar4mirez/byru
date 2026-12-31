@@ -1001,8 +1001,8 @@ impl Compiler {
             // Pops the value and pushes its Array, directly or as what the
             // conversion's send returns: net zero either way.
             Insn::SplatArray => 0,
-            // Pops the built source and pushes the pattern: net zero.
-            Insn::NewRegexp(_) | Insn::NewRegexpOnce(_, _) => 0,
+            // Pops the parts of the source and pushes the pattern.
+            Insn::NewRegexp(_, parts) | Insn::NewRegexpOnce(_, parts, _) => 1 - parts as isize,
             // The fall-through path, which goes on to build the value; the
             // jump path pushes the cached one, and both meet one deeper.
             Insn::OnceGet(_, _) | Insn::OnceSet(_) => 0,
@@ -1549,26 +1549,33 @@ impl Compiler {
                         });
                         self.emit(Insn::PushLit(index));
                     }
-                    // An interpolated one is built at run time — the same
-                    // concatenation #154 gave strings — and compiled from the
-                    // result. Interpolation sends `to_s`, so a `Regexp` operand
-                    // embeds its own options the way Ruby does, with no special
-                    // case here.
+                    // An interpolated one is built at run time from its parts,
+                    // each as it is: which encoding each is in decides the
+                    // pattern's, and a String joined from them has forgotten.
+                    // Interpolation sends `to_s`, so a `Regexp` operand embeds
+                    // its own options the way Ruby does, with no special case
+                    // here.
                     None => {
                         // `/o` interpolates once and caches the *object*: a
                         // method holding one answers the same `Regexp` on every
                         // call, built from the first interpolation. Measured.
-                        // The source is still built every time — the cache is
-                        // consulted after it, which is what keeps the
+                        // The parts are still evaluated every time — the cache
+                        // is consulted after them, which is what keeps the
                         // instruction's stack effect the same as the plain
                         // form's.
-                        self.interpolated(&regexp.parts, self.source_encoding())?;
+                        let encoding = match regexp.flags.encoding {
+                            byru_ast::RegexpEncoding::Ascii8Bit => crate::strings::BINARY,
+                            _ => fixed.unwrap_or_else(|| self.source_encoding()),
+                        };
+                        let count = self.regexp_parts(&regexp.parts, encoding)?;
+                        let options =
+                            u32::try_from(options).expect("flags and an encoding fit in 32 bits");
                         if regexp.flags.once {
                             let site = self.once_regexps;
                             self.once_regexps += 1;
-                            self.emit(Insn::NewRegexpOnce(options, site));
+                            self.emit(Insn::NewRegexpOnce(options, count, site));
                         } else {
-                            self.emit(Insn::NewRegexp(options));
+                            self.emit(Insn::NewRegexp(options, count));
                         }
                     }
                 }
@@ -1723,17 +1730,47 @@ impl Compiler {
                 }
                 // A lone statement in `#{}` is not one a `:line` event
                 // fires for, as Prism unflags it (#127); several are.
-                StrPart::Interp(exprs) => {
-                    match exprs.as_slice() {
-                        [only] => self.expr(only)?,
-                        _ => self.statements(exprs, true)?,
-                    }
-                    self.emit_send("to_s", 0);
-                }
+                StrPart::Interp(exprs) => self.interpolated_part(exprs)?,
             }
             self.emit_send("+", 1);
         }
         Ok(())
+    }
+
+    /// The value of one `#{}`, asked for `to_s`.
+    fn interpolated_part(&mut self, exprs: &[Expr]) -> Emit {
+        match exprs {
+            [only] => self.expr(only)?,
+            _ => self.statements(exprs, true)?,
+        }
+        self.emit_send("to_s", 0);
+        Ok(())
+    }
+
+    /// The parts of an interpolated regexp, pushed for [`Insn::NewRegexp`] to
+    /// join, and how many there are. What is written out is in `encoding`: the
+    /// file's, or the one a modifier names. An interpolation alone has an
+    /// empty part before it, as CRuby compiles one, whose encoding is the
+    /// pattern's where the interpolation is ASCII: `/#{"a"}/e` is EUC-JP.
+    fn regexp_parts(&mut self, parts: &[StrPart], encoding: u8) -> Result<u32, Unsupported> {
+        let mut count = 0;
+        if parts.len() == 1 {
+            let empty = self.literal(Literal::Str(Box::from(&b""[..]), encoding));
+            self.emit(Insn::PushLit(empty));
+            count += 1;
+        }
+        for part in parts {
+            match part {
+                StrPart::Bytes(bytes) => {
+                    let index =
+                        self.literal(Literal::Str(bytes.to_vec().into_boxed_slice(), encoding));
+                    self.emit(Insn::PushLit(index));
+                }
+                StrPart::Interp(exprs) => self.interpolated_part(exprs)?,
+            }
+            count += 1;
+        }
+        Ok(count)
     }
 
     /// Push the value of a top-level constant by name.
