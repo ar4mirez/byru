@@ -1721,6 +1721,46 @@ fn reflect_native(
                 None => Value::NIL,
             }
         }
+        ReflectOp::ConstOwners => {
+            let from = module_arg(scope, 0)?;
+            let how = arg(1).as_symbol();
+            let is = |name: &str| how == Some(symbol(name));
+            let object = Builtin::Object.id();
+            let nesting: Vec<ClassId> = array_slice_of(scope, arg(2))
+                .unwrap_or_default()
+                .to_vec()
+                .into_iter()
+                .filter_map(|module| class_id_of(scope, module))
+                .collect();
+            let first = match nesting.first() {
+                Some(&first) if is("lexical") => first,
+                _ if is("top") => object,
+                _ => from,
+            };
+            let classes = scope.classes();
+            let mut owners = if is("lexical") { nesting } else { Vec::new() };
+            if is("own") {
+                owners.push(first);
+            } else {
+                owners.extend(classes.const_ancestors(first));
+            }
+            // Past a module's own ancestors, which a class's end in
+            // `BasicObject`, those of `Object`. `A::B` leaves `Object` out
+            // unless `A` is it.
+            if is("lexical") || (is("inherit") && !classes.reaches(from, Builtin::BasicObject.id()))
+            {
+                owners.extend(classes.const_ancestors(object));
+            } else if !is("own") && !is("inherit") && first != object {
+                owners.retain(|&owner| owner != object);
+            }
+            let mut seen = std::collections::HashSet::new();
+            owners.retain(|&owner| seen.insert(owner));
+            let owners: Vec<Value> = owners
+                .into_iter()
+                .map(|owner| scope.class_object(owner))
+                .collect();
+            new_array(scope, &owners)
+        }
         ReflectOp::ConstSource => {
             let module = module_arg(scope, 0)?;
             let name = symbol_arg(1)?;
@@ -19778,6 +19818,7 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
             Native::Hash(HashOp::Iterating),
         ),
         (Builtin::Hash, &["__pair__"], Native::Hash(HashOp::Pair)),
+        (Builtin::Hash, &["__cut__"], Native::Hash(HashOp::Cut)),
         (
             Builtin::Module,
             &["__include__"],
@@ -20400,6 +20441,11 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
         ),
         (
             Builtin::Kernel,
+            &["__reflect_const_owners__"],
+            Native::Reflect(ReflectOp::ConstOwners),
+        ),
+        (
+            Builtin::Kernel,
             &["__reflect_const_set__"],
             Native::Reflect(ReflectOp::ConstSet),
         ),
@@ -20561,6 +20607,11 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
             &["__caller_binding__"],
             Native::Binding(BindingOp::Capture { caller: true }),
         ),
+        (
+            Builtin::Kernel,
+            &["__caller_file__"],
+            Native::Binding(BindingOp::CallerFile),
+        ),
         // A `Binding`'s own primitives, on Kernel because `Binding` is a class
         // `core/binding.rb` defines; each checks its receiver is one.
         (
@@ -20639,6 +20690,31 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
             Builtin::Kernel,
             &["__plain_directory__"],
             Native::Feature(FeatureOp::Directory),
+        ),
+        (
+            Builtin::Kernel,
+            &["__plain_request__?"],
+            Native::Feature(FeatureOp::Request),
+        ),
+        (
+            Builtin::Kernel,
+            &["__plain_relative__"],
+            Native::Feature(FeatureOp::Relative),
+        ),
+        (
+            Builtin::Kernel,
+            &["__take_file__"],
+            Native::Feature(FeatureOp::Take),
+        ),
+        (
+            Builtin::Kernel,
+            &["__record_file__"],
+            Native::Feature(FeatureOp::Record),
+        ),
+        (
+            Builtin::Kernel,
+            &["__names_file__?"],
+            Native::Feature(FeatureOp::Names),
         ),
         (Builtin::Kernel, &["__format_plain__"], Native::FormatPlain),
         (
@@ -28377,18 +28453,27 @@ fn binding_native(
     op: BindingOp,
     ids: &mut u64,
 ) -> Result<Option<Unwind>, Error> {
+    // The caller is the nearest frame that is not the core library's:
+    // `method(:eval).call(...)` runs `eval` from `Method#call`, which in
+    // CRuby is C and has no frame to be the caller (#27).
+    let caller_of = |frames: &[Call]| {
+        let below = frames.len().checked_sub(2);
+        below.map(|below| {
+            (0..=below)
+                .rev()
+                .find(|&at| !is_internal(&frames[at].iseq))
+                .unwrap_or(below)
+        })
+    };
+    if op == BindingOp::CallerFile {
+        let file = caller_of(frames).and_then(|at| frames[at].iseq.path.clone());
+        let file = file.map_or(Value::NIL, |file| string_new(scope, &file));
+        stack.push(file);
+        return Ok(None);
+    }
     if let BindingOp::Capture { caller } = op {
-        // The caller is the nearest frame that is not the core library's:
-        // `method(:eval).call(...)` runs `eval` from `Method#call`, which in
-        // CRuby is C and has no frame to be the caller (#27).
         let index = if caller {
-            let below = frames.len().checked_sub(2);
-            below.map(|below| {
-                (0..=below)
-                    .rev()
-                    .find(|&at| !is_internal(&frames[at].iseq))
-                    .unwrap_or(below)
-            })
+            caller_of(frames)
         } else {
             frames.len().checked_sub(1)
         };
@@ -28576,7 +28661,7 @@ fn binding_op(
             .and_then(crate::shared::symbols::name)
     };
     match op {
-        BindingOp::Capture { .. } => unreachable!("answered above"),
+        BindingOp::Capture { .. } | BindingOp::CallerFile => unreachable!("answered above"),
         BindingOp::Receiver => {
             stack.push(scope.slot(handle, BINDING_SELF));
             Ok(None)

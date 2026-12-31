@@ -687,7 +687,7 @@ impl HashOp {
     /// it stands.
     pub(super) fn has_light(self, argc: usize) -> bool {
         match self {
-            HashOp::Get | HashOp::KeyP | HashOp::Index => argc == 1,
+            HashOp::Get | HashOp::KeyP | HashOp::Index | HashOp::Cut => argc == 1,
             HashOp::Set | HashOp::Seek => argc == 2,
             HashOp::Fetch => argc == 1 || argc == 2,
             HashOp::Walk => argc == 6,
@@ -764,9 +764,77 @@ pub(super) fn light(
         }
         (HashOp::Walk, args) => walk_from_ruby(scope, receiver, args),
         (HashOp::Pair, &[walked, now, at]) => pair_at(scope, walked, now, at),
+        (HashOp::Cut, &[at]) if may_allocate => cut(scope, receiver, at),
         (op, []) => count_iteration(scope, op, receiver),
         _ => None,
     }
+}
+
+/// `Hash#__cut__(at)`: the pairs and the codes without the one at `at`, in
+/// Arrays of their own, since an iteration may be going through the old ones,
+/// and no table. The codes the remaining keys were stored under go with them.
+fn cut(scope: &mut HandleScope<'_>, hash: Value, at: Value) -> Option<Value> {
+    let at = usize::try_from(at.as_fixnum()?).ok()?;
+    let parts = parts_of(scope, hash)?;
+    // `nil` for a pair the program, which `each_pair` hands it to, cut short.
+    let gone = value_at(scope, parts.pairs, at).unwrap_or(Value::NIL);
+    let without = |scope: &HandleScope<'_>, array: Value| {
+        let mut kept = array_slice_of(scope, array)?.to_vec();
+        if at < kept.len() {
+            kept.remove(at);
+        }
+        Some(kept)
+    };
+    let pairs = without(scope, parts.pairs)?;
+    let codes = match parts.hashes {
+        Value::NIL => None,
+        hashes => Some(without(scope, hashes)?),
+    };
+    // What is kept is still held by the Hash's own Arrays while the new ones
+    // are made, and what is gone by nothing but this.
+    let mut nested = scope.nested();
+    let scope = &mut nested;
+    scope.root(hash);
+    scope.root(gone);
+    let pairs = new_array(scope, &pairs);
+    scope.root(pairs);
+    let codes = codes.map_or(Value::NIL, |codes| new_array(scope, &codes));
+    scope.root(codes);
+    for (which, value) in [(0, pairs), (1, codes), (2, Value::NIL)] {
+        ivar_set(scope, hash, name(which), value).ok()?;
+    }
+    Some(gone)
+}
+
+/// `hash[key] = value` for a frozen String the Hash does not have, by the VM
+/// itself, once [`fetch`] has said so. `None` with nothing changed when it is
+/// Ruby's to do.
+pub(super) fn add(
+    scope: &mut HandleScope<'_>,
+    hash: Value,
+    key: Value,
+    value: Value,
+) -> Option<()> {
+    if scope.is_frozen_or_chilled_of(hash) {
+        return None;
+    }
+    let looked = look(scope, hash, key, None, true, true)?;
+    match looked.found {
+        Found::Absent => store_new(scope, hash, key, value, &looked),
+        Found::At(_) | Found::Ask(_) => None,
+    }
+}
+
+/// `hash[key] = value` for a key the Hash has. `None` as for [`add`].
+pub(super) fn replace(
+    scope: &mut HandleScope<'_>,
+    hash: Value,
+    key: Value,
+    value: Value,
+) -> Option<()> {
+    let looked = look(scope, hash, key, None, true, true)?;
+    let at = looked.at()??;
+    set_value_at(scope, looked.parts.pairs, at, value)
 }
 
 /// `Hash#__pair__(walked, now, at)`, a step of an iteration in one call: the
@@ -865,6 +933,7 @@ pub(super) fn call(
             Some(value)
         }
         (HashOp::Pair, &[walked, now, at]) => pair_at(scope, walked, now, at),
+        (HashOp::Cut, &[at]) => cut(scope, receiver, at),
         (op, []) => count_iteration(scope, op, receiver),
         _ => None,
     }

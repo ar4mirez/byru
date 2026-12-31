@@ -46,7 +46,9 @@ module Kernel
   # has it: a file reached through a symlink requires beside its target.
   def require_relative(name)
     name = File.__path__(name)
-    file, = __caller_binding__.source_location
+    file = __caller_file__
+    path = __plain_relative__(name, file)
+    return Kernel.__require__(path) if path
     if file.nil? || file.start_with?("(eval at ")
       raise LoadError, "cannot infer basepath"
     end
@@ -127,8 +129,10 @@ module Kernel
   end
 
   def self.__require__(name)
-    name = File.__path__(name)
-    builtin = __builtin_feature__(name)
+    unless __plain_request__?(name)
+      name = File.__path__(name)
+      builtin = __builtin_feature__(name)
+    end
     if builtin
       feature, kind, source = builtin
       if kind == :sizeof
@@ -171,22 +175,29 @@ module Kernel
       __warning__("loading in progress, circular require considered harmful - #{path}", true)
       return false
     end
-    # The same file by another name, through a symlink: loaded once.
-    __sync_features__
-    real = @__realpath_map__[path] || __realpath_of__(path)
-    return false if __realpath_loaded__?(real)
     # While the file runs it is only in `loaders`, which is how a `require`
     # of it from within answers false rather than recursing. It is recorded
     # once it has loaded, so after the files it required, as CRuby's
     # `rb_provide_feature` does: Zeitwerk reads `$LOADED_FEATURES.last` to
     # learn what a `require` loaded (#130).
-    loaders[path] = me
+    taken = __take_file__(path, me, $LOADED_FEATURES, @__features_snapshot__, @__realpath_map__, @__realpaths__, loaders)
+    if false.equal?(taken)
+      # The same file by another name, through a symlink: loaded once.
+      __sync_features__
+      real = @__realpath_map__[path] || __realpath_of__(path)
+      return false if __realpath_loaded__?(real)
+      key = __feature_key__(path)
+      loaders[path] = me
+    else
+      return false if taken.nil?
+      real, key = taken
+    end
     autoloads = nil
     loaded = false
     begin
-      key = __feature_key__(path)
       registered = @__autoload_count__
-      autoloads = @__autoload_features__ && __autoload_feature__(name, path, key, me)
+      filed = @__autoload_features__ && @__autoload_features__[key]
+      autoloads = __autoload_feature__(name, path, key, me) unless filed.nil? || filed.empty?
       if found == :s
         __load_extension__(path)
       else
@@ -360,6 +371,10 @@ module Kernel
     filed.select do |owner, name|
       entry = owner.__autoload_entry__(name)
       next false if entry.nil?
+      first = entry[0].getbyte(0)
+      load_path = __expanded_load_path__ unless first == 47 || first == 46
+      named = __names_file__?(entry[0], path, load_path)
+      next named unless named.nil?
       feature = __provided_name__(entry[0])
       next true if feature == path
       ext = __ext_of__(feature)
@@ -372,7 +387,8 @@ module Kernel
         next false unless path.__bytesize__ == len + rest.__bytesize__ && path.__byteslice__(0, len) == base
         next type.nil? || (type == :r) == (rest == ".rb")
       end
-      !__loaded_feature_path__(path, feature, base, len, type, __load_path_set__).nil?
+      load_path ||= __expanded_load_path__
+      !__loaded_feature_path__(path, feature, base, len, type, __load_path_set__(load_path)).nil?
     end
   end
 
@@ -417,6 +433,16 @@ module Kernel
       else
         owner.__autoload_forget__(name)
       end
+    end
+    # Which of the others name this file matters only if one could be over. An
+    # entry of the load path that is not a String is asked either way.
+    if loaded && @__load_path_check__ != :non_cache
+      filed = @__autoload_features__ && @__autoload_features__[key]
+      return if filed.nil?
+      over = filed.any? do |owner, name|
+        !owner.instance_variable_get(:@__autoloading__)&.key?(name) && !__reflect_const_lookup__(owner, name, false).nil?
+      end
+      return unless over
     end
     __autoloads_naming__(path, key)&.each do |owner, name|
       owner.instance_variable_get(:@__autoload_spent__).delete(name) unless loaded
@@ -712,8 +738,7 @@ module Kernel
   end
 
   # The expanded load path as a set, made again when it is.
-  def self.__load_path_set__
-    expanded = __expanded_load_path__
+  def self.__load_path_set__(expanded = __expanded_load_path__)
     unless expanded.equal?(@__load_path_set_of__)
       set = {}
       expanded.each { |dir| set[dir] = true }
@@ -881,6 +906,10 @@ module Kernel
   # CRuby's `rb_provide_feature`: record `path`, which `require` has loaded
   # and nothing else holds.
   def self.__provide_feature__(path, real, key)
+    return if __record_file__(
+      path, real, key, $LOADED_FEATURES, @__features_snapshot__, @__features_index__, @__realpath_map__, @__realpaths__
+    )
+    raise "$LOADED_FEATURES is frozen; cannot append feature" if $LOADED_FEATURES.frozen?
     __sync_features__
     $LOADED_FEATURES.push(path.freeze)
     __index_feature__(path, real, key)
