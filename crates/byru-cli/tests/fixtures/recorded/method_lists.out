@@ -173,5 +173,12 @@ String: [:__size_by_alias, :__size_by_alias_method, :__size_by_define_method] [:
 Object: [] [:__puts_by_alias, :__puts_by_alias_method, :__puts_by_define_method] [:__puts_by_alias, :__puts_by_alias_method, :__puts_by_define_method]
 String: [:__size_by_alias, :__size_by_alias_method, :__size_by_define_method] [:__puts_by_alias, :__puts_by_alias_method, :__puts_by_define_method]
 Object: [] [:__puts_by_alias, :__puts_by_alias_method, :__puts_by_define_method]
+-- a class with no allocator
+[[:allocate], [:allocate]]
+[]
+allocator undefined for Binding
+[[:allocate], [:allocate]]
+[:inspect]
+allocator undefined for #<Class:0x>
 -- in Ractors
 [[[[:again, :opened, :raised, :shown_two], [:guarded, :shown_two], [:both, :far, :kept, :lower, :made_here, :nearer_gone, :nearer_hides, :setting, :setting=]]]]

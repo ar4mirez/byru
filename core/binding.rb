@@ -10,7 +10,6 @@
 class Binding
   class << self
     undef_method :new
-    undef_method :allocate
   end
 
   def eval(source, file = nil, line = nil)

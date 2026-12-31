@@ -239,6 +239,16 @@ def own_names(list) = list.grep(/\A__(size|puts)_by_/).sort.inspect
 end
 ["text", Object.new].each { |object| puts "#{object.class}: #{own_names(object.methods)} #{own_names(object.private_methods)}" }
 
+puts "-- a class with no allocator"
+[Binding, Class.new(Binding) { def self.inspect = "not asked" }].each do |mod|
+  puts [mod.public_methods(false), mod.methods].map { |list| list & %i[allocate new] }.inspect, mod.singleton_methods(false).inspect
+  begin
+    mod.allocate
+  rescue TypeError => error
+    puts error.message.sub(/0x\h+/, "0x")
+  end
+end
+
 puts "-- in Ractors"
 Warning[:experimental] = false
 puts 3.times.map { Ractor.new { 20.times.map { [Sub.instance_methods(false).sort, Under.protected_instance_methods.sort, Lower.singleton_methods.sort] }.uniq } }.map(&:value).uniq.inspect

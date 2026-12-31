@@ -16319,6 +16319,16 @@ fn native_call<'h>(
                     format!("wrong number of arguments (given {given}, expected 0)"),
                 ));
             }
+            // A `Binding` is only ever a frame's: CRuby undefines its allocator,
+            // not the method, which a list of its methods still names.
+            let binding = binding_class(scope).and_then(|class| class_id_of(scope, class));
+            if binding.is_some_and(|binding| scope.classes().reaches(id, binding)) {
+                let name = inspect(scope, call.receiver);
+                return Err(Error::raise(
+                    "TypeError",
+                    format!("allocator undefined for {name}"),
+                ));
+            }
             let value = allocate_instance(scope, id)?;
             stack.push(value);
             Ok(None)
