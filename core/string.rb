@@ -2914,54 +2914,12 @@ module Kernel
     value.to_i
   end
 
-  # A String as `Kernel#Float` reads one: the whole of it must be a number.
-  # Decimal, with single underscores between digits, or hexadecimal with an
-  # optional fraction and a power of two.
-  def self.__strict_float__(text)
+  # A String as `Kernel#Float` reads one: the whole of it must be a number,
+  # or it is an ArgumentError, or nil when not `strict`.
+  def self.__strict_float__(text, strict = true)
+    value = String.__to_f__(text, true)
+    return value unless strict && nil.equal?(value)
     raise ArgumentError, "string for Float contains null byte" unless text.__byte_index__("\0", 0).nil?
-    hex = /\A\s*([+-]?)0[xX](\h+(?:_\h+)*)(?:\.(\h+(?:_\h+)*))?(?:[pP]([+-]?\d+(?:_\d+)*))?\s*\z/.__match__(text)
-    unless hex.nil?
-      # CRuby's `ruby_strtod` adds the digits up in a Float, one at a time,
-      # each worth a sixteenth of the one before, and scales the sum by the
-      # power at the end. Every addition rounds, so past fifty-three bits the
-      # answer is that sum's, not the nearest Float to the number written:
-      # `Float("0x1.000000000000081p0")` is 1.0. The sum is made the same way
-      # here, so it rounds where CRuby's does.
-      whole = hex[2].delete("_").__quiet_sub__(/\A0+/, "")
-      fraction = hex[3].nil? ? "" : hex[3].delete("_")
-      exponent = hex[4].nil? ? 0 : hex[4].delete("_").to_i
-      sum = 0.0
-      place = 1.0
-      power = -4
-      whole.each_char do |digit|
-        sum += place * digit.hex
-        power += 4
-        place /= 16
-      end
-      if whole.empty?
-        # Leading zeros after the point move the power, not the sum.
-        zeros = fraction.size - fraction.__quiet_sub__(/\A0+/, "").size
-        fraction = fraction[zeros..]
-        power -= 4 * zeros
-      end
-      fraction.each_char do |digit|
-        sum += place * digit.hex
-        place /= 16
-        break if place == 0.0
-      end
-      scale = power + exponent
-      value = if sum == 0.0 || scale < -2000
-                0.0
-              elsif scale > 2000
-                Float::INFINITY
-              else
-                Math.ldexp(sum, scale)
-              end
-      return hex[1] == "-" ? -value : value
-    end
-    if text.__match_p__(/\A\s*[+-]?(?:\d+(?:_\d+)*(?:\.(?:\d+(?:_\d+)*)?)?|\.\d+(?:_\d+)*)(?:[eE][+-]?\d+(?:_\d+)*)?\s*\z/)
-      return String.__to_f__(text)
-    end
     raise ArgumentError, "invalid value for Float(): " + text.__inspect__
   end
 
@@ -3028,66 +2986,21 @@ class String
 end
 
 class String
-  # What leads the string, read as a decimal number; 0.0 when nothing does.
-  #
-  # The digits are an Integer over a power of ten, and that ratio is rounded
-  # to the nearest Float exactly, whatever its size.
+  # What leads the string, read as a number; 0.0 when nothing does.
   def to_f
-    String.__to_f__(self)
+    String.__to_f__(self, false)
   end
 
   # The reading itself, apart from the method: `Kernel#Float` wants it for a
-  # String subclass that has a `to_f` of its own.
-  def self.__to_f__(text)
-    match = /\A\s*([+-]?)(\d+(?:_\d+)*)?(?:\.(\d+(?:_\d+)*)?)?(?:[eE]([+-]?\d+(?:_\d+)*))?/.__match__(text)
-    return 0.0 if match.nil? || (match[2].nil? && match[3].nil?)
-    # A point with no digits before it needs digits after it, and an
-    # exponent needs a number to belong to.
-    whole = match[2].nil? ? "" : match[2].delete("_")
-    fraction = match[2].nil? || !match[3].nil? ? (match[3] || "").delete("_") : ""
-    exponent = match[4].nil? ? 0 : match[4].delete("_").to_i
-    digits = (whole + fraction).to_i
-    shift = exponent - fraction.size
-    # The number has about this many digits before its point, which is all
-    # it takes to know it is past the largest Float or under the smallest.
-    magnitude = digits.to_s.size + shift
-    value = if digits == 0 || magnitude < -330
-              0.0
-            elsif magnitude > 310
-              Float::INFINITY
-            elsif shift >= 0
-              (digits * 10**shift).to_f
-            else
-              String.__ratio__(digits, 10**-shift)
-            end
-    match[1] == "-" ? -value : value
-  end
-
-  # Two positive Integers' quotient as the nearest Float, a tie going to the
-  # even one. The quotient is taken to fifty-five bits with a note of whether
-  # anything was left over, which is enough to round fifty-three correctly.
-  #
-  # Under the smallest normal Float there are fewer than fifty-three bits to
-  # keep, the last one worth 2**-1074, so the rounding happens there instead.
-  # Rounding to fifty-three first and letting `ldexp` round again would be
-  # rounding twice, which is wrong in the last bit.
-  def self.__ratio__(top, bottom)
-    shift = 55 - (top.bit_length - bottom.bit_length)
-    if shift > 0
-      quotient, rest = (top * 2**shift).divmod(bottom)
-    else
-      quotient, rest = top.divmod(bottom * 2**-shift)
-    end
-    extra = quotient.bit_length - 53
-    extra = shift - 1074 if shift - 1074 > extra
-    unit = 2**extra
-    low = quotient % unit
-    quotient = quotient / unit
-    half = unit / 2
-    if low > half || (low == half && (rest > 0 || quotient.odd?))
-      quotient = quotient + 1
-    end
-    Math.ldexp(quotient.to_f, extra - shift)
+  # String subclass that has a `to_f` of its own, and wants nil for a text that
+  # is not a number from end to end. A number no Float is near comes with its
+  # text, for the warning.
+  def self.__to_f__(text, strict)
+    value = text.__read_float__(strict)
+    return value unless Array === value
+    value, *numbers = value
+    numbers.each { |number| __warning__("Float #{number} out of range", true) }
+    value
   end
 end
 

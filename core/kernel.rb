@@ -809,7 +809,8 @@ module Kernel
   def self.__float__(value, strict)
     return value if Float === value
     return value.to_f if Integer === value || Rational === value
-    return String === value ? __strict_float__(value) : __to_float__(value) if strict
+    return __strict_float__(value, strict) if String === value
+    return __to_float__(value) if strict
     __dropping_errors__ { __float__(value, true) }
   end
 

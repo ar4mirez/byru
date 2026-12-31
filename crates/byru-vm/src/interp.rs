@@ -1370,6 +1370,39 @@ fn str_native(
             stack.push(found.map_or(Value::NIL, |at| fixnum(at as i64)));
             return Ok(None);
         }
+        StrOp::ReadFloat => {
+            if !strings::ascii_compatible(encoding) {
+                return Err(Error::raise(
+                    "Encoding::CompatibilityError",
+                    format!("ASCII incompatible encoding: {}", encoding_label(encoding)),
+                ));
+            }
+            let strict = arg(0).is_truthy();
+            let reading = crate::strtod::read(strings::live(scope, receiver), strict);
+            let value = match reading.value {
+                Some(f) => crate::float::value(scope, f),
+                None => Value::NIL,
+            };
+            if reading.out_of_range.is_empty() {
+                stack.push(value);
+                return Ok(None);
+            }
+            scope.root(value);
+            let mut answer = vec![value];
+            for text in &reading.out_of_range {
+                let text = string_bytes_in(
+                    scope,
+                    Builtin::String.id(),
+                    text.as_bytes(),
+                    crate::strings::US_ASCII,
+                );
+                scope.root(text);
+                answer.push(text);
+            }
+            let answer = new_array(scope, &answer);
+            stack.push(answer);
+            return Ok(None);
+        }
         StrOp::CharByte => {
             let char = usize::try_from(index_arg(0)?).unwrap_or(0);
             let bytes = strings::live(scope, receiver);
@@ -1616,6 +1649,7 @@ fn str_native(
         | StrOp::CharByte
         | StrOp::CharCount
         | StrOp::ByteTr
+        | StrOp::ReadFloat
         | StrOp::Compatible
         | StrOp::EncodingInstall
         | StrOp::FloatFormat
@@ -6990,7 +7024,7 @@ fn math_float(name: &[u8], x: f64, second: f64) -> Option<f64> {
         b"erf" => unsafe { libm_erf(x) },
         b"erfc" => unsafe { libm_erfc(x) },
         b"gamma" => unsafe { libm_tgamma(x) },
-        b"ldexp" => unsafe { libm_ldexp(x, second as libc::c_int) },
+        b"ldexp" => ldexp(x, second as libc::c_int),
         b"nextafter" => unsafe { libm_nextafter(x, second) },
         _ => return None,
     })
@@ -21805,6 +21839,11 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
             Native::Str(StrOp::ByteTr),
         ),
         (
+            Builtin::String,
+            &["__read_float__"],
+            Native::Str(StrOp::ReadFloat),
+        ),
+        (
             Builtin::Kernel,
             &["__encoding_install__"],
             Native::Str(StrOp::EncodingInstall),
@@ -31150,6 +31189,13 @@ unsafe extern "C" {
     fn libm_ldexp(x: f64, exponent: libc::c_int) -> f64;
     #[link_name = "nextafter"]
     fn libm_nextafter(x: f64, toward: f64) -> f64;
+}
+
+/// `x * 2**exponent`, rounded once.
+pub(crate) fn ldexp(x: f64, exponent: libc::c_int) -> f64 {
+    // SAFETY: a double and an `int` by value; it touches no memory, and is in
+    // the libm every target links.
+    unsafe { libm_ldexp(x, exponent) }
 }
 
 /// Make what the call just dispatched answers `true` or `false`: at its frame's

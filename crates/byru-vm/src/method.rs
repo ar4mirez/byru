@@ -1386,6 +1386,11 @@ pub enum StrOp {
     /// when a character is wider than a byte, and the Ruby side walks the
     /// characters instead (#744). `strings::byte_tr` says when.
     ByteTr,
+    /// `(strict)` → the Float the receiver's text starts with, 0.0 when none
+    /// does; when `strict`, the one it is from end to end, or nil. An Array
+    /// of that and the numbers CRuby warns are out of range when there are
+    /// any. `strtod.rs` is the reading.
+    ReadFloat,
     /// `(char)` → the byte offset that character starts at, the bytesize
     /// for the length, or nil past it.
     CharByte,

@@ -387,3 +387,11 @@ fn array_calls_ask_the_methods_ruby_asks() {
     prints_what_ruby_does("array_calls_redefined");
     prints_what_ruby_does_compiled("array_calls_redefined");
 }
+
+/// A String read as a Float: which digits count, how they round, what is
+/// refused and what is warned about.
+#[test]
+fn a_string_reads_as_a_float() {
+    prints_what_ruby_does("string_to_float");
+    prints_what_ruby_does_compiled("string_to_float");
+}
