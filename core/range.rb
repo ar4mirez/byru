@@ -434,13 +434,11 @@ class Range
     to - 1
   end
 
-  # With a block, one walk feeds both answers — Enumerable's `min` then `max`
-  # would ask every element for its `succ` twice. Without one, CRuby's
-  # `range_minmax` is the two rules above, and walks nothing.
+  # CRuby's `range_minmax`: with a block it is Enumerable's, which walks, and
+  # without one it is the two rules above, and walks nothing.
   def minmax(&block)
-    return [min, max] if block.nil?
-    members = to_a
-    [members.min(&block), members.max(&block)]
+    return super unless block.nil?
+    [min, max]
   end
 
   # `OPTIMIZED_CMP`: `<=>` read as `rb_cmpint` reads it, so an answer of nil is

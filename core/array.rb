@@ -698,11 +698,16 @@ class Array
   # block is given the next and then the best.
   def __extremum__(count, block, want)
     unless nil.equal?(count)
-      count = Array.__long__(count)
-      raise ArgumentError, "negative size (#{count})" if count < 0
-      sorted = __merge_sort__(__copy__, block)
-      sorted = sorted.reverse if want > 0
-      return sorted.__take__(0, count)
+      count = __extreme_count__(count, 1)
+      # Equal small Integers cannot be told apart, so any sort gives the answer.
+      if block.nil? && Integer === __aref__(0) && (sorted = __sort_plain__)
+        return sorted.__take__(0, count) if want < 0
+        return sorted.__take__(count < __size__ ? __size__ - count : 0, count).__reverse__
+      end
+      # Fewer than are held at once, so there is nothing to drop on the way.
+      return __extremes__(count, want, block, nil, :__each__) if __size__ >= count * 4
+      held = __copy__
+      return __sort_extremes__(held, held, count, want, block)
     end
     best = __aref__(0)
     i = 1
@@ -719,14 +724,6 @@ class Array
       i = i + 1
     end
     best
-  end
-
-  # `rb_cmpint`: the sign of what a `<=>` answered, which for anything but an
-  # Integer is asked `> 0` and then `< 0`.
-  def __compared__(cmp, a, b)
-    return cmp if Integer === cmp
-    __sort_failed__(a, b) if nil.equal?(cmp)
-    cmp > 0 ? 1 : (cmp < 0 ? -1 : 0)
   end
 
   # With a block it is Enumerable's, which calls `each`.
@@ -2098,6 +2095,7 @@ class Array
   # does not override.
   alias __bsearch_index__ bsearch_index
   alias __delete_at__ delete_at
+  alias __each__ each
   alias __join__ join
   alias __map__ map
   alias __replace__ replace
