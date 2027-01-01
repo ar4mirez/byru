@@ -83,7 +83,7 @@ class Thread
 
   def self.new(*args, **options, &block)
     thread = __allocate__
-    if options.empty?
+    if options.empty? && !(Hash === args[-1])
       thread.__send__(:initialize, *args, &block)
     else
       thread.__send__(:initialize, *args, **options, &block)
@@ -94,14 +94,18 @@ class Thread
     thread
   end
 
+  # `start` and `initialize` are `ruby2_keywords` rather than take
+  # `**keywords`, so that a thread started without any makes no Hash for them:
+  # `__call_block__` passes them on.
   def self.start(*args, &block)
     Kernel.raise ThreadError, "must be called with a block" if block.nil?
     thread = __allocate__
     thread.__start__(args, block)
     thread
   end
+  singleton_class.__send__(:ruby2_keywords, :start)
 
-  def initialize(*args, &block)
+  ruby2_keywords def initialize(*args, &block)
     Kernel.raise ThreadError, "must be called with a block" if block.nil?
     Kernel.raise ThreadError, "already initialized thread" if __started__?
     __start__(args, block)
@@ -428,7 +432,7 @@ class Thread
       # What was asked of it before it ran, now that it can be.
       Kernel.throw self if @__s.killing
       Thread.__raise_here__(@__s.deferred) unless @__s.deferred.nil?
-      @__s.value = @__s.block.call(*@__s.args)
+      @__s.value = __call_block__(@__s.block, @__s.args)
       # A block that returns closes its scheduler, which runs what it
       # scheduled, as CRuby's `thread_do_start` does (#797).
       Fiber.__finalize_scheduler__
@@ -455,6 +459,14 @@ class Thread
     @__s.mutexes.dup.each { |m| m.__abandon__ }
     @__s.joiners.each { |index| __thread_wakeup__(index) }
     @__s.joiners.clear
+  end
+
+  # An Array that keywords were gathered in is flagged, and splatting it
+  # passes them as keywords again; a Hash in any other is an argument, which
+  # `**{}` keeps one even when `ruby2_keywords` flagged the Hash itself.
+  def __call_block__(block, args)
+    return block.call(*args, **{}) if Hash === args[-1] && !__reflect_keywords_hash__(args, false)
+    block.call(*args)
   end
 
   def __report__(error)

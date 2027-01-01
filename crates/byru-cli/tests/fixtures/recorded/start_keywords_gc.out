@@ -1,0 +1,2 @@
+[["y", "a0", "k0", {z: ["z0"]}], ["y", ["a0", {k: "k0"}]], "x", ["a0", {k: "k0"}], "wrong number of arguments (given 1, expected 2)", 1, "unknown keyword: :z0", 1, ["y", "a0", "k0", {}]]
+[["y", "a1", "k1", {z: ["z1"]}], ["y", ["a1", {k: "k1"}]], "x", ["a1", {k: "k1"}], "wrong number of arguments (given 1, expected 2)", 1, "unknown keyword: :z1", 1, ["y", "a1", "k1", {}]]

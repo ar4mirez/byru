@@ -126,7 +126,8 @@ pub(crate) const fn frozen_flags(flags: u8) -> u8 {
 }
 
 /// Set on a `Hash` a `ruby2_keywords` method collected from its caller's
-/// keywords (#200), so that splatting it back out passes them as keywords.
+/// keywords (#200), so that splatting it back out passes them as keywords, and
+/// on the `Array` its rest parameter gathered that `Hash` in.
 /// A header bit rather than an ivar because `Hash#inspect` must not show it
 /// and `dup` must not copy it: the copy is a fresh cell, measured unmarked.
 const KEYWORDS: u8 = 0b10_0000;
@@ -4114,8 +4115,8 @@ impl<'h> HandleScope<'h> {
         }
     }
 
-    /// Mark a `Hash` as a keywords hash (#200). One-way: a marked hash is
-    /// only ever unmarked by being copied.
+    /// Mark a `Hash` as a keywords hash, or an `Array` as having gathered one
+    /// (#200). One-way: a marked object is only ever unmarked by being copied.
     pub fn mark_keywords(&mut self, handle: Handle<'h>) {
         let object = self.object(handle);
         // SAFETY: `handle` is rooted, so the cell it names is live.

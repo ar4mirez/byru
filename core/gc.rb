@@ -267,17 +267,25 @@ module ObjectSpace
 
   # Run finalizers, given as `[id, [callable, ...], ...]`. An exception in
   # one is a warning, unless `$VERBOSE` is nil, and the rest still run.
+  # This runs between any two instructions of the program, so it asks the
+  # lists nothing the program can have redefined.
   def self.__finalize__(list)
     i = 0
-    while i < list.size
-      id = list[i]
-      list[i + 1].each do |callable|
-        callable.call(id)
-      rescue Exception => e
-        unless $VERBOSE.nil?
-          $stderr.write("#{$0}: warning: Exception in finalizer #{callable.inspect}\n")
-          $stderr.write(e.full_message)
+    while i < list.__size__
+      id = list.__aref__(i)
+      callables = list.__aref__(i + 1)
+      j = 0
+      while j < callables.__size__
+        callable = callables.__aref__(j)
+        begin
+          callable.call(id)
+        rescue Exception => e
+          unless $VERBOSE.nil?
+            $stderr.write("#{$0}: warning: Exception in finalizer #{callable.inspect}\n")
+            $stderr.write(e.full_message)
+          end
         end
+        j += 1
       end
       i += 2
     end
@@ -288,7 +296,7 @@ module ObjectSpace
   # those registered, until none is left. `exit` inside one ends only that
   # one, as an `at_exit` block's does.
   def self.__finalize_all__
-    until (list = __finalizer_take__(true)).empty?
+    until (list = __finalizer_take__(true)).__size__ == 0
       begin
         __finalize__(list)
       rescue SystemExit
