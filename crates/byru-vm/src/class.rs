@@ -2733,9 +2733,7 @@ impl Classes {
     }
 
     /// A copy of `cref`'s node with `from`'s refinements in place of its own:
-    /// the scope a `Proc` the core library makes on a program's behalf runs in,
-    /// so `Symbol#to_proc` sends as the code that asked for it would, and the
-    /// one a method `Refinement#import_methods` copies runs in (#352).
+    /// the scope a method `Refinement#import_methods` copies runs in (#352).
     pub fn with_refinements_of(&mut self, cref: CrefId, from: CrefId) -> CrefId {
         let refinements = self.cref(from).refinements;
         if self.cref(cref).refinements == refinements {

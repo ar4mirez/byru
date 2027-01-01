@@ -7961,9 +7961,9 @@ const SYMBOL_SITES: usize = 2;
 /// where no refinement is active. `None` before the core library is loaded.
 ///
 /// Its body is `Symbol#__call__` with the symbol for its `self`, which runs
-/// only where a frame is needed: a thread's first, `define_method`'s,
-/// `instance_exec`'s. Everywhere else [`send_symbol`] and [`yield_symbol`] make
-/// the call it stands for.
+/// only where a frame is needed, as a thread's first, `define_method`'s,
+/// `instance_exec`'s or `Class.new`'s. Everywhere else [`send_symbol`] and
+/// [`yield_symbol`] make the call it stands for.
 ///
 /// ponytail: a symbol's `Proc` and call sites live as long as the heap, as the
 /// symbol does. Sweep the ones nothing else holds when symbols are collected.
