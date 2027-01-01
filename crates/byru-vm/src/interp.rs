@@ -7135,8 +7135,10 @@ fn append_byte_plain(
         && crate::strings::append_byte(scope, receiver, code, may_allocate)
 }
 
-/// Whether `native` has a light form, [`native_light`], for a site passing
-/// `argc` positional arguments and nothing else.
+/// Whether a site passing `argc` positional arguments and nothing else to
+/// `native` is worth a [`Plan::Native`]: `native` has a light form in
+/// [`native_light`] for that many, or is [`Native::Call`], which has none and
+/// whose plan is for [`call_proc`].
 fn has_native_light(native: Native, argc: usize) -> bool {
     match native {
         Native::StringAppend(_) | Native::ArrayIndex | Native::ArrayPush => argc == 1,
@@ -7814,19 +7816,22 @@ fn nil_answers_nil_p(scope: &mut HandleScope<'_>, frame: &Call, name: SymbolId) 
 }
 
 /// `Insn::Yield` without a `Pending`, for the yield most are: positional
-/// arguments only, to a block — not a lambda — whose parameters are all
-/// required and plain, so that `bind` would write each argument to the slot
-/// of its position, pad the missing with `nil` and drop the extras. The
-/// arguments are already on the stack where the block's first locals go,
-/// so its frame is pushed around them, as [`send_simple`] pushes a method's;
-/// its locals reach the scope the block was written in through
-/// [`Call::env`].
+/// arguments only, to a block — not a lambda — whose parameters [`fit_of`]
+/// finds a fit for that collects nothing. With [`Fit::InPlace`] each argument
+/// is already on the stack where its parameter's local goes, the missing are
+/// padded with `nil` and the extras dropped. With [`Fit::Placed`],
+/// [`push_placed`] writes them there: optional and bracketed parameters, and
+/// one `Array` spread across the parameters. The block's frame is pushed
+/// around them, as [`send_simple`] pushes a method's; its locals reach the
+/// scope the block was written in through [`Call::env`].
 ///
 /// Answers the receiver of the frame it pushed — the block's `self` — or
-/// `None` when it pushed none. Then nothing has changed and `dispatch` takes
-/// the yield, which is where everything this skips — no block, a lambda's
-/// arity, an `Array` spread across the parameters, a native or
-/// `Symbol#to_proc` body — is decided.
+/// `None` when it pushed none. Then nothing a program can see has changed. A
+/// splat, whose `Array` allocates, is [`yield_collecting`]'s, and a symbol's
+/// `Proc` [`yield_symbol`]'s. `dispatch` takes the rest: no block, a lambda's
+/// arity, a native body, the parameters of [`Fit::General`], and one argument
+/// that [`spread_of`] does not settle, such as an object to ask for its
+/// `to_ary`.
 ///
 /// It never allocates, so it cannot collect, for the reason [`send_simple`]
 /// cannot: a block whose class is not remembered is declined for `dispatch`
