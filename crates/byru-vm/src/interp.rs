@@ -7405,8 +7405,8 @@ fn plan_held_question(scope: &mut HandleScope<'_>, slot: u32, name: SymbolId) {
 /// a caller passed. `asked` is the plan's. Answered when the core library's
 /// method, public, is what the receiver finds by `name`, without the site's
 /// entry changing hands; `None`, with nothing changed, otherwise, and wherever
-/// [`native_send`] leaves a call to `dispatch`. Without leave to allocate it reads only what is remembered,
-/// so that it cannot collect.
+/// [`native_send`] leaves a call to `dispatch`. Without leave to allocate it
+/// reads only what is remembered, so that it cannot collect.
 #[inline(never)]
 fn question_of_another(
     scope: &mut HandleScope<'_>,
@@ -11906,7 +11906,9 @@ const OPTIMISED_METHODS: &[(Builtin, &[&str])] = &[
 /// the methods `hash.rs` and `string_calls.rs` answer for, and the `==`
 /// and `eql?` an object inherits, and `Module#===`; and the bodies of the
 /// methods those files and `array_calls.rs` have a shortcut for, and of
-/// `Module#===` again and `Kernel#is_a?`, are remembered (#131).
+/// `Module#===` again, `Kernel#is_a?` and `Kernel#instance_of?`, are remembered
+/// (#131). The classes `allocate` refuses are marked here as well
+/// ([`Classes::undefine_allocator`](crate::class::Classes::undefine_allocator)).
 pub fn watch_optimised(scope: &mut HandleScope<'_>) {
     let methods: Vec<(ClassId, SymbolId)> = OPTIMISED_METHODS
         .iter()
