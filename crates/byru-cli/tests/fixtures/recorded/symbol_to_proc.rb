@@ -131,6 +131,14 @@ class Foo
   define_method(:itself_by, &:itself)
 end
 t("define_method") { [foos[0].shouts("a"), raised { foos[0].shouts }, foos[0].itself_by(3)] }
+class Base
+  def self.setup = (@ready = true; 42)
+  def self.ready = @ready
+end
+t("Class.new") { made = Class.new(Base, &:setup); [made.class, made.superclass, made.ready, Base.ready] }
+t("Module.new") { made = Module.new(&:name); [made.class, made.name] }
+t("new missing") { [raised { Class.new(&:nope) }, raised { Module.new(&:nope) }] }
+t("Struct.new") { made = Struct.new(:a, &:name); [made.superclass, made.new(1).a] }
 t("threads") { [Thread.new("a", &:upcase).value, Fiber.new(&:upcase).resume("b"), 4.times.map { |i| Thread.new { (1..50).map(&:succ).sum + i } }.map(&:value)] }
 t("enumerator") { Enumerator.new { |y| y << 1; y << 2 }.map(&:succ) }
 t("nested") { :call.to_proc.call(:call.to_proc, :succ.to_proc, 1) }

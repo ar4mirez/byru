@@ -13,8 +13,10 @@ native redefined: [[2], [:mine], [2]]
 plain: [[:plain], [:plain], [2], "NoMethodError: undefined method 'only' for an instance of W", :plain]
 refined: [[:refined, :only, 2, 4, :refined], [:refined, :only, :only, :only], ArgumentError, [true, true, -2, true]]
 carried: [:refined, [:refined], false, false]
+carried to Class.new: :refined
 plain: [[:plain], [:plain], [2], "NoMethodError: undefined method 'only' for an instance of W", :plain]
 refined: [[:refined, :only, 2, 4, :refined], [:refined, :only, :only, :only], ArgumentError, [true, true, -2, true]]
 carried: [:refined, [:refined], false, false]
+carried to Class.new: :refined
 own to_proc: [[[:mine, :succ, 1]], [:mine, :succ, 2], [2]]
 put back: [[2], 3, [[:before, nil]]]

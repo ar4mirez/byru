@@ -42,6 +42,7 @@ end
 class W; def w = :plain; def out = [self].map(&:w); end
 module Refined
   refine(W) { def w = :refined; def only = :only }
+  refine(Class) { def tag = @tag = :refined }
   refine(Integer) { def double = self * 2; def succ = :refined }
 end
 module Inside
@@ -51,12 +52,14 @@ module Inside
   def self.called = [KEPT.call(W.new), :only.to_proc.call(W.new), W.new.then(&:only), W.new.instance_exec(W.new, &:only)]
   def self.indexed = [W.new].each_with_index.map(&:only) rescue $!.class
   def self.block = made(&:w)
+  def self.tag = made(&:tag)
   def self.equal = [made(&:w) == made(&:w), made(&:w).hash == made(&:w).hash, made(&:w).arity, made(&:w).lambda?]
 end
 2.times do
   t("plain") { [[W.new].map(&:w), W.new.out, [1].map(&:succ), raised { [W.new].map(&:only) }, :w.to_proc.call(W.new)] }
   t("refined") { [Inside.list, Inside.called, Inside.indexed, Inside.equal] }
   t("carried") { [Inside.block.call(W.new), [W.new].map(&Inside.block), Inside.block == made(&:w), Inside.block.equal?(made(&:w))] }
+  t("carried to Class.new") { Class.new(&Inside.tag).instance_variable_get(:@tag) }
 end
 
 # A program's own `Symbol#to_proc`, and the core library's put back.

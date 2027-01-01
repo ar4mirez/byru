@@ -69,6 +69,10 @@ marshal: "TypeError: no _dump_data is defined for class Proc"
 shareable: false
 collected: true
 define_method: ["A", "ArgumentError: no receiver given", 3]
+Class.new: [Class, Base, true, nil]
+Module.new: [Module, nil]
+new missing: ["NoMethodError: undefined method 'nope' for class #<Class:0x>", "NoMethodError: undefined method 'nope' for module #<Module:0x>"]
+Struct.new: [Struct, 1]
 threads: ["A", "B", [1325, 1326, 1327, 1328]]
 enumerator: [2, 3]
 nested: 2

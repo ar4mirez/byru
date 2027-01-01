@@ -11862,11 +11862,13 @@ fn anonymous_module<'h>(
         owner: None,
         defined_as: None,
     };
+    let sends_symbol = symbol_proc_of(scope, block).is_some();
     push_proc_frame(scope, stack, frames, &inner, block, ids)?;
-    let cref = scope.classes_mut().push_eval_cref(inner.cref, id);
     let last = frames.len() - 1;
-    frames[last].receiver = object;
-    frames[last].cref = cref;
+    if !sends_symbol {
+        frames[last].receiver = object;
+        frames[last].cref = scope.classes_mut().push_eval_cref(inner.cref, id);
+    }
     frames[last].keeps_receiver = true;
     // `Class.new { ... }` runs its block as a *class body*, so it starts public
     // however visible the scope that wrote the literal was — a top-level block
