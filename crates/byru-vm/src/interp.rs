@@ -6720,7 +6720,7 @@ fn send_bound<const SPLATS: bool>(
             // `core/module.rb` whose plain cases are answered as a primitive's light form is
             // (#131). What that declines runs the method, which is still what
             // the entry holds.
-            let shortcut = scope.classes().shortcut(method.body);
+            let shortcut = scope.classes().shortcut(method.body, class);
             // Public, or private from a site with no receiver written,
             // which is a call `visible_send` answers yes for every time:
             // the plan then needs no visibility check of its own.
@@ -8206,7 +8206,7 @@ fn plan_symbol(
     };
     if matches!(scope.call_caches().plan(slot), Plan::Unknown) {
         let class_object = scope.class_object(class);
-        let shortcut = scope.classes().shortcut(method.body);
+        let shortcut = scope.classes().shortcut(method.body, class);
         // `sub` leaves a match for its caller's `$~`, which is `dispatch`'s.
         let light = |native: &Native| {
             has_native_light(*native, argc)
@@ -9166,7 +9166,7 @@ fn first_answer(
     class: ClassId,
     method: Method,
 ) -> Option<Value> {
-    let native = scope.classes().shortcut(method.body)?;
+    let native = scope.classes().shortcut(method.body, class)?;
     if !matches!(
         native,
         Native::Hash(_) | Native::ModuleCaseEq | Native::IsA | Native::InstanceOf
@@ -12284,6 +12284,8 @@ pub fn watch_optimised(scope: &mut HandleScope<'_>) {
     let (string, array) = (Builtin::String.id(), Builtin::Array.id());
     let [eql, freeze, default, store] =
         ["eql?", "freeze", "default", "[]="].map(crate::shared::symbols::intern);
+    let [copy, copy_dup, copy_clone] = ["initialize_copy", "initialize_dup", "initialize_clone"]
+        .map(crate::shared::symbols::intern);
     let (hash_class, object) = (Builtin::Hash.id(), Builtin::Object.id());
     for (which, class, op, name) in [
         (0, Builtin::Integer.id(), BinOp::Neq as usize, neq),
@@ -12300,6 +12302,9 @@ pub fn watch_optimised(scope: &mut HandleScope<'_>) {
         (STRING_GUARD, string, hash::FREEZE_GUARD, freeze),
         (ARRAY_GUARD, array, hash::STORE_GUARD, store),
         (HASH_GUARD, hash_class, hash::DEFAULT_GUARD, default),
+        (HASH_GUARD, hash_class, hash::COPY_GUARD, copy),
+        (HASH_GUARD, hash_class, hash::COPY_DUP_GUARD, copy_dup),
+        (HASH_GUARD, hash_class, hash::COPY_CLONE_GUARD, copy_clone),
         (OBJECT_GUARD, object, BinOp::Eq as usize, eq),
         (OBJECT_GUARD, object, hash::EQL_GUARD, eql),
         (MODULE_GUARD, Builtin::Module.id(), CASE_GUARD, case_eq),
@@ -12340,13 +12345,18 @@ pub fn watch_optimised(scope: &mut HandleScope<'_>) {
         .map(|method| (method.body, Native::ModuleCaseEq))
         .into_iter()
         .collect();
-    let of_kernel = [("is_a?", Native::IsA), ("instance_of?", Native::InstanceOf)]
-        .into_iter()
-        .filter_map(|(name, asked)| {
-            let method = scope.lookup_method(object, crate::shared::symbols::intern(name))?;
-            Some((method.body, asked))
-        })
-        .collect();
+    let of_kernel = [
+        ("is_a?", Native::IsA),
+        ("instance_of?", Native::InstanceOf),
+        ("dup", Native::Hash(HashOp::Dup)),
+        ("clone", Native::Hash(HashOp::Clone)),
+    ]
+    .into_iter()
+    .filter_map(|(name, asked)| {
+        let method = scope.lookup_method(object, crate::shared::symbols::intern(name))?;
+        Some((method.body, asked))
+    })
+    .collect();
     let initialize = crate::shared::symbols::initialize();
     let core = [Builtin::BasicObject, Builtin::Exception].map(|class| {
         let method = scope.classes().own_method(class.id(), initialize);
@@ -14927,8 +14937,20 @@ fn string_slice<'h>(
 ///
 /// `Array` overrides this in `core/array.rb`, because copying an `Array`'s two
 /// slots would hand the copy the *same* storage object and `b << 1` would show
-/// up in `a`.
+/// up in `a`. A Hash's copy is left without its pairs for the same reason.
 fn dup_value(scope: &mut HandleScope<'_>, value: Value) -> Result<Value, Error> {
+    let copy = dup_cell(scope, value)?;
+    if !value.is_immediate()
+        && scope.slice_of(value).map(<[Value]>::len) == Some(HASH_SLOTS as usize)
+        && is_builtin(scope, value, Builtin::Hash)
+    {
+        hash::empty(scope, copy)?;
+    }
+    Ok(copy)
+}
+
+/// [`dup_value`], but for a Hash, whose copy still has the original's pairs.
+fn dup_cell(scope: &mut HandleScope<'_>, value: Value) -> Result<Value, Error> {
     // An immediate has no cell to copy, and Ruby answers with itself.
     if value.is_immediate() {
         return Ok(value);
@@ -20818,6 +20840,21 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
         ),
         (Builtin::Hash, &["__pair__"], Native::Hash(HashOp::Pair)),
         (Builtin::Hash, &["__cut__"], Native::Hash(HashOp::Cut)),
+        (Builtin::Hash, &["__column__"], Native::Hash(HashOp::Column)),
+        (Builtin::Hash, &["__filed__"], Native::Hash(HashOp::Filed)),
+        (Builtin::Hash, &["__turn__"], Native::Hash(HashOp::Turn)),
+        (Builtin::Hash, &["__copied__"], Native::Hash(HashOp::Copied)),
+        (Builtin::Hash, &["__laid__"], Native::Hash(HashOp::Laid)),
+        (Builtin::Hash, &["__gather__"], Native::Hash(HashOp::Gather)),
+        (Builtin::Hash, &["__fill__"], Native::Hash(HashOp::Fill)),
+        (
+            Builtin::Hash,
+            &["__take_in__"],
+            Native::Hash(HashOp::TakeIn),
+        ),
+        (Builtin::Hash, &["__same__"], Native::Hash(HashOp::Same)),
+        (Builtin::Hash, &["__drop__"], Native::Hash(HashOp::Drop)),
+        (Builtin::Hash, &["__put__"], Native::Hash(HashOp::Put)),
         (
             Builtin::Module,
             &["__include__"],

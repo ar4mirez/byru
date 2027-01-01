@@ -1,0 +1,103 @@
+dup 8 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2
+true
+clone 8 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2
+true
+compact 8 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2
+true
+merge 12 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2,key 3,value 3,sym3,3,in 3,own3,own3,4.5,
+true
+block 12 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,["value 2", "value 2"],sym2,[[2, "in 2"], [2, "in 2"]],own2,[own2, own2],3.0,["2", "2"],key 3,value 3,sym3,3,in 3,own3,own3,4.5,
+true
+into 8 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2
+true
+from 8 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2
+true
+select 6 key 1,value 1,sym1,1,in 1,own1,own1,key 2,value 2,sym2,2,in 2,own2,own2
+true
+reject 2 1.5,1,3.0,2
+true
+tv 8 key 1,new String,sym1,new Array,own1,new Own,1.5,new String,key 2,new String,sym2,new Array,own2,new Own,3.0,new String
+true
+tk 4 new 0String,value 2,new 0Symbol,2,in 2,new 0Own,own2,new 0Float,2
+true
+to_h 3 String,Float,Array,Symbol,Own,Own
+true
+delete_if 2 1.5,1,3.0,2
+true
+keep_if 8 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2
+true
+compact! 11 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2,key 3,value 3,sym3,3,in 3,own3,own3
+true
+literal 9 first,first,key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2
+true
+[8, 8, 16]
+[true, true, true, true, false]
+dup 24 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2,key 3,value 3,sym3,3,in 3,own3,own3,4.5,,key 4,value 4,sym4,4,in 4,own4,own4,6.0,4,key 5,value 5,sym5,5,in 5,own5,own5,7.5,5,key 6,value 6,sym6,6,in 6,own6,own6,9.0,
+true
+clone 24 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2,key 3,value 3,sym3,3,in 3,own3,own3,4.5,,key 4,value 4,sym4,4,in 4,own4,own4,6.0,4,key 5,value 5,sym5,5,in 5,own5,own5,7.5,5,key 6,value 6,sym6,6,in 6,own6,own6,9.0,
+true
+compact 22 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2,key 3,value 3,sym3,3,in 3,own3,own3,key 4,value 4,sym4,4,in 4,own4,own4,6.0,4,key 5,value 5,sym5,5,in 5,own5,own5,7.5,5,key 6,value 6,sym6,6,in 6,own6,own6
+true
+merge 24 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2,key 3,value 3,sym3,3,in 3,own3,own3,4.5,,key 4,value 4,sym4,4,in 4,own4,own4,6.0,4,key 5,value 5,sym5,5,in 5,own5,own5,7.5,5,key 6,value 6,sym6,6,in 6,own6,own6,9.0,
+true
+block 24 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,["value 2", "value 2"],sym2,[[2, "in 2"], [2, "in 2"]],own2,[own2, own2],3.0,["2", "2"],key 3,["value 3", "value 3"],sym3,[[3, "in 3"], [3, "in 3"]],own3,[own3, own3],4.5,[nil, nil],key 4,value 4,sym4,4,in 4,own4,own4,6.0,4,key 5,value 5,sym5,5,in 5,own5,own5,7.5,5,key 6,value 6,sym6,6,in 6,own6,own6,9.0,
+true
+into 24 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2,key 3,value 3,sym3,3,in 3,own3,own3,4.5,,key 4,value 4,sym4,4,in 4,own4,own4,6.0,4,key 5,value 5,sym5,5,in 5,own5,own5,7.5,5,key 6,value 6,sym6,6,in 6,own6,own6,9.0,
+true
+from 24 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2,key 3,value 3,sym3,3,in 3,own3,own3,4.5,,key 4,value 4,sym4,4,in 4,own4,own4,6.0,4,key 5,value 5,sym5,5,in 5,own5,own5,7.5,5,key 6,value 6,sym6,6,in 6,own6,own6,9.0,
+true
+select 18 key 1,value 1,sym1,1,in 1,own1,own1,key 2,value 2,sym2,2,in 2,own2,own2,key 3,value 3,sym3,3,in 3,own3,own3,key 4,value 4,sym4,4,in 4,own4,own4,key 5,value 5,sym5,5,in 5,own5,own5,key 6,value 6,sym6,6,in 6,own6,own6
+true
+reject 6 1.5,1,3.0,2,4.5,,6.0,4,7.5,5,9.0,
+true
+tv 24 key 1,new String,sym1,new Array,own1,new Own,1.5,new String,key 2,new String,sym2,new Array,own2,new Own,3.0,new String,key 3,new String,sym3,new Array,own3,new Own,4.5,new NilClass,key 4,new String,sym4,new Array,own4,new Own,6.0,new String,key 5,new String,sym5,new Array,own5,new Own,7.5,new String,key 6,new String,sym6,new Array,own6,new Own,9.0,new NilClass
+true
+tk 4 new 0String,value 6,new 0Symbol,6,in 6,new 0Own,own6,new 0Float,
+true
+to_h 4 String,String,Array,Symbol,Own,Own,NilClass,Float
+true
+delete_if 6 1.5,1,3.0,2,4.5,,6.0,4,7.5,5,9.0,
+true
+keep_if 8 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2
+true
+compact! 11 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2,key 3,value 3,sym3,3,in 3,own3,own3
+true
+literal 25 first,first,key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2,key 3,value 3,sym3,3,in 3,own3,own3,4.5,,key 4,value 4,sym4,4,in 4,own4,own4,6.0,4,key 5,value 5,sym5,5,in 5,own5,own5,7.5,5,key 6,value 6,sym6,6,in 6,own6,own6,9.0,
+true
+[24, 22, 48]
+[true, true, true, true, false]
+dup 8 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2
+true
+clone 8 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2
+true
+compact 8 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2
+true
+merge 16 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2,key 8,value 8,sym8,8,in 8,own8,own8,12.0,8,key 9,value 9,sym9,9,in 9,own9,own9,13.5,
+true
+block 16 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2,key 8,value 8,sym8,8,in 8,own8,own8,12.0,8,key 9,value 9,sym9,9,in 9,own9,own9,13.5,
+true
+into 8 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2
+true
+from 8 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2
+true
+select 6 key 1,value 1,sym1,1,in 1,own1,own1,key 2,value 2,sym2,2,in 2,own2,own2
+true
+reject 2 1.5,1,3.0,2
+true
+tv 8 key 1,new String,sym1,new Array,own1,new Own,1.5,new String,key 2,new String,sym2,new Array,own2,new Own,3.0,new String
+true
+tk 4 new 0String,value 2,new 0Symbol,2,in 2,new 0Own,own2,new 0Float,2
+true
+to_h 3 String,Float,Array,Symbol,Own,Own
+true
+delete_if 2 1.5,1,3.0,2
+true
+keep_if 8 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2
+true
+compact! 11 key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2,key 3,value 3,sym3,3,in 3,own3,own3
+true
+literal 9 first,first,key 1,value 1,sym1,1,in 1,own1,own1,1.5,1,key 2,value 2,sym2,2,in 2,own2,own2,3.0,2
+true
+[8, 8, 16]
+[true, true, true, true, false]
+[[true, 12000, [11999, "v11999"], 12001, "v11999", 6000], [true, 12000, [11999, "v11999"], 12001, "v11999", 6000], [true, 12000, [11999, "v11999"], 12001, "v11999", 6000], [true, 12000, [11999, "v11999"], 12001, "v11999", 6000], [true, 12000, [11999, "v11999"], 12001, "v11999", 6000]]

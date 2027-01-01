@@ -40,7 +40,7 @@ use std::sync::Arc;
 
 use crate::bytecode::BinOp;
 use crate::heap::{Handle, HandleScope, Payload};
-use crate::method::Native;
+use crate::method::{HashOp, Native};
 use crate::shared::symbols::class_id_ivar;
 use crate::value::{SymbolId, SymbolMap, Value};
 
@@ -2056,8 +2056,8 @@ impl Classes {
     /// The bodies `core/hash.rb`, `core/string.rb` and `core/array.rb` gave the
     /// methods whose plain cases the VM answers where they are called
     /// (`hash.rs`, `string_calls.rs`, `array_calls.rs`), `core/module.rb` gave
-    /// `Module#===` and `core/kernel.rb` `is_a?` and `instance_of?`, each with
-    /// what it does. By body, so an alias of one is one too, and a method a
+    /// `Module#===` and `core/kernel.rb` `is_a?`, `instance_of?`, `dup` and `clone`, each
+    /// with what it does. By body, so an alias of one is one too, and a method a
     /// program defines in its place is not. Called once, when the core library
     /// has finished loading.
     pub fn set_shortcuts(&mut self, bodies: Vec<(Value, Native)>) {
@@ -2072,14 +2072,19 @@ impl Classes {
         self.shortcuts = bodies;
     }
 
-    /// What the method with `body` does, when it is one of
-    /// [`Classes::set_shortcuts`]'s.
+    /// What the method with `body` does for a receiver of `class`, when it is
+    /// one of [`Classes::set_shortcuts`]'s. `Kernel#dup` and `clone` are ones
+    /// for a Hash alone.
     #[must_use]
-    pub fn shortcut(&self, body: Value) -> Option<Native> {
+    pub fn shortcut(&self, body: Value, class: ClassId) -> Option<Native> {
         self.shortcuts
             .iter()
             .find(|&&(known, _)| known == body)
             .map(|&(_, native)| native)
+            .filter(|native| {
+                !matches!(native, Native::Hash(HashOp::Dup | HashOp::Clone))
+                    || self.repr(class) == Some(Builtin::Hash)
+            })
     }
 
     /// The bodies the core library gave `BasicObject#initialize`, which does

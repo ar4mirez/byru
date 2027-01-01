@@ -109,7 +109,7 @@ fn includes(
 /// library's `==` says so. `by_identity` is the last class seen to have
 /// `BasicObject`'s.
 #[inline]
-fn equal(
+pub(super) fn equal(
     scope: &mut HandleScope<'_>,
     element: Value,
     wanted: Value,

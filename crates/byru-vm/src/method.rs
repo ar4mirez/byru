@@ -2063,10 +2063,10 @@ pub enum StrCall {
 
 /// What a [`Native::Hash`] does.
 ///
-/// The first five are not installed as methods. Each is what a method of
-/// `core/hash.rb` answers for a key the VM can compare without Ruby, and
-/// only a call site's plan names one: a call it does not take runs the
-/// method itself.
+/// The first five, and the six from [`HashOp::Keys`] on, are not installed as
+/// methods. Each is what a method of `core/hash.rb`, or `Kernel#dup` or `clone` of a Hash,
+/// answers when no Ruby has to run for it, and only a call site's plan names
+/// one: a call it does not take runs the method itself.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HashOp {
     /// `Hash#[]`.
@@ -2103,6 +2103,52 @@ pub enum HashOp {
     /// `Hash#__cut__(at)`: the Hash without the pair at that position, whose
     /// value it answers.
     Cut,
+    /// `Hash#keys`.
+    Keys,
+    /// `Hash#values`.
+    Values,
+    /// `Hash#to_a`.
+    Rows,
+    /// `Kernel#dup` of a Hash.
+    Dup,
+    /// `Kernel#clone` of one that is not frozen and has no singleton class.
+    Clone,
+    /// `Hash#merge` of one Hash.
+    Merge,
+    /// `Hash#__put__(pairs, at, value)`: the value of the pair at `at` while the
+    /// Hash's pairs are `pairs`, and whether it was set.
+    Put,
+    /// `Hash#__column__(which)`: the keys for 0, the values for 1 and a copy of
+    /// each pair for 2, or nil for a Hash too large for one pass.
+    Column,
+    /// `Hash#__filed__(codes)`: an Array of the pairs themselves and, when
+    /// asked, the codes and the table, each in an Array of its own.
+    Filed,
+    /// `Hash#__turn__(pairs, which, at)`: one pass of `__column__` over an Array
+    /// of pairs from `at` on, in place; where the next begins, or nil.
+    Turn,
+    /// `Hash#__copied__`: what `__copy__` answers, or nil for one too large.
+    Copied,
+    /// `Hash#__laid__`: `[keys, values, codes, whether by identity]`, each list
+    /// an Array of its own and the codes nil when none are kept, or nil for a
+    /// Hash too large for one pass.
+    Laid,
+    /// `Hash#__gather__(laid, doomed, out, at)`: `out`, or for nil a new Hash of
+    /// no subclass and no default, with one pass of the pairs `laid` has from
+    /// `at` on, but for the positions in `doomed`, which are in order.
+    Gather,
+    /// `Hash#__fill__(other, default)`: give the Hash the pairs of `other`, and
+    /// its default when asked; nil, with nothing changed, when that is Ruby's.
+    Fill,
+    /// `Hash#__take_in__(other, pairs, at)`: store the pairs of `other` from
+    /// `at` on, and answer the position of the first that was not.
+    TakeIn,
+    /// `Hash#__same__(other, strict, at)`: whether the pairs from `at` on are in
+    /// `other`, or the position of the first that only Ruby can compare.
+    Same,
+    /// `Hash#__drop__(pairs)`: the Hash without those of its pairs, which are in
+    /// its order, or without those whose value is nil.
+    Drop,
 }
 
 /// What `core/load.rb` asks of `feature.rs`. Each answers `false` for what it
