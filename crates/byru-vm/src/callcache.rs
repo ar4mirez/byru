@@ -224,6 +224,9 @@ impl Entered {
 pub struct Yielded {
     /// The `Proc`'s body, as its `PROC_BODY` slot holds it.
     pub body: Value,
+    /// How many arguments `fit` is for: the site's own count, except at one
+    /// that splats, where it is what the last call's `Array` came to.
+    pub argc: u16,
     /// How a yield from this site to this body binds.
     pub fit: Fit,
     /// The body.
@@ -240,6 +243,9 @@ pub enum Fit {
     General,
     /// Each argument is already where its parameter's local goes.
     InPlace,
+    /// No argument or one, to a lone splat that packs it
+    /// ([`crate::bytecode::ParamSpec::packs`]).
+    Packed,
     /// They are written to their parameters' locals, on the stack too.
     Placed(Places),
 }

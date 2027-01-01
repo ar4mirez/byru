@@ -1555,8 +1555,8 @@ class Array
       end
       taken = []
       if wanted > 0
-        other.each do |*a|
-          taken.push(__pack__(a))
+        other.each do |*__item__|
+          taken.push(__item__)
           break if taken.size >= wanted
         end
       end
