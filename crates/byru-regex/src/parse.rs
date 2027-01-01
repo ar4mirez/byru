@@ -662,7 +662,48 @@ pub(crate) fn levels(source: &str) -> usize {
     }
     let opened = count(source, |b| matches!(b, b'(' | b'['));
     let quantified = count(source, |b| matches!(b, b'*' | b'+' | b'?' | b'{'));
-    opened.min(MAX_DEPTH) + quantified.min(MAX_QUANTIFIERS)
+    let opened = opened.min(MAX_DEPTH);
+    if quantified <= MAX_DEPTH {
+        return opened + quantified;
+    }
+    // The `?` of each `(?:` is counted with its group.
+    (2 * opened + nested_quantifiers(source)).min(opened + quantified.min(MAX_QUANTIFIERS))
+}
+
+/// No fewer than the quantifiers that can apply one inside another in
+/// `source`: all that follow a group, and the most in a row on anything else.
+fn nested_quantifiers(source: &str) -> usize {
+    let (mut on_groups, mut row, mut longest) = (0, 0, 0);
+    let (mut after_group, mut commented) = (false, false);
+    let mut rest = source.chars();
+    while let Some(c) = rest.next() {
+        let quantifies = match c {
+            '*' | '+' | '?' => true,
+            '{' => {
+                let bounds = |c: char| c.is_ascii_digit() || c == ',';
+                let end = rest.as_str().trim_start_matches(bounds).strip_prefix('}');
+                if let Some(end) = end {
+                    rest = end.chars();
+                }
+                end.is_some()
+            }
+            _ => false,
+        };
+        if quantifies && after_group {
+            on_groups += 1;
+        } else if quantifies {
+            row += 1;
+            longest = longest.max(row);
+        } else if c == '\n' && commented {
+            // Under `/x` what is before the comment may be a group.
+            after_group = true;
+        } else if !c.is_whitespace() {
+            commented |= c == '#';
+            after_group = c == ')';
+            row = 0;
+        }
+    }
+    on_groups + longest
 }
 
 /// A count in a `{n,m}`.
@@ -2077,6 +2118,29 @@ mod tests {
         parse(source, Flags::default(), Encoding::Utf8)
             .expect("parses")
             .ast
+    }
+
+    /// Quantifiers side by side take no more stack than one does.
+    #[test]
+    fn only_quantifiers_that_nest_are_levels() {
+        for flat in ["a?", "[a-z]+?", "a{2,3}", "a\\.b\\?c*", "a ?\n"] {
+            let levels = levels(&flat.repeat(70_000));
+            assert!(levels <= 2 * MAX_DEPTH + 2, "{flat}: {levels}");
+        }
+        let times = 5_000;
+        for (open, close) in [
+            ("", "?"),
+            ("", "{2}"),
+            ("", " \u{2003}?"),
+            ("(?:", ")*"),
+            ("(?:", ") +"),
+            ("(?:", "){1,3}"),
+            ("(?:", ") # a\n # b\n *"),
+            ("(?:", "b?)+"),
+        ] {
+            let source = format!("{}a{}", open.repeat(times), close.repeat(times));
+            assert!(levels(&source) >= times, "{open}{close}");
+        }
     }
 
     #[test]

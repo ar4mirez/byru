@@ -489,29 +489,60 @@ fn parsing_stack(source: &[u8]) -> Option<usize> {
     /// As many brackets open at once as there is a stack for.
     const MOST: usize = 1_000_000;
 
-    let is_open = |b: u8| matches!(b, b'(' | b'[' | b'{');
     // In runs a byte can count, which the compiler turns into vectors: this
     // reads every source there is.
-    let opened = |run: &[u8]| run.iter().map(|&b| u8::from(is_open(b))).sum::<u8>();
+    let opened = |run: &[u8]| run.iter().map(|&b| u8::from(is_opening(b))).sum::<u8>();
     let mut open: usize = source.chunks(255).map(|run| usize::from(opened(run))).sum();
-    if open > MOST {
-        let (mut depth, mut deepest) = (0usize, 0usize);
-        for &b in source {
-            if is_open(b) {
-                depth += 1;
-                deepest = deepest.max(depth);
-            } else if matches!(b, b')' | b']' | b'}') {
-                depth = depth.saturating_sub(1);
-            }
-        }
-        if deepest > MOST {
+    if open > MANY {
+        let brackets = brackets(code(source));
+        if brackets.unclosed > MOST {
             return None;
         }
-    }
-    if open > MANY {
-        open = open_at_once(source);
+        open = brackets.open;
     }
     Some((source.len().min(PRISM_DEPTH) + open) * PRISM_LEVEL)
+}
+
+/// `source` without what follows its `__END__`, if it has one.
+///
+/// Such a line can be in a heredoc, a string or a comment too. It is not when
+/// what is before it parses by itself, which each of those would leave without
+/// its end.
+///
+/// ponytail: only the first such line is tried, so what follows a second one
+/// still counts when the first is in a heredoc. The upgrade is to ask Prism's
+/// lexer.
+fn code(source: &[u8]) -> &[u8] {
+    let mut at = 0;
+    for line in source.split_inclusive(|&b| b == b'\n') {
+        if matches!(line, b"__END__" | b"__END__\n" | b"__END__\r\n") {
+            let before = &source[..at];
+            return if parses(before) { before } else { source };
+        }
+        at += line.len();
+    }
+    source
+}
+
+/// Whether Prism finds no error in `source`.
+fn parses(source: &[u8]) -> bool {
+    let Some(bytes) = parsing_stack(source) else {
+        return false;
+    };
+    let result = stack::with(bytes, || ruby_prism::parse(source));
+    let valid = result.errors().next().is_none();
+    free(result, deepest_tree(source));
+    valid
+}
+
+/// Free Prism's tree, which has `nodes` one inside another at the most.
+fn free(result: ruby_prism::ParseResult<'_>, nodes: usize) {
+    let node_bytes = if cfg!(debug_assertions) { 2560 } else { 256 };
+    stack::with(nodes * node_bytes, || drop(result));
+}
+
+fn is_opening(b: u8) -> bool {
+    matches!(b, b'(' | b'[' | b'{')
 }
 
 /// The bracket that closes `open`.
@@ -523,8 +554,17 @@ fn closing(open: u8) -> u8 {
     }
 }
 
-/// No fewer than the brackets Prism can have open at once in `source`, of
-/// those it does not count itself.
+/// What [`brackets`] counts.
+struct Brackets {
+    /// No fewer than Prism can have open at once, of those it does not count
+    /// itself.
+    open: usize,
+    /// The most open at once when every closing bracket closes one.
+    unclosed: usize,
+}
+
+/// The brackets open at once in `source`, of those that may be code. One in a
+/// string or a comment is not, where all that is before it is plainly code.
 ///
 /// A bracket closes the last one open only when it must be code if that one
 /// is: between the two there is nothing but what is plainly code, and the
@@ -536,15 +576,25 @@ fn closing(open: u8) -> u8 {
 /// ponytail: a wide source with such a thing in each of its brackets, as
 /// `f(/b/)` has, counts one for each. The upgrade is a Prism that counts
 /// patterns.
-fn open_at_once(source: &[u8]) -> usize {
+fn brackets(source: &[u8]) -> Brackets {
     // What closes each open bracket, and how many of them stay open.
     let (mut open, mut staying) = (Vec::new(), 0);
     let mut deepest = 0;
+    let (mut depth, mut unclosed) = (0usize, 0);
+    // Whether what is read is code for certain.
+    let mut sure = true;
     // A heredoc may start at the end of this line.
     let mut heredoc = false;
     let (mut at, mut before) = (0, b'\n');
     while let Some(&b) = source.get(at) {
+        sure = sure && is_plain(source, at);
         at += 1;
+        if is_opening(b) {
+            depth += 1;
+            unclosed = unclosed.max(depth);
+        } else if matches!(b, b')' | b']' | b'}') {
+            depth = depth.saturating_sub(1);
+        }
         match b {
             b'(' | b'[' | b'{' => {
                 open.push(closing(b));
@@ -558,16 +608,23 @@ fn open_at_once(source: &[u8]) -> usize {
                 open.pop();
             }
             b'"' | b'\'' | b'#' => {
-                let end = if b == b'#' { b'\n' } else { b };
-                match aside(&source[at..], end) {
-                    Some(length) if !heredoc => {
-                        at += length;
-                        deepest = deepest.max(open.len() + 1);
-                    }
-                    _ => staying = open.len(),
+                let rest = &source[at..];
+                let (end, skipped) = match b {
+                    _ if !sure => (if b == b'#' { b'\n' } else { b }, None),
+                    b'#' => (b'\n', Some(comment_end(rest))),
+                    _ => (b, string_end(rest, b)),
+                };
+                if let Some(length) = skipped {
+                    at += length;
+                } else if let Some(length) = aside(rest, end).filter(|_| !heredoc) {
+                    at += length;
+                    deepest = deepest.max(open.len() + 1);
+                } else {
+                    staying = open.len();
+                    sure = false;
                 }
             }
-            b'<' if before == b'<' => {
+            b'<' if before == b'<' && !sure => {
                 heredoc = true;
                 staying = open.len();
             }
@@ -583,7 +640,10 @@ fn open_at_once(source: &[u8]) -> usize {
         }
         before = source[at - 1];
     }
-    deepest
+    Brackets {
+        open: deepest,
+        unclosed,
+    }
 }
 
 /// How long a string or a comment is, to the `end` of it, when it leaves as
@@ -629,7 +689,8 @@ pub(crate) fn deepest_tree(source: &[u8]) -> usize {
     if source.len() <= SHORT {
         return most;
     }
-    most.min(PRISM_DEPTH * NODES_A_LEVEL + 2 * open_at_once(source) + linked(source))
+    let code = code(source);
+    most.min(PRISM_DEPTH * NODES_A_LEVEL + 2 * brackets(code).open + linked(code))
         .min(4 << 20)
 }
 
@@ -691,7 +752,7 @@ fn linked(source: &[u8]) -> usize {
             continue;
         }
         if sure && b == b'#' {
-            at += source[at..].iter().take_while(|&&b| b != b'\n').count();
+            at += comment_end(&source[at..]);
             continue;
         }
         // An operator at the end of a line, or one of these at the start of
@@ -723,7 +784,6 @@ fn linked(source: &[u8]) -> usize {
         }
         sure = sure
             && match b {
-                b'/' | b'%' | b'?' => is_operator(source, start),
                 b'"' | b'\'' => match string_end(&source[at..], b) {
                     Some(length) => {
                         at += length;
@@ -733,14 +793,7 @@ fn linked(source: &[u8]) -> usize {
                 },
                 b')' | b']' | b'}' => here.closer == b && before.is_ascii(),
                 b'[' | b'{' | b'|' | b'^' => before.is_ascii(),
-                b'`' | b'\\' => false,
-                b'$' => source.get(at).is_some_and(|&b| is_word(b)),
-                // A heredoc.
-                b'<' if before == b'<' => source
-                    .get(at)
-                    .is_some_and(|&b| b.is_ascii_whitespace() || b.is_ascii_digit() || b == b'='),
-                b'=' => before != b'\n',
-                _ => true,
+                _ => is_plain(source, start),
             };
         if !sure {
             all += open
@@ -815,6 +868,29 @@ fn is_operator(source: &[u8], at: usize) -> bool {
             || ends_word && !LINKING.iter().chain(&STARTING).any(|k| word.ends_with(k)))
 }
 
+/// Whether the byte of code at `at` starts nothing that could hide what
+/// follows it, which a quote or a `#` does too: a literal, a heredoc, a
+/// `=begin` or the name of a global such as `$"`.
+fn is_plain(source: &[u8], at: usize) -> bool {
+    let before = at.checked_sub(1).map_or(b'\n', |i| source[i]);
+    let next = source.get(at + 1);
+    match source[at] {
+        b'/' | b'%' | b'?' => is_operator(source, at),
+        b'`' | b'\\' => false,
+        b'$' => next.is_some_and(|&b| is_word(b)),
+        b'<' if before == b'<' => {
+            next.is_some_and(|&b| b.is_ascii_whitespace() || b.is_ascii_digit() || b == b'=')
+        }
+        b'=' => before != b'\n',
+        _ => true,
+    }
+}
+
+/// How long a comment is, without the end of its line.
+fn comment_end(rest: &[u8]) -> usize {
+    rest.iter().take_while(|&&b| b != b'\n').count()
+}
+
 /// How long a string is, to its `end`, when it has no code in it.
 fn string_end(rest: &[u8], end: u8) -> Option<usize> {
     let mut at = 0;
@@ -848,8 +924,7 @@ fn parse_at(path: &str, source: &[u8], first_line: i64, scopes: &EvalScopes<'_>)
     } else {
         deepest_tree(source)
     };
-    let node_bytes = if cfg!(debug_assertions) { 2560 } else { 256 };
-    stack::with(nodes * node_bytes, || drop(result));
+    free(result, nodes);
     parsed
 }
 
@@ -1067,6 +1142,10 @@ pub fn is_verbose_warning(message: &str) -> bool {
 mod tests {
     use super::*;
 
+    fn open_at_once(source: &[u8]) -> usize {
+        brackets(source).open
+    }
+
     /// Every bracket here is open at once, whatever hides the closing ones
     /// from a count: fewer would be too little stack for Prism.
     #[test]
@@ -1106,6 +1185,47 @@ mod tests {
             let source = format!("x = [{}]", element.repeat(150_000));
             let bytes = parsing_stack(source.as_bytes()).expect("a stack");
             assert!(bytes < 2 * PRISM_DEPTH * PRISM_LEVEL, "{element}: {bytes}");
+        }
+    }
+
+    /// Nor does one that is not code, however many there are.
+    #[test]
+    fn brackets_that_are_not_code_ask_for_little_stack() {
+        let many = "(".repeat(900_000);
+        for source in [
+            format!("x = [\"{many}\"]"),
+            format!("$stdout << '{many}'"),
+            format!("x = \"#{{y}}\"\n# {many}\n42"),
+            format!("x = <<A\n\"\nA\n__END__\n{many}"),
+            format!("x = /\"/\r\n__END__\r\n{many}"),
+        ] {
+            let bytes = parsing_stack(source.as_bytes()).expect("a stack");
+            assert!(bytes < 2 * PRISM_DEPTH * PRISM_LEVEL, "{bytes}");
+            let nodes = deepest_tree(source.as_bytes());
+            assert!(nodes < 2 * PRISM_DEPTH * NODES_A_LEVEL, "{nodes}");
+        }
+    }
+
+    /// A quote or an `__END__` that is itself in a literal hides nothing.
+    #[test]
+    fn a_bracket_that_may_be_code_counts() {
+        let many = "[".repeat(20_000);
+        for before in [
+            "x = <<A\n__END__\nA\n",
+            "x = '\n__END__\n'\n",
+            "=begin\n__END__\n=end\n",
+            "x = /\"/; ",
+            "x = ?\"; ",
+            "x = %q(\"); ",
+            "x = $\"; ",
+            "x = `\"`; ",
+            "x = <<A\n\"\nA\n",
+            "=begin\n\"\n=end\n",
+            "x = \"#{'\"'}\"; ",
+        ] {
+            let source = format!("{before}case 1; in {many}\"");
+            let bytes = parsing_stack(source.as_bytes()).expect("a stack");
+            assert!(bytes >= many.len() * PRISM_LEVEL, "{before}: {bytes}");
         }
     }
 

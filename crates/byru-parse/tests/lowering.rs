@@ -665,6 +665,15 @@ fn source_nested_too_deep_is_refused() {
         let parsed = parse(source.as_bytes());
         assert!(parsed.errors.is_empty() && !parsed.is_too_deep());
     }
+    let many = "(".repeat(1_100_000);
+    for source in [
+        format!("\"{many}\""),
+        format!("# {many}\n42"),
+        format!("x = /a/\n__END__\n{many}"),
+    ] {
+        let parsed = parse(source.as_bytes());
+        assert!(parsed.errors.is_empty(), "{}", &source[..20]);
+    }
     // What a syntax error leaves out of the tree is still there to free.
     let parsed = parse(format!("module f(1{}); end", ".a".repeat(200_000)).as_bytes());
     assert!(parsed.syntax_errors().next().is_some());
