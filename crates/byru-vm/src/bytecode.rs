@@ -1298,6 +1298,12 @@ pub struct ParamSpec {
     pub optional: Vec<Optional>,
     /// `*rest`. `Some` even for an anonymous `*`, which still collects.
     pub rest: Option<u16>,
+    /// The splat takes what it is given as CRuby's `rb_enum_values_pack` does,
+    /// with no `Array` for one value: `nil` for none, the value itself for one,
+    /// and an `Array` of several. The slot after [`ParamSpec::rest`] then tells
+    /// the three apart: `nil`, `true` and `false`. Only a block of the core
+    /// library has one, by the name the compiler calls `PACKED`.
+    pub packs: bool,
     /// The trailing comma in `|a,|`, which is not a rest parameter.
     ///
     /// It spreads a single `Array` across the parameters the way a rest does —

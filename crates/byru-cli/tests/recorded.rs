@@ -679,6 +679,32 @@ fn a_string_reads_as_an_integer() {
     prints_what_ruby_does_compiled("string_to_integer");
 }
 
+/// What each method of `Enumerable`, `Enumerator` and `Enumerator::Lazy` passes
+/// to each kind of block for each way `each` can yield, what `each` gets back,
+/// and what the method answers.
+#[test]
+fn enumerable_passes_elements_as_ruby_does() {
+    prints_what_ruby_does("enumerable_elements");
+}
+
+#[test]
+fn enumerable_passes_elements_as_ruby_does_compiled() {
+    prints_what_ruby_does_compiled("enumerable_elements");
+}
+
+/// The same by the ways an `each` can call its block, with blocks that leave,
+/// Arrays a program keeps and changes, threads, a `Ractor`, and a collection at
+/// every allocation.
+#[test]
+fn enumerable_reaches_a_block_as_ruby_does() {
+    prints_what_ruby_does("enumerable_ways");
+}
+
+#[test]
+fn enumerable_reaches_a_block_as_ruby_does_compiled() {
+    prints_what_ruby_does_compiled("enumerable_ways");
+}
+
 /// Source and patterns nested as deeply as CRuby takes them, and deeper, in a
 /// thread, a fiber and a Ractor as on the main thread. Run off the end of a
 /// stack, each of these would end the process instead.

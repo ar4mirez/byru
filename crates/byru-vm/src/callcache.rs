@@ -218,12 +218,15 @@ impl Entered {
 /// A yield site resolves no method, so its entry is never filled and nothing
 /// forgets this; what it knows follows from the body alone — a definition
 /// id, which names one `Iseq` for the life of the heap — and the site, so
-/// the body is its whole guard. A site that yields to another body works it
-/// out again.
+/// the body is its whole guard, with [`Yielded::argc`] at a site that splats.
+/// A site that yields to another body works it out again.
 #[derive(Debug)]
 pub struct Yielded {
     /// The `Proc`'s body, as its `PROC_BODY` slot holds it.
     pub body: Value,
+    /// How many arguments `fit` is for: the site's own count, except at one
+    /// that splats, where it is what the last call's `Array` came to.
+    pub argc: u16,
     /// How a yield from this site to this body binds.
     pub fit: Fit,
     /// The body.
@@ -240,6 +243,9 @@ pub enum Fit {
     General,
     /// Each argument is already where its parameter's local goes.
     InPlace,
+    /// No argument or one, to a lone splat that packs it
+    /// ([`crate::bytecode::ParamSpec::packs`]).
+    Packed,
     /// They are written to their parameters' locals, on the stack too.
     Placed(Places),
 }

@@ -92,6 +92,15 @@ const FOR_ELEMENT: &str = "%for";
 /// The hidden local a scope keeps its `$~` in: see [`Iseq::match_slot`].
 const LAST_MATCH: &str = "%~";
 
+/// The splat of a block of the core library that takes what it is given packed:
+/// see [`ParamSpec::packs`]. Reading it is reading the packed value, and
+/// `yield(*__item__)` or `f.call(*__item__)` passes on what was given, as many
+/// values as there were ([`Compiler::pass_packed`]).
+const PACKED: &str = "__item__";
+
+/// The hidden local after [`PACKED`]'s, which says how many it was given.
+const PACKED_ONE: &str = "%one";
+
 /// The calls that may read or set the `$~` of the scope they are made in
 /// without naming it.
 ///
@@ -4437,6 +4446,11 @@ impl Compiler {
                 let name = rest.name.as_deref().unwrap_or("*");
                 spec.rest = Some(self.param_slot(name, at));
                 at += 1;
+                if self.core && !self.scope_barrier && name == PACKED {
+                    spec.packs = true;
+                    self.param_slot(PACKED_ONE, at);
+                    at += 1;
+                }
             }
         }
         for post in &list.posts {
@@ -4675,6 +4689,12 @@ impl Compiler {
         match &call.receiver {
             Some(receiver) => self.expr(receiver)?,
             None => self.emit(Insn::PushSelf),
+        }
+        if call.block.is_none()
+            && let Some(packed) = self.packed_splat(&call.args, span)?
+        {
+            self.pass_packed(&call.name, packed, call.receiver.is_none(), Insn::Send);
+            return Ok(());
         }
         let site = self.arguments(&call.name, &call.args, call.block.as_ref(), span)?;
         let mut site = site;
@@ -4971,10 +4991,80 @@ impl Compiler {
 
     /// `yield`. The block comes from the frame, so there is no receiver.
     fn yield_expr(&mut self, node: &byru_ast::Yield, span: Span) -> Emit {
+        if let Some(packed) = self.packed_splat(&node.args, span)? {
+            self.pass_packed("yield", packed, true, Insn::Yield);
+            return Ok(());
+        }
         let site = self.arguments("yield", &node.args, None, span)?;
         let site = self.push_site(site, true);
         self.emit(Insn::Yield(site));
         Ok(())
+    }
+
+    /// Where [`PACKED`]'s local is, when `args` is its splat and nothing else.
+    fn packed_splat(
+        &mut self,
+        args: &[Expr],
+        span: Span,
+    ) -> Result<Option<(u16, u16)>, Unsupported> {
+        if self.core
+            && let [arg] = args
+            && let ExprKind::Splat(Some(inner)) = &arg.kind
+            && let ExprKind::Var(VarRef::Local { name, depth }) = &inner.kind
+            && &**name == PACKED
+        {
+            return self.outer_slot(name, *depth, span).map(Some);
+        }
+        Ok(None)
+    }
+
+    /// A call, `insn` over its site, of `name` with what [`PACKED`] in `slot`
+    /// was given: a site for no argument, one for one and one for an `Array` of
+    /// several, chosen by the local after it. So the site nearly every call
+    /// runs passes one plain argument, and no `Array` is made to be taken apart.
+    /// The receiver of a send is on the stack already.
+    fn pass_packed(
+        &mut self,
+        name: &str,
+        (slot, up): (u16, u16),
+        implicit_self: bool,
+        insn: fn(u32) -> Insn,
+    ) {
+        let site = |compiler: &mut Self, argc: u16, splats: Vec<u16>| {
+            let site = CallSite {
+                name: compiler.symbol(name),
+                argc,
+                splats,
+                keywords: Vec::new(),
+                block: BlockRef::None,
+                implicit_self: false,
+                variable_call: false,
+                kwsplat: false,
+            };
+            let site = compiler.push_site(site, implicit_self);
+            compiler.emit(insn(site));
+        };
+        let before = self.depth;
+        self.emit(Insn::GetLocal(slot + 1, up));
+        let not_one = self.emit_jump(Insn::JumpUnless);
+        self.emit(Insn::GetLocal(slot, up));
+        site(self, 1, Vec::new());
+        let after = self.depth;
+        let one_done = self.emit_jump(Insn::Jump);
+        self.patch_here(not_one);
+        self.depth = before;
+        // `nil` for none, and then the packed value is `nil` too.
+        self.emit(Insn::GetLocal(slot, up));
+        let several = self.emit_jump(Insn::JumpIf);
+        site(self, 0, Vec::new());
+        let none_done = self.emit_jump(Insn::Jump);
+        self.patch_here(several);
+        self.depth = before;
+        self.emit(Insn::GetLocal(slot, up));
+        site(self, 1, vec![0]);
+        debug_assert_eq!(self.depth, after, "the three calls leave one value each");
+        self.patch_here(one_done);
+        self.patch_here(none_done);
     }
 
     /// `super`, `super(...)`, and `super()` (#187).

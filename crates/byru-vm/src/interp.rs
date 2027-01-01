@@ -7987,6 +7987,7 @@ fn yield_simple(
             let fit = fit_of(&iseq, argc);
             let plan = Yielded {
                 body,
+                argc: site.argc,
                 fit,
                 iseq,
                 cache_base,
@@ -7999,6 +8000,11 @@ fn yield_simple(
     };
     match fit {
         Fit::InPlace => {}
+        Fit::Packed => {
+            return push_packed(
+                room, scope, stack, frames, block, iseq, cache_base, argc, false, ids,
+            );
+        }
         Fit::Placed(places) if !places.collects => {
             return push_placed(
                 room, scope, stack, frames, block, iseq, cache_base, argc, places, false, ids,
@@ -8049,6 +8055,9 @@ fn fit_of(iseq: &Iseq, argc: usize) -> Fit {
         next = slot + 1;
         moved |= slot != position;
     }
+    if params.packs && params.required.is_empty() && argc <= 1 {
+        return Fit::Packed;
+    }
     let spread = argc == 1 && spreads(params);
     let collects = params.rest.is_some();
     if spread || moved || collects || !params.optional.is_empty() {
@@ -8060,6 +8069,35 @@ fn fit_of(iseq: &Iseq, argc: usize) -> Fit {
     } else {
         Fit::InPlace
     }
+}
+
+/// Push the frame of a call of `block` with no argument or one, the top of the
+/// stack, whose lone splat packs it: [`Fit::Packed`]. Cannot collect.
+#[inline(never)]
+#[expect(clippy::too_many_arguments, reason = "what a yield has in hand")]
+fn push_packed(
+    room: Room,
+    scope: &mut HandleScope<'_>,
+    stack: &mut Stack,
+    frames: &mut Vec<Call>,
+    block: Value,
+    iseq: Entered,
+    cache_base: u32,
+    argc: usize,
+    lambda: bool,
+    ids: &mut u64,
+) -> Option<Value> {
+    let at = stack.len().checked_sub(argc)?;
+    let base = at + iseq.locals.len();
+    // The one argument is in the splat's slot already.
+    stack.values.resize(base, Value::NIL);
+    if argc == 1 {
+        stack.values[at + 1] = Value::TRUE;
+    }
+    let window = (at, base);
+    Some(push_block(
+        room, scope, frames, block, iseq, cache_base, window, lambda, ids,
+    ))
 }
 
 /// The slots of the parameters that take one argument each, from the left: the
@@ -8127,7 +8165,7 @@ fn push_placed(
     let rest = places.collects.then(|| {
         let left = given(scope, &stack[at..], array).get(single..);
         let left = left.unwrap_or(&[]).to_vec();
-        new_array(scope, &left)
+        gather(scope, params, &left)
     });
     let taken = given(scope, &stack[at..], array).len().min(single);
     match array {
@@ -8160,8 +8198,11 @@ fn push_placed(
     for entry in params.optional.iter().skip(taken.saturating_sub(required)) {
         locals[usize::from(entry.slot)] = Value::UNDEF;
     }
-    if let (Some(slot), Some(rest)) = (params.rest, rest) {
+    if let (Some(slot), Some((rest, one))) = (params.rest, rest) {
         locals[usize::from(slot)] = rest;
+        if params.packs {
+            locals[usize::from(slot) + 1] = one;
+        }
     }
     stack.unsettle(at);
     let window = (at, base);
@@ -8246,9 +8287,110 @@ fn push_block(
     receiver
 }
 
+/// The most elements of a splatted `Array` that [`yield_splat`] puts on the
+/// stack.
+const MAX_SPLAT: usize = 16;
+
+/// `Insn::Yield` of one splat and nothing else, `yield(*a)`, which
+/// [`yield_simple`] declines: the elements of a short `Array` take its place on
+/// the stack and bind there, as the arguments of a plain `yield` do. The stack
+/// must be rooted. Answers what `yield_simple` does.
+///
+/// The plan is for as many arguments as the last `Array` had. `dispatch` takes
+/// what `yield_simple` leaves it, a longer `Array`, and one that ends in a Hash
+/// to be passed as keywords.
+#[inline(never)]
+fn yield_splat(
+    scope: &mut HandleScope<'_>,
+    stack: &mut Stack,
+    frames: &mut Vec<Call>,
+    index: u32,
+    ids: &mut u64,
+) -> Option<Value> {
+    let room = room_for_frame(frames)?;
+    let frame = frames.last()?;
+    let site = &frame.iseq.call_sites[index as usize];
+    if site.argc != 1
+        || site.splats.len() != 1
+        || site.block != BlockRef::None
+        || !site.keywords.is_empty()
+        || site.kwsplat
+    {
+        return None;
+    }
+    let block = frame.block;
+    let slot = frame.cache_base + index;
+    let body = proc_body_of(scope, block)?;
+    if scope.slot_of(block, PROC_LAMBDA).is_truthy() {
+        return None;
+    }
+    let array = *stack.last()?;
+    let elements = array_slice_of(scope, array)?;
+    let argc = elements.len();
+    if argc > MAX_SPLAT
+        || elements
+            .last()
+            .is_some_and(|&last| scope.is_keywords_of(last))
+    {
+        return None;
+    }
+    let first = elements.first().copied();
+    let known = match scope.call_caches().plan(slot) {
+        Plan::Yielded(plan) if plan.body == body && usize::from(plan.argc) == argc => {
+            Some((plan.fit, plan.iseq, plan.cache_base))
+        }
+        _ => None,
+    };
+    let (fit, iseq, cache_base) = match known {
+        Some(known) => known,
+        None => {
+            let (cache_base, iseq) = scope.enter_body(body)?;
+            let fit = fit_of(&iseq, argc);
+            let plan = Yielded {
+                body,
+                argc: argc as u16,
+                fit,
+                iseq,
+                cache_base,
+            };
+            scope
+                .call_caches_mut()
+                .set_plan(slot, Plan::Yielded(Arc::new(plan)));
+            (fit, iseq, cache_base)
+        }
+    };
+    let places = match fit {
+        Fit::General => return None,
+        Fit::InPlace | Fit::Packed => Places {
+            spread: false,
+            moved: false,
+            collects: false,
+        },
+        Fit::Placed(places) => places,
+    };
+    if places.spread {
+        spread_of(scope, first?)?;
+    }
+    // Nothing declines from here on. The `Array` is rooted, and nothing runs
+    // that could take an element out of it before the frame holds them.
+    stack.pop();
+    for &element in array_elements_of(scope, array)? {
+        stack.values.push(element);
+    }
+    if fit == Fit::Packed {
+        return push_packed(
+            room, scope, stack, frames, block, iseq, cache_base, argc, false, ids,
+        );
+    }
+    push_placed(
+        room, scope, stack, frames, block, iseq, cache_base, argc, places, false, ids,
+    )
+}
+
 /// `Insn::Yield` to a block whose splat collects arguments, `{ |*a| }`, once
-/// [`yield_simple`] has declined it for the `Array` that makes: the stack must
-/// be rooted. Answers what `yield_simple` does.
+/// [`yield_simple`] has declined it for the `Array` that makes, or of a splat
+/// ([`yield_splat`]): the stack must be rooted. Answers what `yield_simple`
+/// does.
 #[inline(never)]
 fn yield_collecting(
     scope: &mut HandleScope<'_>,
@@ -8258,6 +8400,9 @@ fn yield_collecting(
     ids: &mut u64,
 ) -> Option<Value> {
     let frame = frames.last()?;
+    if !frame.iseq.call_sites[index as usize].splats.is_empty() {
+        return yield_splat(scope, stack, frames, index, ids);
+    }
     // `yield_simple` made the plan, so the site passes positional arguments
     // alone.
     let Plan::Yielded(plan) = scope.call_caches().plan(frame.cache_base + index) else {
@@ -8328,7 +8473,7 @@ fn call_proc(
             scope.call_caches_mut().set_plan(slot, Plan::General);
             return None;
         }
-        Fit::InPlace => Places {
+        Fit::InPlace | Fit::Packed => Places {
             spread: false,
             moved: false,
             collects: false,
@@ -8353,6 +8498,11 @@ fn call_proc(
     // The arguments move down over it, as a method's do over its receiver.
     stack.values[at..].rotate_left(1);
     stack.truncate(at + argc);
+    if fit == Fit::Packed {
+        return push_packed(
+            room, scope, stack, frames, block, iseq, cache_base, argc, lambda, ids,
+        );
+    }
     push_placed(
         room, scope, stack, frames, block, iseq, cache_base, argc, places, lambda, ids,
     )
@@ -10495,7 +10645,10 @@ fn bind(
         check_arity(spec, args.len())?;
     }
     bind_arguments(scope, env, spec, symbols, &args, keywords, call.block)?;
-    if ruby2_keywords && let Some(slot) = spec.rest {
+    if ruby2_keywords
+        && !spec.packs
+        && let Some(slot) = spec.rest
+    {
         let gathered = env.get(scope, slot as usize);
         let handle = scope.root(gathered);
         scope.mark_keywords(handle);
@@ -10565,8 +10718,11 @@ fn bind_arguments(
         } else {
             Vec::new()
         };
-        let array = new_array(scope, &elements);
+        let (array, one) = gather(scope, spec, &elements);
         env.set(scope, slot as usize, array);
+        if spec.packs {
+            env.set(scope, slot as usize + 1, one);
+        }
         available - trailing
     } else {
         cursor
@@ -10587,6 +10743,18 @@ fn bind_arguments(
         env.set(scope, slot as usize, block);
     }
     Ok(())
+}
+
+/// What a splat's slot takes for the arguments left to it, an `Array` of them
+/// but where [`ParamSpec::packs`] says otherwise, and what the slot after it
+/// takes then.
+#[inline(always)]
+fn gather(scope: &mut HandleScope<'_>, spec: &ParamSpec, left: &[Value]) -> (Value, Value) {
+    match *left {
+        [] if spec.packs => (Value::NIL, Value::NIL),
+        [one] if spec.packs => (one, Value::TRUE),
+        _ => (new_array(scope, left), Value::FALSE),
+    }
 }
 
 /// Whether a block spreads a single `Array` argument across its parameters.
@@ -24803,8 +24971,9 @@ fn run_calls(
 
 /// The call [`calls_loop`] has just declined, when it is a `yield` to a
 /// symbol's `Proc` whose call [`yield_symbol`] makes, or to a block with a splat
-/// ([`yield_collecting`]), or a `Proc#call` ([`call_proc`]): the loop then goes
-/// on after it, or in the frame it pushed. Answers whether the loop does.
+/// or of a splat (both [`yield_collecting`]), or a `Proc#call` ([`call_proc`]):
+/// the loop then goes on after it, or in the frame it pushed. Answers whether
+/// the loop does.
 ///
 /// Here rather than in the loop, whose code every `map { |x| x.succ }` runs and
 /// an arm for it would change: a few instructions at each yield (#131).
@@ -24822,8 +24991,13 @@ fn calls_declined(
     let slot = |index: u32| frames[top].cache_base + index;
     let pushed = match frames[top].iseq.insns[state.at] {
         Insn::Yield(index) => match scope.call_caches().plan(slot(index)) {
-            Plan::Yielded(plan)
-                if matches!(plan.fit, Fit::Placed(Places { collects: true, .. })) =>
+            plan if matches!(
+                plan,
+                Plan::Yielded(plan)
+                    if matches!(plan.fit, Fit::Placed(Places { collects: true, .. }))
+            ) || !frames[top].iseq.call_sites[index as usize]
+                .splats
+                .is_empty() =>
             {
                 if !roots {
                     return false;

@@ -22,9 +22,12 @@ module Enumerable
   # `yield 1, 2` reaches a collecting method as `[1, 2]`; `yield 6` as `6`.
   # This is CRuby's `rb_enum_values_pack`, and getting it wrong is the
   # difference between `[[1, 2], 6]` and `[1, 6]`.
-  def __pack__(args)
-    args.size <= 1 ? args[0] : args
-  end
+  #
+  # `|*__item__|` is that, in the core library alone: the name makes the
+  # parameter hold one value as it is, `nil` for none, and an Array of several,
+  # so that an element costs no Array. `yield(*__item__)` and
+  # `block.call(*__item__)` still pass on what `each` yielded, none, one or
+  # several. A block answers `nil` to `each` where CRuby's does.
 
   # --- the collectors -------------------------------------------------------
 
@@ -32,8 +35,8 @@ module Enumerable
     out = []
     # The block answers nil, as CRuby's C collector does: a producer reading
     # `y.yield`'s value sees nil, measured, not the Array being built.
-    each(*args) do |*a|
-      out.push(__pack__(a))
+    each(*args) do |*__item__|
+      out.push(__item__)
       nil
     end
     out
@@ -51,11 +54,11 @@ module Enumerable
     if item.size == 1
       __warning__("given block not used") if block_given?
       wanted = item[0]
-      each { |*a| n = n + 1 if __pack__(a).__equal__(wanted) }
+      each { |*__item__| n = n + 1 if __item__.__equal__(wanted); nil }
     elsif block_given?
-      each { |*a| n = n + 1 if yield(*a) }
+      each { |*__item__| n = n + 1 if yield(*__item__); nil }
     else
-      each { |*_a| n = n + 1 }
+      each { |*__item__| n = n + 1; nil }
     end
     n
   end
@@ -65,15 +68,15 @@ module Enumerable
       raise ArgumentError, "wrong number of arguments (given #{count.size}, expected 0..1)"
     end
     if count.empty?
-      each { |*a| return __pack__(a) }
+      each { |*__item__| return __item__ }
       return nil
     end
     wanted = count[0]
     raise ArgumentError, "negative array size" if wanted < 0
     out = []
     return out if wanted == 0
-    each do |*a|
-      out.push(__pack__(a))
+    each do |*__item__|
+      out.push(__item__)
       return out if out.size >= wanted
     end
     out
@@ -82,7 +85,7 @@ module Enumerable
   # The element is the receiver of `==`, as CRuby's `rb_equal(element, obj)`
   # has it: an element whose `==` is its own decides. Measured.
   def include?(wanted)
-    each { |*a| return true if __pack__(a).__equal__(wanted) }
+    each { |*__item__| return true if __item__.__equal__(wanted) }
     false
   end
 
@@ -142,22 +145,22 @@ module Enumerable
   def map
     return to_enum(:map) { __known_size__ } unless block_given?
     out = []
-    each { |*a| out.push(yield(*a)) }
+    each { |*__item__| out.push(yield(*__item__)); nil }
     out
   end
 
   def collect
     return to_enum(:collect) { __known_size__ } unless block_given?
     out = []
-    each { |*a| out.push(yield(*a)) }
+    each { |*__item__| out.push(yield(*__item__)); nil }
     out
   end
 
   def flat_map
     return to_enum(:flat_map) { __known_size__ } unless block_given?
     out = []
-    each do |*a|
-      value = yield(*a)
+    each do |*__item__|
+      value = yield(*__item__)
       # What converts with `to_ary` is spread like an Array; a `to_ary` that
       # answers nil leaves the object as it is.
       spread = value.is_a?(Array) ? value : (value.respond_to?(:to_ary) ? value.to_ary : nil)
@@ -166,6 +169,7 @@ module Enumerable
       else
         out.push(value)
       end
+      nil
     end
     out
   end
@@ -173,13 +177,14 @@ module Enumerable
   def collect_concat
     return to_enum(:collect_concat) { __known_size__ } unless block_given?
     out = []
-    each do |*a|
-      value = yield(*a)
+    each do |*__item__|
+      value = yield(*__item__)
       if value.is_a?(Array)
         value.each { |element| out.push(element) }
       else
         out.push(value)
       end
+      nil
     end
     out
   end
@@ -187,9 +192,10 @@ module Enumerable
   def filter_map
     return to_enum(:filter_map) { __known_size__ } unless block_given?
     out = []
-    each do |*a|
-      value = yield(*a)
+    each do |*__item__|
+      value = yield(*__item__)
       out.push(value) if value
+      nil
     end
     out
   end
@@ -199,28 +205,28 @@ module Enumerable
   def select
     return to_enum(:select) { __known_size__ } unless block_given?
     out = []
-    each { |*a| item = __pack__(a); out.push(item) if yield(item) }
+    each { |*__item__| out.push(__item__) if yield(__item__); nil }
     out
   end
 
   def filter
     return to_enum(:filter) { __known_size__ } unless block_given?
     out = []
-    each { |*a| item = __pack__(a); out.push(item) if yield(item) }
+    each { |*__item__| out.push(__item__) if yield(__item__); nil }
     out
   end
 
   def find_all
     return to_enum(:find_all) { __known_size__ } unless block_given?
     out = []
-    each { |*a| item = __pack__(a); out.push(item) if yield(item) }
+    each { |*__item__| out.push(__item__) if yield(__item__); nil }
     out
   end
 
   def reject
     return to_enum(:reject) { __known_size__ } unless block_given?
     out = []
-    each { |*a| item = __pack__(a); out.push(item) unless yield(item) }
+    each { |*__item__| out.push(__item__) unless yield(__item__); nil }
     out
   end
 
@@ -229,13 +235,13 @@ module Enumerable
   # point it would have been called.
   def find(ifnone = nil)
     return to_enum(:find, ifnone) unless block_given?
-    each { |*a| item = __pack__(a); return item if yield(item) }
+    each { |*__item__| return __item__ if yield(__item__); nil }
     ifnone.nil? ? nil : ifnone.call
   end
 
   def detect(ifnone = nil)
     return to_enum(:detect, ifnone) unless block_given?
-    each { |*a| item = __pack__(a); return item if yield(item) }
+    each { |*__item__| return __item__ if yield(__item__); nil }
     ifnone.nil? ? nil : ifnone.call
   end
 
@@ -248,14 +254,16 @@ module Enumerable
     if wanted.size == 1
       __warning__("given block not used") if block_given?
       target = wanted[0]
-      each do |*a|
-        return i if __pack__(a).__equal__(target)
+      each do |*__item__|
+        return i if __item__.__equal__(target)
         i = i + 1
+        nil
       end
     else
-      each do |*a|
-        return i if yield(*a)
+      each do |*__item__|
+        return i if yield(*__item__)
         i = i + 1
+        nil
       end
     end
     nil
@@ -266,10 +274,10 @@ module Enumerable
   def grep(pattern)
     out = []
     quiet = !block_given? && Regexp.__quiet__?(pattern)
-    each do |*a|
-      item = __pack__(a)
-      next unless quiet ? __grep_match__(pattern, item) : pattern === item
-      out.push(block_given? ? yield(item) : item)
+    each do |*__item__|
+      next unless quiet ? __grep_match__(pattern, __item__) : pattern === __item__
+      out.push(block_given? ? yield(__item__) : __item__)
+      nil
     end
     out
   end
@@ -277,10 +285,10 @@ module Enumerable
   def grep_v(pattern)
     out = []
     quiet = !block_given? && Regexp.__quiet__?(pattern)
-    each do |*a|
-      item = __pack__(a)
-      next if quiet ? __grep_match__(pattern, item) : pattern === item
-      out.push(block_given? ? yield(item) : item)
+    each do |*__item__|
+      next if quiet ? __grep_match__(pattern, __item__) : pattern === __item__
+      out.push(block_given? ? yield(__item__) : __item__)
+      nil
     end
     out
   end
@@ -292,7 +300,7 @@ module Enumerable
 
   def compact
     out = []
-    each { |*a| item = __pack__(a); out.push(item) unless item.nil? }
+    each { |*__item__| out.push(__item__) unless __item__.nil?; nil }
     out
   end
 
@@ -302,12 +310,12 @@ module Enumerable
   def uniq
     out = []
     seen = {}
-    each do |*a|
-      item = __pack__(a)
-      key = block_given? ? yield(*a) : item
+    each do |*__item__|
+      key = block_given? ? yield(*__item__) : __item__
       next if seen.key?(key)
       seen[key] = true
-      out.push(item)
+      out.push(__item__)
+      nil
     end
     out
   end
@@ -321,11 +329,11 @@ module Enumerable
     if pattern.size == 1
       __warning__("given block not used") if block_given?
       matcher = pattern[0]
-      each { |*a| return false unless matcher === __pack__(a) }
+      each { |*__item__| return false unless matcher === __item__; nil }
     elsif block_given?
-      each { |*a| return false unless yield(*a) }
+      each { |*__item__| return false unless yield(*__item__); nil }
     else
-      each { |*a| return false unless __pack__(a) }
+      each { |*__item__| return false unless __item__; nil }
     end
     true
   end
@@ -337,11 +345,11 @@ module Enumerable
     if pattern.size == 1
       __warning__("given block not used") if block_given?
       matcher = pattern[0]
-      each { |*a| return true if matcher === __pack__(a) }
+      each { |*__item__| return true if matcher === __item__; nil }
     elsif block_given?
-      each { |*a| return true if yield(*a) }
+      each { |*__item__| return true if yield(*__item__); nil }
     else
-      each { |*a| return true if __pack__(a) }
+      each { |*__item__| return true if __item__; nil }
     end
     false
   end
@@ -353,11 +361,11 @@ module Enumerable
     if pattern.size == 1
       __warning__("given block not used") if block_given?
       matcher = pattern[0]
-      each { |*a| return false if matcher === __pack__(a) }
+      each { |*__item__| return false if matcher === __item__; nil }
     elsif block_given?
-      each { |*a| return false if yield(*a) }
+      each { |*__item__| return false if yield(*__item__); nil }
     else
-      each { |*a| return false if __pack__(a) }
+      each { |*__item__| return false if __item__; nil }
     end
     true
   end
@@ -370,11 +378,11 @@ module Enumerable
     if pattern.size == 1
       __warning__("given block not used") if block_given?
       matcher = pattern[0]
-      each { |*a| seen = seen + 1 if matcher === __pack__(a); return false if seen > 1 }
+      each { |*__item__| seen = seen + 1 if matcher === __item__; return false if seen > 1; nil }
     elsif block_given?
-      each { |*a| seen = seen + 1 if yield(*a); return false if seen > 1 }
+      each { |*__item__| seen = seen + 1 if yield(*__item__); return false if seen > 1; nil }
     else
-      each { |*a| seen = seen + 1 if __pack__(a); return false if seen > 1 }
+      each { |*__item__| seen = seen + 1 if __item__; return false if seen > 1; nil }
     end
     seen == 1
   end
@@ -393,29 +401,33 @@ module Enumerable
     operation = nil
     accumulator = nil
     started = false
+    # Asked once, not for each element.
+    yields = true
     if given.size == 2
       __warning__("given block not used", true) if block_given?
       accumulator = given[0]
       started = true
       operation = given[1]
+      yields = operation.nil?
     elsif given.size == 1
       if block_given?
         accumulator = given[0]
         started = true
       else
         operation = given[0]
+        yields = operation.nil?
       end
     end
-    each do |*a|
-      item = __pack__(a)
+    each do |*__item__|
       if !started
-        accumulator = item
+        accumulator = __item__
         started = true
-      elsif operation.nil?
-        accumulator = yield(accumulator, item)
+      elsif yields
+        accumulator = yield(accumulator, __item__)
       else
-        accumulator = accumulator.send(operation, item)
+        accumulator = accumulator.send(operation, __item__)
       end
+      nil
     end
     accumulator
   end
@@ -436,7 +448,7 @@ module Enumerable
   def sum(initial = 0)
     values = []
     if block_given?
-      each { |*a| values << yield(__pack__(a)) }
+      each { |*__item__| values << yield(__item__); nil }
     else
       if Range === self && Integer === initial
         from, to, exclude = __values__
@@ -445,7 +457,7 @@ module Enumerable
           return to < from ? initial : initial + (to - from + 1) * (to + from) / 2
         end
       end
-      each { |*a| values << __pack__(a) }
+      each { |*__item__| values << __item__; nil }
     end
     values.sum(initial)
   end
@@ -455,15 +467,15 @@ module Enumerable
   def group_by
     return to_enum(:group_by) { __known_size__ } unless block_given?
     out = {}
-    each do |*a|
-      item = __pack__(a)
-      key = yield(item)
+    each do |*__item__|
+      key = yield(__item__)
       bucket = out[key]
-      if bucket.nil?
-        out[key] = [item]
+      if bucket
+        bucket.push(__item__)
       else
-        bucket.push(item)
+        out[key] = [__item__]
       end
+      nil
     end
     out
   end
@@ -472,13 +484,13 @@ module Enumerable
     return to_enum(:partition) { __known_size__ } unless block_given?
     yes = []
     no = []
-    each do |*a|
-      item = __pack__(a)
-      if yield(item)
-        yes.push(item)
+    each do |*__item__|
+      if yield(__item__)
+        yes.push(__item__)
       else
-        no.push(item)
+        no.push(__item__)
       end
+      nil
     end
     [yes, no]
   end
@@ -499,19 +511,19 @@ module Enumerable
         out = out.to_hash
       end
     end
-    each do |*a|
-      item = __pack__(a)
+    each do |*__item__|
       # `fetch`, not `[]`: the hash's default value or proc is not a count,
       # measured — `tally(Hash.new(100))` starts every key at 1.
-      out[item] = out.fetch(item, 0) + 1
+      out[__item__] = out.fetch(__item__, 0) + 1
+      nil
     end
     out
   end
 
   def to_h(*args)
     out = {}
-    each(*args) do |*a|
-      pair = block_given? ? yield(*a) : __pack__(a)
+    each(*args) do |*__item__|
+      pair = block_given? ? yield(*__item__) : __item__
       unless pair.is_a?(Array)
         raise TypeError, "wrong element type #{pair.class} (expected array)"
       end
@@ -549,7 +561,7 @@ module Enumerable
     return to_enum(:sort_by) { __known_size__ } unless block_given?
     keys = []
     items = []
-    each { |*a| item = __pack__(a); keys.push(yield(item)); items.push(item) }
+    each { |*__item__| keys.push(yield(__item__)); items.push(__item__); nil }
     __sort_keyed__(keys, items)
   end
 
@@ -640,16 +652,15 @@ module Enumerable
     end
     best = nil
     seen = false
-    each do |*a|
-      item = __pack__(a)
+    each do |*__item__|
       if !seen
-        best = item
+        best = __item__
         seen = true
         next
       end
-      cmp = block.nil? ? (item <=> best) : block.call(item, best)
-      cmp = __compared__(cmp, item, best) unless Integer === cmp
-      best = item if want > 0 ? cmp > 0 : cmp < 0
+      cmp = block.nil? ? (__item__ <=> best) : block.call(__item__, best)
+      cmp = __compared__(cmp, __item__, best) unless Integer === cmp
+      best = __item__ if want > 0 ? cmp > 0 : cmp < 0
       nil
     end
     best
@@ -673,9 +684,8 @@ module Enumerable
     end
     best = best_key = nil
     seen = false
-    each do |*a|
-      item = __pack__(a)
-      key = yield(item)
+    each do |*__item__|
+      key = yield(__item__)
       if seen
         cmp = key <=> best_key
         cmp = __compared__(cmp, key, best_key) unless Integer === cmp
@@ -684,7 +694,7 @@ module Enumerable
         seen = true
       end
       best_key = key
-      best = item
+      best = __item__
       nil
     end
     best
@@ -721,16 +731,15 @@ module Enumerable
     room = count * 4
     limited = false
     limit = nil
-    __send__(walk) do |*a|
-      item = __pack__(a)
-      key = by.nil? ? item : by.call(item)
+    __send__(walk) do |*__item__|
+      key = by.nil? ? __item__ : by.call(__item__)
       if limited
         cmp = order.nil? ? (key <=> limit) : order.call(key, limit)
         cmp = __compared__(cmp, key, limit) unless Integer === cmp
         next unless want > 0 ? cmp > 0 : cmp < 0
       end
       keys.push(key)
-      items.push(item) unless by.nil?
+      items.push(__item__) unless by.nil?
       if keys.size == room
         limit = __keep_extremes__(keys, items, count, want, order)
         limited = true
@@ -822,7 +831,7 @@ module Enumerable
   def minmax(&block)
     return __minmax__(nil, block) unless block.nil?
     items = []
-    each { |*a| items.push(__pack__(a)) }
+    each { |*__item__| items.push(__item__); nil }
     [items.min, items.max]
   end
 
@@ -861,22 +870,21 @@ module Enumerable
         max = high
       end
     end
-    each do |*a|
-      item = __pack__(a)
-      key = by.nil? ? item : by.call(item)
+    each do |*__item__|
+      key = by.nil? ? __item__ : by.call(__item__)
       unless paired
         paired = true
         first_key = key
-        first = item
+        first = __item__
         next
       end
       paired = false
       cmp = order.nil? ? (first_key <=> key) : order.call(first_key, key)
       cmp = __compared__(cmp, first_key, key) unless Integer === cmp
       if cmp < 0
-        update.call(first_key, first, key, item)
+        update.call(first_key, first, key, __item__)
       elsif cmp > 0
-        update.call(key, item, first_key, first)
+        update.call(key, __item__, first_key, first)
       else
         update.call(first_key, first, first_key, first)
       end
@@ -893,9 +901,10 @@ module Enumerable
     raise ArgumentError, "attempt to take negative size" if n < 0
     out = []
     return out if n == 0
-    each do |*a|
-      out.push(__pack__(a))
+    each do |*__item__|
+      out.push(__item__)
       return out if out.size >= n
+      nil
     end
     out
   end
@@ -903,9 +912,10 @@ module Enumerable
   def take_while
     return to_enum(:take_while) unless block_given?
     out = []
-    each do |*a|
-      return out unless yield(*a)
-      out.push(__pack__(a))
+    each do |*__item__|
+      return out unless yield(*__item__)
+      out.push(__item__)
+      nil
     end
     out
   end
@@ -915,9 +925,10 @@ module Enumerable
     raise ArgumentError, "attempt to drop negative size" if n < 0
     out = []
     i = 0
-    each do |*a|
-      out.push(__pack__(a)) if i >= n
+    each do |*__item__|
+      out.push(__item__) if i >= n
       i = i + 1
+      nil
     end
     out
   end
@@ -926,10 +937,10 @@ module Enumerable
     return to_enum(:drop_while) unless block_given?
     out = []
     dropping = true
-    each do |*a|
-      item = __pack__(a)
-      dropping = false if dropping && !yield(item)
-      out.push(item) unless dropping
+    each do |*__item__|
+      dropping = false if dropping && !yield(__item__)
+      out.push(__item__) unless dropping
+      nil
     end
     out
   end
@@ -943,11 +954,12 @@ module Enumerable
       return Enumerator.__for__(self, :each_slice, [n], slices)
     end
     slice = []
-    each do |*a|
-      slice.push(__pack__(a))
+    each do |*__item__|
+      slice.push(__item__)
       if slice.size == n
-        yield slice
+        answer = yield(slice)
         slice = []
+        answer
       end
     end
     yield slice unless slice.empty?
@@ -967,8 +979,8 @@ module Enumerable
       return Enumerator.__for__(self, :each_cons, [n], windows)
     end
     window = []
-    each do |*a|
-      window.push(__pack__(a))
+    each do |*__item__|
+      window.push(__item__)
       window.shift if window.size > n
       yield window.dup if window.size == n
     end
@@ -978,22 +990,23 @@ module Enumerable
   def each_with_index(*args)
     return to_enum(:each_with_index, *args) { __known_size__ } unless block_given?
     i = 0
-    each(*args) do |*a|
-      yield __pack__(a), i
+    each(*args) do |*__item__|
+      answer = yield(__item__, i)
       i = i + 1
+      answer
     end
     self
   end
 
   def each_with_object(memo)
     return to_enum(:each_with_object, memo) { __known_size__ } unless block_given?
-    each { |*a| yield __pack__(a), memo }
+    each { |*__item__| yield __item__, memo }
     memo
   end
 
   def each_entry(*args)
     return to_enum(:each_entry, *args) { __known_size__ } unless block_given?
-    each(*args) { |*a| yield __pack__(a) }
+    each(*args) { |*__item__| yield __item__; nil }
     self
   end
 
@@ -1019,10 +1032,10 @@ module Enumerable
     # for every element before the block saw any of them, which the spec
     # measures by counting yields.
     cached = []
-    each do |*a|
-      item = __pack__(a)
-      cached.push(item)
-      yield item
+    each do |*__item__|
+      cached.push(__item__)
+      yield __item__
+      nil
     end
     return nil if cached.empty?
     if count.nil?
@@ -1053,8 +1066,8 @@ module Enumerable
     end
     out = []
     i = 0
-    each do |*a|
-      row = [__pack__(a)]
+    each do |*__item__|
+      row = [__item__]
       lists.each do |list|
         if list.is_a?(Array)
           row.push(list[i])
@@ -1072,6 +1085,7 @@ module Enumerable
         out.push(row)
       end
       i = i + 1
+      nil
     end
     block_given? ? nil : out
   end
@@ -1092,17 +1106,17 @@ module Enumerable
     Enumerator.new do |collector|
       run = []
       previous = nil
-      each do |*a|
-        item = __pack__(a)
+      each do |*__item__|
         if run.empty?
-          run = [item]
-        elsif yield(previous, item)
-          run.push(item)
+          run = [__item__]
+        elsif yield(previous, __item__)
+          run.push(__item__)
         else
           collector << run
-          run = [item]
+          run = [__item__]
         end
-        previous = item
+        previous = __item__
+        nil
       end
       collector << run unless run.empty?
     end
@@ -1118,17 +1132,17 @@ module Enumerable
     Enumerator.new do |collector|
       run = []
       previous = nil
-      each do |*a|
-        item = __pack__(a)
+      each do |*__item__|
         if run.empty?
-          run = [item]
-        elsif yield(previous, item)
+          run = [__item__]
+        elsif yield(previous, __item__)
           collector << run
-          run = [item]
+          run = [__item__]
         else
-          run.push(item)
+          run.push(__item__)
         end
-        previous = item
+        previous = __item__
+        nil
       end
       collector << run unless run.empty?
     end
@@ -1145,9 +1159,8 @@ module Enumerable
     Enumerator.new do |collector|
       run = nil
       key = nil
-      each do |*a|
-        item = __pack__(a)
-        this_key = yield(item)
+      each do |*__item__|
+        this_key = yield(__item__)
         __check_chunk_key__(this_key)
         if this_key.nil? || this_key == :_separator
           collector << [key, run] unless run.nil?
@@ -1155,19 +1168,20 @@ module Enumerable
           key = nil
         elsif this_key == :_alone
           collector << [key, run] unless run.nil?
-          collector << [:_alone, [item]]
+          collector << [:_alone, [__item__]]
           run = nil
           key = nil
         elsif run.nil?
           key = this_key
-          run = [item]
+          run = [__item__]
         elsif this_key == key
-          run.push(item)
+          run.push(__item__)
         else
           collector << [key, run]
           key = this_key
-          run = [item]
+          run = [__item__]
         end
+        nil
       end
       collector << [key, run] unless run.nil?
     end
@@ -1193,19 +1207,19 @@ module Enumerable
     Enumerator.new do |collector|
       run = []
       quiet = Regexp.__quiet__?(matcher)
-      each do |*a|
-        item = __pack__(a)
+      each do |*__item__|
         starts =
           if pattern.empty?
-            yield(item)
+            yield(__item__)
           else
-            quiet ? __grep_match__(matcher, item) : matcher === item
+            quiet ? __grep_match__(matcher, __item__) : matcher === __item__
           end
         if starts && !run.empty?
           collector << run
           run = []
         end
-        run.push(item)
+        run.push(__item__)
+        nil
       end
       collector << run unless run.empty?
     end
@@ -1221,19 +1235,19 @@ module Enumerable
     Enumerator.new do |collector|
       run = []
       quiet = Regexp.__quiet__?(matcher)
-      each do |*a|
-        item = __pack__(a)
-        run.push(item)
+      each do |*__item__|
+        run.push(__item__)
         ends =
           if pattern.empty?
-            yield(item)
+            yield(__item__)
           else
-            quiet ? __grep_match__(matcher, item) : matcher === item
+            quiet ? __grep_match__(matcher, __item__) : matcher === __item__
           end
         if ends
           collector << run
           run = []
         end
+        nil
       end
       collector << run unless run.empty?
     end

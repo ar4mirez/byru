@@ -762,6 +762,7 @@ wire_struct!(ParamSpec {
     required,
     optional,
     rest,
+    packs,
     trailing_comma,
     post,
     keywords,

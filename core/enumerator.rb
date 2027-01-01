@@ -94,8 +94,8 @@ class Enumerator
     # The block's value is the value the driven method sees, and `each` answers
     # what that method answered: `[1, 2, 3].select.each_with_index { false }` is
     # `[]` because `select` got the false and returned its own empty result.
-    each do |*a|
-      answer = yield(a.size <= 1 ? a[0] : a, i)
+    each do |*__item__|
+      answer = yield(__item__, i)
       i = i + 1
       answer
     end
@@ -103,7 +103,7 @@ class Enumerator
 
   def with_object(memo)
     return Enumerator.__for__(self, :with_object, [memo], size) unless block_given?
-    each { |*a| yield(a.size <= 1 ? a[0] : a, memo) }
+    each { |*__item__| yield(__item__, memo) }
     memo
   end
 
@@ -320,7 +320,7 @@ class Enumerator
       raise ArgumentError, "uninitialized enumerator" if @setup.nil?
       return self if block.nil?
       return __drive__(extra, &block) unless @packs
-      __drive__(extra) { |*values| block.call(__pack__(values)) }
+      __drive__(extra) { |*__item__| block.call(__item__) }
     end
 
     # Drives the source through this run's link, without the packing `each`
@@ -424,8 +424,8 @@ class Enumerator
       raise ArgumentError, "attempt to take negative size" if wanted < 0
       out = []
       return out if wanted == 0
-      each do |*values|
-        out.push(__pack__(values))
+      each do |*__item__|
+        out.push(__item__)
         return out if out.size >= wanted
       end
       out
@@ -523,9 +523,8 @@ class Enumerator
 
     def __filter__(block, description, keep)
       __step__(nil, description) do
-        ->(y, *values) do
-          item = __pack__(values)
-          y.yield(item) if block.call(item) ? keep : !keep
+        ->(y, *__item__) do
+          y.yield(__item__) if block.call(__item__) ? keep : !keep
         end
       end
     end
@@ -536,20 +535,18 @@ class Enumerator
     # knowing, when the link is made, whether the caller's scope has escaped.
     def grep(pattern, &block)
       __step__(nil, "grep") do
-        ->(y, *values) do
-          item = __pack__(values)
-          next unless pattern === item
-          y.yield(block.nil? ? item : block.call(item))
+        ->(y, *__item__) do
+          next unless pattern === __item__
+          y.yield(block.nil? ? __item__ : block.call(__item__))
         end
       end
     end
 
     def grep_v(pattern, &block)
       __step__(nil, "grep_v") do
-        ->(y, *values) do
-          item = __pack__(values)
-          next if pattern === item
-          y.yield(block.nil? ? item : block.call(item))
+        ->(y, *__item__) do
+          next if pattern === __item__
+          y.yield(block.nil? ? __item__ : block.call(__item__))
         end
       end
     end
@@ -557,21 +554,19 @@ class Enumerator
     def uniq(&block)
       __step__(nil, "uniq") do
         seen = {}
-        ->(y, *values) do
-          item = __pack__(values)
-          key = block.nil? ? item : block.call(item)
+        ->(y, *__item__) do
+          key = block.nil? ? __item__ : block.call(__item__)
           next if seen.key?(key)
           seen[key] = true
-          y.yield(item)
+          y.yield(__item__)
         end
       end
     end
 
     def compact
       __step__(nil, "compact") do
-        ->(y, *values) do
-          item = __pack__(values)
-          y.yield(item) unless item.nil?
+        ->(y, *__item__) do
+          y.yield(__item__) unless __item__.nil?
         end
       end
     end
@@ -633,13 +628,12 @@ class Enumerator
       start = offset.nil? ? 0 : __to_int__(offset)
       __step__(@size, "with_index(#{start})") do
         at = start
-        ->(y, *values) do
-          item = __pack__(values)
+        ->(y, *__item__) do
           if block.nil?
-            y.yield([item, at])
+            y.yield([__item__, at])
           else
-            block.call(item, at)
-            y.yield(item)
+            block.call(__item__, at)
+            y.yield(__item__)
           end
           at = at + 1
         end
@@ -654,8 +648,8 @@ class Enumerator
       if others.all? { |other| other.is_a?(Array) }
         return __step__(@size, description) do
           at = 0
-          ->(y, *values) do
-            row = [__pack__(values)]
+          ->(y, *__item__) do
+            row = [__item__]
             others.each { |other| row.push(other[at]) }
             at = at + 1
             y.yield(row)
@@ -668,9 +662,9 @@ class Enumerator
       end
       __step__(@size, description) do
         iterators = nil
-        ->(y, *values) do
+        ->(y, *__item__) do
           iterators = others.map { |other| other.to_enum(:each) } if iterators.nil?
-          row = [__pack__(values)]
+          row = [__item__]
           iterators.each do |iterator|
             begin
               row.push(iterator.next)
@@ -722,7 +716,7 @@ class Enumerator
       return to_enum(:each) if block.nil?
       @sources.each_with_index do |source, index|
         @__started__ = index + 1 if (@__started__ || 0) < index + 1
-        source.each { |*values| block.call(*values) }
+        source.each { |*__item__| block.call(*__item__) }
       end
       self
     end
