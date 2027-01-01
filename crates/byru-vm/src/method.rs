@@ -312,6 +312,9 @@ pub enum Native {
     StringRepeat,
     /// `Class#allocate` — allocation, and the shape is per class.
     Allocate,
+    /// `Class#__bare_instance__`: [`Native::Allocate`] for the core library's
+    /// own use, of a class a program may not allocate too.
+    BareInstance,
     /// `Object#dup` — allocates a copy of a cell. `Array` overrides it in Ruby,
     /// because a shallow copy of an `Array` would share its storage object.
     Dup,
@@ -399,6 +402,8 @@ pub enum Native {
     /// The same of `core/kernel.rb`'s `Kernel#is_a?`, which is `kind_of?` too
     /// (#131).
     IsA,
+    /// The same of `core/kernel.rb`'s `Kernel#instance_of?` (#131).
+    InstanceOf,
     /// `Module#include` and `Module#prepend` — splices a module into the
     /// ancestor chain, which is a write to the class table.
     ///

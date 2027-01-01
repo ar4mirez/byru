@@ -36,9 +36,10 @@ module Kernel
     false
   end
 
+  # Answered at the call site too (#131).
   def instance_of?(mod)
     return true if Kernel.__class_of__(self).equal?(mod)
-    raise TypeError, "class or module required" unless mod.class.ancestors.include?(Module)
+    raise TypeError, "class or module required" if __reflect_module_kind__(mod).nil?
     false
   end
 

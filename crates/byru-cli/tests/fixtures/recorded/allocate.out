@@ -1,0 +1,180 @@
+Binding.allocate: "TypeError: allocator undefined for Binding"
+Binding.allocate, cold: "TypeError: allocator undefined for Binding"
+Binding.send: "TypeError: allocator undefined for Binding"
+Binding bound: "TypeError: allocator undefined for Binding"
+Binding.new: "NoMethodError: undefined method 'new' for class Binding"
+Binding.allocate(1): "ArgumentError: wrong number of arguments (given 1, expected 0)"
+Binding has it: [true, false, Class]
+Method.allocate: "TypeError: allocator undefined for Method"
+Method.allocate, cold: "TypeError: allocator undefined for Method"
+Method.send: "TypeError: allocator undefined for Method"
+Method bound: "TypeError: allocator undefined for Method"
+Method.allocate(1): "ArgumentError: wrong number of arguments (given 1, expected 0)"
+Method has it: [true, false, Class]
+UnboundMethod.allocate: "TypeError: allocator undefined for UnboundMethod"
+UnboundMethod.allocate, cold: "TypeError: allocator undefined for UnboundMethod"
+UnboundMethod.send: "TypeError: allocator undefined for UnboundMethod"
+UnboundMethod bound: "TypeError: allocator undefined for UnboundMethod"
+UnboundMethod.allocate(1): "ArgumentError: wrong number of arguments (given 1, expected 0)"
+UnboundMethod has it: [true, false, Class]
+MyBinding.allocate: "TypeError: allocator undefined for MyBinding"
+MyBinding.allocate, cold: "TypeError: allocator undefined for MyBinding"
+MyBinding.send: "TypeError: allocator undefined for MyBinding"
+MyBinding bound: "TypeError: allocator undefined for MyBinding"
+MyBinding.new: "NoMethodError: undefined method 'new' for class MyBinding"
+MyBinding.allocate(1): "ArgumentError: wrong number of arguments (given 1, expected 0)"
+MyBinding has it: [true, false, Class]
+MyMethod.allocate: "TypeError: allocator undefined for MyMethod"
+MyMethod.allocate, cold: "TypeError: allocator undefined for MyMethod"
+MyMethod.send: "TypeError: allocator undefined for MyMethod"
+MyMethod bound: "TypeError: allocator undefined for MyMethod"
+MyMethod.allocate(1): "ArgumentError: wrong number of arguments (given 1, expected 0)"
+MyMethod has it: [true, false, Class]
+MyUnbound.allocate: "TypeError: allocator undefined for MyUnbound"
+MyUnbound.allocate, cold: "TypeError: allocator undefined for MyUnbound"
+MyUnbound.send: "TypeError: allocator undefined for MyUnbound"
+MyUnbound bound: "TypeError: allocator undefined for MyUnbound"
+MyUnbound.allocate(1): "ArgumentError: wrong number of arguments (given 1, expected 0)"
+MyUnbound has it: [true, false, Class]
+Deeper.allocate: "TypeError: allocator undefined for Deeper"
+Deeper.allocate, cold: "TypeError: allocator undefined for Deeper"
+Deeper.send: "TypeError: allocator undefined for Deeper"
+Deeper bound: "TypeError: allocator undefined for Deeper"
+Deeper.allocate(1): "ArgumentError: wrong number of arguments (given 1, expected 0)"
+Deeper has it: [true, false, Class]
+anonymous.allocate: "TypeError: allocator undefined for #<Class:0x>"
+anonymous.allocate, cold: "TypeError: allocator undefined for #<Class:0x>"
+anonymous.send: "TypeError: allocator undefined for #<Class:0x>"
+anonymous bound: "TypeError: allocator undefined for #<Class:0x>"
+anonymous.allocate(1): "ArgumentError: wrong number of arguments (given 1, expected 0)"
+anonymous has it: [true, false, Class]
+under.allocate: "TypeError: allocator undefined for #<Class:0x>"
+under.allocate, cold: "TypeError: allocator undefined for #<Class:0x>"
+under.send: "TypeError: allocator undefined for #<Class:0x>"
+under bound: "TypeError: allocator undefined for #<Class:0x>"
+under.allocate(1): "ArgumentError: wrong number of arguments (given 1, expected 0)"
+under has it: [true, false, Class]
+copy.allocate: "TypeError: allocator undefined for #<Class:0x>"
+copy.allocate, cold: "TypeError: allocator undefined for #<Class:0x>"
+copy.send: "TypeError: allocator undefined for #<Class:0x>"
+copy bound: "TypeError: allocator undefined for #<Class:0x>"
+copy.allocate(1): "ArgumentError: wrong number of arguments (given 1, expected 0)"
+copy has it: [true, false, Class]
+clone.allocate: "TypeError: allocator undefined for #<Class:0x>"
+clone.allocate, cold: "TypeError: allocator undefined for #<Class:0x>"
+clone.send: "TypeError: allocator undefined for #<Class:0x>"
+clone bound: "TypeError: allocator undefined for #<Class:0x>"
+clone.allocate(1): "ArgumentError: wrong number of arguments (given 1, expected 0)"
+clone has it: [true, false, Class]
+named_later.allocate: "TypeError: allocator undefined for #<Class:0x>"
+named_later.allocate, cold: "TypeError: allocator undefined for #<Class:0x>"
+named_later.send: "TypeError: allocator undefined for #<Class:0x>"
+named_later bound: "TypeError: allocator undefined for #<Class:0x>"
+named_later.allocate(1): "ArgumentError: wrong number of arguments (given 1, expected 0)"
+named_later has it: [true, false, Class]
+Binding.allocate: "TypeError: allocator undefined for Binding"
+Binding.send: "TypeError: allocator undefined for Binding"
+Binding.allocate(1): "ArgumentError: wrong number of arguments (given 1, expected 0)"
+Method.allocate: "TypeError: allocator undefined for Method"
+Method.send: "TypeError: allocator undefined for Method"
+Method.allocate(1): "ArgumentError: wrong number of arguments (given 1, expected 0)"
+UnboundMethod.allocate: "TypeError: allocator undefined for UnboundMethod"
+UnboundMethod.send: "TypeError: allocator undefined for UnboundMethod"
+UnboundMethod.allocate(1): "ArgumentError: wrong number of arguments (given 1, expected 0)"
+MyBinding.allocate: "TypeError: allocator undefined for MyBinding"
+MyBinding.send: "TypeError: allocator undefined for MyBinding"
+MyBinding.allocate(1): "ArgumentError: wrong number of arguments (given 1, expected 0)"
+MyMethod.allocate: "TypeError: allocator undefined for MyMethod"
+MyMethod.send: "TypeError: allocator undefined for MyMethod"
+MyMethod.allocate(1): "ArgumentError: wrong number of arguments (given 1, expected 0)"
+MyUnbound.allocate: "TypeError: allocator undefined for MyUnbound"
+MyUnbound.send: "TypeError: allocator undefined for MyUnbound"
+MyUnbound.allocate(1): "ArgumentError: wrong number of arguments (given 1, expected 0)"
+Deeper.allocate: "TypeError: allocator undefined for Deeper"
+Deeper.send: "TypeError: allocator undefined for Deeper"
+Deeper.allocate(1): "ArgumentError: wrong number of arguments (given 1, expected 0)"
+anonymous.allocate: "TypeError: allocator undefined for #<Class:0x>"
+anonymous.send: "TypeError: allocator undefined for #<Class:0x>"
+anonymous.allocate(1): "ArgumentError: wrong number of arguments (given 1, expected 0)"
+under.allocate: "TypeError: allocator undefined for #<Class:0x>"
+under.send: "TypeError: allocator undefined for #<Class:0x>"
+under.allocate(1): "ArgumentError: wrong number of arguments (given 1, expected 0)"
+copy.allocate: "TypeError: allocator undefined for #<Class:0x>"
+copy.send: "TypeError: allocator undefined for #<Class:0x>"
+copy.allocate(1): "ArgumentError: wrong number of arguments (given 1, expected 0)"
+clone.allocate: "TypeError: allocator undefined for #<Class:0x>"
+clone.send: "TypeError: allocator undefined for #<Class:0x>"
+clone.allocate(1): "ArgumentError: wrong number of arguments (given 1, expected 0)"
+named_later.allocate: "TypeError: allocator undefined for #<Class:0x>"
+named_later.send: "TypeError: allocator undefined for #<Class:0x>"
+named_later.allocate(1): "ArgumentError: wrong number of arguments (given 1, expected 0)"
+replaced: [Plain, true, UnboundMethod, nil]
+still: [true, true, true]
+-- what has one
+0 Object: [true, true]
+1 BasicObject: [true, true]
+2 Plain: [true, true]
+3 : [true, true]
+4 : [true, true]
+5 String: [true, true]
+6 Array: [true, true]
+7 Hash: [true, true]
+8 : [true, true]
+9 : [true, true]
+10 : [true, true]
+11 Exception: [true, true]
+12 StandardError: [true, true]
+13 KeyError: [true, true]
+14 : [true, true]
+15 Range: [true, true]
+16 : [true, true]
+17 Regexp: [true, true]
+18 Module: "NoMethodError: undefined method 'allocate' for class Module"
+19 Class: [true, true]
+20 Time: [true, true]
+21 Thread::Mutex: [true, true]
+22 Thread::Queue: [true, true]
+23 Random: [true, true]
+0 Object: [true, true]
+1 BasicObject: [true, true]
+2 Plain: [true, true]
+3 : [true, true]
+4 : [true, true]
+5 String: [true, true]
+6 Array: [true, true]
+7 Hash: [true, true]
+8 : [true, true]
+9 : [true, true]
+10 : [true, true]
+11 Exception: [true, true]
+12 StandardError: [true, true]
+13 KeyError: [true, true]
+14 : [true, true]
+15 Range: [true, true]
+16 : [true, true]
+17 Regexp: [true, true]
+18 Module: "NoMethodError: undefined method 'allocate' for class Module"
+19 Class: [true, true]
+20 Time: [true, true]
+21 Thread::Mutex: [true, true]
+22 Thread::Queue: [true, true]
+23 Random: [true, true]
+fields: [nil, true, [], nil]
+args: "ArgumentError: wrong number of arguments (given 1, expected 0)"
+keywords: "ArgumentError: wrong number of arguments (given 1, expected 0)"
+singleton: "TypeError: can't create instance of singleton class"
+object_singleton: "TypeError: can't create instance of singleton class"
+uninitialized: "TypeError: can't instantiate uninitialized class"
+Float none: "TypeError: allocator undefined for Float"
+Symbol none: "TypeError: allocator undefined for Symbol"
+Proc none: "TypeError: allocator undefined for Proc"
+-- a program's own
+own: [:own, Own, Own]
+own_method: [:mine, TypeError]
+gone: "NoMethodError: undefined method 'allocate' for class Gone"
+gone_new: [Gone, false]
+-- copies
+dup: [true, "a", [1], {a: 1}, 1]
+method_dup: [3, 3, :+]
+binding_dup: [true, true]
+marshal: [Plain, KeyError, Hash]

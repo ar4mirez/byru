@@ -16,11 +16,11 @@
 # The walk over the three, and storing a pair, are `hash.rs` in `byru-vm`
 # (#131), which also answers a call of `[]`, `[]=`, `key?`, `fetch` or
 # `__index__` where it stands, without running the method here, when the whole
-# answer is in the VM: a key it hashes itself, no block, no `default` of the
-# program's, nothing frozen. It calls no Ruby. A key of the program's own
-# classes is this file's: its `hash` is taken here, and `__find__` asks its
-# `eql?` about each pair the walk stops at. The two have to agree, so what
-# changes in one of those methods changes there too.
+# answer is in the VM: a key it hashes itself or whose `hash` is `Kernel`'s, no
+# block, no `default` of the program's, nothing frozen. It calls no Ruby. A key
+# with a `hash` of its own is this file's: that is taken here, and `__find__`
+# asks a key's `eql?` about each pair the walk stops at. The two have to agree,
+# so what changes in one of those methods changes there too.
 #
 # Besides that file, only `hash_pairs`, `hash_of_pairs`, `expand_splats` and
 # `symbol_key_get` in `interp.rs` know the representation, and each says so:
