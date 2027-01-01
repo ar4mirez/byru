@@ -127,12 +127,12 @@ class Float
 
   # A Float against something that is not a number is not comparable — unless
   # this is an infinity and the other says whether it is one, which is how a
-  # user-defined number sits beside Infinity. CRuby's `flo_cmp`, measured.
-  def <=>(other)
-    return super if Integer === other || Float === other
+  # user-defined number sits beside Infinity. CRuby's `flo_cmp`, measured. An
+  # Integer or a Float never comes here: the primitive `<=>` answers those.
+  def __cmp_slow__(other)
     return nil if nan?
     unless infinite?.nil?
-      sign = Kernel.__check_funcall__(other, :infinite?) { return __cmp_slow__(other) }
+      sign = Kernel.__check_funcall__(other, :infinite?) { return super(other) }
       positive = self > 0.0
       return positive ? 1 : -1 unless sign
       order = __cmpint__(sign, other)

@@ -235,6 +235,14 @@ pub fn equality() -> &'static [SymbolId; 2] {
     IDS.get_or_init(|| ["eql?", "=="].map(intern))
 }
 
+/// The id of `<=>`, memoised as [`class_id_ivar`] is: what a sort asks of each
+/// class it has read.
+#[must_use]
+pub fn compare() -> SymbolId {
+    static ID: OnceLock<SymbolId> = OnceLock::new();
+    *ID.get_or_init(|| intern("<=>"))
+}
+
 /// The operations of `__math__` whose answer is one Float, `interp.rs`'s
 /// `math_float`'s names, the ones Ruby code calls most first. A name it
 /// answers that is missing here is still answered, by the primitive's own
@@ -322,6 +330,16 @@ impl<'a> Names<'a> {
             .names
             .get(id.0 as usize)
             .map_or(&[], |(bytes, _)| bytes)
+    }
+
+    /// The bytes `id` was interned under and their encoding, as [`bytes`]
+    /// answers them.
+    #[must_use]
+    pub fn name(self, id: SymbolId) -> (&'a [u8], u8) {
+        self.0
+            .names
+            .get(id.0 as usize)
+            .map_or((&[], US_ASCII), |(bytes, encoding)| (bytes, *encoding))
     }
 }
 

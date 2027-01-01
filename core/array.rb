@@ -629,8 +629,10 @@ class Array
   # `nil` when the operand is not an array, or when any pair is not comparable —
   # `[1] <=> [:a]` is nil, not an error, because `<=>` reports "no opinion"
   # rather than raising. Measured on ruby 4.0.6. An operand that is not an
-  # Array is converted as `rb_check_array_type` converts it.
-  def <=>(other)
+  # Array is converted as `rb_check_array_type` converts it. The primitive
+  # `<=>` answers for two Arrays of plain numbers, Strings and Symbols, and
+  # sends any other here.
+  def __cmp_slow__(other)
     unless Array === other
       other = Array.__check_array__(other)
       return nil if nil.equal?(other)
@@ -685,12 +687,14 @@ class Array
   end
 
   # `min`, `max` and `minmax` are Array's own in Ruby, not Enumerable's:
-  # `Array.instance_method(:min).owner` is Array.
-  def min(count = nil, &block)
+  # `Array.instance_method(:min).owner` is Array. The primitives answer for
+  # plain numbers, Strings and Symbols, and for Arrays of those, and send any
+  # other call to these.
+  def __min_slow__(count = nil, &block)
     __extremum__(count, block, -1)
   end
 
-  def max(count = nil, &block)
+  def __max_slow__(count = nil, &block)
     __extremum__(count, block, 1)
   end
 
@@ -698,12 +702,10 @@ class Array
   # block is given the next and then the best.
   def __extremum__(count, block, want)
     unless nil.equal?(count)
+      converted = !(Integer === count)
       count = __extreme_count__(count, 1)
-      # Equal small Integers cannot be told apart, so any sort gives the answer.
-      if block.nil? && Integer === __aref__(0) && (sorted = __sort_plain__)
-        return sorted.__take__(0, count) if want < 0
-        return sorted.__take__(count < __size__ ? __size__ - count : 0, count).__reverse__
-      end
+      # A count the primitive could not read, and can now.
+      return want < 0 ? __min__(count) : __max__(count) if converted && block.nil?
       # Fewer than are held at once, so there is nothing to drop on the way.
       return __extremes__(count, want, block, nil, :__each__) if __size__ >= count * 4
       held = __copy__
@@ -729,7 +731,10 @@ class Array
   # With a block it is Enumerable's, which calls `each`.
   def minmax
     return super if block_given?
-    [__extremum__(nil, nil, -1), __extremum__(nil, nil, 1)]
+    # The greatest first, which is the order CRuby's compiler gives the two
+    # calls: a program's own `<=>`, and a failure's message, can tell.
+    most = __max__
+    [__min__, most]
   end
 
   # Element by element, each compared with its own `==` — which is what lets an
@@ -1324,7 +1329,8 @@ class Array
 
   def sort(&block)
     if block.nil?
-      # All fixnums, or all plain Strings: a primitive sorts those.
+      # All numbers, all plain Strings, all Symbols, or Arrays of those: a
+      # primitive sorts them.
       plain = __sort_plain__
       return plain unless plain.nil?
     end

@@ -113,6 +113,26 @@ fn an_extreme_is_found_under_gc_and_in_ractors() {
     }
 }
 
+/// `sort`, `sort_by`, `min`, `max`, `minmax` and `<=>` of numbers, Strings,
+/// Symbols and Arrays of them, which the VM orders itself: the answers, which of
+/// equal elements they are, what cannot be compared, and a program's own `<=>`.
+#[test]
+fn a_known_order_is_the_one_ruby_has() {
+    for name in ["known_order", "known_order_heard", "known_order_refined"] {
+        prints_what_ruby_does(name);
+        prints_what_ruby_does_compiled(name);
+    }
+}
+
+/// The same while every allocation collects, and in Ractors.
+#[test]
+fn a_known_order_holds_under_gc_and_in_ractors() {
+    for name in ["known_order_gc", "known_order_ractor"] {
+        prints_what_ruby_does(name);
+        prints_what_ruby_does_compiled(name);
+    }
+}
+
 /// In a string `eval`, the names a block's parameter list declares are the
 /// block's own, and any other assignment is still the caller's variable.
 #[test]

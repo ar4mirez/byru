@@ -194,15 +194,25 @@ pub enum Native {
     /// `Kernel#__regexp_timeout__(seconds)`: `Regexp.timeout=`, a Float or
     /// nil already checked, which every match without its own reads.
     RegexpTimeout,
-    /// `Integer#<=>` between two numbers the VM holds unboxed, which is what
-    /// a sort asks a hundred thousand times. Anything else — a bignum, a
-    /// Rational, an object that coerces — is `Numeric#<=>`'s, in Ruby.
+    /// `Integer#<=>` and `Float#<=>` with an Integer or a Float, which is what
+    /// a sort asks a hundred thousand times. Anything else — a Rational, an
+    /// object that coerces — is `__cmp_slow__`'s, in Ruby.
     NumCompare,
-    /// `Array#__sort_plain__`: the array sorted, when every element is a
-    /// fixnum or every element is a plain String in one encoding and neither
-    /// class has had its `<=>` replaced; nil otherwise, and the Ruby sort
+    /// `Symbol#<=>`.
+    SymbolCompare,
+    /// `Array#<=>` where `order.rs` knows the order of every two elements it
+    /// comes to; `Array#__cmp_slow__`'s otherwise, in Ruby.
+    ArrayCompare,
+    /// `Array#__sort_plain__`: the array sorted, by itself or by an Array of
+    /// keys, when `order.rs` knows the order of them all and none of their
+    /// classes has had its `<=>` replaced; nil otherwise, and the Ruby sort
     /// takes over.
     SortPlain,
+    /// `Array#min` with no block and no count but a small Integer, under the
+    /// same conditions; `Array#__min_slow__`'s otherwise, in Ruby.
+    ArrayMin,
+    /// `Array#max`, as [`Native::ArrayMin`]; `Array#__max_slow__`'s otherwise.
+    ArrayMax,
     /// `Kernel#__chilled__(object)`: whether `object` is a chilled String
     /// (#263), which `+@` copies though `frozen?` is false — nil, `:literal`,
     /// or `:symbol` for one `Symbol#to_s` made.

@@ -547,7 +547,8 @@ module Enumerable
   def sort(&block)
     list = to_a
     if block.nil?
-      # All fixnums, or all plain Strings: a primitive sorts those.
+      # All numbers, all plain Strings, all Symbols, or Arrays of those: a
+      # primitive sorts them.
       plain = list.__sort_plain__
       return plain unless plain.nil?
     end
@@ -567,8 +568,7 @@ module Enumerable
 
   # The items in the order of their keys, which are two Arrays side by side.
   def __sort_keyed__(keys, items)
-    # Keys that are all fixnums, or all plain Strings: a primitive orders the
-    # items by them.
+    # Keys a primitive can sort: it orders the items by them.
     plain = items.__sort_plain__(keys)
     return plain unless plain.nil?
     keyed = []

@@ -79,11 +79,6 @@ class Symbol
     length == 0
   end
 
-  def <=>(other)
-    return nil unless other.is_a?(Symbol)
-    to_s <=> other.to_s
-  end
-
   # Identity: one name is one Symbol. Ruby defines it on Symbol rather than
   # leaving it to Comparable, so `===` can be its alias. The VM compares two
   # symbols without sending this; it is here for `send` and reflection.

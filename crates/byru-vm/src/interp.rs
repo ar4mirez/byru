@@ -783,6 +783,9 @@ mod array_calls;
 #[path = "string_calls.rs"]
 mod string_calls;
 
+#[path = "order.rs"]
+mod order;
+
 #[path = "feature.rs"]
 mod feature;
 
@@ -2281,7 +2284,11 @@ fn reflect_native(
                             | Native::IvarWriter(_)
                             | Native::StringConcat
                             | Native::ArrayPlus
-                            | Native::ProcEq,
+                            | Native::ProcEq
+                            | Native::NumCompare
+                            | Native::StringCompare
+                            | Native::SymbolCompare
+                            | Native::ArrayCompare,
                         )) => (1, None, 0),
                         // CRuby's not-implemented entry reports no
                         // parameters, though it takes any.
@@ -11291,7 +11298,13 @@ fn native_label(owner: &str, method: SymbolId) -> String {
 fn frame_label(scope: &mut HandleScope<'_>, frame: &Call) -> String {
     // A method frame is named after the `def`, and a block after the body it
     // was written in, which the compiler already made its `Iseq`'s name.
-    let written = &*frame.iseq.name;
+    let written = match &*frame.iseq.name {
+        // What a primitive leaves to Ruby is still the method that was called.
+        "__cmp_slow__" if is_internal(&frame.iseq) => "<=>",
+        "__min_slow__" if is_internal(&frame.iseq) => "min",
+        "__max_slow__" if is_internal(&frame.iseq) => "max",
+        written => written,
+    };
     let base = match frame.owner {
         Some(owner) => qualified_method_name(scope, owner.class, written),
         None => written.to_owned(),
@@ -18007,7 +18020,7 @@ fn native_call<'h>(
                 // other object may convert or compare, and Ruby asks it: that
                 // is `String#__cmp_other__`, in Ruby. Two Strings never leave
                 // this primitive, which is what a sort calls.
-                let other = first_arg(&call);
+                let other = the_one_arg(&call)?;
                 if other.is_immediate() {
                     stack.push(Value::NIL);
                     return Ok(None);
@@ -18031,21 +18044,8 @@ fn native_call<'h>(
                 .first()
                 .and_then(|&v| string_encoding(scope, v))
                 .unwrap_or(crate::strings::UTF_8);
-            let answer = match left.cmp(&right) {
-                std::cmp::Ordering::Less => -1,
-                std::cmp::Ordering::Equal
-                    if !crate::strings::comparable((left_enc, &left), (right_enc, &right)) =>
-                {
-                    if left_enc > right_enc {
-                        1
-                    } else {
-                        -1
-                    }
-                }
-                std::cmp::Ordering::Equal => 0,
-                std::cmp::Ordering::Greater => 1,
-            };
-            stack.push(Value::fixnum(answer).expect("-1, 0 and 1 are fixnums"));
+            let order = order::text_order((left_enc, &left), (right_enc, &right));
+            stack.push(compared(order));
             Ok(None)
         }
 
@@ -18179,17 +18179,15 @@ fn native_call<'h>(
             reflect_elsewhere(scope, stack, frames, &call, op, position)
         }
         Native::Str(op) => str_native(scope, stack, &call, op),
-        Native::NumCompare => {
-            let other = first_arg(&call);
-            let pair = if call.args.len() == 1 {
-                match (num(scope, call.receiver), num(scope, other)) {
-                    (Some(a), Some(b)) => Some((a, b)),
-                    _ => None,
-                }
-            } else {
-                None
+        Native::NumCompare | Native::ArrayCompare => {
+            let order = match call.args[..] {
+                [other] => match (call.receiver.as_fixnum(), other.as_fixnum()) {
+                    (Some(a), Some(b)) => Some(Some(a.cmp(&b))),
+                    _ => order::compare(scope, call.receiver, other),
+                },
+                _ => None,
             };
-            let Some((a, b)) = pair else {
+            let Some(order) = order else {
                 let forwarded = Pending {
                     cache: None,
                     name: crate::shared::symbols::intern("__cmp_slow__"),
@@ -18200,29 +18198,45 @@ fn native_call<'h>(
                 };
                 return dispatch(scope, stack, frames, forwarded, proc_class, ids);
             };
-            let order = match (a, b) {
-                (Num::Int(x), Num::Int(y)) => Some(x.cmp(&y)),
-                (Num::Int(i), Num::Float(f)) => int_cmp_float(i, f),
-                (Num::Float(f), Num::Int(i)) => {
-                    int_cmp_float(i, f).map(std::cmp::Ordering::reverse)
-                }
-                (Num::Float(x), Num::Float(y)) => x.partial_cmp(&y),
-            };
-            stack.push(match order {
-                Some(std::cmp::Ordering::Less) => Value::fixnum(-1).expect("a fixnum"),
-                Some(std::cmp::Ordering::Equal) => Value::fixnum(0).expect("a fixnum"),
-                Some(std::cmp::Ordering::Greater) => Value::fixnum(1).expect("a fixnum"),
-                // NaN is not comparable.
-                None => Value::NIL,
-            });
+            // NaN is not comparable.
+            stack.push(order.map_or(Value::NIL, compared));
+            Ok(None)
+        }
+        Native::SymbolCompare => {
+            let other = the_one_arg(&call)?;
+            let order = order::compare(scope, call.receiver, other).flatten();
+            stack.push(order.map_or(Value::NIL, compared));
             Ok(None)
         }
         Native::SortPlain => {
             // With an argument, that Array is the keys and the receiver is
             // what they order: `sort_by`.
             let keys = call.args.first().copied();
-            let sorted = sort_plain(scope, call.receiver, keys);
+            let sorted = order::sort(scope, call.receiver, keys);
             stack.push(sorted);
+            Ok(None)
+        }
+        Native::ArrayMin | Native::ArrayMax => {
+            let most = native == Native::ArrayMax;
+            let plain = call.block == Value::NIL && call.keywords.is_empty();
+            let found = if plain {
+                order::array_extreme(scope, call.receiver, most, &call.args)
+            } else {
+                None
+            };
+            let Some(found) = found else {
+                let name = if most { "__max_slow__" } else { "__min_slow__" };
+                let forwarded = Pending {
+                    cache: None,
+                    name: crate::shared::symbols::intern(name),
+                    target: Target::Method,
+                    owner: None,
+                    defined_as: None,
+                    ..call
+                };
+                return dispatch(scope, stack, frames, forwarded, proc_class, ids);
+            };
+            stack.push(found);
             Ok(None)
         }
         Native::StringAppend(rest) => {
@@ -23183,7 +23197,12 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
             Native::StringAppend("__append_as_string_rest__"),
         ),
         (Builtin::Integer, &["<=>"], Native::NumCompare),
+        (Builtin::Float, &["<=>"], Native::NumCompare),
+        (Builtin::Symbol, &["<=>"], Native::SymbolCompare),
+        (Builtin::Array, &["<=>"], Native::ArrayCompare),
         (Builtin::Array, &["__sort_plain__"], Native::SortPlain),
+        (Builtin::Array, &["min", "__min__"], Native::ArrayMin),
+        (Builtin::Array, &["max", "__max__"], Native::ArrayMax),
         (
             Builtin::String,
             &["__byte_index__"],
@@ -26083,75 +26102,42 @@ fn not_implemented(scope: &HandleScope<'_>, method: &Method) -> bool {
     )
 }
 
+/// The argument of a comparison that takes exactly one. Keywords alone are a
+/// Hash, which no String or Symbol compares with: nil stands for it.
+fn the_one_arg(call: &Pending) -> Result<Value, Error> {
+    match call.args[..] {
+        [only] => Ok(only),
+        [] if !call.keywords.is_empty() => Ok(Value::NIL),
+        _ => Err(Error::raise(
+            "ArgumentError",
+            format!(
+                "wrong number of arguments (given {}, expected 1)",
+                call.args.len()
+            ),
+        )),
+    }
+}
+
+/// What `<=>` answers for an order.
+fn compared(order: std::cmp::Ordering) -> Value {
+    Value::fixnum(i64::from(order as i8)).expect("-1, 0 and 1 are fixnums")
+}
+
 /// Whether `builtin`'s `name` is still the primitive `wanted`: a program that
 /// has written its own `<=>` must be asked.
-fn still_native(scope: &mut HandleScope<'_>, builtin: Builtin, name: &str, wanted: Native) -> bool {
-    let symbol = crate::shared::symbols::intern(name);
-    let Some(method) = scope.lookup_method(builtin.id(), symbol) else {
+fn still_native(
+    scope: &mut HandleScope<'_>,
+    builtin: Builtin,
+    name: SymbolId,
+    wanted: Native,
+) -> bool {
+    let Some(method) = scope.lookup_method(builtin.id(), name) else {
         return false;
     };
     matches!(
         scope.definitions().get(method.body),
         Some(Definition::Native(native)) if *native == wanted
     )
-}
-
-/// [`Native::SortPlain`]: a new, sorted Array for the two shapes worth a
-/// primitive, and nil for every other.
-///
-/// Stable, so equal Strings — which are different objects — keep their order,
-/// as the Ruby merge sort this stands in for keeps it.
-fn sort_plain(scope: &mut HandleScope<'_>, array: Value, keys: Option<Value>) -> Value {
-    let Some(carried) = array_elements(scope, array) else {
-        return Value::NIL;
-    };
-    // What is compared: the elements themselves, or one key each.
-    let elements = match keys {
-        Some(keys) => match array_elements(scope, keys) {
-            Some(keys) if keys.len() == carried.len() => keys,
-            _ => return Value::NIL,
-        },
-        None => carried.clone(),
-    };
-    if elements.len() < 2 {
-        return Value::NIL;
-    }
-    if elements.iter().all(|v| v.as_fixnum().is_some()) {
-        if !still_native(scope, Builtin::Integer, "<=>", Native::NumCompare) {
-            return Value::NIL;
-        }
-        let mut order: Vec<usize> = (0..elements.len()).collect();
-        order.sort_by_key(|&at| elements[at].as_fixnum().unwrap_or(0));
-        let sorted: Vec<Value> = order.into_iter().map(|at| carried[at]).collect();
-        return new_array(scope, &sorted);
-    }
-    if !still_native(scope, Builtin::String, "<=>", Native::StringCompare) {
-        return Value::NIL;
-    }
-    let mut keyed: Vec<(Vec<u8>, Value)> = Vec::with_capacity(elements.len());
-    let mut encoding = None;
-    for (at, &element) in elements.iter().enumerate() {
-        // A plain String, of class String itself: a subclass, or one with a
-        // singleton class, may have its own `<=>`.
-        if element.is_immediate()
-            || heap_kind(scope, element) != Some(HeapKind::Str)
-            || class_of(scope, element) != Some(Builtin::String.id())
-        {
-            return Value::NIL;
-        }
-        let this = string_encoding(scope, element);
-        if encoding.is_some_and(|seen| seen != this) {
-            return Value::NIL;
-        }
-        encoding = Some(this);
-        let Some(bytes) = string_bytes(scope, element) else {
-            return Value::NIL;
-        };
-        keyed.push((bytes, carried[at]));
-    }
-    keyed.sort_by(|a, b| a.0.cmp(&b.0));
-    let sorted: Vec<Value> = keyed.into_iter().map(|(_, value)| value).collect();
-    new_array(scope, &sorted)
 }
 
 /// A fixnum against an `f64`, exactly: the ordering [`int_eq_float`] is the
