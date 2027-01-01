@@ -134,6 +134,28 @@ puts "-- a key changed since it was stored"
   show("#{count} rehash") { [hash.dup.rehash[key], hash.rehash[key]] }
 end
 
+class Text < String; end
+[1, 20].each do |count|
+  key = Text.new("a")
+  hash = (1...count).to_h { |i| [i, i] }
+  hash[key] = :here
+  key << "b"
+  key.freeze
+  { into: {}.merge(hash), splat: { **hash }, update: {}.update(hash), block: {}.merge(hash) { raise }, over: { "ab" => 0 }.merge(hash), over_block: { "ab" => 0 }.merge(hash) { |*a| a } }.each do |how, made|
+    show("#{count} subclass #{how}") { [made["ab"], made["a"], made.size] }
+  end
+  show("#{count} subclass ==") { same = hash.to_a.to_h { |k, v| [k.is_a?(String) ? "ab" : k, v] }; [hash == same, hash.eql?(same), same == hash] }
+  changed = [1]
+  hash = { changed => :first }.merge!((1...count).to_h { |i| [i, i] })
+  changed << 2
+  COPIES.each { |how, copy| show("#{count} shift #{how}") { made = copy.(hash.dup); [made.shift, made.size, made.shift, made.size, made[19]] } }
+  show("#{count} shift") { [hash.shift, hash.size, hash.shift, hash.size] }
+end
+show("shift asks nothing") { h = { Own.new(1) => 1, Own.new(2) => 2 }; asked { [h.shift, h.size] } }
+show("shift frozen") { { a: 1 }.freeze.shift }
+show("shift empty") { [{}.shift, Hash.new(5).shift, ({}.freeze.shift rescue $!.class)] }
+show("shift while iterated") { h = { a: 1, b: 2, c: 3 }; seen = []; h.each { |k, _| seen << k; h.shift }; [seen, h, h.store(:z, 1)] }
+
 puts "-- hooks"
 class NoSuper < Hash; def initialize_copy(other); end; end
 class Hooks < Hash
@@ -174,6 +196,27 @@ show("block deletes") { h = { a: 1, b: 2 }; h.merge!({ b: 6 }) { |_, _, b| h.del
 show("block freezes") { h = { a: 1, b: 2 }; begin; h.merge!({ a: 5, b: 6 }) { |_, _, b| h.freeze; b }; rescue => e; [e.class, h]; end }
 show("block breaks") { h = { a: 1, b: 2 }; [h.merge!({ a: 5, b: 6 }) { |k, _, b| break 0 if k == :b; b }, h, h.store(:new, 1)] }
 show("default_proc") { h = Hash.new { |x, k| x[k] = 0 }; h.merge!({ a: 1 }) { raise }; [h.merge({ a: 2 })[:q], h] }
+
+show("block, absent key") do
+  present, absent, more = Own.new(1), Own.new(2), Own.new(3)
+  one_more, two_more = { absent => 1 }, { absent => 1, more => 2, Own.new(1) => 3 }
+  [{}, { present => 0 }].flat_map { |h| [asked { h.merge(one_more) { 9 }.size }, asked { h.dup.update(two_more, one_more) { 9 }.size }] }
+end
+class Same < Own; def hash = (LOG << "h#{id}"; 7); end
+show("block, absent key, same code") { a, b = { Same.new(1) => 1 }, { Same.new(2) => 2 }; asked { a.merge(b) { 9 }.size } }
+show("block, absent String") do
+  text = +"text"
+  other = {}.compare_by_identity
+  other[text] = 1
+  other[+"text"] = 2
+  sub = Text.new("sub")
+  other[sub] = 3
+  made = {}.merge(other) { |*a| a }
+  same = {}.compare_by_identity.merge!(other) { raise }
+  [made, made.keys.map(&:frozen?), made.keys[0].equal?(text), made.keys[1].equal?(sub), text.frozen?, same.size, same.keys[0].equal?(text)]
+end
+show("block, absent, iterated") { h = { a: 1 }; seen = []; h.each { seen << (h.merge!({ a: 2, b: 3 }) { |_, _, b| b } rescue $!.message) }; [seen, h, h.merge!({ b: 3 }) { raise }] }
+show("block, absent, frozen") { h = { a: 1 }; begin; h.merge!({ a: 2, b: 3 }) { h.freeze; 5 }; rescue => e; [e.class, h.size]; end }
 
 puts "-- a block that changes the Hash"
 %i[select filter reject transform_values transform_keys to_h delete_if reject! select! filter! keep_if].each do |name|

@@ -1227,10 +1227,13 @@ fn put(
 }
 
 /// Whether the code `key` was stored under is the one it has now: no program's
-/// `hash` says it, and nothing can change it.
+/// `hash` says it, and nothing has changed it since. A String is stored as a
+/// frozen copy, but one of a subclass as it is, so that one may have changed
+/// and been frozen afterwards.
 fn settled(scope: &mut HandleScope<'_>, key: Value) -> bool {
     key.is_immediate()
-        || (scope.is_frozen_or_chilled_of(key) && heap_kind(scope, key) == Some(HeapKind::Str))
+        || (scope.is_frozen_or_chilled_of(key)
+            && scope.class_object_of(key) == Some(scope.class_object(Builtin::String.id())))
 }
 
 /// The code `other` keeps the key at `at` under, for a look-up in `hash`, if

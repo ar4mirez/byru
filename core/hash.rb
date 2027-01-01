@@ -814,9 +814,17 @@ class Hash
       while true
         while pair = __pair__(pairs, other.__pairs__, i)
           key, value = pair
-          at = __index__(key)
+          code = @__identity__ ? key.__object_id__ : (__any_hash__(key) || __element_hash__(key))
+          at = __seek__(key, code)
+          at = __find__(key, code, at) if at && at < 0
           if at.nil?
-            __store__(key, value)
+            # `[]=` for a new key, with the code in hand.
+            __check_frozen__
+            if !@__identity__ && String === key &&
+               (String.equal?(__reflect_class_of__(key)) || String.equal?(Kernel.__class_of__(key))) && !key.__frozen__
+              key = key.__dup__.freeze
+            end
+            __append__(key, value, code)
           else
             # The block is called with the entry in hand, and may add no other.
             # One it deletes stays deleted. Measured.
@@ -1279,13 +1287,14 @@ class Hash
     end
   end
 
-  # The first pair, removed. Nil when there is none — measured, whatever the
-  # default says: `Hash.new(5).shift` is nil.
+  # The first pair, removed by its position: its key may have changed since it
+  # was stored. Nil when there is none — measured, whatever the default says:
+  # `Hash.new(5).shift` is nil.
   def shift
     __check_frozen__
     return nil if @__pairs__.empty?
     pair = @__pairs__[0]
-    __delete__(pair[0])
+    __cut__(0)
     [pair[0], pair[1]]
   end
 
