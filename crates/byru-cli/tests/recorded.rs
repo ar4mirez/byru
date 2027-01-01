@@ -73,6 +73,16 @@ fn a_block_takes_an_array_apart_beside_other_threads() {
     prints_what_ruby_does_compiled("block_spread_threads");
 }
 
+/// In a string `eval`, the names a block's parameter list declares are the
+/// block's own, and any other assignment is still the caller's variable.
+#[test]
+fn a_block_in_an_eval_keeps_its_own_variables() {
+    for name in ["eval_block_locals", "eval_block_locals_ractor"] {
+        prints_what_ruby_does(name);
+        prints_what_ruby_does_compiled(name);
+    }
+}
+
 /// A Fiber whose block cannot be given its arguments raises where it was
 /// resumed or transferred to, and is over; a fiber, a thread and a Ractor go on.
 #[test]

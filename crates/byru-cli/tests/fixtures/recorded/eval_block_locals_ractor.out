@@ -1,0 +1,9 @@
+own variable: [5, 6, 7]
+bracket: [3, 7]
+lambda: [[3], 7]
+reads the caller's: 10
+own beside an unshareable one: [1, ["s"]]
+captures an unshareable one: Ractor::IsolationError
+assigns the caller's: ArgumentError
+captures the block's own: 4
+eval in a Ractor: 7

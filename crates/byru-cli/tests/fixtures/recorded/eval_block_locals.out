@@ -1,0 +1,148 @@
+proc plain: [[1, 2], 7, 3]
+lambda plain: [[1, 2], 7]
+each plain: [1, 7]
+unassigned plain: 7
+proc optional: [[1, 2], 7, 3]
+lambda optional: [[1, 2], 7]
+each optional: [nil, 7]
+unassigned optional: 7
+proc optional reads another: [[4, 2], 7, 3]
+lambda optional reads another: [[4, 2], 7]
+each optional reads another: [nil, 7]
+unassigned optional reads another: 7
+proc rest: [[[1, 2], 2], 7, 3]
+lambda rest: [[[1, 2], 2], 7]
+each rest: [[1, 2], 7]
+unassigned rest: 7
+proc post: [[2, 2], 7, 3]
+lambda post: [[2, 2], 7]
+each post: [2, 7]
+unassigned post: 7
+proc bracket: [[1, 2], 7, 8]
+lambda bracket: [[1, 2], 7]
+each bracket: [1, 7]
+unassigned bracket: 7
+proc bracket second: [[2, 2], 7, 8]
+lambda bracket second: [[2, 2], 7]
+each bracket second: [2, 7]
+unassigned bracket second: 7
+proc bracket splat: [[[2], 2], 7, 3]
+lambda bracket splat: [[[2], 2], 7]
+each bracket splat: [[2], 7]
+unassigned bracket splat: 7
+proc bracket splat first: [[[1], 2], 7, 3]
+lambda bracket splat first: [[[1], 2], 7]
+each bracket splat first: [[1], 7]
+unassigned bracket splat first: 7
+proc bracket after splat: [[2, 2], 7, 3]
+lambda bracket after splat: [[2, 2], 7]
+each bracket after splat: [2, 7]
+unassigned bracket after splat: 7
+proc bracket only splat: [[3, 2], 7, 3]
+lambda bracket only splat: [[3, 2], 7]
+each bracket only splat: [3, 7]
+unassigned bracket only splat: 7
+proc nested bracket: [[4, 2], 7, 8]
+lambda nested bracket: [[4, 2], 7]
+each nested bracket: [4, 7]
+unassigned nested bracket: 7
+proc nested bracket splat: [[[4], 2], 7, 8]
+lambda nested bracket splat: [[[4], 2], 7]
+each nested bracket splat: [[4], 7]
+unassigned nested bracket splat: 7
+proc post bracket: [[3, 2], 7, 8]
+lambda post bracket: [[3, 2], 7]
+each post bracket: [3, 7]
+unassigned post bracket: 7
+proc block-local: [[nil, 2], 7, 3]
+lambda block-local: [[nil, 2], 7]
+each block-local: [nil, 7]
+unassigned block-local: 7
+proc block-local alone: [[nil, 2], 7, 3]
+lambda block-local alone: [[nil, 2], 7]
+each block-local alone: [nil, 7]
+unassigned block-local alone: 7
+proc two block-locals: [[nil, 2], 7, 8]
+lambda two block-locals: [[nil, 2], 7]
+each two block-locals: [nil, 7]
+unassigned two block-locals: 7
+proc bracket and block-local: [[nil, 2], 7, 8]
+lambda bracket and block-local: [[nil, 2], 7]
+each bracket and block-local: [nil, 7]
+unassigned bracket and block-local: 7
+proc keyword: [5, 7]
+lambda keyword: [5, 7]
+proc required keyword: [5, 7]
+lambda required keyword: [5, 7]
+proc keyword rest: [{a: 5}, 7]
+lambda keyword rest: [{a: 5}, 7]
+bracket beside a keyword: [[1, 2, 3], 7, 8]
+block: [5, 7]
+lambda block: [5, 7]
+loop: 7
+starts nil: [[nil, 5], [nil, 6]]
+Binding#eval: [7, 7]
+instance_eval: 7
+class_eval: 7
+module_eval: 7
+eval in an eval: 7
+eval in such a block: [5, 7]
+block in an eval in such a block: [1, 7]
+eval in a block: 7
+eval's own: 1
+caller's and eval's: [7, 1]
+a method's parameters: [7, 8]
+a method's anonymous parameters: 5
+assignment: 2
+assignment in a block: 5
+assignment in a bracketed block: 6
+for: 3
+for in a block: 3
+for over two: [1, 2]
+for over a block-local: [3, 7]
+block-local in a for: 7
+after the block: 8
+while: 9
+inner block reads: [[5], 7]
+inner block assigns: [3, 7]
+inner bracket reads: [[[1, 2]], 7]
+inner block declares it again: [1, 7]
+closure: [5, 7]
+two deep: [[[5]], 7]
+rescue: ["q", 7]
+pattern: [3, 7]
+rightward: [3, 7]
+pinned: [true, 7]
+multiple assignment: [[1, 2], 7]
+named capture: ["q", 7]
+||=: [3, 7]
+&&=: [nil, 7]
++=: [3, 7]
+named capture, the caller's: "q"
+rescue, the caller's: "q"
+local_variables: 1
+local_variables in a bracket: [:a, :b, :c, :d]
+local_variable_get: [[nil, 5, 5], 7]
+local_variable_set: [5, 7]
+local_variable_defined?: [true, "local-variable"]
+a block's binding: [6, 7]
+no renamed name: []
+parameters: [[:opt], [:opt, :c], 7, 7]
+lambda parameters: [[:req, :x], [:req], [:key, :a2], [:keyrest, :k]]
+arity: 2
+numbered: [7, 7]
+it: [3, 3]
+numbered around one: [7, 7]
+def: [[1, 2], 7]
+def with a block: [3, 7]
+define_method: [3, 7]
+super: [[[:up, 4]], 7]
+curry: [6, 7]
+ensure and break: [2, 7]
+redefined each call: [1, 1, 7]
+recursion: [3, 7]
+many times: 7
+fiber: [1, 1, 7]
+thread: [5, 7]
+two evals, one binding: 1
+under GC.stress: [["xyzx"], "outer"]
