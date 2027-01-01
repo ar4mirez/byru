@@ -255,7 +255,7 @@ pub fn eval(
     compiler.own_default = true;
     compiler.eval_in_block = block_level > 0;
     compiler.eval_phantoms = vec![Vec::new()];
-    compiler.find_eval_phantoms();
+    compiler.find_eval_phantoms(&Params::None);
     // An `eval` string is a code unit of its own: its `BEGIN`s run first in it.
     compiler.top_level(program)?;
     Ok(compiler.finish())
@@ -726,15 +726,29 @@ impl Compiler {
     }
 
     /// Record which of this scope's locals are the caller's, once its
-    /// parameters have their slots: a parameter is always its own.
-    fn find_eval_phantoms(&mut self) {
+    /// parameters have their slots: a name its parameter list declares is
+    /// always its own. [`ParamSpec::slots`] has a slot for each parameter, but
+    /// not the names inside a bracketed one or the block-locals after `;`.
+    fn find_eval_phantoms(&mut self, params: &Params) {
         if self.eval_visible == 0 {
             return;
         }
-        let params: Vec<u16> = self.params.slots().collect();
+        let slots: Vec<u16> = self.params.slots().collect();
+        let mut declared = Vec::new();
+        if let Params::Explicit(list) = params {
+            for param in list.required.iter().chain(&list.posts) {
+                if let byru_ast::RequiredParamKind::Destructure(multi) = &param.kind {
+                    destructure_names(multi, 1, &mut declared);
+                }
+            }
+            declared.extend(list.locals.iter().map(|local| local.name.clone()));
+        }
         let phantoms: Vec<usize> = (0..self.locals.len())
             .filter(|&slot| {
-                !params.contains(&(slot as u16)) && self.caller_local(&self.locals[slot]).is_some()
+                let name = &self.locals[slot];
+                !slots.contains(&(slot as u16))
+                    && !declared.contains(name)
+                    && self.caller_local(name).is_some()
             })
             .collect();
         // The slot stays, so no index moves, under a name Ruby cannot spell:
@@ -4299,7 +4313,7 @@ impl Compiler {
         }
         child.is_lambda_body = lambda;
         child.params = child.lower_params(params, span)?;
-        child.find_eval_phantoms();
+        child.find_eval_phantoms(params);
         // A method body is where a bare `super`'s argument list comes from. A
         // block keeps the one it inherited in `nested`, because `super` inside
         // one forwards the enclosing method's arguments, not the block's.
