@@ -1563,8 +1563,8 @@ pub enum ReflectOp {
     /// `ruby2_keywords` (#200); false when it runs none, true otherwise.
     /// Whether its parameters allow it is the Ruby caller's question.
     Ruby2Keywords,
-    /// `(hash, mark)` → whether `hash` is a keywords hash, marking it first
-    /// when `mark` is truthy (#200).
+    /// `(hash, mark)` → whether `hash` is a keywords hash, or an Array that
+    /// gathered one, marking it first when `mark` is truthy (#200).
     KeywordsHash,
 }
 
