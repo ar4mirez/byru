@@ -145,9 +145,17 @@ class Range
 
   # CRuby's `r_cover_p`.
   def __covers__(value)
-    return false unless @__begin__.nil? || Range.__less__(@__begin__, value) <= 0
-    return true if @__end__.nil?
-    Range.__less__(value, @__end__) <= (@__exclude_end__ ? -1 : 0)
+    from = @__begin__
+    unless from.nil?
+      order = from <=> value
+      order = Range.__order__(order) unless Integer === order
+      return false if order > 0
+    end
+    to = @__end__
+    return true if to.nil?
+    order = value <=> to
+    order = Range.__order__(order) unless Integer === order
+    @__exclude_end__ ? order < 0 : order <= 0
   end
 
   # CRuby's `r_cover_range_p`: every element of `other` is in this range.
@@ -184,9 +192,18 @@ class Range
   # CRuby's `r_less`: `<=>` as an Integer, and incomparable as greater than
   # anything, so a check that needs "less" fails.
   def self.__less__(a, b)
-    result = a <=> b
-    return 2**31 - 1 if result.nil?
-    result <=> 0
+    order = a <=> b
+    return __order__(order) unless Integer === order
+    return 1 if order > 0
+    order < 0 ? -1 : 0
+  end
+
+  # An answer of `<=>` that is not an Integer, as `r_less` reads it: it is
+  # asked `>` and then `<`, which is `rb_cmpint`.
+  def self.__order__(answer)
+    return 2**31 - 1 if answer.nil?
+    return 1 if answer > 0
+    answer < 0 ? -1 : 0
   end
 
   def ===(value)
@@ -237,6 +254,12 @@ class Range
   # open end is infinitely many, measured as CRuby's `range_count` answers it.
   def count(*item, &block)
     return super unless item.empty? && block.nil?
+    from = @__begin__
+    to = @__end__
+    if Integer === from && Integer === to
+      to = to - 1 if @__exclude_end__
+      return to < from ? 0 : to - from + 1
+    end
     return Float::INFINITY if @__begin__.nil? || @__end__.nil?
     if Range.__integer_like__?(@__begin__)
       known = size
@@ -299,11 +322,28 @@ class Range
   # An inclusive walk stops on reaching the end, without asking the end for its
   # `succ`: CRuby's `range_each_func`, and what lets a Time with a `succ` of its
   # own end on one that has none.
+  #
+  # Integers are counted, as `Integer#upto` counts: CRuby's `range_each` asks
+  # neither `succ` nor `<=>` of them, so a program's own are not heard.
   def each
     return to_enum(:each) { size } unless block_given?
     from = @__begin__
     to = @__end__
-    if from.is_a?(Symbol) && (to.nil? || to.is_a?(Symbol))
+    if Integer === from
+      if Integer === to
+        to = to - 1 if @__exclude_end__
+        while from <= to
+          yield from
+          from = from + 1
+        end
+        return self
+      elsif to.nil?
+        while true
+          yield from
+          from = from + 1
+        end
+      end
+    elsif from.is_a?(Symbol) && (to.nil? || to.is_a?(Symbol))
       unless to.nil?
         from.to_s.upto(to.to_s, @__exclude_end__) { |name| yield name.to_sym }
         return self
@@ -323,7 +363,8 @@ class Range
       end
     end
     while true
-      order = Range.__less__(current, to)
+      order = current <=> to
+      order = Range.__order__(order) unless Integer === order
       break if order > 0 || (@__exclude_end__ && order == 0)
       yield current
       break if order == 0
@@ -419,15 +460,21 @@ class Range
   # TypeError naming the nil — not the RangeError `to_a` would raise. An
   # Integer end is counted down, beginless or not; anything else is
   # Enumerable's walk forwards, reversed. CRuby's `range_reverse_each`.
-  def reverse_each(&block)
-    return Enumerator.__for__(self, :reverse_each, [], proc { __reverse_size__ }) if block.nil?
+  def reverse_each
+    return Enumerator.__for__(self, :reverse_each, [], proc { __reverse_size__ }) unless block_given?
     to = @__end__
     raise TypeError, "can't iterate from NilClass" if to.nil?
     from = @__begin__
     if (from.nil? || from.is_a?(Integer)) && to.is_a?(Integer)
       to = to - 1 if @__exclude_end__
-      while from.nil? || to >= from
-        block.call(to)
+      if from.nil?
+        while true
+          yield to
+          to = to - 1
+        end
+      end
+      while to >= from
+        yield to
         to = to - 1
       end
       return self
@@ -464,7 +511,8 @@ class Range
   def include?(value)
     from = @__begin__
     to = @__end__
-    if Range.__linear__?(from) || Range.__linear__?(to) ||
+    if Integer === from || Integer === to ||
+       Range.__linear__?(from) || Range.__linear__?(to) ||
        Range.__to_integer__?(from) || Range.__to_integer__?(to)
       return __covers__(value)
     end
