@@ -716,6 +716,8 @@ pub struct Classes {
     class_questions: [Option<Value>; 2],
     /// See [`Classes::set_core_initialize`].
     core_initialize: [Option<Value>; 2],
+    /// See [`Classes::set_symbol_proc`].
+    symbol_proc: [Option<Value>; 2],
     /// Cleared by every [`Classes::invalidate`], so the guards are re-read only
     /// after something was defined somewhere.
     operators_fresh: bool,
@@ -2101,6 +2103,27 @@ impl Classes {
         } else {
             None
         }
+    }
+
+    /// The bodies the core library gave `Symbol#__call__`, which is the body of
+    /// every `Proc` made of a symbol, and `Symbol#to_proc`, in that order.
+    /// Called when [`Classes::set_shortcuts`] is.
+    pub fn set_symbol_proc(&mut self, bodies: [Option<Value>; 2]) {
+        self.symbol_proc = bodies;
+    }
+
+    /// The body of a `Proc` made of a symbol: see [`Classes::set_symbol_proc`].
+    #[must_use]
+    #[inline]
+    pub fn symbol_proc_body(&self) -> Option<Value> {
+        self.symbol_proc[0]
+    }
+
+    /// The core library's `Symbol#to_proc`: see [`Classes::set_symbol_proc`].
+    #[must_use]
+    #[inline]
+    pub fn symbol_to_proc(&self) -> Option<Value> {
+        self.symbol_proc[1]
     }
 
     /// [`Native::IsA`] or [`Native::InstanceOf`] when `body` is the one

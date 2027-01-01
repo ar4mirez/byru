@@ -18,8 +18,16 @@ w.write("z" * 10)
 w.close
 p reader.value
 
-r, w = IO.pipe
-p w.syswrite("x" * 1_000_000)
-reader = Thread.new { sleep 0.2; r.read(16384).bytesize }
-p w.syswrite("y" * 10)
-p reader.value
+# What a pipe holds is the system's to say: Linux makes them of a page or two
+# for a user who has many. So the reader goes by what the first write took,
+# and the second time round the pipe is one page (`F_SETPIPE_SZ`).
+[nil, 4096].each do |size|
+  r, w = IO.pipe
+  w.fcntl(1031, size) if size && RUBY_PLATFORM.include?("linux")
+  held = w.syswrite("x" * 1_000_000)
+  p held.between?(1, 999_999)
+  reader = Thread.new { sleep 0.2; [r.read(held / 4), r.read(held - held / 4 + 10)] }
+  p w.syswrite("y" * 10)
+  first, rest = reader.value
+  p first == "x" * (held / 4), rest == "x" * (held - held / 4) + "y" * 10
+end

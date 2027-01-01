@@ -1,0 +1,78 @@
+plain: [[:plain, 1], [:plain, 2]]
+read: [1, 2]
+defined: [[5, 1], [5, 2]]
+other: [[:plain, 1], [:plain, 2]]
+read_again: [1, 2]
+opt: [[1, [], 2, {}, nil], [1, [], 2, {}, nil]]
+given: [false, false]
+returns: [3, 3]
+object_id: true
+hidden: "NoMethodError: private method 'hidden' called for an instance of Foo"
+hidden called: "NoMethodError: private method 'hidden' called for an instance of Foo"
+guarded: "NoMethodError: protected method 'guarded' called for an instance of Foo"
+guarded called: "NoMethodError: protected method 'guarded' called for an instance of Foo"
+missing: "NoMethodError: undefined method 'missing' for an instance of Foo"
+missing called: "NoMethodError: undefined method 'missing' for an instance of Foo"
+two: "ArgumentError: wrong number of arguments (given 0, expected 2)"
+two called: "ArgumentError: wrong number of arguments (given 0, expected 2)"
+key: "ArgumentError: missing keyword: :k"
+key called: "ArgumentError: missing keyword: :k"
+writer: 4
+ghost: [[:boo, [], {}, nil], [:hey, [1], {a: 2}, 3]]
+half: [[[:yes, []]], "NoMethodError: undefined method 'no' for an instance of Half"]
+bare: [:bare]
+bare missing: "NoMethodError: undefined method 'nothing' for an instance of Bare"
+nil: ["", "true", "1.5", "a", "b", "1180591620717411303424"]
+mixed: [8, 1, 1, 2, 1, 2]
+classes: {1 => 3, 2 => 3, 3 => 3, 4 => 3, 5 => 3, 6 => 3, 7 => 3, 8 => 3, 9 => 3, 10 => 3}
+compiled classes: [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]]
+array: 3
+two: [3, [7, [], 2, {}, nil], "ArgumentError: wrong number of arguments (given 1, expected 2)"]
+three: [7, [8], 2, {}, nil]
+none: "ArgumentError: no receiver given"
+keyed: [1, [], 9, {}, nil]
+hash: [{k: 3}, [], 2, {}, nil]
+splat: [[1, [2], 2, {}, nil], [1, [], 5, {z: 6}, nil], "ArgumentError: no receiver given"]
+with index: "ArgumentError: wrong number of arguments (given 1, expected 0)"
+with index *: ["", "b"]
+inject: [6, 60, "ab", [1, 2]]
+hash methods: [[:a, :b], true, [[:a, 1], [:b, nil]], {2 => [[:a, 1], [:b, nil]]}, [:a, 1], {a: 1, b: nil}, nil, 4, {a: "1", b: ""}, {"a" => 1, "b" => nil}, [1]]
+hash two: {a: 1}
+enumerable: [["a", "bb"], {2 => ["bb", "cc"], 1 => ["a"]}, 1, [[1], [2]], [3], [3, 7], 1, 2]
+strings: ["aBc", [97, 45, 98], "X", "x"]
+lazy: [2, 4]
+match: ["abbc", "ArgumentError: wrong number of arguments (given 0"]
+throw: 6
+raise: "RuntimeError: no"
+break: [10, 10]
+frames: ["in 'Foo#raises'", "in 'Array#each'", "in 'block in <main>'"]
+caller: [["in 'Foo#callers'", "in 'Array#map'", "in 'block in <main>'"]]
+caller called: ["in 'Foo#callers'", "in 'block in <main>'", "in 'Object#t'"]
+name: [:named, :named]
+deep: "stack level too deep"
+error: [3, :zork, [4]]
+scope: [42, :scoped, true]
+calls: ["A", "A", "A", "A", "A", [1, [2], 3, {z: 4}, 5]]
+no receiver: ["ArgumentError: no receiver given", nil]
+shape: [-2, true, [[:req], [:rest]], [[:req], [:rest]], nil, "#<Proc:(&:upcase) (lambda)>", Proc, false]
+same: [true, true, true, true, false, true, false]
+key: 1
+made: [true, true, true]
+copies: [[false, true, true, "A", ["A"], true], [false, true, true, "A", ["A"], true]]
+subclass: [true, false, "A", -2]
+compose: [:A, "A", "A", 3]
+binding: "ArgumentError: Can't create Binding from C level Proc"
+instance_exec: ["A", "ArgumentError: no receiver given", 6, "B"]
+ivars: [1, [:@a]]
+frozen: [true, []]
+marshal: "TypeError: no _dump_data is defined for class Proc"
+shareable: false
+collected: true
+define_method: ["A", "ArgumentError: no receiver given", 3]
+threads: ["A", "B", [1325, 1326, 1327, 1328]]
+enumerator: [2, 3]
+nested: 2
+nested deep: 2
+trace: [[:call, :plain], [:return, :plain], [:call, :plain], [:return, :plain], [:call, :plain], [:return, :plain]]
+ractors: [[0, "undefined method 'only_here0' for an instance of Integer"], [1, "undefined method 'only_here1' for an instance of Integer"], [2, "undefined method 'only_here2' for an instance of Integer"], [3, "undefined method 'only_here3' for an instance of Integer"]]
+other: [[3, 6], [3], [2], "TypeError: no implicit conversion of Integer into Proc"]

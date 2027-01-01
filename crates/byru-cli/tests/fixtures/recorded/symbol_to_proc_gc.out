@@ -1,0 +1,10 @@
+map: ["mr0", "mr1", "mr2", "r0", "r1", "r2", ["gone", []], ["gone", []], ["gone", []]]
+natives: [["A", "B"], ["a", "b"], [[1], [2, 3]], ["1", "2"]]
+two: ["aaab", [["zz"], "k", nil], [1, 2]]
+keyed: [["xx"], "yy", nil]
+called: [[["qq"], "w", "bb"], "mr2", "sym"]
+new symbols: [[["fresh0", []]], [["fresh1", []]], [["fresh2", []]], [["fresh3", []]], [["fresh4", []]]]
+same: true
+error: [["raise", []], ["raise", []], ["raise", []]]
+no receiver: "no receiver given"
+iterators: [["a", "bb"], ["b"], "ab", ["a", "b"]]
