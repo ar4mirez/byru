@@ -484,17 +484,16 @@ const PRISM_DEPTH: usize = 10_000;
 /// opens with a bracket.
 fn parsing_stack(source: &[u8]) -> Option<usize> {
     /// Past this many brackets the ones that close are counted too.
-    const MANY: usize = 500_000;
+    const MANY: usize = PRISM_DEPTH;
+    /// As many brackets open at once as there is a stack for.
+    const MOST: usize = 1_000_000;
 
     let is_open = |b: u8| matches!(b, b'(' | b'[' | b'{');
     // In runs a byte can count, which the compiler turns into vectors: this
     // reads every source there is.
     let opened = |run: &[u8]| run.iter().map(|&b| u8::from(is_open(b))).sum::<u8>();
     let mut open: usize = source.chunks(255).map(|run| usize::from(opened(run))).sum();
-    if open > MANY {
-        // ponytail: brackets in strings and comments count here, so a file of
-        // that many levels of pattern with an odd one in each could still be
-        // too deep. The upgrade is a Prism that counts patterns.
+    if open > MOST {
         let (mut depth, mut deepest) = (0usize, 0usize);
         for &b in source {
             if is_open(b) {
@@ -504,12 +503,112 @@ fn parsing_stack(source: &[u8]) -> Option<usize> {
                 depth = depth.saturating_sub(1);
             }
         }
-        if deepest > 2 * MANY {
+        if deepest > MOST {
             return None;
         }
-        open = deepest.max(MANY);
+    }
+    if open > MANY {
+        open = open_at_once(source);
     }
     Some((source.len().min(PRISM_DEPTH) + open) * PRISM_LEVEL)
+}
+
+/// The bracket that closes `open`.
+fn closing(open: u8) -> u8 {
+    match open {
+        b'(' => b')',
+        b'[' => b']',
+        _ => b'}',
+    }
+}
+
+/// No fewer than the brackets Prism can have open at once in `source`, of
+/// those it does not count itself.
+///
+/// A bracket closes the last one open only when it must be code if that one
+/// is: between the two there is nothing but what is plainly code, and the
+/// strings and comments [`aside`] can read. Where there may be anything else,
+/// which could have the closing one inside a literal, those open so far are
+/// taken to stay open. So are those around a closing bracket that is not
+/// theirs, or a `->`, whose `do` body can have brackets Prism skips.
+///
+/// ponytail: a wide source with such a thing in each of its brackets, as
+/// `f(a / b)` has, counts one for each. The upgrade is a Prism that counts
+/// patterns.
+fn open_at_once(source: &[u8]) -> usize {
+    // What closes each open bracket, and how many of them stay open.
+    let (mut open, mut staying) = (Vec::new(), 0);
+    let mut deepest = 0;
+    // A heredoc may start at the end of this line.
+    let mut heredoc = false;
+    let (mut at, mut before) = (0, b'\n');
+    while let Some(&b) = source.get(at) {
+        at += 1;
+        match b {
+            b'(' | b'[' | b'{' => {
+                open.push(closing(b));
+                deepest = deepest.max(open.len());
+            }
+            // After a byte past ASCII it can be the second of a character, in
+            // an encoding such as Shift_JIS.
+            b')' | b']' | b'}'
+                if open.len() > staying && open.last() == Some(&b) && before.is_ascii() =>
+            {
+                open.pop();
+            }
+            b'"' | b'\'' | b'#' => {
+                let end = if b == b'#' { b'\n' } else { b };
+                match aside(&source[at..], end) {
+                    Some(length) if !heredoc => {
+                        at += length;
+                        deepest = deepest.max(open.len() + 1);
+                    }
+                    _ => staying = open.len(),
+                }
+            }
+            b'<' if before == b'<' => {
+                heredoc = true;
+                staying = open.len();
+            }
+            b'\n' if heredoc => {
+                heredoc = false;
+                staying = open.len();
+            }
+            b')' | b']' | b'}' | b'/' | b'%' | b'?' | b'`' | b'$' | b'\\' => staying = open.len(),
+            b'>' if before == b'-' => staying = open.len(),
+            b'=' if before == b'\n' => staying = open.len(),
+            _ => {}
+        }
+        before = source[at - 1];
+    }
+    deepest
+}
+
+/// How long a string or a comment is, to the `end` of it, when it leaves as
+/// many brackets open as there were even if it is code after all: every
+/// bracket it opens it closes, around plain words.
+fn aside(rest: &[u8], end: u8) -> Option<usize> {
+    /// Each quote may look this far, so that no source takes long.
+    const LONGEST: usize = 1024;
+
+    let mut closer = None;
+    let (mut before, mut escaped) = (0u8, false);
+    for (index, &b) in rest.iter().take(LONGEST).enumerate() {
+        if b == end && !escaped {
+            return closer.is_none().then_some(index + 1);
+        }
+        escaped = b == b'\\' && !escaped && end != b'\n';
+        match closer {
+            _ if escaped && !before.is_ascii() => return None,
+            None if matches!(b, b'(' | b'[' | b'{') => closer = Some(closing(b)),
+            None if b == b'<' && before == b'<' => return None,
+            Some(c) if b == c => closer = None,
+            Some(_) if !(b.is_ascii_alphanumeric() || b" ,.:;-_".contains(&b)) => return None,
+            _ => {}
+        }
+        before = b;
+    }
+    None
 }
 
 /// The most nodes there can be one inside another in Prism's tree of
@@ -535,13 +634,14 @@ fn parse_at(path: &str, source: &[u8], first_line: i64, scopes: &EvalScopes<'_>)
         return too_deep_to_read(path, source, first_line);
     };
     let result = stack::with(bytes, || ruby_prism::parse(source));
-    let (parsed, too_deep) = read(&result, path, source, first_line, scopes);
+    let parsed = read(&result, path, source, first_line, scopes);
     // Prism frees its tree one node inside another. How deep that is was
-    // counted on the way down it, unless that stopped short.
-    let nodes = if too_deep {
-        deepest_tree(source)
-    } else {
+    // counted on the way down it, unless that stopped short or left out what
+    // has no place in the tree, as it does after a syntax error.
+    let nodes = if parsed.is_ok() {
         parsed.program.depth as usize * NODES_A_LEVEL
+    } else {
+        deepest_tree(source)
     };
     let node_bytes = if cfg!(debug_assertions) { 2560 } else { 256 };
     stack::with(nodes * node_bytes, || drop(result));
@@ -565,14 +665,14 @@ fn too_deep_at(span: Span) -> Diagnostic {
     }
 }
 
-/// What Prism's `result` says, and whether it nests too deeply to lower.
+/// What Prism's `result` says.
 fn read(
     result: &ruby_prism::ParseResult<'_>,
     path: &str,
     source: &[u8],
     first_line: i64,
     scopes: &EvalScopes<'_>,
-) -> (Parsed, bool) {
+) -> Parsed {
     let to_diagnostic = |d: ruby_prism::Diagnostic<'_>| Diagnostic {
         span: lower::span_of(&d.location()),
         message: d.message().to_owned(),
@@ -617,9 +717,17 @@ fn read(
     }
 
     // These go down Prism's tree by its own `Visit`, which cannot ask for
-    // stack, so they wait until its depth is known.
+    // stack, so they wait until its depth is known. After an error, which
+    // only the scopes of an `eval` have it visited for, that is not counted.
     let visit_bytes = if cfg!(debug_assertions) { 4096 } else { 768 };
-    program.walk(NODES_A_LEVEL * visit_bytes, || {
+    let counted = errors.is_empty() && lowering_errors.is_empty();
+    let in_eval = scopes.yield_allowed || !scopes.forwarding.is_empty();
+    let nodes = if counted || too_deep || !in_eval {
+        program.depth as usize * NODES_A_LEVEL
+    } else {
+        deepest_tree(source)
+    };
+    stack::with(nodes * visit_bytes, || {
         if scopes.yield_allowed && errors.iter().any(|d| d.message == "Invalid yield") {
             let mut open = OpenYields::default();
             if !too_deep {
@@ -656,14 +764,11 @@ fn read(
     if too_deep {
         errors.push(too_deep_at(program.span));
     }
-    (
-        Parsed {
-            program,
-            errors,
-            warnings,
-        },
-        too_deep,
-    )
+    Parsed {
+        program,
+        errors,
+        warnings,
+    }
 }
 
 /// The file's source encoding from its magic comment, CRuby's rule: only the
@@ -751,4 +856,50 @@ pub fn is_verbose_warning(message: &str) -> bool {
         || message.starts_with("nested repeat operator ")
         || message.starts_with("regex literal in ");
     !default
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every bracket here is open at once, whatever hides the closing ones
+    /// from a count: fewer would be too little stack for Prism.
+    #[test]
+    fn a_hidden_closing_bracket_closes_nothing() {
+        for level in [
+            "[",
+            "[\")]\", ",
+            "[ # ]\n ",
+            "[/]/, ",
+            "[?], ",
+            "[%q(]), ",
+            "[<<A, [\n]\nA\n",
+            "[\"#{\"]\"}\", ",
+            "[a\u{95}], ",
+            "[\"\\\"]\", ",
+            "[\n=begin\n]\n=end\n",
+            "[{a: [1]}, ",
+        ] {
+            let source = format!("case 1; in {}", level.repeat(1000));
+            assert!(open_at_once(source.as_bytes()) >= 1000, "{level}");
+        }
+        // Prism skips each of these that close, inside the `do`.
+        let (open, close) = ("[".repeat(1000), "]".repeat(1000));
+        let source = format!("case 1; in {open}-> do\n{close}\ncase 1; in {open}");
+        assert_eq!(open_at_once(source.as_bytes()), 2000);
+    }
+
+    /// A wide source asks for no more stack than a narrow one.
+    #[test]
+    fn a_wide_source_asks_for_little_stack() {
+        for element in [
+            "[1, 2, {a: (3)}],\n",
+            "[\"a (b)\", 'c]', {\"k\" => \"it's\"}], # x)\n",
+            "%w[a b], [1, [2]],\n",
+        ] {
+            let source = format!("x = [{}]", element.repeat(150_000));
+            let bytes = parsing_stack(source.as_bytes()).expect("a stack");
+            assert!(bytes < 2 * PRISM_DEPTH * PRISM_LEVEL, "{element}: {bytes}");
+        }
+    }
 }

@@ -376,6 +376,8 @@ $dl = []; class DL27; def a = ($dl << :a; self); def b(*) = ($dl << :b; self); d
 $dl = []; class DL28; def a = ($dl << :a; self); def b(*) = ($dl << :b; self); def [](*) = ($dl << :[]; self); end; o = DL28.new; [defined?(!o.a.b), $dl]  #=> ["method", [:a, :b]]
 $dl = []; class DL30; def a = ($dl << :a; self); def b(*) = ($dl << :b; self); def [](*) = ($dl << :[]; self); end; o = DL30.new; [defined?(@dl.a.b), $dl]  #=> [nil, []]
 $dl = []; class DL31; def a = ($dl << :a; self); def b(*) = ($dl << :b; self); def [](*) = ($dl << :[]; self); end; o = DL31.new; [defined?(o&.a&.b), $dl]  #=> ["method", [:a]]
+$dl = []; class DL32; def to_s = ($dl << :a; "x"); end; o = DL32.new; [defined?("#{o}".to_s.size), $dl]  #=> ["method", [:a]]
+[defined?("a".freeze.size), "a".freeze.equal?("a".freeze)]  #=> ["method", true]
 
 # --------------------------------------------------- exceptions (#12)
 # A raise that nothing catches is a Rust-side test, not a table entry: the

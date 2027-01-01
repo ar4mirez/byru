@@ -31,6 +31,7 @@ case in Integer
 begin Integer
 ensure Integer
 rescue Integer
+rescues Integer
 a rescue Integer
 interpolation String
 command Integer
@@ -55,6 +56,7 @@ constant Array
 a {} SyntaxError: nesting too deep
 in [] SyntaxError: nesting too deep
 + SystemStackError: stack level too deep
+rescues SystemStackError: stack level too deep
 literal SyntaxError: parse depth limit over
 () true
 () RegexpError: parse depth limit over

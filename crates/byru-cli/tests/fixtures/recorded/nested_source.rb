@@ -45,6 +45,7 @@ def works(part) = {
   "begin" => around("begin\n", "1", "\nrescue\n2 end", 2000 / part),
   "ensure" => around("begin\n", "1", "\nensure 2 end", 2000 / part),
   "rescue" => "begin; 1\n" + "rescue A\n2\n" * (4250 / part) + "end",
+  "rescues" => around("begin; 1\n" + "rescue A\n" * 200, "1", "\nend", 40 / part),
   "a rescue" => "1" + " rescue 1" * (4250 / part),
   "interpolation" => around('"#{', "1", '}"', 1000 / part),
   "command" => around('1 || `#{', "1", "}`", 900 / part),
@@ -72,6 +73,7 @@ RAISES = {
   "a {}" => around("1.then { ", "1", " }", 2010),
   "in []" => "case 1; in " + around("[", "1", "]", 3400) + " then 1; else 2 end",
   "+" => "1" + "+1" * 210_000,
+  "rescues" => around("begin; 1\n" + "rescue A\n" * 1000, "2", "\nend", 220),
   "literal" => "/" + "(" * 5000 + ")" * 5000 + "/",
 }.freeze
 

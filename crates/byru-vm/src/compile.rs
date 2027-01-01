@@ -3947,7 +3947,8 @@ impl Compiler {
                 me.checked(before, undefined)?;
             }
             // A literal's call may not ask for it: `"a".freeze` is one object.
-            if matches!(before.kind, ExprKind::Str(_)) {
+            if matches!(&before.kind, ExprKind::Str(string) if flat_bytes(&string.parts).is_some())
+            {
                 me.emit(check);
                 undefined.bare.push(me.emit_jump(Insn::JumpUnless));
                 return me.expr(expr);

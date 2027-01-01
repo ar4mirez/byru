@@ -647,6 +647,13 @@ fn source_nested_too_deep_is_refused() {
         format!("1{}", " && 1".repeat(deep)),
         format!("case 1; in 1{} then 1 end", "|1".repeat(deep)),
         format!("proc {{ |{}, c| }}", around("(", "a, b", ")", deep)),
+        // Prism has each clause inside the one before, and so all of them.
+        around(
+            &format!("begin; 1\n{}", "rescue A\n".repeat(1000)),
+            "2",
+            "\nend",
+            deep / 1000,
+        ),
         // No stack is big enough for these, and Prism is not asked.
         "(".repeat(1_100_000),
     ] {
@@ -658,4 +665,7 @@ fn source_nested_too_deep_is_refused() {
         let parsed = parse(source.as_bytes());
         assert!(parsed.errors.is_empty() && !parsed.is_too_deep());
     }
+    // What a syntax error leaves out of the tree is still there to free.
+    let parsed = parse(format!("module f(1{}); end", ".a".repeat(200_000)).as_bytes());
+    assert!(parsed.syntax_errors().next().is_some());
 }
