@@ -377,6 +377,14 @@ $dl = []; class DL28; def a = ($dl << :a; self); def b(*) = ($dl << :b; self); d
 $dl = []; class DL30; def a = ($dl << :a; self); def b(*) = ($dl << :b; self); def [](*) = ($dl << :[]; self); end; o = DL30.new; [defined?(@dl.a.b), $dl]  #=> [nil, []]
 $dl = []; class DL31; def a = ($dl << :a; self); def b(*) = ($dl << :b; self); def [](*) = ($dl << :[]; self); end; o = DL31.new; [defined?(o&.a&.b), $dl]  #=> ["method", [:a]]
 $dl = []; class DL32; def to_s = ($dl << :a; "x"); end; o = DL32.new; [defined?("#{o}".to_s.size), $dl]  #=> ["method", [:a]]
+$dl = []; class DL33; C = self; B = 1; def a = ($dl << :a; self); def k = self.class; end; o = DL33.new; [defined?(o.a.k::C::B), $dl]  #=> ["constant", [:a, :a, :a]]
+$dl = []; class DL34; C = self; B = 1; def a = ($dl << :a; self); def k = self.class; end; o = DL34.new; [defined?(o.a.k::C.name), $dl]  #=> ["method", [:a, :a, :a]]
+$dl = []; class DL35; C = self; B = 1; def a = ($dl << :a; self); def k = self.class; end; o = DL35.new; [defined?(o.a.k::C::C.name.size), $dl]  #=> ["method", [:a, :a, :a, :a]]
+$dl = []; class DL36; C = self; B = 1; def a = ($dl << :a; self); def k = self.class; end; o = DL36.new; [defined?((o.a; DL36)::C::B), $dl]  #=> ["constant", [:a, :a]]
+$dl = []; class DL37; C = self; B = 1; def a = ($dl << :a; self); def k = self.class; end; o = DL37.new; [defined?(o.a.k::C::Nope::B), $dl]  #=> [nil, [:a, :a, :a]]
+$dl = []; class DL38; C = self; B = 1; def a = ($dl << :a; self); def k = self.class; end; o = DL38.new; [defined?(DL38::C::C::B), $dl]  #=> ["constant", []]
+$dl = []; class DL39; C = self; B = 1; def a = ($dl << :a; self); def k = self.class; end; o = DL39.new; [defined?(::DL39::C.name), $dl]  #=> ["method", []]
+$dl = []; class DL40; C = self; B = 1; def a = ($dl << :a; self); def k = self.class; end; o = DL40.new; [defined?(DL40::Nope::B), $dl]  #=> [nil, []]
 [defined?("a".freeze.size), "a".freeze.equal?("a".freeze)]  #=> ["method", true]
 
 # --------------------------------------------------- exceptions (#12)

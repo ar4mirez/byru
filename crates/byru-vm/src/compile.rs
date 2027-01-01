@@ -3913,68 +3913,77 @@ impl Compiler {
         })
     }
 
-    /// Check that `expr`, a receiver or the scope of a constant, is defined,
-    /// and leave its value on the stack.
+    /// Check that `expr`, a receiver, is defined, and leave its value on the
+    /// stack.
     ///
-    /// Each link of `a.b.c` is checked against the value of the one before it
-    /// and then called on that same value, so each runs once, as in CRuby,
+    /// Each call of `a.b.c` is checked against the value of the one before it
+    /// and then made on that same value, so each is made once, as in CRuby,
     /// however long the chain is.
     fn checked(&mut self, expr: &Expr, undefined: &mut Undefined) -> Emit {
         self.deeper(|me| {
-            let (before, check) = match &expr.kind {
-                ExprKind::Call(call) if call.block.is_none() && !call.flags.variable_call => {
-                    me.check_all(&call.args, undefined)?;
-                    let name = me.symbol(&call.name);
-                    match &call.receiver {
-                        Some(receiver) => (receiver, Insn::DefinedMethod(name)),
-                        None => {
-                            me.emit(Insn::DefinedSelfMethod(name));
-                            undefined.bare.push(me.emit_jump(Insn::JumpUnless));
-                            return me.expr(expr);
-                        }
-                    }
-                }
-                ExprKind::ConstPath(path) if path.name.is_some() && path.parent.is_some() => {
-                    let name = me.symbol(path.name.as_ref().expect("just seen"));
-                    let parent = path.parent.as_ref().expect("just seen");
-                    (parent, Insn::DefinedConst(name, ConstScope::Qualified))
-                }
-                _ => return me.checked_whole(expr, undefined),
+            let call = match &expr.kind {
+                ExprKind::Call(call) if call.block.is_none() && !call.flags.variable_call => call,
+                _ => return me.checked_scope(expr, undefined),
             };
-            if matches!(check, Insn::DefinedConst(..)) {
-                me.checked_scope(before, undefined)?;
-            } else {
-                me.checked(before, undefined)?;
-            }
+            me.check_all(&call.args, undefined)?;
+            let name = me.symbol(&call.name);
+            let Some(receiver) = &call.receiver else {
+                me.emit(Insn::DefinedSelfMethod(name));
+                undefined.bare.push(me.emit_jump(Insn::JumpUnless));
+                return me.expr(expr);
+            };
+            me.checked(receiver, undefined)?;
             // A literal's call may not ask for it: `"a".freeze` is one object.
-            if matches!(&before.kind, ExprKind::Str(string) if flat_bytes(&string.parts).is_some())
+            if matches!(&receiver.kind, ExprKind::Str(string) if flat_bytes(&string.parts).is_some())
             {
-                me.emit(check);
+                me.emit(Insn::DefinedMethod(name));
                 undefined.bare.push(me.emit_jump(Insn::JumpUnless));
                 return me.expr(expr);
             }
-            me.emit(Insn::Dup);
-            me.emit(check);
-            undefined.holding.push(me.emit_jump(Insn::JumpUnless));
-            me.given = Some(std::ptr::from_ref(before));
-            let compiled = me.expr(expr);
-            debug_assert!(
-                compiled.is_err() || me.given.is_none(),
-                "a call that did not compile its receiver"
-            );
-            me.given = None;
-            compiled
+            me.checked_link(receiver, Insn::DefinedMethod(name), expr, undefined)
         })
     }
 
-    /// [`Self::checked`] for what a constant is looked up in: another constant
-    /// is a link of the same chain, and anything else is asked about and then
-    /// run from its beginning, as in CRuby.
+    /// [`Self::checked`] for what a constant is looked up in.
+    ///
+    /// A path of constants is a chain too: looking one up again shows nowhere.
+    /// A path that starts at anything else, as `a.b::C::D` does, is asked about
+    /// and then run from its beginning at each of its constants, as in CRuby,
+    /// so what it starts at runs once more for each.
     fn checked_scope(&mut self, scope: &Expr, undefined: &mut Undefined) -> Emit {
-        match scope.kind {
-            ExprKind::ConstPath(_) => self.checked(scope, undefined),
-            _ => self.checked_whole(scope, undefined),
+        let Some((mut before, links)) = constant_path(scope) else {
+            return self.checked_whole(scope, undefined);
+        };
+        self.checked_whole(before, undefined)?;
+        for (link, name) in links.into_iter().rev() {
+            let name = self.symbol(name);
+            let check = Insn::DefinedConst(name, ConstScope::Qualified);
+            self.checked_link(before, check, link, undefined)?;
+            before = link;
         }
+        Ok(())
+    }
+
+    /// Replace the value of `before`, on the stack, by that of `expr`, which is
+    /// looked up on it, once `check` has found it there.
+    fn checked_link(
+        &mut self,
+        before: &Expr,
+        check: Insn,
+        expr: &Expr,
+        undefined: &mut Undefined,
+    ) -> Emit {
+        self.emit(Insn::Dup);
+        self.emit(check);
+        undefined.holding.push(self.emit_jump(Insn::JumpUnless));
+        self.given = Some(std::ptr::from_ref(before));
+        let compiled = self.expr(expr);
+        debug_assert!(
+            compiled.is_err() || self.given.is_none(),
+            "a link that did not compile what it is looked up on"
+        );
+        self.given = None;
+        compiled
     }
 
     fn checked_whole(&mut self, expr: &Expr, undefined: &mut Undefined) -> Emit {
@@ -6219,6 +6228,27 @@ fn destructure_names(multi: &MultiTarget, depth: u32, out: &mut Vec<Name>) {
     }
     for target in &multi.rights {
         walk(target, depth, out);
+    }
+}
+
+/// A path of constants that starts at one, `A::B::C` or `::A::B`: what it
+/// starts at, and each constant after that with its name, the last one first.
+fn constant_path(path: &Expr) -> Option<(&Expr, Vec<(&Expr, &str)>)> {
+    let mut links = Vec::new();
+    let mut at = path;
+    loop {
+        match &at.kind {
+            ExprKind::Var(VarRef::Const(_)) => return Some((at, links)),
+            ExprKind::ConstPath(path) => {
+                let name = path.name.as_ref()?;
+                let Some(parent) = &path.parent else {
+                    return Some((at, links));
+                };
+                links.push((at, name));
+                at = parent;
+            }
+            _ => return None,
+        }
     }
 }
 
