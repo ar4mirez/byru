@@ -93,6 +93,26 @@ fn a_range_of_integers_is_counted_under_gc_and_in_ractors() {
     }
 }
 
+/// `min`, `max` and `minmax` with a count, a block or a key: the answers, which
+/// of equal elements wins, every comparison in its order, and a program's own
+/// `<=>` on the core classes.
+#[test]
+fn an_extreme_is_found_in_one_walk() {
+    for name in ["extremes", "extremes_heard"] {
+        prints_what_ruby_does(name);
+        prints_what_ruby_does_compiled(name);
+    }
+}
+
+/// The same while every allocation collects, and in Ractors.
+#[test]
+fn an_extreme_is_found_under_gc_and_in_ractors() {
+    for name in ["extremes_gc", "extremes_ractor"] {
+        prints_what_ruby_does(name);
+        prints_what_ruby_does_compiled(name);
+    }
+}
+
 /// In a string `eval`, the names a block's parameter list declares are the
 /// block's own, and any other assignment is still the caller's variable.
 #[test]

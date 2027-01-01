@@ -149,10 +149,10 @@ module Comparable
   # "comparison of Float with nil failed", but "comparison of Float with Object
   # failed" — not `#<Object:0x...>`. Measured; it is `rb_cmperr`'s
   # `SPECIAL_CONST_P` test, and the same rule names the operand `Float()`
-  # refuses to convert.
+  # refuses to convert. An Integer past 62 bits is an object there.
   def __operand_name__(other)
     if nil.equal?(other) || true.equal?(other) || false.equal?(other) ||
-       Symbol === other || Integer === other || Float === other
+       Symbol === other || Float === other || (Integer === other && other.bit_length < 63)
       other.inspect
     else
       Kernel.__class_of__(other).to_s

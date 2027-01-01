@@ -550,6 +550,11 @@ module Enumerable
     keys = []
     items = []
     each { |*a| item = __pack__(a); keys.push(yield(item)); items.push(item) }
+    __sort_keyed__(keys, items)
+  end
+
+  # The items in the order of their keys, which are two Arrays side by side.
+  def __sort_keyed__(keys, items)
     # Keys that are all fixnums, or all plain Strings: a primitive orders the
     # items by them.
     plain = items.__sort_plain__(keys)
@@ -567,41 +572,52 @@ module Enumerable
     out
   end
 
-  # CRuby names nil, true, false and a number by what it is, and anything
-  # else by its class. Measured.
+  # `rb_cmpint`: the sign of what a `<=>` answered, which for anything but an
+  # Integer is asked `> 0` and then `< 0`. An answer of nil is the two not
+  # comparing.
+  def __compared__(cmp, a, b)
+    return cmp if Integer === cmp
+    __sort_failed__(a, b) if nil.equal?(cmp)
+    cmp > 0 ? 1 : (cmp < 0 ? -1 : 0)
+  end
+
+  # `rb_cmperr`, which is Comparable's: any Integer has it.
   def __sort_failed__(a, b)
-    shown = b.nil? || b == true || b == false || b.is_a?(Integer) || b.is_a?(Float) ? b.inspect : b.class.to_s
-    raise ArgumentError, "comparison of #{a.class} with #{shown} failed"
+    0.__cmp_failed__(b, a)
   end
 
   def __merge_sort__(list, comparator)
-    return list if list.size <= 1
-    middle = list.size / 2
+    size = list.size
+    return list if size <= 1
+    middle = size / 2
+    size = size - middle
     left = __merge_sort__(list.__take__(0, middle), comparator)
-    right = __merge_sort__(list.__take__(middle, list.size - middle), comparator)
+    right = __merge_sort__(list.__take__(middle, size), comparator)
     out = []
     i = 0
     j = 0
-    while i < left.size && j < right.size
-      a = left[i]
-      b = right[j]
+    a = left[0]
+    b = right[0]
+    while true
       cmp = comparator.nil? ? (a <=> b) : comparator.call(a, b)
-      if cmp.nil?
-        __sort_failed__(a, b)
-      end
+      cmp = __compared__(cmp, a, b) unless Integer === cmp
       if cmp <= 0
         out.push(a)
         i = i + 1
+        break if i == middle
+        a = left[i]
       else
         out.push(b)
         j = j + 1
+        break if j == size
+        b = right[j]
       end
     end
-    while i < left.size
+    while i < middle
       out.push(left[i])
       i = i + 1
     end
-    while j < right.size
+    while j < size
       out.push(right[j])
       j = j + 1
     end
@@ -616,18 +632,11 @@ module Enumerable
     __extreme__(count, block, 1)
   end
 
-  # `min` and `max` differ only in the sign they keep, and `min(n)`/`max(n)`
-  # only in which end of a sorted list they take.
+  # `min` and `max` differ only in the sign they keep.
   def __extreme__(count, block, want)
-    if count.size > 1
-      raise ArgumentError, "wrong number of arguments (given #{count.size}, expected 0..1)"
-    end
-    if count.size == 1 && !count[0].nil?
-      n = count[0]
-      raise ArgumentError, "negative size (#{n})" if n < 0
-      sorted = __merge_sort__(to_a, block)
-      sorted = sorted.reverse if want > 0
-      return sorted.__take__(0, n)
+    __extreme_arity__(count)
+    unless nil.equal?(count[0])
+      return __extremes__(__extreme_count__(count[0], 1), want, block, nil, :each)
     end
     best = nil
     seen = false
@@ -639,55 +648,242 @@ module Enumerable
         next
       end
       cmp = block.nil? ? (item <=> best) : block.call(item, best)
-      if cmp.nil?
-        raise ArgumentError, "comparison of #{item.class} with #{best.class} failed"
-      end
-      # Read as `rb_cmpint` reads it: an answer that is not an Integer is asked
-      # `> 0` and then `< 0`, whichever extreme is wanted.
-      cmp = cmp > 0 ? 1 : (cmp < 0 ? -1 : 0) unless cmp.is_a?(Integer)
-      best = item if (want > 0 && cmp > 0) || (want < 0 && cmp < 0)
+      cmp = __compared__(cmp, item, best) unless Integer === cmp
+      best = item if want > 0 ? cmp > 0 : cmp < 0
+      nil
     end
     best
   end
 
-  def min_by(*count)
-    return to_enum(:min_by) { __known_size__ } unless block_given?
-    __extreme_by__(count, -1) { |item| yield(item) }
+  def min_by(*count, &block)
+    __extreme_by__(:min_by, count, -1, &block)
   end
 
-  def max_by(*count)
-    return to_enum(:max_by) { __known_size__ } unless block_given?
-    __extreme_by__(count, 1) { |item| yield(item) }
+  def max_by(*count, &block)
+    __extreme_by__(:max_by, count, 1, &block)
   end
 
-  def __extreme_by__(count, want)
-    if count.size == 1 && !count[0].nil?
-      count[0] = __to_int__(count[0])
-      raise ArgumentError, "negative size (#{count[0]})" if count[0] < 0
+  # One walk, holding the best item so far and its key. The new key is asked
+  # `<=>` the held one, and a tie keeps the one held.
+  def __extreme_by__(name, count, want, &block)
+    __extreme_arity__(count)
+    return to_enum(name, *count) { __known_size__ } if block.nil?
+    unless nil.equal?(count[0])
+      return __extremes__(__extreme_count__(count[0], 2), want, nil, block, :each)
     end
-    keyed = []
-    each { |*a| item = __pack__(a); keyed.push([yield(item), item]) }
-    # Sorted descending for `max`, rather than ascending and reversed, so a
-    # tie keeps the order of `each`: the first such element wins. Measured.
-    sorted = __merge_sort__(keyed, proc { |x, y| want > 0 ? y[0] <=> x[0] : x[0] <=> y[0] })
-    if count.size == 1 && !count[0].nil?
-      out = []
-      sorted.__take__(0, count[0]).each { |pair| out.push(pair[1]) }
-      return out
+    best = best_key = nil
+    seen = false
+    each do |*a|
+      item = __pack__(a)
+      key = yield(item)
+      if seen
+        cmp = key <=> best_key
+        cmp = __compared__(cmp, key, best_key) unless Integer === cmp
+        next unless want > 0 ? cmp > 0 : cmp < 0
+      else
+        seen = true
+      end
+      best_key = key
+      best = item
+      nil
     end
-    return nil if sorted.empty?
-    sorted[0][1]
+    best
+  end
+
+  def __extreme_arity__(count)
+    return if count.size <= 1
+    raise ArgumentError, "wrong number of arguments (given #{count.size}, expected 0..1)"
+  end
+
+  # How many to keep, refused as `rb_nmin_run` refuses it: it makes room for
+  # four times as many, of `width` values each.
+  def __extreme_count__(count, width)
+    count = Array.__long__(count)
+    raise ArgumentError, "negative size (#{count})" if count < 0
+    if count > 288230376151711743 / width
+      raise ArgumentError, count > 2305843009213693951 / width ? "too big size" : "array size too big"
+    end
+    count
+  end
+
+  # CRuby's `rb_nmin_run`: the `count` least, in order, or the greatest when
+  # `want` is 1, in one walk by the method `walk`. `order` is a block that
+  # compares two items, `by` one that gives an item's key.
+  #
+  # Only what can still be in the answer is held. Each time there is four times
+  # `count` of it, `__keep_extremes__` drops all but `count`, and answers a key
+  # that a later one has to beat. Which of two equal keys is kept, and in which
+  # order, is up to the order of the comparisons, so that is CRuby's too.
+  def __extremes__(count, want, order, by, walk)
+    return [] if count == 0
+    keys = []
+    items = by.nil? ? keys : []
+    room = count * 4
+    limited = false
+    limit = nil
+    __send__(walk) do |*a|
+      item = __pack__(a)
+      key = by.nil? ? item : by.call(item)
+      if limited
+        cmp = order.nil? ? (key <=> limit) : order.call(key, limit)
+        cmp = __compared__(cmp, key, limit) unless Integer === cmp
+        next unless want > 0 ? cmp > 0 : cmp < 0
+      end
+      keys.push(key)
+      items.push(item) unless by.nil?
+      if keys.size == room
+        limit = __keep_extremes__(keys, items, count, want, order)
+        limited = true
+      end
+      nil
+    end
+    __sort_extremes__(keys, items, count, want, order)
+  end
+
+  # The answer, from all that is still held.
+  def __sort_extremes__(keys, items, count, want, order)
+    __keep_extremes__(keys, items, count, want, order) if keys.size > count
+    if !items.equal?(keys)
+      sorted = __sort_keyed__(keys, items)
+    elsif order.nil?
+      sorted = keys.__sort__
+    else
+      sorted = __merge_sort__(keys, order)
+    end
+    want > 0 ? sorted.__reverse__ : sorted
+  end
+
+  # `nmin_filter`: a quickselect that leaves the `count` best of `keys`, and
+  # the `items` beside them, in no order. Answers the last pivot. `items` is
+  # `keys` itself when an item is its own key.
+  def __keep_extremes__(keys, items, count, want, order)
+    keyed = !items.equal?(keys)
+    left = 0
+    right = keys.size - 1
+    while true
+      middle = left + (right - left) / 2
+      __swap__(keys, middle, right)
+      __swap__(items, middle, right) if keyed
+      pivot = keys[right]
+      # Keys equal to the pivot are gathered at the right end: after `last`.
+      last = right - 1
+      store = i = left
+      while i <= last
+        key = keys[i]
+        cmp = order.nil? ? (key <=> pivot) : order.call(key, pivot)
+        cmp = __compared__(cmp, key, pivot) unless Integer === cmp
+        if cmp == 0
+          keys[i] = keys[last]
+          keys[last] = key
+          __swap__(items, i, last) if keyed
+          last = last - 1
+          next
+        end
+        if want > 0 ? cmp > 0 : cmp < 0
+          if i != store
+            keys[i] = keys[store]
+            keys[store] = key
+            __swap__(items, i, store) if keyed
+          end
+          store = store + 1
+        end
+        i = i + 1
+      end
+      # And then moved to where the pivot belongs.
+      i = right
+      j = store
+      while i > j && i > last
+        __swap__(keys, j, i)
+        __swap__(items, j, i) if keyed
+        i = i - 1
+        j = j + 1
+      end
+      past = store + right - last
+      break if store <= count && count <= past
+      if count < store
+        right = store - 1
+      else
+        left = past
+      end
+    end
+    limit = keys[store]
+    extra = keys.size - count
+    keys.pop(extra)
+    items.pop(extra) if keyed
+    limit
+  end
+
+  def __swap__(list, i, j)
+    item = list[i]
+    list[i] = list[j]
+    list[j] = item
   end
 
   def minmax(&block)
+    return __minmax__(nil, block) unless block.nil?
     items = []
     each { |*a| items.push(__pack__(a)) }
-    [items.min(&block), items.max(&block)]
+    [items.min, items.max]
   end
 
   def minmax_by(&block)
     return to_enum(:minmax_by) { __known_size__ } if block.nil?
-    [min_by { |item| block.call(item) }, max_by { |item| block.call(item) }]
+    __minmax__(block, nil)
+  end
+
+  # CRuby's `minmax_i`: the items are taken two at a time and compared with
+  # each other first, so that only the lesser is compared with the least so far
+  # and only the greater with the greatest. `order` and `by` are as in
+  # `__extremes__`.
+  def __minmax__(by, order)
+    min = min_key = max = max_key = nil
+    first = first_key = nil
+    seen = paired = false
+    update = proc do |low_key, low, high_key, high|
+      if seen
+        cmp = order.nil? ? (low_key <=> min_key) : order.call(low_key, min_key)
+        cmp = __compared__(cmp, low_key, min_key) unless Integer === cmp
+        if cmp < 0
+          min_key = low_key
+          min = low
+        end
+        cmp = order.nil? ? (high_key <=> max_key) : order.call(high_key, max_key)
+        cmp = __compared__(cmp, high_key, max_key) unless Integer === cmp
+        if cmp > 0
+          max_key = high_key
+          max = high
+        end
+      else
+        seen = true
+        min_key = low_key
+        min = low
+        max_key = high_key
+        max = high
+      end
+    end
+    each do |*a|
+      item = __pack__(a)
+      key = by.nil? ? item : by.call(item)
+      unless paired
+        paired = true
+        first_key = key
+        first = item
+        next
+      end
+      paired = false
+      cmp = order.nil? ? (first_key <=> key) : order.call(first_key, key)
+      cmp = __compared__(cmp, first_key, key) unless Integer === cmp
+      if cmp < 0
+        update.call(first_key, first, key, item)
+      elsif cmp > 0
+        update.call(key, item, first_key, first)
+      else
+        update.call(first_key, first, first_key, first)
+      end
+      nil
+    end
+    update.call(first_key, first, first_key, first) if paired
+    [min, max]
   end
 
   # --- slicing --------------------------------------------------------------
