@@ -213,6 +213,20 @@ pub enum Native {
     ArrayMin,
     /// `Array#max`, as [`Native::ArrayMin`]; `Array#__max_slow__`'s otherwise.
     ArrayMax,
+    /// `Array#sum` of Integers and Floats with no block, which `fold.rs` adds
+    /// up; `Array#__sum_slow__`'s otherwise, in Ruby.
+    ArraySum,
+    /// `__sum_add__(value)` on the four values Ruby keeps a sum in: `value`
+    /// added, or false where it is no Integer or Float, or comes after what
+    /// only Ruby can add.
+    SumAdd,
+    /// `__sum_run__(array, at)` on the same: the elements added for as far as
+    /// `fold.rs` can, and the index of the first that is left.
+    SumRun,
+    /// `Enumerable#inject` and `#reduce`: of an Array and an operator's name,
+    /// folded by `fold.rs` for as far as it can and then by
+    /// `Array#__fold_rest__`; `Enumerable#__inject_slow__`'s otherwise.
+    Inject,
     /// `Kernel#__chilled__(object)`: whether `object` is a chilled String
     /// (#263), which `+@` copies though `frozen?` is false — nil, `:literal`,
     /// or `:symbol` for one `Symbol#to_s` made.

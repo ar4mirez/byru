@@ -1,0 +1,644 @@
+[Coin(1), Coin(2), 3]
+  Coin(1) coerce 0
+  Coin(0) + Coin(1)
+  Coin(1) + Coin(2)
+  Coin(3) + 3
+sum: Coin(6)
+  Coin(10) + Coin(1)
+  Coin(11) + Coin(2)
+  Coin(13) + 3
+sum(Coin): Coin(16)
+  Coin(1) coerce 0.5
+  Coin(0.5) + Coin(1)
+  Coin(1.5) + Coin(2)
+  Coin(3.5) + 3
+sum(0.5): Coin(6.5)
+  given Coin(1)
+  Coin(1) coerce 0
+  Coin(0) + Coin(1)
+  given Coin(2)
+  Coin(1) + Coin(2)
+  given 3
+  Coin(3) + 3
+sum {}: Coin(6)
+  Coin(1) coerce 0
+  Coin(0) + Coin(1)
+  Coin(1) + Coin(2)
+  Coin(3) + 3
+each_entry.sum: Coin(6)
+  given Coin(1)
+  Coin(1) coerce 0
+  Coin(0) + Coin(1)
+  given Coin(2)
+  Coin(1) + Coin(2)
+  given 3
+  Coin(3) + 3
+each_entry.sum {}: Coin(6)
+  Coin(1) + Coin(2)
+  Coin(3) + 3
+inject(:+): Coin(6)
+  Coin(10) + Coin(1)
+  Coin(11) + Coin(2)
+  Coin(13) + 3
+reduce(Coin, :+): Coin(16)
+[1, 2, Coin(3), 4]
+  Coin(3) coerce 3
+  Coin(3) + Coin(3)
+  Coin(6) + 4
+sum: Coin(10)
+  Coin(10) + 1
+  Coin(11) + 2
+  Coin(13) + Coin(3)
+  Coin(16) + 4
+sum(Coin): Coin(20)
+  Coin(3) coerce 3.5
+  Coin(3.5) + Coin(3)
+  Coin(6.5) + 4
+sum(0.5): Coin(10.5)
+  given 1
+  given 2
+  given Coin(3)
+  Coin(3) coerce 3
+  Coin(3) + Coin(3)
+  given 4
+  Coin(6) + 4
+sum {}: Coin(10)
+  Coin(3) coerce 3
+  Coin(3) + Coin(3)
+  Coin(6) + 4
+each_entry.sum: Coin(10)
+  given 1
+  given 2
+  given Coin(3)
+  Coin(3) coerce 3
+  Coin(3) + Coin(3)
+  given 4
+  Coin(6) + 4
+each_entry.sum {}: Coin(10)
+  Coin(3) coerce 3
+  Coin(3) + Coin(3)
+  Coin(6) + 4
+inject(:+): Coin(10)
+  Coin(10) + 1
+  Coin(11) + 2
+  Coin(13) + Coin(3)
+  Coin(16) + 4
+reduce(Coin, :+): Coin(20)
+[0.5, 0.25, Coin(3), 4]
+  Coin(3) coerce 0.75
+  Coin(0.75) + Coin(3)
+  Coin(3.75) + 4
+sum: Coin(7.75)
+  Coin(10) + 0.5
+  Coin(10.5) + 0.25
+  Coin(10.75) + Coin(3)
+  Coin(13.75) + 4
+sum(Coin): Coin(17.75)
+  Coin(3) coerce 1.25
+  Coin(1.25) + Coin(3)
+  Coin(4.25) + 4
+sum(0.5): Coin(8.25)
+  given 0.5
+  given 0.25
+  given Coin(3)
+  Coin(3) coerce 0.75
+  Coin(0.75) + Coin(3)
+  given 4
+  Coin(3.75) + 4
+sum {}: Coin(7.75)
+  Coin(3) coerce 0.75
+  Coin(0.75) + Coin(3)
+  Coin(3.75) + 4
+each_entry.sum: Coin(7.75)
+  given 0.5
+  given 0.25
+  given Coin(3)
+  Coin(3) coerce 0.75
+  Coin(0.75) + Coin(3)
+  given 4
+  Coin(3.75) + 4
+each_entry.sum {}: Coin(7.75)
+  Coin(3) coerce 0.75
+  Coin(0.75) + Coin(3)
+  Coin(3.75) + 4
+inject(:+): Coin(7.75)
+  Coin(10) + 0.5
+  Coin(10.5) + 0.25
+  Coin(10.75) + Coin(3)
+  Coin(13.75) + 4
+reduce(Coin, :+): Coin(17.75)
+[1, Turn, 1, 2]
+  Turn coerce 1
+  Turn + 1
+sum: 10
+  Coin(10) + 1
+  Coin(11) + Turn
+  Turn coerce 11
+  Turn + 11
+  Coin(7) + 1
+  Coin(8) + 2
+sum(Coin): Coin(10)
+  Turn coerce 1.5
+  Turn + 1.5
+sum(0.5): 10
+  given 1
+  given Turn
+  Turn coerce 1
+  Turn + 1
+  given 1
+  given 2
+sum {}: 10
+  Turn coerce 1
+  Turn + 1
+each_entry.sum: 10
+  given 1
+  given Turn
+  Turn coerce 1
+  Turn + 1
+  given 1
+  given 2
+each_entry.sum {}: 10
+  Turn coerce 1
+  Turn + 1
+inject(:+): 10
+  Coin(10) + 1
+  Coin(11) + Turn
+  Turn coerce 11
+  Turn + 11
+  Coin(7) + 1
+  Coin(8) + 2
+reduce(Coin, :+): Coin(10)
+[1, Turn, 0.2, 0.3]
+  Turn coerce 1
+  Turn + 1
+sum: 0.6000000000000001
+  Coin(10) + 1
+  Coin(11) + Turn
+  Turn coerce 11
+  Turn + 11
+  Coin(0.1) + 0.2
+  Coin(0.30000000000000004) + 0.3
+sum(Coin): Coin(0.6000000000000001)
+  Turn coerce 1.5
+  Turn + 1.5
+sum(0.5): 0.6000000000000001
+  given 1
+  given Turn
+  Turn coerce 1
+  Turn + 1
+  given 0.2
+  given 0.3
+sum {}: 0.6000000000000001
+  Turn coerce 1
+  Turn + 1
+each_entry.sum: 0.6
+  given 1
+  given Turn
+  Turn coerce 1
+  Turn + 1
+  given 0.2
+  given 0.3
+each_entry.sum {}: 0.6
+  Turn coerce 1
+  Turn + 1
+inject(:+): 0.6000000000000001
+  Coin(10) + 1
+  Coin(11) + Turn
+  Turn coerce 11
+  Turn + 11
+  Coin(0.1) + 0.2
+  Coin(0.30000000000000004) + 0.3
+reduce(Coin, :+): Coin(0.6000000000000001)
+[0.1, Turn, 0.2, 0.3, 1]
+  Turn coerce 0.1
+  Turn + 0.1
+sum: 1.6
+  Coin(10) + 0.1
+  Coin(10.1) + Turn
+  Turn coerce 10.1
+  Turn + 10.1
+  Coin(0.1) + 0.2
+  Coin(0.30000000000000004) + 0.3
+  Coin(0.6000000000000001) + 1
+sum(Coin): Coin(1.6)
+  Turn coerce 0.6
+  Turn + 0.6
+sum(0.5): 1.6
+  given 0.1
+  given Turn
+  Turn coerce 0.1
+  Turn + 0.1
+  given 0.2
+  given 0.3
+  given 1
+sum {}: 1.6
+  Turn coerce 0.1
+  Turn + 0.1
+each_entry.sum: 1.6
+  given 0.1
+  given Turn
+  Turn coerce 0.1
+  Turn + 0.1
+  given 0.2
+  given 0.3
+  given 1
+each_entry.sum {}: 1.6
+  Turn coerce 0.1
+  Turn + 0.1
+inject(:+): 1.6
+  Coin(10) + 0.1
+  Coin(10.1) + Turn
+  Turn coerce 10.1
+  Turn + 10.1
+  Coin(0.1) + 0.2
+  Coin(0.30000000000000004) + 0.3
+  Coin(0.6000000000000001) + 1
+reduce(Coin, :+): Coin(1.6)
+[Turn, (1/2), 0.25]
+  Turn coerce 0
+  Turn + 0
+sum: 3.75
+  Coin(10) + Turn
+  Turn coerce 10
+  Turn + 10
+  Coin(3) + (1/2)
+  Coin(7/2) + 0.25
+sum(Coin): Coin(3.75)
+  Turn coerce 0.5
+  Turn + 0.5
+sum(0.5): 3.75
+  given Turn
+  Turn coerce 0
+  Turn + 0
+  given (1/2)
+  given 0.25
+sum {}: 3.75
+  Turn coerce 0
+  Turn + 0
+each_entry.sum: 3.75
+  given Turn
+  Turn coerce 0
+  Turn + 0
+  given (1/2)
+  given 0.25
+each_entry.sum {}: 3.75
+  Turn + (1/2)
+inject(:+): 3.25
+  Coin(10) + Turn
+  Turn coerce 10
+  Turn + 10
+  Coin(3) + (1/2)
+  Coin(7/2) + 0.25
+reduce(Coin, :+): Coin(3.75)
+a block that fails, leaves or answers what cannot be added
+raises: RuntimeError: two
+breaks: :out
+nil: TypeError: nil can't be coerced into Integer
+String: TypeError: String can't be coerced into Integer
+[1, 2, 1, 2, 1, 2, 1, 2]
+raises: RuntimeError: two
+breaks: :out
+nil: TypeError: nil can't be coerced into Integer
+String: TypeError: String can't be coerced into Integer
+[1, 2, 1, 2, 1, 2, 1, 2]
+raises: RuntimeError: two
+breaks: :out
+nil: TypeError: nil can't be coerced into Float
+String: TypeError: String can't be coerced into Float
+[0.5, 2, 0.5, 2, 0.5, 2, 0.5, 2]
+raises: RuntimeError: two
+breaks: :out
+nil: TypeError: nil can't be coerced into Float
+String: TypeError: String can't be coerced into Float
+[0.5, 2, 0.5, 2, 0.5, 2, 0.5, 2]
+no method is asked of the block's value: TypeError: String can't be coerced into Integer
+a symbol's block: 3.5
+an Array that changes
+grows: 40
+shrinks: 3
+sum: Shrinking(4)
+inject: Shrinking(3)
+names
+method_missing: [:blend, [2]]
+method_missing by a String: [:"blend by name", [2]]
+:add: NoMethodError: private method 'add' called for an instance of Reserved
+"add": NoMethodError: private method 'add' called for an instance of Reserved
+:+: NoMethodError: private method '+' called for an instance of Reserved
+:join: NoMethodError: protected method 'join' called for an instance of Reserved
+:nothing: NoMethodError: undefined method 'nothing' for an instance of Reserved
+"never named before": NoMethodError: undefined method 'never named before' for an instance of Reserved
+sum: TypeError: no implicit conversion of Integer into Array
+:add: NoMethodError: private method 'add' called for an instance of Reserved
+"add": NoMethodError: private method 'add' called for an instance of Reserved
+:+: NoMethodError: private method '+' called for an instance of Reserved
+:join: NoMethodError: protected method 'join' called for an instance of Reserved
+:nothing: NoMethodError: undefined method 'nothing' for an instance of Reserved
+"never named before": NoMethodError: undefined method 'never named before' for an instance of Reserved
+sum: TypeError: no implicit conversion of Integer into Array
+BasicObject: 5
+send is not asked: 6
+arguments
+nil: TypeError: nil is not a symbol nor a string
+1: TypeError: 1 is not a symbol nor a string
+2, nil: TypeError: nil is not a symbol nor a string
+to_str: nil
+2, to_str: 2
+none: ArgumentError: wrong number of arguments (given 0, expected 1..2)
+three: ArgumentError: wrong number of arguments (given 3, expected 1..2)
+three and a block: ArgumentError: wrong number of arguments (given 3, expected 0..2)
+two and a block: 3
+one and a block: 3
+a block: nil
+sum of two: ArgumentError: wrong number of arguments (given 2, expected 0..1)
+sum of a Hash: {a: 1}
+sum of a Hash {}: {a: 1}
+sum of two and a block: ArgumentError: wrong number of arguments (given 2, expected 0..1)
+nil: TypeError: nil is not a symbol nor a string
+1: TypeError: 1 is not a symbol nor a string
+2, nil: TypeError: nil is not a symbol nor a string
+to_str: nil
+2, to_str: 2
+none: ArgumentError: wrong number of arguments (given 0, expected 1..2)
+three: ArgumentError: wrong number of arguments (given 3, expected 1..2)
+three and a block: ArgumentError: wrong number of arguments (given 3, expected 0..2)
+two and a block: 3
+one and a block: 3
+a block: nil
+sum of two: ArgumentError: wrong number of arguments (given 2, expected 0..1)
+sum of a Hash: {a: 1}
+sum of a Hash {}: {a: 1}
+sum of two and a block: ArgumentError: wrong number of arguments (given 2, expected 0..1)
+nil: TypeError: nil is not a symbol nor a string
+1: TypeError: 1 is not a symbol nor a string
+2, nil: TypeError: nil is not a symbol nor a string
+to_str: 1
+2, to_str: 3
+none: ArgumentError: wrong number of arguments (given 0, expected 1..2)
+three: ArgumentError: wrong number of arguments (given 3, expected 1..2)
+three and a block: ArgumentError: wrong number of arguments (given 3, expected 0..2)
+two and a block: 4
+one and a block: [3, 1]
+a block: 1
+sum of two: ArgumentError: wrong number of arguments (given 2, expected 0..1)
+sum of a Hash: NoMethodError: undefined method '+' for an instance of Hash
+sum of a Hash {}: NoMethodError: undefined method '+' for an instance of Hash
+sum of two and a block: ArgumentError: wrong number of arguments (given 2, expected 0..1)
+nil: TypeError: nil is not a symbol nor a string
+1: TypeError: 1 is not a symbol nor a string
+2, nil: TypeError: nil is not a symbol nor a string
+to_str: 1
+2, to_str: 3
+none: ArgumentError: wrong number of arguments (given 0, expected 1..2)
+three: ArgumentError: wrong number of arguments (given 3, expected 1..2)
+three and a block: ArgumentError: wrong number of arguments (given 3, expected 0..2)
+two and a block: 4
+one and a block: [3, 1]
+a block: 1
+sum of two: ArgumentError: wrong number of arguments (given 2, expected 0..1)
+sum of a Hash: NoMethodError: undefined method '+' for an instance of Hash
+sum of a Hash {}: NoMethodError: undefined method '+' for an instance of Hash
+sum of two and a block: ArgumentError: wrong number of arguments (given 2, expected 0..1)
+nil: TypeError: nil is not a symbol nor a string
+1: TypeError: 1 is not a symbol nor a string
+2, nil: TypeError: nil is not a symbol nor a string
+to_str: 3
+2, to_str: 5
+none: ArgumentError: wrong number of arguments (given 0, expected 1..2)
+three: ArgumentError: wrong number of arguments (given 3, expected 1..2)
+three and a block: ArgumentError: wrong number of arguments (given 3, expected 0..2)
+two and a block: 6
+one and a block: [[3, 1], 2]
+a block: [1, 2]
+sum of two: ArgumentError: wrong number of arguments (given 2, expected 0..1)
+sum of a Hash: NoMethodError: undefined method '+' for an instance of Hash
+sum of a Hash {}: NoMethodError: undefined method '+' for an instance of Hash
+sum of two and a block: ArgumentError: wrong number of arguments (given 2, expected 0..1)
+nil: TypeError: nil is not a symbol nor a string
+1: TypeError: 1 is not a symbol nor a string
+2, nil: TypeError: nil is not a symbol nor a string
+to_str: 3
+2, to_str: 5
+none: ArgumentError: wrong number of arguments (given 0, expected 1..2)
+three: ArgumentError: wrong number of arguments (given 3, expected 1..2)
+three and a block: ArgumentError: wrong number of arguments (given 3, expected 0..2)
+two and a block: 6
+one and a block: [[3, 1], 2]
+a block: [1, 2]
+sum of two: ArgumentError: wrong number of arguments (given 2, expected 0..1)
+sum of a Hash: NoMethodError: undefined method '+' for an instance of Hash
+sum of a Hash {}: NoMethodError: undefined method '+' for an instance of Hash
+sum of two and a block: ArgumentError: wrong number of arguments (given 2, expected 0..1)
+number_sums_heard.rb:136: warning: given block not used
+warned: 6
+number_sums_heard.rb:136: warning: given block not used
+warned: 6
+[:sum, Array, -1, [[:rest]]]
+[:inject, Enumerable, -1, [[:rest]]]
+[:reduce, Enumerable, -1, [[:rest]]]
+an each of one's own
+sum: 3
+inject(:+): 30
+reduce(1, :+): 31
+inject {}: 200
+sum: 3
+inject(:+): 3
+reduce(1, :+): 4
+inject {}: 2
+sum: 3
+inject(:+): 7
+reduce(1, :+): 8
+inject {}: 7
+what a backtrace calls them
+Array#inject
+  [:+]: TypeError ["Enumerable#inject"]
+  ["+"]: TypeError ["Enumerable#inject"]
+  [1, :+]: TypeError ["Enumerable#inject"]
+  [1, "+"]: TypeError ["Enumerable#inject"]
+  [1, :nothing]: NoMethodError ["Enumerable#inject"]
+  []: ArgumentError ["Enumerable#inject"]
+  [3]: TypeError ["Enumerable#inject"]
+  [1, 2, 3]: ArgumentError ["Enumerable#inject"]
+  {}: ["Enumerable#inject"]
+  caller: ["Enumerable#inject"]
+  caller: ["Enumerable#inject"]
+Array#reduce
+  [:+]: TypeError ["Enumerable#reduce"]
+  ["+"]: TypeError ["Enumerable#reduce"]
+  [1, :+]: TypeError ["Enumerable#reduce"]
+  [1, "+"]: TypeError ["Enumerable#reduce"]
+  [1, :nothing]: NoMethodError ["Enumerable#reduce"]
+  []: ArgumentError ["Enumerable#reduce"]
+  [3]: TypeError ["Enumerable#reduce"]
+  [1, 2, 3]: ArgumentError ["Enumerable#reduce"]
+  {}: ["Enumerable#reduce"]
+  caller: ["Enumerable#reduce"]
+  caller: ["Enumerable#reduce"]
+Array#folded
+  [:+]: TypeError ["Enumerable#inject"]
+  ["+"]: TypeError ["Enumerable#inject"]
+  [1, :+]: TypeError ["Enumerable#inject"]
+  [1, "+"]: TypeError ["Enumerable#inject"]
+  [1, :nothing]: NoMethodError ["Enumerable#inject"]
+  []: ArgumentError ["Enumerable#inject"]
+  [3]: TypeError ["Enumerable#inject"]
+  [1, 2, 3]: ArgumentError ["Enumerable#inject"]
+  {}: ["Enumerable#inject"]
+  caller: ["Enumerable#inject"]
+  caller: ["Enumerable#inject"]
+Array#reduced
+  [:+]: TypeError ["Enumerable#reduce"]
+  ["+"]: TypeError ["Enumerable#reduce"]
+  [1, :+]: TypeError ["Enumerable#reduce"]
+  [1, "+"]: TypeError ["Enumerable#reduce"]
+  [1, :nothing]: NoMethodError ["Enumerable#reduce"]
+  []: ArgumentError ["Enumerable#reduce"]
+  [3]: TypeError ["Enumerable#reduce"]
+  [1, 2, 3]: ArgumentError ["Enumerable#reduce"]
+  {}: ["Enumerable#reduce"]
+  caller: ["Enumerable#reduce"]
+  caller: ["Enumerable#reduce"]
+Listed#inject
+  [:+]: TypeError ["Enumerable#inject"]
+  ["+"]: TypeError ["Enumerable#inject"]
+  [1, :+]: TypeError ["Enumerable#inject"]
+  [1, "+"]: TypeError ["Enumerable#inject"]
+  [1, :nothing]: NoMethodError ["Enumerable#inject"]
+  []: ArgumentError ["Enumerable#inject"]
+  [3]: TypeError ["Enumerable#inject"]
+  [1, 2, 3]: ArgumentError ["Enumerable#inject"]
+  {}: ["Enumerable#inject"]
+  caller: ["Enumerable#inject"]
+  caller: ["Enumerable#inject"]
+Listed#reduce
+  [:+]: TypeError ["Enumerable#reduce"]
+  ["+"]: TypeError ["Enumerable#reduce"]
+  [1, :+]: TypeError ["Enumerable#reduce"]
+  [1, "+"]: TypeError ["Enumerable#reduce"]
+  [1, :nothing]: NoMethodError ["Enumerable#reduce"]
+  []: ArgumentError ["Enumerable#reduce"]
+  [3]: TypeError ["Enumerable#reduce"]
+  [1, 2, 3]: ArgumentError ["Enumerable#reduce"]
+  {}: ["Enumerable#reduce"]
+  caller: ["Enumerable#reduce"]
+  caller: ["Enumerable#reduce"]
+Listed#folded
+  [:+]: TypeError ["Enumerable#inject"]
+  ["+"]: TypeError ["Enumerable#inject"]
+  [1, :+]: TypeError ["Enumerable#inject"]
+  [1, "+"]: TypeError ["Enumerable#inject"]
+  [1, :nothing]: NoMethodError ["Enumerable#inject"]
+  []: ArgumentError ["Enumerable#inject"]
+  [3]: TypeError ["Enumerable#inject"]
+  [1, 2, 3]: ArgumentError ["Enumerable#inject"]
+  {}: ["Enumerable#inject"]
+  caller: ["Enumerable#inject"]
+  caller: ["Enumerable#inject"]
+Listed#reduced
+  [:+]: TypeError ["Enumerable#reduce"]
+  ["+"]: TypeError ["Enumerable#reduce"]
+  [1, :+]: TypeError ["Enumerable#reduce"]
+  [1, "+"]: TypeError ["Enumerable#reduce"]
+  [1, :nothing]: NoMethodError ["Enumerable#reduce"]
+  []: ArgumentError ["Enumerable#reduce"]
+  [3]: TypeError ["Enumerable#reduce"]
+  [1, 2, 3]: ArgumentError ["Enumerable#reduce"]
+  {}: ["Enumerable#reduce"]
+  caller: ["Enumerable#reduce"]
+  caller: ["Enumerable#reduce"]
+Enumerator#inject
+  [:+]: TypeError ["Enumerable#inject"]
+  ["+"]: TypeError ["Enumerable#inject"]
+  [1, :+]: TypeError ["Enumerable#inject"]
+  [1, "+"]: TypeError ["Enumerable#inject"]
+  [1, :nothing]: NoMethodError ["Enumerable#inject"]
+  []: ArgumentError ["Enumerable#inject"]
+  [3]: TypeError ["Enumerable#inject"]
+  [1, 2, 3]: ArgumentError ["Enumerable#inject"]
+  {}: ["Enumerable#inject"]
+  caller: ["Enumerable#inject"]
+  caller: ["Enumerable#inject"]
+Enumerator#reduce
+  [:+]: TypeError ["Enumerable#reduce"]
+  ["+"]: TypeError ["Enumerable#reduce"]
+  [1, :+]: TypeError ["Enumerable#reduce"]
+  [1, "+"]: TypeError ["Enumerable#reduce"]
+  [1, :nothing]: NoMethodError ["Enumerable#reduce"]
+  []: ArgumentError ["Enumerable#reduce"]
+  [3]: TypeError ["Enumerable#reduce"]
+  [1, 2, 3]: ArgumentError ["Enumerable#reduce"]
+  {}: ["Enumerable#reduce"]
+  caller: ["Enumerable#reduce"]
+  caller: ["Enumerable#reduce"]
+Enumerator#folded
+  [:+]: TypeError ["Enumerable#inject"]
+  ["+"]: TypeError ["Enumerable#inject"]
+  [1, :+]: TypeError ["Enumerable#inject"]
+  [1, "+"]: TypeError ["Enumerable#inject"]
+  [1, :nothing]: NoMethodError ["Enumerable#inject"]
+  []: ArgumentError ["Enumerable#inject"]
+  [3]: TypeError ["Enumerable#inject"]
+  [1, 2, 3]: ArgumentError ["Enumerable#inject"]
+  {}: ["Enumerable#inject"]
+  caller: ["Enumerable#inject"]
+  caller: ["Enumerable#inject"]
+Enumerator#reduced
+  [:+]: TypeError ["Enumerable#reduce"]
+  ["+"]: TypeError ["Enumerable#reduce"]
+  [1, :+]: TypeError ["Enumerable#reduce"]
+  [1, "+"]: TypeError ["Enumerable#reduce"]
+  [1, :nothing]: NoMethodError ["Enumerable#reduce"]
+  []: ArgumentError ["Enumerable#reduce"]
+  [3]: TypeError ["Enumerable#reduce"]
+  [1, 2, 3]: ArgumentError ["Enumerable#reduce"]
+  {}: ["Enumerable#reduce"]
+  caller: ["Enumerable#reduce"]
+  caller: ["Enumerable#reduce"]
+Above#inject
+  [:+]: TypeError ["Enumerable#inject"]
+  ["+"]: TypeError ["Enumerable#inject"]
+  [1, :+]: TypeError ["Enumerable#inject"]
+  [1, "+"]: TypeError ["Enumerable#inject"]
+  [1, :nothing]: NoMethodError ["Enumerable#inject"]
+  []: ArgumentError ["Enumerable#inject"]
+  [3]: TypeError ["Enumerable#inject"]
+  [1, 2, 3]: ArgumentError ["Enumerable#inject"]
+  {}: ["Enumerable#inject"]
+  caller: ["Enumerable#inject"]
+  caller: ["Enumerable#inject"]
+Above#reduce
+  [:+]: TypeError ["Enumerable#reduce", "Above#reduce"]
+  ["+"]: TypeError ["Enumerable#reduce", "Above#reduce"]
+  [1, :+]: TypeError ["Enumerable#reduce", "Above#reduce"]
+  [1, "+"]: TypeError ["Enumerable#reduce", "Above#reduce"]
+  [1, :nothing]: NoMethodError ["Enumerable#reduce", "Above#reduce"]
+  []: ArgumentError ["Enumerable#reduce", "Above#reduce"]
+  [3]: TypeError ["Enumerable#reduce", "Above#reduce"]
+  [1, 2, 3]: ArgumentError ["Enumerable#reduce", "Above#reduce"]
+  {}: ["Enumerable#reduce", "Above#reduce"]
+  caller: ["Enumerable#reduce", "Above#reduce"]
+  caller: ["Enumerable#reduce", "Above#reduce"]
+Above#folded
+  [:+]: TypeError ["Enumerable#inject"]
+  ["+"]: TypeError ["Enumerable#inject"]
+  [1, :+]: TypeError ["Enumerable#inject"]
+  [1, "+"]: TypeError ["Enumerable#inject"]
+  [1, :nothing]: NoMethodError ["Enumerable#inject"]
+  []: ArgumentError ["Enumerable#inject"]
+  [3]: TypeError ["Enumerable#inject"]
+  [1, 2, 3]: ArgumentError ["Enumerable#inject"]
+  {}: ["Enumerable#inject"]
+  caller: ["Enumerable#inject"]
+  caller: ["Enumerable#inject"]
+Above#reduced
+  [:+]: TypeError ["Enumerable#reduce"]
+  ["+"]: TypeError ["Enumerable#reduce"]
+  [1, :+]: TypeError ["Enumerable#reduce"]
+  [1, "+"]: TypeError ["Enumerable#reduce"]
+  [1, :nothing]: NoMethodError ["Enumerable#reduce"]
+  []: ArgumentError ["Enumerable#reduce"]
+  [3]: TypeError ["Enumerable#reduce"]
+  [1, 2, 3]: ArgumentError ["Enumerable#reduce"]
+  {}: ["Enumerable#reduce"]
+  caller: ["Enumerable#reduce"]
+  caller: ["Enumerable#reduce"]
+true

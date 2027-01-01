@@ -1,0 +1,804 @@
+as it was
+  [1, 2, 3].sum: 6
+  [1, 2, 3].sum {}: 6
+  [1, 2, 3].sum(Odd): 10
+  [1, 2, 3].each_entry.sum: 6
+  [1, 2, 3].inject(:+): 6
+  [1, 2, 3].inject(0, :+): 6
+  [1, 2, 3].reduce(:*): 6
+  [1, 2, 3].each_entry.inject(:+): 6
+  [1.5, 2.5, 3].sum: 7.0
+  [1.5, 2.5, 3].sum {}: 7.0
+  [1.5, 2.5, 3].sum(Odd): 10.5
+  [1.5, 2.5, 3].each_entry.sum: 7.0
+  [1.5, 2.5, 3].inject(:+): 7.0
+  [1.5, 2.5, 3].inject(0, :+): 7.0
+  [1.5, 2.5, 3].reduce(:*): 11.25
+  [1.5, 2.5, 3].each_entry.inject(:+): 7.0
+  [1, 2.5, 3].sum: 6.5
+  [1, 2.5, 3].sum {}: 6.5
+  [1, 2.5, 3].sum(Odd): 10.5
+  [1, 2.5, 3].each_entry.sum: 6.5
+  [1, 2.5, 3].inject(:+): 6.5
+  [1, 2.5, 3].inject(0, :+): 6.5
+  [1, 2.5, 3].reduce(:*): 7.5
+  [1, 2.5, 3].each_entry.inject(:+): 6.5
+  [1180591620717411303424, 1].sum: 1180591620717411303425
+  [1180591620717411303424, 1].sum {}: 1180591620717411303425
+  [1180591620717411303424, 1].sum(Odd): 6
+  [1180591620717411303424, 1].each_entry.sum: 1180591620717411303425
+  [1180591620717411303424, 1].inject(:+): 1180591620717411303425
+  [1180591620717411303424, 1].inject(0, :+): 1180591620717411303425
+  [1180591620717411303424, 1].reduce(:*): 1180591620717411303424
+  [1180591620717411303424, 1].each_entry.inject(:+): 1180591620717411303425
+  [1].sum: 1
+  [1].sum {}: 1
+  [1].sum(Odd): 5
+  [1].each_entry.sum: 1
+  [1].inject(:+): 1
+  [1].inject(0, :+): 1
+  [1].reduce(:*): 1
+  [1].each_entry.inject(:+): 1
+  [1, nil].sum: TypeError: nil can't be coerced into Integer
+  [1, nil].sum {}: TypeError: nil can't be coerced into Integer
+  [1, nil].sum(Odd): TypeError: nil can't be coerced into Integer
+  [1, nil].each_entry.sum: TypeError: nil can't be coerced into Integer
+  [1, nil].inject(:+): TypeError: nil can't be coerced into Integer
+  [1, nil].inject(0, :+): TypeError: nil can't be coerced into Integer
+  [1, nil].reduce(:*): TypeError: nil can't be coerced into Integer
+  [1, nil].each_entry.inject(:+): TypeError: nil can't be coerced into Integer
+  [1, Odd, 2].sum: 15
+  [1, Odd, 2].sum {}: 15
+  [1, Odd, 2].sum(Odd): 15
+  [1, Odd, 2].each_entry.sum: 15
+  [1, Odd, 2].inject(:+): 15
+  [1, Odd, 2].inject(0, :+): 15
+  [1, Odd, 2].reduce(:*): 84
+  [1, Odd, 2].each_entry.inject(:+): 15
+  [Odd, 1, 2].sum: 16
+  [Odd, 1, 2].sum {}: 16
+  [Odd, 1, 2].sum(Odd): 8
+  [Odd, 1, 2].each_entry.sum: 16
+  [Odd, 1, 2].inject(:+): 7
+  [Odd, 1, 2].inject(0, :+): 16
+  [Odd, 1, 2].reduce(:*): NoMethodError: undefined method '*' for an instance of Odd
+  [Odd, 1, 2].each_entry.inject(:+): 7
+  [Odd, 2.5].sum: 15.5
+  [Odd, 2.5].sum {}: 15.5
+  [Odd, 2.5].sum(Odd): 7.5
+  [Odd, 2.5].each_entry.sum: 15.5
+  [Odd, 2.5].inject(:+): 5
+  [Odd, 2.5].inject(0, :+): 15.5
+  [Odd, 2.5].reduce(:*): NoMethodError: undefined method '*' for an instance of Odd
+  [Odd, 2.5].each_entry.inject(:+): 5
+Integer#+ replaced
+  [1, 2, 3].sum: 6
+  [1, 2, 3].sum {}: 6
+  [1, 2, 3].sum(Odd): TypeError: no implicit conversion of Integer into Array
+  [1, 2, 3].each_entry.sum: 6
+  [1, 2, 3].inject(:+): TypeError: no implicit conversion of Integer into Array
+  [1, 2, 3].inject(0, :+): TypeError: no implicit conversion of Integer into Array
+  [1, 2, 3].reduce(:*): 6
+  [1, 2, 3].each_entry.inject(:+): TypeError: no implicit conversion of Integer into Array
+  [1.5, 2.5, 3].sum: 7.0
+  [1.5, 2.5, 3].sum {}: 7.0
+  [1.5, 2.5, 3].sum(Odd): TypeError: no implicit conversion of Integer into Array
+  [1.5, 2.5, 3].each_entry.sum: 7.0
+  [1.5, 2.5, 3].inject(:+): 7.0
+  [1.5, 2.5, 3].inject(0, :+): TypeError: no implicit conversion of Float into Array
+  [1.5, 2.5, 3].reduce(:*): 11.25
+  [1.5, 2.5, 3].each_entry.inject(:+): 7.0
+  [1, 2.5, 3].sum: 6.5
+  [1, 2.5, 3].sum {}: 6.5
+  [1, 2.5, 3].sum(Odd): TypeError: no implicit conversion of Integer into Array
+  [1, 2.5, 3].each_entry.sum: 6.5
+  [1, 2.5, 3].inject(:+): TypeError: no implicit conversion of Integer into Array
+  [1, 2.5, 3].inject(0, :+): TypeError: no implicit conversion of Float into Array
+  [1, 2.5, 3].reduce(:*): 7.5
+  [1, 2.5, 3].each_entry.inject(:+): TypeError: no implicit conversion of Integer into Array
+  [1180591620717411303424, 1].sum: 1180591620717411303425
+  [1180591620717411303424, 1].sum {}: 1180591620717411303425
+  [1180591620717411303424, 1].sum(Odd): [:own, Integer, 1]
+  [1180591620717411303424, 1].each_entry.sum: 1180591620717411303425
+  [1180591620717411303424, 1].inject(:+): [:own, Integer, 1]
+  [1180591620717411303424, 1].inject(0, :+): TypeError: no implicit conversion of Integer into Array
+  [1180591620717411303424, 1].reduce(:*): 1180591620717411303424
+  [1180591620717411303424, 1].each_entry.inject(:+): [:own, Integer, 1]
+  [1].sum: 1
+  [1].sum {}: 1
+  [1].sum(Odd): 5
+  [1].each_entry.sum: 1
+  [1].inject(:+): 1
+  [1].inject(0, :+): [:own, Integer, 1]
+  [1].reduce(:*): 1
+  [1].each_entry.inject(:+): 1
+  [1, nil].sum: [:own, Integer, nil]
+  [1, nil].sum {}: [:own, Integer, nil]
+  [1, nil].sum(Odd): [:own, Integer, nil]
+  [1, nil].each_entry.sum: [:own, Integer, nil]
+  [1, nil].inject(:+): [:own, Integer, nil]
+  [1, nil].inject(0, :+): TypeError: no implicit conversion of nil into Array
+  [1, nil].reduce(:*): TypeError: nil can't be coerced into Integer
+  [1, nil].each_entry.inject(:+): [:own, Integer, nil]
+  [1, Odd, 2].sum: TypeError: no implicit conversion of Integer into Array
+  [1, Odd, 2].sum {}: TypeError: no implicit conversion of Integer into Array
+  [1, Odd, 2].sum(Odd): TypeError: no implicit conversion of Integer into Array
+  [1, Odd, 2].each_entry.sum: TypeError: no implicit conversion of Integer into Array
+  [1, Odd, 2].inject(:+): TypeError: no implicit conversion of Integer into Array
+  [1, Odd, 2].inject(0, :+): TypeError: no implicit conversion of Odd into Array
+  [1, Odd, 2].reduce(:*): 84
+  [1, Odd, 2].each_entry.inject(:+): TypeError: no implicit conversion of Integer into Array
+  [Odd, 1, 2].sum: TypeError: no implicit conversion of Integer into Array
+  [Odd, 1, 2].sum {}: TypeError: no implicit conversion of Integer into Array
+  [Odd, 1, 2].sum(Odd): TypeError: no implicit conversion of Integer into Array
+  [Odd, 1, 2].each_entry.sum: TypeError: no implicit conversion of Integer into Array
+  [Odd, 1, 2].inject(:+): [:own, Integer, 2]
+  [Odd, 1, 2].inject(0, :+): TypeError: no implicit conversion of Integer into Array
+  [Odd, 1, 2].reduce(:*): NoMethodError: undefined method '*' for an instance of Odd
+  [Odd, 1, 2].each_entry.inject(:+): [:own, Integer, 2]
+  [Odd, 2.5].sum: TypeError: no implicit conversion of Float into Array
+  [Odd, 2.5].sum {}: TypeError: no implicit conversion of Float into Array
+  [Odd, 2.5].sum(Odd): [:own, Integer, 2.5]
+  [Odd, 2.5].each_entry.sum: TypeError: no implicit conversion of Float into Array
+  [Odd, 2.5].inject(:+): 5
+  [Odd, 2.5].inject(0, :+): TypeError: no implicit conversion of Float into Array
+  [Odd, 2.5].reduce(:*): NoMethodError: undefined method '*' for an instance of Odd
+  [Odd, 2.5].each_entry.inject(:+): 5
+Integer#+ back
+  [1, 2, 3].sum: 6
+  [1, 2, 3].sum {}: 6
+  [1, 2, 3].sum(Odd): 10
+  [1, 2, 3].each_entry.sum: 6
+  [1, 2, 3].inject(:+): 6
+  [1, 2, 3].inject(0, :+): 6
+  [1, 2, 3].reduce(:*): 6
+  [1, 2, 3].each_entry.inject(:+): 6
+  [1.5, 2.5, 3].sum: 7.0
+  [1.5, 2.5, 3].sum {}: 7.0
+  [1.5, 2.5, 3].sum(Odd): 10.5
+  [1.5, 2.5, 3].each_entry.sum: 7.0
+  [1.5, 2.5, 3].inject(:+): 7.0
+  [1.5, 2.5, 3].inject(0, :+): 7.0
+  [1.5, 2.5, 3].reduce(:*): 11.25
+  [1.5, 2.5, 3].each_entry.inject(:+): 7.0
+  [1, 2.5, 3].sum: 6.5
+  [1, 2.5, 3].sum {}: 6.5
+  [1, 2.5, 3].sum(Odd): 10.5
+  [1, 2.5, 3].each_entry.sum: 6.5
+  [1, 2.5, 3].inject(:+): 6.5
+  [1, 2.5, 3].inject(0, :+): 6.5
+  [1, 2.5, 3].reduce(:*): 7.5
+  [1, 2.5, 3].each_entry.inject(:+): 6.5
+  [1180591620717411303424, 1].sum: 1180591620717411303425
+  [1180591620717411303424, 1].sum {}: 1180591620717411303425
+  [1180591620717411303424, 1].sum(Odd): 6
+  [1180591620717411303424, 1].each_entry.sum: 1180591620717411303425
+  [1180591620717411303424, 1].inject(:+): 1180591620717411303425
+  [1180591620717411303424, 1].inject(0, :+): 1180591620717411303425
+  [1180591620717411303424, 1].reduce(:*): 1180591620717411303424
+  [1180591620717411303424, 1].each_entry.inject(:+): 1180591620717411303425
+  [1].sum: 1
+  [1].sum {}: 1
+  [1].sum(Odd): 5
+  [1].each_entry.sum: 1
+  [1].inject(:+): 1
+  [1].inject(0, :+): 1
+  [1].reduce(:*): 1
+  [1].each_entry.inject(:+): 1
+  [1, nil].sum: TypeError: nil can't be coerced into Integer
+  [1, nil].sum {}: TypeError: nil can't be coerced into Integer
+  [1, nil].sum(Odd): TypeError: nil can't be coerced into Integer
+  [1, nil].each_entry.sum: TypeError: nil can't be coerced into Integer
+  [1, nil].inject(:+): TypeError: nil can't be coerced into Integer
+  [1, nil].inject(0, :+): TypeError: nil can't be coerced into Integer
+  [1, nil].reduce(:*): TypeError: nil can't be coerced into Integer
+  [1, nil].each_entry.inject(:+): TypeError: nil can't be coerced into Integer
+  [1, Odd, 2].sum: 15
+  [1, Odd, 2].sum {}: 15
+  [1, Odd, 2].sum(Odd): 15
+  [1, Odd, 2].each_entry.sum: 15
+  [1, Odd, 2].inject(:+): 15
+  [1, Odd, 2].inject(0, :+): 15
+  [1, Odd, 2].reduce(:*): 84
+  [1, Odd, 2].each_entry.inject(:+): 15
+  [Odd, 1, 2].sum: 16
+  [Odd, 1, 2].sum {}: 16
+  [Odd, 1, 2].sum(Odd): 8
+  [Odd, 1, 2].each_entry.sum: 16
+  [Odd, 1, 2].inject(:+): 7
+  [Odd, 1, 2].inject(0, :+): 16
+  [Odd, 1, 2].reduce(:*): NoMethodError: undefined method '*' for an instance of Odd
+  [Odd, 1, 2].each_entry.inject(:+): 7
+  [Odd, 2.5].sum: 15.5
+  [Odd, 2.5].sum {}: 15.5
+  [Odd, 2.5].sum(Odd): 7.5
+  [Odd, 2.5].each_entry.sum: 15.5
+  [Odd, 2.5].inject(:+): 5
+  [Odd, 2.5].inject(0, :+): 15.5
+  [Odd, 2.5].reduce(:*): NoMethodError: undefined method '*' for an instance of Odd
+  [Odd, 2.5].each_entry.inject(:+): 5
+Integer#+ private
+  [1, 2, 3].sum: 6
+  [1, 2, 3].sum {}: 6
+  [1, 2, 3].sum(Odd): 10
+  [1, 2, 3].each_entry.sum: 6
+  [1, 2, 3].inject(:+): NoMethodError: private method '+' called for an instance of Integer
+  [1, 2, 3].inject(0, :+): NoMethodError: private method '+' called for an instance of Integer
+  [1, 2, 3].reduce(:*): 6
+  [1, 2, 3].each_entry.inject(:+): NoMethodError: private method '+' called for an instance of Integer
+  [1.5, 2.5, 3].sum: 7.0
+  [1.5, 2.5, 3].sum {}: 7.0
+  [1.5, 2.5, 3].sum(Odd): 10.5
+  [1.5, 2.5, 3].each_entry.sum: 7.0
+  [1.5, 2.5, 3].inject(:+): 7.0
+  [1.5, 2.5, 3].inject(0, :+): NoMethodError: private method '+' called for an instance of Integer
+  [1.5, 2.5, 3].reduce(:*): 11.25
+  [1.5, 2.5, 3].each_entry.inject(:+): 7.0
+  [1, 2.5, 3].sum: 6.5
+  [1, 2.5, 3].sum {}: 6.5
+  [1, 2.5, 3].sum(Odd): 10.5
+  [1, 2.5, 3].each_entry.sum: 6.5
+  [1, 2.5, 3].inject(:+): NoMethodError: private method '+' called for an instance of Integer
+  [1, 2.5, 3].inject(0, :+): NoMethodError: private method '+' called for an instance of Integer
+  [1, 2.5, 3].reduce(:*): 7.5
+  [1, 2.5, 3].each_entry.inject(:+): NoMethodError: private method '+' called for an instance of Integer
+  [1180591620717411303424, 1].sum: 1180591620717411303425
+  [1180591620717411303424, 1].sum {}: 1180591620717411303425
+  [1180591620717411303424, 1].sum(Odd): 6
+  [1180591620717411303424, 1].each_entry.sum: 1180591620717411303425
+  [1180591620717411303424, 1].inject(:+): NoMethodError: private method '+' called for an instance of Integer
+  [1180591620717411303424, 1].inject(0, :+): NoMethodError: private method '+' called for an instance of Integer
+  [1180591620717411303424, 1].reduce(:*): 1180591620717411303424
+  [1180591620717411303424, 1].each_entry.inject(:+): NoMethodError: private method '+' called for an instance of Integer
+  [1].sum: 1
+  [1].sum {}: 1
+  [1].sum(Odd): 5
+  [1].each_entry.sum: 1
+  [1].inject(:+): 1
+  [1].inject(0, :+): NoMethodError: private method '+' called for an instance of Integer
+  [1].reduce(:*): 1
+  [1].each_entry.inject(:+): 1
+  [1, nil].sum: TypeError: nil can't be coerced into Integer
+  [1, nil].sum {}: TypeError: nil can't be coerced into Integer
+  [1, nil].sum(Odd): TypeError: nil can't be coerced into Integer
+  [1, nil].each_entry.sum: TypeError: nil can't be coerced into Integer
+  [1, nil].inject(:+): NoMethodError: private method '+' called for an instance of Integer
+  [1, nil].inject(0, :+): NoMethodError: private method '+' called for an instance of Integer
+  [1, nil].reduce(:*): TypeError: nil can't be coerced into Integer
+  [1, nil].each_entry.inject(:+): NoMethodError: private method '+' called for an instance of Integer
+  [1, Odd, 2].sum: 15
+  [1, Odd, 2].sum {}: 15
+  [1, Odd, 2].sum(Odd): 15
+  [1, Odd, 2].each_entry.sum: 15
+  [1, Odd, 2].inject(:+): NoMethodError: private method '+' called for an instance of Integer
+  [1, Odd, 2].inject(0, :+): NoMethodError: private method '+' called for an instance of Integer
+  [1, Odd, 2].reduce(:*): 84
+  [1, Odd, 2].each_entry.inject(:+): NoMethodError: private method '+' called for an instance of Integer
+  [Odd, 1, 2].sum: 16
+  [Odd, 1, 2].sum {}: 16
+  [Odd, 1, 2].sum(Odd): 8
+  [Odd, 1, 2].each_entry.sum: 16
+  [Odd, 1, 2].inject(:+): NoMethodError: private method '+' called for an instance of Integer
+  [Odd, 1, 2].inject(0, :+): NoMethodError: private method '+' called for an instance of Integer
+  [Odd, 1, 2].reduce(:*): NoMethodError: undefined method '*' for an instance of Odd
+  [Odd, 1, 2].each_entry.inject(:+): NoMethodError: private method '+' called for an instance of Integer
+  [Odd, 2.5].sum: 15.5
+  [Odd, 2.5].sum {}: 15.5
+  [Odd, 2.5].sum(Odd): 7.5
+  [Odd, 2.5].each_entry.sum: 15.5
+  [Odd, 2.5].inject(:+): 5
+  [Odd, 2.5].inject(0, :+): NoMethodError: private method '+' called for an instance of Integer
+  [Odd, 2.5].reduce(:*): NoMethodError: undefined method '*' for an instance of Odd
+  [Odd, 2.5].each_entry.inject(:+): 5
+Float#+ replaced
+  [1, 2, 3].sum: 6
+  [1, 2, 3].sum {}: 6
+  [1, 2, 3].sum(Odd): 10
+  [1, 2, 3].each_entry.sum: 6
+  [1, 2, 3].inject(:+): 6
+  [1, 2, 3].inject(0, :+): 6
+  [1, 2, 3].reduce(:*): 6
+  [1, 2, 3].each_entry.inject(:+): 6
+  [1.5, 2.5, 3].sum: 7.0
+  [1.5, 2.5, 3].sum {}: 7.0
+  [1.5, 2.5, 3].sum(Odd): [:own, Float, 3]
+  [1.5, 2.5, 3].each_entry.sum: 7.0
+  [1.5, 2.5, 3].inject(:+): TypeError: no implicit conversion of Integer into Array
+  [1.5, 2.5, 3].inject(0, :+): TypeError: no implicit conversion of Integer into Array
+  [1.5, 2.5, 3].reduce(:*): 11.25
+  [1.5, 2.5, 3].each_entry.inject(:+): TypeError: no implicit conversion of Integer into Array
+  [1, 2.5, 3].sum: 6.5
+  [1, 2.5, 3].sum {}: 6.5
+  [1, 2.5, 3].sum(Odd): [:own, Float, 3]
+  [1, 2.5, 3].each_entry.sum: 6.5
+  [1, 2.5, 3].inject(:+): [:own, Float, 3]
+  [1, 2.5, 3].inject(0, :+): [:own, Float, 3]
+  [1, 2.5, 3].reduce(:*): 7.5
+  [1, 2.5, 3].each_entry.inject(:+): [:own, Float, 3]
+  [1180591620717411303424, 1].sum: 1180591620717411303425
+  [1180591620717411303424, 1].sum {}: 1180591620717411303425
+  [1180591620717411303424, 1].sum(Odd): 6
+  [1180591620717411303424, 1].each_entry.sum: 1180591620717411303425
+  [1180591620717411303424, 1].inject(:+): 1180591620717411303425
+  [1180591620717411303424, 1].inject(0, :+): 1180591620717411303425
+  [1180591620717411303424, 1].reduce(:*): 1180591620717411303424
+  [1180591620717411303424, 1].each_entry.inject(:+): 1180591620717411303425
+  [1].sum: 1
+  [1].sum {}: 1
+  [1].sum(Odd): 5
+  [1].each_entry.sum: 1
+  [1].inject(:+): 1
+  [1].inject(0, :+): 1
+  [1].reduce(:*): 1
+  [1].each_entry.inject(:+): 1
+  [1, nil].sum: TypeError: nil can't be coerced into Integer
+  [1, nil].sum {}: TypeError: nil can't be coerced into Integer
+  [1, nil].sum(Odd): TypeError: nil can't be coerced into Integer
+  [1, nil].each_entry.sum: TypeError: nil can't be coerced into Integer
+  [1, nil].inject(:+): TypeError: nil can't be coerced into Integer
+  [1, nil].inject(0, :+): TypeError: nil can't be coerced into Integer
+  [1, nil].reduce(:*): TypeError: nil can't be coerced into Integer
+  [1, nil].each_entry.inject(:+): TypeError: nil can't be coerced into Integer
+  [1, Odd, 2].sum: 15
+  [1, Odd, 2].sum {}: 15
+  [1, Odd, 2].sum(Odd): 15
+  [1, Odd, 2].each_entry.sum: 15
+  [1, Odd, 2].inject(:+): 15
+  [1, Odd, 2].inject(0, :+): 15
+  [1, Odd, 2].reduce(:*): 84
+  [1, Odd, 2].each_entry.inject(:+): 15
+  [Odd, 1, 2].sum: 16
+  [Odd, 1, 2].sum {}: 16
+  [Odd, 1, 2].sum(Odd): 8
+  [Odd, 1, 2].each_entry.sum: 16
+  [Odd, 1, 2].inject(:+): 7
+  [Odd, 1, 2].inject(0, :+): 16
+  [Odd, 1, 2].reduce(:*): NoMethodError: undefined method '*' for an instance of Odd
+  [Odd, 1, 2].each_entry.inject(:+): 7
+  [Odd, 2.5].sum: 15.5
+  [Odd, 2.5].sum {}: 15.5
+  [Odd, 2.5].sum(Odd): 7.5
+  [Odd, 2.5].each_entry.sum: 15.5
+  [Odd, 2.5].inject(:+): 5
+  [Odd, 2.5].inject(0, :+): 15.5
+  [Odd, 2.5].reduce(:*): NoMethodError: undefined method '*' for an instance of Odd
+  [Odd, 2.5].each_entry.inject(:+): 5
+Float#+ back
+  [1, 2, 3].sum: 6
+  [1, 2, 3].sum {}: 6
+  [1, 2, 3].sum(Odd): 10
+  [1, 2, 3].each_entry.sum: 6
+  [1, 2, 3].inject(:+): 6
+  [1, 2, 3].inject(0, :+): 6
+  [1, 2, 3].reduce(:*): 6
+  [1, 2, 3].each_entry.inject(:+): 6
+  [1.5, 2.5, 3].sum: 7.0
+  [1.5, 2.5, 3].sum {}: 7.0
+  [1.5, 2.5, 3].sum(Odd): 10.5
+  [1.5, 2.5, 3].each_entry.sum: 7.0
+  [1.5, 2.5, 3].inject(:+): 7.0
+  [1.5, 2.5, 3].inject(0, :+): 7.0
+  [1.5, 2.5, 3].reduce(:*): 11.25
+  [1.5, 2.5, 3].each_entry.inject(:+): 7.0
+  [1, 2.5, 3].sum: 6.5
+  [1, 2.5, 3].sum {}: 6.5
+  [1, 2.5, 3].sum(Odd): 10.5
+  [1, 2.5, 3].each_entry.sum: 6.5
+  [1, 2.5, 3].inject(:+): 6.5
+  [1, 2.5, 3].inject(0, :+): 6.5
+  [1, 2.5, 3].reduce(:*): 7.5
+  [1, 2.5, 3].each_entry.inject(:+): 6.5
+  [1180591620717411303424, 1].sum: 1180591620717411303425
+  [1180591620717411303424, 1].sum {}: 1180591620717411303425
+  [1180591620717411303424, 1].sum(Odd): 6
+  [1180591620717411303424, 1].each_entry.sum: 1180591620717411303425
+  [1180591620717411303424, 1].inject(:+): 1180591620717411303425
+  [1180591620717411303424, 1].inject(0, :+): 1180591620717411303425
+  [1180591620717411303424, 1].reduce(:*): 1180591620717411303424
+  [1180591620717411303424, 1].each_entry.inject(:+): 1180591620717411303425
+  [1].sum: 1
+  [1].sum {}: 1
+  [1].sum(Odd): 5
+  [1].each_entry.sum: 1
+  [1].inject(:+): 1
+  [1].inject(0, :+): 1
+  [1].reduce(:*): 1
+  [1].each_entry.inject(:+): 1
+  [1, nil].sum: TypeError: nil can't be coerced into Integer
+  [1, nil].sum {}: TypeError: nil can't be coerced into Integer
+  [1, nil].sum(Odd): TypeError: nil can't be coerced into Integer
+  [1, nil].each_entry.sum: TypeError: nil can't be coerced into Integer
+  [1, nil].inject(:+): TypeError: nil can't be coerced into Integer
+  [1, nil].inject(0, :+): TypeError: nil can't be coerced into Integer
+  [1, nil].reduce(:*): TypeError: nil can't be coerced into Integer
+  [1, nil].each_entry.inject(:+): TypeError: nil can't be coerced into Integer
+  [1, Odd, 2].sum: 15
+  [1, Odd, 2].sum {}: 15
+  [1, Odd, 2].sum(Odd): 15
+  [1, Odd, 2].each_entry.sum: 15
+  [1, Odd, 2].inject(:+): 15
+  [1, Odd, 2].inject(0, :+): 15
+  [1, Odd, 2].reduce(:*): 84
+  [1, Odd, 2].each_entry.inject(:+): 15
+  [Odd, 1, 2].sum: 16
+  [Odd, 1, 2].sum {}: 16
+  [Odd, 1, 2].sum(Odd): 8
+  [Odd, 1, 2].each_entry.sum: 16
+  [Odd, 1, 2].inject(:+): 7
+  [Odd, 1, 2].inject(0, :+): 16
+  [Odd, 1, 2].reduce(:*): NoMethodError: undefined method '*' for an instance of Odd
+  [Odd, 1, 2].each_entry.inject(:+): 7
+  [Odd, 2.5].sum: 15.5
+  [Odd, 2.5].sum {}: 15.5
+  [Odd, 2.5].sum(Odd): 7.5
+  [Odd, 2.5].each_entry.sum: 15.5
+  [Odd, 2.5].inject(:+): 5
+  [Odd, 2.5].inject(0, :+): 15.5
+  [Odd, 2.5].reduce(:*): NoMethodError: undefined method '*' for an instance of Odd
+  [Odd, 2.5].each_entry.inject(:+): 5
+Float#+ private
+  [1, 2, 3].sum: 6
+  [1, 2, 3].sum {}: 6
+  [1, 2, 3].sum(Odd): 10
+  [1, 2, 3].each_entry.sum: 6
+  [1, 2, 3].inject(:+): 6
+  [1, 2, 3].inject(0, :+): 6
+  [1, 2, 3].reduce(:*): 6
+  [1, 2, 3].each_entry.inject(:+): 6
+  [1.5, 2.5, 3].sum: 7.0
+  [1.5, 2.5, 3].sum {}: 7.0
+  [1.5, 2.5, 3].sum(Odd): 10.5
+  [1.5, 2.5, 3].each_entry.sum: 7.0
+  [1.5, 2.5, 3].inject(:+): NoMethodError: private method '+' called for an instance of Float
+  [1.5, 2.5, 3].inject(0, :+): NoMethodError: private method '+' called for an instance of Float
+  [1.5, 2.5, 3].reduce(:*): 11.25
+  [1.5, 2.5, 3].each_entry.inject(:+): NoMethodError: private method '+' called for an instance of Float
+  [1, 2.5, 3].sum: 6.5
+  [1, 2.5, 3].sum {}: 6.5
+  [1, 2.5, 3].sum(Odd): 10.5
+  [1, 2.5, 3].each_entry.sum: 6.5
+  [1, 2.5, 3].inject(:+): NoMethodError: private method '+' called for an instance of Float
+  [1, 2.5, 3].inject(0, :+): NoMethodError: private method '+' called for an instance of Float
+  [1, 2.5, 3].reduce(:*): 7.5
+  [1, 2.5, 3].each_entry.inject(:+): NoMethodError: private method '+' called for an instance of Float
+  [1180591620717411303424, 1].sum: 1180591620717411303425
+  [1180591620717411303424, 1].sum {}: 1180591620717411303425
+  [1180591620717411303424, 1].sum(Odd): 6
+  [1180591620717411303424, 1].each_entry.sum: 1180591620717411303425
+  [1180591620717411303424, 1].inject(:+): 1180591620717411303425
+  [1180591620717411303424, 1].inject(0, :+): 1180591620717411303425
+  [1180591620717411303424, 1].reduce(:*): 1180591620717411303424
+  [1180591620717411303424, 1].each_entry.inject(:+): 1180591620717411303425
+  [1].sum: 1
+  [1].sum {}: 1
+  [1].sum(Odd): 5
+  [1].each_entry.sum: 1
+  [1].inject(:+): 1
+  [1].inject(0, :+): 1
+  [1].reduce(:*): 1
+  [1].each_entry.inject(:+): 1
+  [1, nil].sum: TypeError: nil can't be coerced into Integer
+  [1, nil].sum {}: TypeError: nil can't be coerced into Integer
+  [1, nil].sum(Odd): TypeError: nil can't be coerced into Integer
+  [1, nil].each_entry.sum: TypeError: nil can't be coerced into Integer
+  [1, nil].inject(:+): TypeError: nil can't be coerced into Integer
+  [1, nil].inject(0, :+): TypeError: nil can't be coerced into Integer
+  [1, nil].reduce(:*): TypeError: nil can't be coerced into Integer
+  [1, nil].each_entry.inject(:+): TypeError: nil can't be coerced into Integer
+  [1, Odd, 2].sum: 15
+  [1, Odd, 2].sum {}: 15
+  [1, Odd, 2].sum(Odd): 15
+  [1, Odd, 2].each_entry.sum: 15
+  [1, Odd, 2].inject(:+): 15
+  [1, Odd, 2].inject(0, :+): 15
+  [1, Odd, 2].reduce(:*): 84
+  [1, Odd, 2].each_entry.inject(:+): 15
+  [Odd, 1, 2].sum: 16
+  [Odd, 1, 2].sum {}: 16
+  [Odd, 1, 2].sum(Odd): 8
+  [Odd, 1, 2].each_entry.sum: 16
+  [Odd, 1, 2].inject(:+): 7
+  [Odd, 1, 2].inject(0, :+): 16
+  [Odd, 1, 2].reduce(:*): NoMethodError: undefined method '*' for an instance of Odd
+  [Odd, 1, 2].each_entry.inject(:+): 7
+  [Odd, 2.5].sum: 15.5
+  [Odd, 2.5].sum {}: 15.5
+  [Odd, 2.5].sum(Odd): 7.5
+  [Odd, 2.5].each_entry.sum: 15.5
+  [Odd, 2.5].inject(:+): 5
+  [Odd, 2.5].inject(0, :+): 15.5
+  [Odd, 2.5].reduce(:*): NoMethodError: undefined method '*' for an instance of Odd
+  [Odd, 2.5].each_entry.inject(:+): 5
+  under another name: 6
+Integer#* replaced
+  [1, 2, 3].sum: 6
+  [1, 2, 3].sum {}: 6
+  [1, 2, 3].sum(Odd): 10
+  [1, 2, 3].each_entry.sum: 6
+  [1, 2, 3].inject(:+): 6
+  [1, 2, 3].inject(0, :+): 6
+  [1, 2, 3].reduce(:*): [:times, 2, :times, 2, :times, 2]
+  [1, 2, 3].each_entry.inject(:+): 6
+  [1.5, 2.5, 3].sum: 7.0
+  [1.5, 2.5, 3].sum {}: 7.0
+  [1.5, 2.5, 3].sum(Odd): 10.5
+  [1.5, 2.5, 3].each_entry.sum: 7.0
+  [1.5, 2.5, 3].inject(:+): 7.0
+  [1.5, 2.5, 3].inject(0, :+): 7.0
+  [1.5, 2.5, 3].reduce(:*): 11.25
+  [1.5, 2.5, 3].each_entry.inject(:+): 7.0
+  [1, 2.5, 3].sum: 6.5
+  [1, 2.5, 3].sum {}: 6.5
+  [1, 2.5, 3].sum(Odd): 10.5
+  [1, 2.5, 3].each_entry.sum: 6.5
+  [1, 2.5, 3].inject(:+): 6.5
+  [1, 2.5, 3].inject(0, :+): 6.5
+  [1, 2.5, 3].reduce(:*): [:times, 2.5, :times, 2.5, :times, 2.5]
+  [1, 2.5, 3].each_entry.inject(:+): 6.5
+  [1180591620717411303424, 1].sum: 1180591620717411303425
+  [1180591620717411303424, 1].sum {}: 1180591620717411303425
+  [1180591620717411303424, 1].sum(Odd): 6
+  [1180591620717411303424, 1].each_entry.sum: 1180591620717411303425
+  [1180591620717411303424, 1].inject(:+): 1180591620717411303425
+  [1180591620717411303424, 1].inject(0, :+): 1180591620717411303425
+  [1180591620717411303424, 1].reduce(:*): [:times, 1]
+  [1180591620717411303424, 1].each_entry.inject(:+): 1180591620717411303425
+  [1].sum: 1
+  [1].sum {}: 1
+  [1].sum(Odd): 5
+  [1].each_entry.sum: 1
+  [1].inject(:+): 1
+  [1].inject(0, :+): 1
+  [1].reduce(:*): 1
+  [1].each_entry.inject(:+): 1
+  [1, nil].sum: TypeError: nil can't be coerced into Integer
+  [1, nil].sum {}: TypeError: nil can't be coerced into Integer
+  [1, nil].sum(Odd): TypeError: nil can't be coerced into Integer
+  [1, nil].each_entry.sum: TypeError: nil can't be coerced into Integer
+  [1, nil].inject(:+): TypeError: nil can't be coerced into Integer
+  [1, nil].inject(0, :+): TypeError: nil can't be coerced into Integer
+  [1, nil].reduce(:*): [:times, nil]
+  [1, nil].each_entry.inject(:+): TypeError: nil can't be coerced into Integer
+  [1, Odd, 2].sum: 15
+  [1, Odd, 2].sum {}: 15
+  [1, Odd, 2].sum(Odd): 15
+  [1, Odd, 2].each_entry.sum: 15
+  [1, Odd, 2].inject(:+): 15
+  [1, Odd, 2].inject(0, :+): 15
+  [1, Odd, 2].reduce(:*): [:times, Odd, :times, Odd]
+  [1, Odd, 2].each_entry.inject(:+): 15
+  [Odd, 1, 2].sum: 16
+  [Odd, 1, 2].sum {}: 16
+  [Odd, 1, 2].sum(Odd): 8
+  [Odd, 1, 2].each_entry.sum: 16
+  [Odd, 1, 2].inject(:+): 7
+  [Odd, 1, 2].inject(0, :+): 16
+  [Odd, 1, 2].reduce(:*): NoMethodError: undefined method '*' for an instance of Odd
+  [Odd, 1, 2].each_entry.inject(:+): 7
+  [Odd, 2.5].sum: 15.5
+  [Odd, 2.5].sum {}: 15.5
+  [Odd, 2.5].sum(Odd): 7.5
+  [Odd, 2.5].each_entry.sum: 15.5
+  [Odd, 2.5].inject(:+): 5
+  [Odd, 2.5].inject(0, :+): 15.5
+  [Odd, 2.5].reduce(:*): NoMethodError: undefined method '*' for an instance of Odd
+  [Odd, 2.5].each_entry.inject(:+): 5
+Integer#+ undefined
+  [1, 2, 3].sum: 6
+  [1, 2, 3].sum {}: 6
+  [1, 2, 3].sum(Odd): NoMethodError: undefined method '+' for an instance of Integer
+  [1, 2, 3].each_entry.sum: 6
+  [1, 2, 3].inject(:+): NoMethodError: undefined method '+' for an instance of Integer
+  [1, 2, 3].inject(0, :+): NoMethodError: undefined method '+' for an instance of Integer
+  [1, 2, 3].reduce(:*): 6
+  [1, 2, 3].each_entry.inject(:+): NoMethodError: undefined method '+' for an instance of Integer
+  [1.5, 2.5, 3].sum: 7.0
+  [1.5, 2.5, 3].sum {}: 7.0
+  [1.5, 2.5, 3].sum(Odd): NoMethodError: undefined method '+' for an instance of Integer
+  [1.5, 2.5, 3].each_entry.sum: 7.0
+  [1.5, 2.5, 3].inject(:+): 7.0
+  [1.5, 2.5, 3].inject(0, :+): NoMethodError: undefined method '+' for an instance of Integer
+  [1.5, 2.5, 3].reduce(:*): 11.25
+  [1.5, 2.5, 3].each_entry.inject(:+): 7.0
+  [1, 2.5, 3].sum: 6.5
+  [1, 2.5, 3].sum {}: 6.5
+  [1, 2.5, 3].sum(Odd): NoMethodError: undefined method '+' for an instance of Integer
+  [1, 2.5, 3].each_entry.sum: 6.5
+  [1, 2.5, 3].inject(:+): NoMethodError: undefined method '+' for an instance of Integer
+  [1, 2.5, 3].inject(0, :+): NoMethodError: undefined method '+' for an instance of Integer
+  [1, 2.5, 3].reduce(:*): 7.5
+  [1, 2.5, 3].each_entry.inject(:+): NoMethodError: undefined method '+' for an instance of Integer
+  [1180591620717411303424, 1].sum: 1180591620717411303425
+  [1180591620717411303424, 1].sum {}: 1180591620717411303425
+  [1180591620717411303424, 1].sum(Odd): NoMethodError: undefined method '+' for an instance of Integer
+  [1180591620717411303424, 1].each_entry.sum: 1180591620717411303425
+  [1180591620717411303424, 1].inject(:+): NoMethodError: undefined method '+' for an instance of Integer
+  [1180591620717411303424, 1].inject(0, :+): NoMethodError: undefined method '+' for an instance of Integer
+  [1180591620717411303424, 1].reduce(:*): 1180591620717411303424
+  [1180591620717411303424, 1].each_entry.inject(:+): NoMethodError: undefined method '+' for an instance of Integer
+  [1].sum: 1
+  [1].sum {}: 1
+  [1].sum(Odd): 5
+  [1].each_entry.sum: 1
+  [1].inject(:+): 1
+  [1].inject(0, :+): NoMethodError: undefined method '+' for an instance of Integer
+  [1].reduce(:*): 1
+  [1].each_entry.inject(:+): 1
+  [1, nil].sum: NoMethodError: undefined method '+' for an instance of Integer
+  [1, nil].sum {}: NoMethodError: undefined method '+' for an instance of Integer
+  [1, nil].sum(Odd): NoMethodError: undefined method '+' for an instance of Integer
+  [1, nil].each_entry.sum: NoMethodError: undefined method '+' for an instance of Integer
+  [1, nil].inject(:+): NoMethodError: undefined method '+' for an instance of Integer
+  [1, nil].inject(0, :+): NoMethodError: undefined method '+' for an instance of Integer
+  [1, nil].reduce(:*): TypeError: nil can't be coerced into Integer
+  [1, nil].each_entry.inject(:+): NoMethodError: undefined method '+' for an instance of Integer
+  [1, Odd, 2].sum: NoMethodError: undefined method '+' for an instance of Integer
+  [1, Odd, 2].sum {}: NoMethodError: undefined method '+' for an instance of Integer
+  [1, Odd, 2].sum(Odd): NoMethodError: undefined method '+' for an instance of Integer
+  [1, Odd, 2].each_entry.sum: NoMethodError: undefined method '+' for an instance of Integer
+  [1, Odd, 2].inject(:+): NoMethodError: undefined method '+' for an instance of Integer
+  [1, Odd, 2].inject(0, :+): NoMethodError: undefined method '+' for an instance of Integer
+  [1, Odd, 2].reduce(:*): 84
+  [1, Odd, 2].each_entry.inject(:+): NoMethodError: undefined method '+' for an instance of Integer
+  [Odd, 1, 2].sum: NoMethodError: undefined method '+' for an instance of Integer
+  [Odd, 1, 2].sum {}: NoMethodError: undefined method '+' for an instance of Integer
+  [Odd, 1, 2].sum(Odd): NoMethodError: undefined method '+' for an instance of Integer
+  [Odd, 1, 2].each_entry.sum: NoMethodError: undefined method '+' for an instance of Integer
+  [Odd, 1, 2].inject(:+): NoMethodError: undefined method '+' for an instance of Integer
+  [Odd, 1, 2].inject(0, :+): NoMethodError: undefined method '+' for an instance of Integer
+  [Odd, 1, 2].reduce(:*): NoMethodError: undefined method '*' for an instance of Odd
+  [Odd, 1, 2].each_entry.inject(:+): NoMethodError: undefined method '+' for an instance of Integer
+  [Odd, 2.5].sum: NoMethodError: undefined method '+' for an instance of Integer
+  [Odd, 2.5].sum {}: NoMethodError: undefined method '+' for an instance of Integer
+  [Odd, 2.5].sum(Odd): NoMethodError: undefined method '+' for an instance of Integer
+  [Odd, 2.5].each_entry.sum: NoMethodError: undefined method '+' for an instance of Integer
+  [Odd, 2.5].inject(:+): 5
+  [Odd, 2.5].inject(0, :+): NoMethodError: undefined method '+' for an instance of Integer
+  [Odd, 2.5].reduce(:*): NoMethodError: undefined method '*' for an instance of Odd
+  [Odd, 2.5].each_entry.inject(:+): 5
+Float prepended
+  [1, 2, 3].sum: 6
+  [1, 2, 3].sum {}: 6
+  [1, 2, 3].sum(Odd): 10
+  [1, 2, 3].each_entry.sum: 6
+  [1, 2, 3].inject(:+): 6
+  [1, 2, 3].inject(0, :+): 6
+  [1, 2, 3].reduce(:*): 6
+  [1, 2, 3].each_entry.inject(:+): 6
+  [1.5, 2.5, 3].sum: 7.0
+  [1.5, 2.5, 3].sum {}: 7.0
+  [1.5, 2.5, 3].sum(Odd): [:prepended, 3]
+  [1.5, 2.5, 3].each_entry.sum: 7.0
+  [1.5, 2.5, 3].inject(:+): TypeError: no implicit conversion of Integer into Array
+  [1.5, 2.5, 3].inject(0, :+): TypeError: no implicit conversion of Integer into Array
+  [1.5, 2.5, 3].reduce(:*): 11.25
+  [1.5, 2.5, 3].each_entry.inject(:+): TypeError: no implicit conversion of Integer into Array
+  [1, 2.5, 3].sum: 6.5
+  [1, 2.5, 3].sum {}: 6.5
+  [1, 2.5, 3].sum(Odd): [:prepended, 3]
+  [1, 2.5, 3].each_entry.sum: 6.5
+  [1, 2.5, 3].inject(:+): [:prepended, 3]
+  [1, 2.5, 3].inject(0, :+): [:prepended, 3]
+  [1, 2.5, 3].reduce(:*): 7.5
+  [1, 2.5, 3].each_entry.inject(:+): [:prepended, 3]
+  [1180591620717411303424, 1].sum: 1180591620717411303425
+  [1180591620717411303424, 1].sum {}: 1180591620717411303425
+  [1180591620717411303424, 1].sum(Odd): 6
+  [1180591620717411303424, 1].each_entry.sum: 1180591620717411303425
+  [1180591620717411303424, 1].inject(:+): 1180591620717411303425
+  [1180591620717411303424, 1].inject(0, :+): 1180591620717411303425
+  [1180591620717411303424, 1].reduce(:*): 1180591620717411303424
+  [1180591620717411303424, 1].each_entry.inject(:+): 1180591620717411303425
+  [1].sum: 1
+  [1].sum {}: 1
+  [1].sum(Odd): 5
+  [1].each_entry.sum: 1
+  [1].inject(:+): 1
+  [1].inject(0, :+): 1
+  [1].reduce(:*): 1
+  [1].each_entry.inject(:+): 1
+  [1, nil].sum: TypeError: nil can't be coerced into Integer
+  [1, nil].sum {}: TypeError: nil can't be coerced into Integer
+  [1, nil].sum(Odd): TypeError: nil can't be coerced into Integer
+  [1, nil].each_entry.sum: TypeError: nil can't be coerced into Integer
+  [1, nil].inject(:+): TypeError: nil can't be coerced into Integer
+  [1, nil].inject(0, :+): TypeError: nil can't be coerced into Integer
+  [1, nil].reduce(:*): TypeError: nil can't be coerced into Integer
+  [1, nil].each_entry.inject(:+): TypeError: nil can't be coerced into Integer
+  [1, Odd, 2].sum: 15
+  [1, Odd, 2].sum {}: 15
+  [1, Odd, 2].sum(Odd): 15
+  [1, Odd, 2].each_entry.sum: 15
+  [1, Odd, 2].inject(:+): 15
+  [1, Odd, 2].inject(0, :+): 15
+  [1, Odd, 2].reduce(:*): 84
+  [1, Odd, 2].each_entry.inject(:+): 15
+  [Odd, 1, 2].sum: 16
+  [Odd, 1, 2].sum {}: 16
+  [Odd, 1, 2].sum(Odd): 8
+  [Odd, 1, 2].each_entry.sum: 16
+  [Odd, 1, 2].inject(:+): 7
+  [Odd, 1, 2].inject(0, :+): 16
+  [Odd, 1, 2].reduce(:*): NoMethodError: undefined method '*' for an instance of Odd
+  [Odd, 1, 2].each_entry.inject(:+): 7
+  [Odd, 2.5].sum: 15.5
+  [Odd, 2.5].sum {}: 15.5
+  [Odd, 2.5].sum(Odd): 7.5
+  [Odd, 2.5].each_entry.sum: 15.5
+  [Odd, 2.5].inject(:+): 5
+  [Odd, 2.5].inject(0, :+): 15.5
+  [Odd, 2.5].reduce(:*): NoMethodError: undefined method '*' for an instance of Odd
+  [Odd, 2.5].each_entry.inject(:+): 5
+Integer prepended
+  [1, 2, 3].sum: 6
+  [1, 2, 3].sum {}: 6
+  [1, 2, 3].sum(Odd): TypeError: no implicit conversion of Integer into Array
+  [1, 2, 3].each_entry.sum: 6
+  [1, 2, 3].inject(:+): TypeError: no implicit conversion of Integer into Array
+  [1, 2, 3].inject(0, :+): TypeError: no implicit conversion of Integer into Array
+  [1, 2, 3].reduce(:*): 6
+  [1, 2, 3].each_entry.inject(:+): TypeError: no implicit conversion of Integer into Array
+  [1.5, 2.5, 3].sum: 7.0
+  [1.5, 2.5, 3].sum {}: 7.0
+  [1.5, 2.5, 3].sum(Odd): TypeError: no implicit conversion of Integer into Array
+  [1.5, 2.5, 3].each_entry.sum: 7.0
+  [1.5, 2.5, 3].inject(:+): TypeError: no implicit conversion of Integer into Array
+  [1.5, 2.5, 3].inject(0, :+): TypeError: no implicit conversion of Float into Array
+  [1.5, 2.5, 3].reduce(:*): 11.25
+  [1.5, 2.5, 3].each_entry.inject(:+): TypeError: no implicit conversion of Integer into Array
+  [1, 2.5, 3].sum: 6.5
+  [1, 2.5, 3].sum {}: 6.5
+  [1, 2.5, 3].sum(Odd): TypeError: no implicit conversion of Integer into Array
+  [1, 2.5, 3].each_entry.sum: 6.5
+  [1, 2.5, 3].inject(:+): TypeError: no implicit conversion of Integer into Array
+  [1, 2.5, 3].inject(0, :+): TypeError: no implicit conversion of Float into Array
+  [1, 2.5, 3].reduce(:*): 7.5
+  [1, 2.5, 3].each_entry.inject(:+): TypeError: no implicit conversion of Integer into Array
+  [1180591620717411303424, 1].sum: 1180591620717411303425
+  [1180591620717411303424, 1].sum {}: 1180591620717411303425
+  [1180591620717411303424, 1].sum(Odd): [:prepended, 1]
+  [1180591620717411303424, 1].each_entry.sum: 1180591620717411303425
+  [1180591620717411303424, 1].inject(:+): [:prepended, 1]
+  [1180591620717411303424, 1].inject(0, :+): TypeError: no implicit conversion of Integer into Array
+  [1180591620717411303424, 1].reduce(:*): 1180591620717411303424
+  [1180591620717411303424, 1].each_entry.inject(:+): [:prepended, 1]
+  [1].sum: 1
+  [1].sum {}: 1
+  [1].sum(Odd): 5
+  [1].each_entry.sum: 1
+  [1].inject(:+): 1
+  [1].inject(0, :+): [:prepended, 1]
+  [1].reduce(:*): 1
+  [1].each_entry.inject(:+): 1
+  [1, nil].sum: [:prepended, nil]
+  [1, nil].sum {}: [:prepended, nil]
+  [1, nil].sum(Odd): [:prepended, nil]
+  [1, nil].each_entry.sum: [:prepended, nil]
+  [1, nil].inject(:+): [:prepended, nil]
+  [1, nil].inject(0, :+): TypeError: no implicit conversion of nil into Array
+  [1, nil].reduce(:*): TypeError: nil can't be coerced into Integer
+  [1, nil].each_entry.inject(:+): [:prepended, nil]
+  [1, Odd, 2].sum: TypeError: no implicit conversion of Integer into Array
+  [1, Odd, 2].sum {}: TypeError: no implicit conversion of Integer into Array
+  [1, Odd, 2].sum(Odd): TypeError: no implicit conversion of Integer into Array
+  [1, Odd, 2].each_entry.sum: TypeError: no implicit conversion of Integer into Array
+  [1, Odd, 2].inject(:+): TypeError: no implicit conversion of Integer into Array
+  [1, Odd, 2].inject(0, :+): TypeError: no implicit conversion of Odd into Array
+  [1, Odd, 2].reduce(:*): 84
+  [1, Odd, 2].each_entry.inject(:+): TypeError: no implicit conversion of Integer into Array
+  [Odd, 1, 2].sum: TypeError: no implicit conversion of Integer into Array
+  [Odd, 1, 2].sum {}: TypeError: no implicit conversion of Integer into Array
+  [Odd, 1, 2].sum(Odd): TypeError: no implicit conversion of Integer into Array
+  [Odd, 1, 2].each_entry.sum: TypeError: no implicit conversion of Integer into Array
+  [Odd, 1, 2].inject(:+): [:prepended, 2]
+  [Odd, 1, 2].inject(0, :+): TypeError: no implicit conversion of Integer into Array
+  [Odd, 1, 2].reduce(:*): NoMethodError: undefined method '*' for an instance of Odd
+  [Odd, 1, 2].each_entry.inject(:+): [:prepended, 2]
+  [Odd, 2.5].sum: TypeError: no implicit conversion of Float into Array
+  [Odd, 2.5].sum {}: TypeError: no implicit conversion of Float into Array
+  [Odd, 2.5].sum(Odd): [:prepended, 2.5]
+  [Odd, 2.5].each_entry.sum: TypeError: no implicit conversion of Float into Array
+  [Odd, 2.5].inject(:+): 5
+  [Odd, 2.5].inject(0, :+): TypeError: no implicit conversion of Float into Array
+  [Odd, 2.5].reduce(:*): NoMethodError: undefined method '*' for an instance of Odd
+  [Odd, 2.5].each_entry.inject(:+): 5

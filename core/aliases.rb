@@ -44,7 +44,6 @@ module Enumerable
   alias filter select
   alias find_all select
   alias member? include?
-  alias reduce inject
 end
 
 class Enumerator::Lazy

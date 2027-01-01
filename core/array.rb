@@ -478,44 +478,158 @@ class Array
     n
   end
 
-  # Kahan-Babuska compensated summation once a Float enters the sum, which is
-  # what Ruby does and what makes `[2.78, 5.0, 2.5, ...].sum` answer 50.0 where
-  # a left fold answers 50.00000000000001. Integers stay exact and never enter
-  # the compensated path, so nothing is rounded that need not be.
-  def sum(initial = 0)
-    total = initial
-    compensation = 0.0
-    floating = Float === total
-    i = 0
-    while i < __size__
+  # What `sum`, a primitive for Integers and Floats, leaves to Ruby: the
+  # elements from `i` on, of which there are some, added to `initial` or, where
+  # it has come further than an Integer can say, to `state`. `exact` is for a
+  # block's values, to be added to an Integer. CRuby's `rb_ary_sum`: numbers are
+  # added as `__sum_add__` has it, whatever a program has made of their `+`, and
+  # from the first value that is not one each is sent `+`.
+  def __sum_slow__(initial, exact, state, i)
+    if exact
+      # As long as the block answers Integers there is no need of a state.
+      while i < __size__
+        value = yield(__aref__(i))
+        i = i + 1
+        unless Integer === value
+          if Float === value && i == __size__
+            # One addition has no error to carry, unless it overflows.
+            total = initial + value
+            return total if total - total == 0.0
+          end
+          state = [initial, nil, nil, nil]
+          break
+        end
+        initial = initial + value
+      end
+      return initial unless state
+    else
       value = __aref__(i)
       value = yield(value) if block_given?
       i = i + 1
-      unless floating
-        unless Float === value
-          total = total + value
-          next
+      unless state
+        # An initial Float waits for the first other one: Integers and
+        # Rationals before that are added exactly.
+        if Float === initial
+          state = [0, nil, initial, nil]
+        elsif Rational === initial
+          state = [0, nil, nil, initial]
+        elsif Rational === value && Integer === initial
+          state = [initial, nil, nil, nil]
+        else
+          initial = initial.__send__(:+, value)
         end
-        # First Float: carry the exact integer total over and start compensating.
-        floating = true
-        total = total + value
-        next
       end
-      # An infinity or a NaN has no rounding error to carry, and compensating
-      # for one turns Infinity into NaN.
-      if (Float === value && !value.finite?) || !total.finite?
-        total = total + value
-        next
-      end
-      running = total + value
-      if total.abs >= value.abs
-        compensation = compensation + ((total - running) + value)
-      else
-        compensation = compensation + ((value - running) + total)
-      end
-      total = running
     end
-    floating ? total + compensation : total
+    if state
+      while true
+        if state.__sum_add__(value)
+          i = state.__sum_run__(self, i) unless block_given?
+        elsif !state[1] && Rational === value
+          # One is likely to be followed by more.
+          held = state[3] ? state[3] + value : value
+          another = false
+          while i < __size__
+            value = __aref__(i)
+            value = yield(value) if block_given?
+            i = i + 1
+            unless Rational === value
+              another = true
+              break
+            end
+            held = held + value
+          end
+          state[3] = held
+          next if another
+        elsif !state.__sum_other__(value)
+          break
+        end
+        return state.__sum_total__ unless i < __size__
+        value = __aref__(i)
+        value = yield(value) if block_given?
+        i = i + 1
+      end
+      initial = state.__sum_left__.__send__(:+, value)
+    end
+    if block_given?
+      while i < __size__
+        initial = initial.__send__(:+, yield(__aref__(i)))
+        i = i + 1
+      end
+    else
+      while i < __size__
+        initial = initial.__send__(:+, __aref__(i))
+        i = i + 1
+      end
+    end
+    initial
+  end
+
+  # The state of a sum, which `__sum_add__` and `__sum_run__` take further:
+  #
+  # 0. the Integers' total, or from the first Float on the running total
+  # 1. nil, or from then on the compensation
+  # 2. a Float to add when the first Float comes
+  # 3. what only Ruby can add before that: the Rationals' total, or for
+  #    Enumerable a Float that was no Float's addition
+
+  # That of a sum that has come to `total`, or nil when that is no number.
+  def self.__sum_state__(total)
+    return [total, nil, nil, nil] if Integer === total
+    [0, nil, nil, total] if Rational === total || Float === total
+  end
+
+  # Adds a number the primitive left: a Rational once there is a Float, or any
+  # other after a Rational. False for anything else.
+  def __sum_other__(value)
+    if Rational === value
+      __sum_add__(value.to_f)
+    elsif Float === value
+      first = self[2]
+      self[0] = (self[3] + self[0]).to_f
+      self[1] = 0.0
+      self[2] = self[3] = nil
+      __sum_add__(first) if first
+      __sum_add__(value)
+    elsif Integer === value
+      self[3] = value + self[3]
+    else
+      return false
+    end
+    true
+  end
+
+  # The sum, when that was all.
+  def __sum_total__
+    return self[0] + self[1] if self[1]
+    total = self[0]
+    held = self[3]
+    total = 0 == total ? held : held + total if held
+    self[2] ? self[2] + total : total
+  end
+
+  # The sum so far, to which something that is no number is added. What
+  # compensation there is, is lost, as it is in CRuby.
+  def __sum_left__
+    if self[2]
+      first = self[2]
+      self[2] = nil
+      self[0] = __sum_total__.to_f
+      self[1] = 0.0
+      self[3] = nil
+      __sum_add__(first)
+    end
+    self[1] ? self[0] : __sum_total__
+  end
+
+  # What `inject` and `reduce`, given the name of an operator, leave: the
+  # elements from `i` on, when the operator is not the engine's own or the
+  # product has become a long one.
+  def __fold_rest__(operation, total, i)
+    while i < __size__
+      total = total.__public_send__(operation, __aref__(i))
+      i = i + 1
+    end
+    total
   end
 
   # These are Array's own in CRuby too, and read it without `each`.

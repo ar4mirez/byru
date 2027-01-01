@@ -1,0 +1,2111 @@
+none
+  sum: 0
+  sum {}: 0
+  each_entry.sum: 0
+  each_entry.sum {}: 0
+  sum(5): 5
+  each_entry.sum(5): 5
+  inject(5, :+): 5
+  sum(0.0): 0.0 0000000000000000
+  each_entry.sum(0.0): 0.0 0000000000000000
+  inject(0.0, :+): 0.0 0000000000000000
+  sum(-0.0): -0.0 8000000000000000
+  each_entry.sum(-0.0): 0.0 0000000000000000
+  inject(-0.0, :+): -0.0 8000000000000000
+  sum(0.1): 0.1 3fb999999999999a
+  each_entry.sum(0.1): 0.1 3fb999999999999a
+  inject(0.1, :+): 0.1 3fb999999999999a
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): 1180591620717411303424
+  each_entry.sum(1180591620717411303424): 1180591620717411303424
+  inject(1180591620717411303424, :+): 1180591620717411303424
+  sum((1/3)): (1/3)
+  each_entry.sum((1/3)): (1/3)
+  inject((1/3), :+): (1/3)
+  sum((1+2i)): Complex(1, 2)
+  each_entry.sum((1+2i)): Complex(1, 2)
+  inject((1+2i), :+): Complex(1, 2)
+  sum(""): ""
+  each_entry.sum(""): ""
+  inject("", :+): ""
+  inject(:+): nil
+  inject(:-): nil
+  inject(:*): nil
+  inject(:&): nil
+  inject(:|): nil
+  inject(:^): nil
+  inject(:/): nil
+  inject("+"): nil
+  sum(0.1) {}: 0.1 3fb999999999999a
+  reduce(2, :*): 2
+  reduce(1.5, :-): 1.5 3ff8000000000000
+  reduce(1180591620717411303424, :|): 1180591620717411303424
+  each_entry.inject(:+): nil
+one Integer
+  sum: 7
+  sum {}: 7
+  each_entry.sum: 7
+  each_entry.sum {}: 7
+  sum(5): 12
+  each_entry.sum(5): 12
+  inject(5, :+): 12
+  sum(0.0): 7.0 401c000000000000
+  each_entry.sum(0.0): 7.0 401c000000000000
+  inject(0.0, :+): 7.0 401c000000000000
+  sum(-0.0): 7.0 401c000000000000
+  each_entry.sum(-0.0): 7.0 401c000000000000
+  inject(-0.0, :+): 7.0 401c000000000000
+  sum(0.1): 7.1 401c666666666666
+  each_entry.sum(0.1): 7.1 401c666666666666
+  inject(0.1, :+): 7.1 401c666666666666
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): 1180591620717411303431
+  each_entry.sum(1180591620717411303424): 1180591620717411303431
+  inject(1180591620717411303424, :+): 1180591620717411303431
+  sum((1/3)): (22/3)
+  each_entry.sum((1/3)): (22/3)
+  inject((1/3), :+): (22/3)
+  sum((1+2i)): Complex(8, 2)
+  each_entry.sum((1+2i)): Complex(8, 2)
+  inject((1+2i), :+): Complex(8, 2)
+  sum(""): TypeError: no implicit conversion of Integer into String
+  each_entry.sum(""): TypeError: no implicit conversion of Integer into String
+  inject("", :+): TypeError: no implicit conversion of Integer into String
+  inject(:+): 7
+  inject(:-): 7
+  inject(:*): 7
+  inject(:&): 7
+  inject(:|): 7
+  inject(:^): 7
+  inject(:/): 7
+  inject("+"): 7
+  sum(0.1) {}: 7.1 401c666666666666
+  reduce(2, :*): 14
+  reduce(1.5, :-): -5.5 c016000000000000
+  reduce(1180591620717411303424, :|): 1180591620717411303431
+  each_entry.inject(:+): 7
+one Float
+  sum: 0.1 3fb999999999999a
+  sum {}: 0.1 3fb999999999999a
+  each_entry.sum: 0.1 3fb999999999999a
+  each_entry.sum {}: 0.1 3fb999999999999a
+  sum(5): 5.1 4014666666666666
+  each_entry.sum(5): 5.1 4014666666666666
+  inject(5, :+): 5.1 4014666666666666
+  sum(0.0): 0.1 3fb999999999999a
+  each_entry.sum(0.0): 0.1 3fb999999999999a
+  inject(0.0, :+): 0.1 3fb999999999999a
+  sum(-0.0): 0.1 3fb999999999999a
+  each_entry.sum(-0.0): 0.1 3fb999999999999a
+  inject(-0.0, :+): 0.1 3fb999999999999a
+  sum(0.1): 0.2 3fc999999999999a
+  each_entry.sum(0.1): 0.2 3fc999999999999a
+  inject(0.1, :+): 0.2 3fc999999999999a
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): 1.1805916207174113e+21 4450000000000000
+  each_entry.sum(1180591620717411303424): 1.1805916207174113e+21 4450000000000000
+  inject(1180591620717411303424, :+): 1.1805916207174113e+21 4450000000000000
+  sum((1/3)): 0.43333333333333335 3fdbbbbbbbbbbbbc
+  each_entry.sum((1/3)): 0.43333333333333335 3fdbbbbbbbbbbbbc
+  inject((1/3), :+): 0.43333333333333335 3fdbbbbbbbbbbbbc
+  sum((1+2i)): Complex(1.1 3ff199999999999a, 2)
+  each_entry.sum((1+2i)): Complex(1.1 3ff199999999999a, 2)
+  inject((1+2i), :+): Complex(1.1 3ff199999999999a, 2)
+  sum(""): TypeError: no implicit conversion of Float into String
+  each_entry.sum(""): TypeError: no implicit conversion of Float into String
+  inject("", :+): TypeError: no implicit conversion of Float into String
+  inject(:+): 0.1 3fb999999999999a
+  inject(:-): 0.1 3fb999999999999a
+  inject(:*): 0.1 3fb999999999999a
+  inject(:&): 0.1 3fb999999999999a
+  inject(:|): 0.1 3fb999999999999a
+  inject(:^): 0.1 3fb999999999999a
+  inject(:/): 0.1 3fb999999999999a
+  inject("+"): 0.1 3fb999999999999a
+  sum(0.1) {}: 0.2 3fc999999999999a
+  reduce(2, :*): 0.2 3fc999999999999a
+  reduce(1.5, :-): 1.4 3ff6666666666666
+  reduce(1180591620717411303424, :|): TypeError: 0.1 can't be coerced into Integer
+  each_entry.inject(:+): 0.1 3fb999999999999a
+one large Integer
+  sum: 1180591620717411303424
+  sum {}: 1180591620717411303424
+  each_entry.sum: 1180591620717411303424
+  each_entry.sum {}: 1180591620717411303424
+  sum(5): 1180591620717411303429
+  each_entry.sum(5): 1180591620717411303429
+  inject(5, :+): 1180591620717411303429
+  sum(0.0): 1.1805916207174113e+21 4450000000000000
+  each_entry.sum(0.0): 1.1805916207174113e+21 4450000000000000
+  inject(0.0, :+): 1.1805916207174113e+21 4450000000000000
+  sum(-0.0): 1.1805916207174113e+21 4450000000000000
+  each_entry.sum(-0.0): 1.1805916207174113e+21 4450000000000000
+  inject(-0.0, :+): 1.1805916207174113e+21 4450000000000000
+  sum(0.1): 1.1805916207174113e+21 4450000000000000
+  each_entry.sum(0.1): 1.1805916207174113e+21 4450000000000000
+  inject(0.1, :+): 1.1805916207174113e+21 4450000000000000
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): 2361183241434822606848
+  each_entry.sum(1180591620717411303424): 2361183241434822606848
+  inject(1180591620717411303424, :+): 2361183241434822606848
+  sum((1/3)): (3541774862152233910273/3)
+  each_entry.sum((1/3)): (3541774862152233910273/3)
+  inject((1/3), :+): (3541774862152233910273/3)
+  sum((1+2i)): Complex(1180591620717411303425, 2)
+  each_entry.sum((1+2i)): Complex(1180591620717411303425, 2)
+  inject((1+2i), :+): Complex(1180591620717411303425, 2)
+  sum(""): TypeError: no implicit conversion of Integer into String
+  each_entry.sum(""): TypeError: no implicit conversion of Integer into String
+  inject("", :+): TypeError: no implicit conversion of Integer into String
+  inject(:+): 1180591620717411303424
+  inject(:-): 1180591620717411303424
+  inject(:*): 1180591620717411303424
+  inject(:&): 1180591620717411303424
+  inject(:|): 1180591620717411303424
+  inject(:^): 1180591620717411303424
+  inject(:/): 1180591620717411303424
+  inject("+"): 1180591620717411303424
+  sum(0.1) {}: 1.1805916207174113e+21 4450000000000000
+  reduce(2, :*): 2361183241434822606848
+  reduce(1.5, :-): -1.1805916207174113e+21 c450000000000000
+  reduce(1180591620717411303424, :|): 1180591620717411303424
+  each_entry.inject(:+): 1180591620717411303424
+one -0.0
+  sum: 0.0 0000000000000000
+  sum {}: 0.0 0000000000000000
+  each_entry.sum: 0.0 0000000000000000
+  each_entry.sum {}: 0.0 0000000000000000
+  sum(5): 5.0 4014000000000000
+  each_entry.sum(5): 5.0 4014000000000000
+  inject(5, :+): 5.0 4014000000000000
+  sum(0.0): 0.0 0000000000000000
+  each_entry.sum(0.0): 0.0 0000000000000000
+  inject(0.0, :+): 0.0 0000000000000000
+  sum(-0.0): 0.0 0000000000000000
+  each_entry.sum(-0.0): 0.0 0000000000000000
+  inject(-0.0, :+): -0.0 8000000000000000
+  sum(0.1): 0.1 3fb999999999999a
+  each_entry.sum(0.1): 0.1 3fb999999999999a
+  inject(0.1, :+): 0.1 3fb999999999999a
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): 1.1805916207174113e+21 4450000000000000
+  each_entry.sum(1180591620717411303424): 1.1805916207174113e+21 4450000000000000
+  inject(1180591620717411303424, :+): 1.1805916207174113e+21 4450000000000000
+  sum((1/3)): 0.3333333333333333 3fd5555555555555
+  each_entry.sum((1/3)): 0.3333333333333333 3fd5555555555555
+  inject((1/3), :+): 0.3333333333333333 3fd5555555555555
+  sum((1+2i)): Complex(1.0 3ff0000000000000, 2)
+  each_entry.sum((1+2i)): Complex(1.0 3ff0000000000000, 2)
+  inject((1+2i), :+): Complex(1.0 3ff0000000000000, 2)
+  sum(""): TypeError: no implicit conversion of Float into String
+  each_entry.sum(""): TypeError: no implicit conversion of Float into String
+  inject("", :+): TypeError: no implicit conversion of Float into String
+  inject(:+): -0.0 8000000000000000
+  inject(:-): -0.0 8000000000000000
+  inject(:*): -0.0 8000000000000000
+  inject(:&): -0.0 8000000000000000
+  inject(:|): -0.0 8000000000000000
+  inject(:^): -0.0 8000000000000000
+  inject(:/): -0.0 8000000000000000
+  inject("+"): -0.0 8000000000000000
+  sum(0.1) {}: 0.1 3fb999999999999a
+  reduce(2, :*): -0.0 8000000000000000
+  reduce(1.5, :-): 1.5 3ff8000000000000
+  reduce(1180591620717411303424, :|): TypeError: -0.0 can't be coerced into Integer
+  each_entry.inject(:+): -0.0 8000000000000000
+one nil
+  sum: TypeError: nil can't be coerced into Integer
+  sum {}: TypeError: nil can't be coerced into Integer
+  each_entry.sum: TypeError: nil can't be coerced into Integer
+  each_entry.sum {}: TypeError: nil can't be coerced into Integer
+  sum(5): TypeError: nil can't be coerced into Integer
+  each_entry.sum(5): TypeError: nil can't be coerced into Integer
+  inject(5, :+): TypeError: nil can't be coerced into Integer
+  sum(0.0): TypeError: nil can't be coerced into Float
+  each_entry.sum(0.0): TypeError: nil can't be coerced into Float
+  inject(0.0, :+): TypeError: nil can't be coerced into Float
+  sum(-0.0): TypeError: nil can't be coerced into Float
+  each_entry.sum(-0.0): TypeError: nil can't be coerced into Float
+  inject(-0.0, :+): TypeError: nil can't be coerced into Float
+  sum(0.1): TypeError: nil can't be coerced into Float
+  each_entry.sum(0.1): TypeError: nil can't be coerced into Float
+  inject(0.1, :+): TypeError: nil can't be coerced into Float
+  sum(Infinity): TypeError: nil can't be coerced into Float
+  each_entry.sum(Infinity): TypeError: nil can't be coerced into Float
+  inject(Infinity, :+): TypeError: nil can't be coerced into Float
+  sum(1180591620717411303424): TypeError: nil can't be coerced into Integer
+  each_entry.sum(1180591620717411303424): TypeError: nil can't be coerced into Integer
+  inject(1180591620717411303424, :+): TypeError: nil can't be coerced into Integer
+  sum((1/3)): TypeError: nil can't be coerced into Rational
+  each_entry.sum((1/3)): TypeError: nil can't be coerced into Rational
+  inject((1/3), :+): TypeError: nil can't be coerced into Rational
+  sum((1+2i)): TypeError: nil can't be coerced into Complex
+  each_entry.sum((1+2i)): TypeError: nil can't be coerced into Complex
+  inject((1+2i), :+): TypeError: nil can't be coerced into Complex
+  sum(""): TypeError: no implicit conversion of nil into String
+  each_entry.sum(""): TypeError: no implicit conversion of nil into String
+  inject("", :+): TypeError: no implicit conversion of nil into String
+  inject(:+): nil
+  inject(:-): nil
+  inject(:*): nil
+  inject(:&): nil
+  inject(:|): nil
+  inject(:^): nil
+  inject(:/): nil
+  inject("+"): nil
+  sum(0.1) {}: TypeError: nil can't be coerced into Float
+  reduce(2, :*): TypeError: nil can't be coerced into Integer
+  reduce(1.5, :-): TypeError: nil can't be coerced into Float
+  reduce(1180591620717411303424, :|): TypeError: nil can't be coerced into Integer
+  each_entry.inject(:+): nil
+Integers
+  sum: 19
+  sum {}: 19
+  each_entry.sum: 19
+  each_entry.sum {}: 19
+  sum(5): 24
+  each_entry.sum(5): 24
+  inject(5, :+): 24
+  sum(0.0): 19.0 4033000000000000
+  each_entry.sum(0.0): 19.0 4033000000000000
+  inject(0.0, :+): 19.0 4033000000000000
+  sum(-0.0): 19.0 4033000000000000
+  each_entry.sum(-0.0): 19.0 4033000000000000
+  inject(-0.0, :+): 19.0 4033000000000000
+  sum(0.1): 19.1 403319999999999a
+  each_entry.sum(0.1): 19.1 403319999999999a
+  inject(0.1, :+): 19.1 403319999999999a
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): 1180591620717411303443
+  each_entry.sum(1180591620717411303424): 1180591620717411303443
+  inject(1180591620717411303424, :+): 1180591620717411303443
+  sum((1/3)): (58/3)
+  each_entry.sum((1/3)): (58/3)
+  inject((1/3), :+): (58/3)
+  sum((1+2i)): Complex(20, 2)
+  each_entry.sum((1+2i)): Complex(20, 2)
+  inject((1+2i), :+): Complex(20, 2)
+  sum(""): TypeError: no implicit conversion of Integer into String
+  each_entry.sum(""): TypeError: no implicit conversion of Integer into String
+  inject("", :+): TypeError: no implicit conversion of Integer into String
+  inject(:+): 19
+  inject(:-): -13
+  inject(:*): 6480
+  inject(:&): 0
+  inject(:|): -1
+  inject(:^): 15
+  inject(:/): 0
+  inject("+"): 19
+  sum(0.1) {}: 19.1 403319999999999a
+  reduce(2, :*): 12960
+  reduce(1.5, :-): -17.5 c031800000000000
+  reduce(1180591620717411303424, :|): -1
+  each_entry.inject(:+): 19
+Floats
+  sum: 2.8 4006666666666666
+  sum {}: 2.8 4006666666666666
+  each_entry.sum: 2.8 4006666666666666
+  each_entry.sum {}: 2.8 4006666666666666
+  sum(5): 7.8 401f333333333333
+  each_entry.sum(5): 7.8 401f333333333333
+  inject(5, :+): 7.8 401f333333333333
+  sum(0.0): 2.8 4006666666666666
+  each_entry.sum(0.0): 2.8 4006666666666666
+  inject(0.0, :+): 2.8 4006666666666666
+  sum(-0.0): 2.8 4006666666666666
+  each_entry.sum(-0.0): 2.8 4006666666666666
+  inject(-0.0, :+): 2.8 4006666666666666
+  sum(0.1): 2.9 4007333333333333
+  each_entry.sum(0.1): 2.9 4007333333333333
+  inject(0.1, :+): 2.9000000000000004 4007333333333334
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): 1.1805916207174113e+21 4450000000000000
+  each_entry.sum(1180591620717411303424): 1.1805916207174113e+21 4450000000000000
+  inject(1180591620717411303424, :+): 1.1805916207174113e+21 4450000000000000
+  sum((1/3)): 3.1333333333333333 4009111111111111
+  each_entry.sum((1/3)): 3.1333333333333333 4009111111111111
+  inject((1/3), :+): 3.1333333333333337 4009111111111112
+  sum((1+2i)): Complex(3.8 400e666666666666, 2)
+  each_entry.sum((1+2i)): Complex(3.8 400e666666666666, 2)
+  inject((1+2i), :+): Complex(3.8 400e666666666666, 2)
+  sum(""): TypeError: no implicit conversion of Float into String
+  each_entry.sum(""): TypeError: no implicit conversion of Float into String
+  inject("", :+): TypeError: no implicit conversion of Float into String
+  inject(:+): 2.8 4006666666666666
+  inject(:-): -2.5999999999999996 c004cccccccccccc
+  inject(:*): 0.0005040000000000001 3f4083dbc23315d8
+  inject(:&): NoMethodError: undefined method '&' for an instance of Float
+  inject(:|): NoMethodError: undefined method '|' for an instance of Float
+  inject(:^): NoMethodError: undefined method '^' for an instance of Float
+  inject(:/): 19.841269841269845 4033d75d75d75d77
+  inject("+"): 2.8 4006666666666666
+  sum(0.1) {}: 2.9 4007333333333333
+  reduce(2, :*): 0.0010080000000000002 3f5083dbc23315d8
+  reduce(1.5, :-): -1.3 bff4cccccccccccd
+  reduce(1180591620717411303424, :|): TypeError: 0.1 can't be coerced into Integer
+  each_entry.inject(:+): 2.8 4006666666666666
+Floats that cancel
+  sum: 6.0 4018000000000000
+  sum {}: 6.0 4018000000000000
+  each_entry.sum: 6.0 4018000000000000
+  each_entry.sum {}: 6.0 4018000000000000
+  sum(5): 11.0 4026000000000000
+  each_entry.sum(5): 11.0 4026000000000000
+  inject(5, :+): 11.7 4027666666666666
+  sum(0.0): 6.0 4018000000000000
+  each_entry.sum(0.0): 6.0 4018000000000000
+  inject(0.0, :+): 7.7 401ecccccccccccd
+  sum(-0.0): 6.0 4018000000000000
+  each_entry.sum(-0.0): 6.0 4018000000000000
+  inject(-0.0, :+): 7.7 401ecccccccccccd
+  sum(0.1): 6.1 4018666666666666
+  each_entry.sum(0.1): 6.1 4018666666666666
+  inject(0.1, :+): 7.7 401ecccccccccccd
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): 1.1805916207174113e+21 4450000000000000
+  each_entry.sum(1180591620717411303424): 1.1805916207174113e+21 4450000000000000
+  inject(1180591620717411303424, :+): 1.1805916207174113e+21 4450000000000000
+  sum((1/3)): 6.333333333333333 4019555555555555
+  each_entry.sum((1/3)): 6.333333333333333 4019555555555555
+  inject((1/3), :+): 7.7 401ecccccccccccd
+  sum((1+2i)): Complex(7.7 401ecccccccccccd, 2)
+  each_entry.sum((1+2i)): Complex(7.7 401ecccccccccccd, 2)
+  inject((1+2i), :+): Complex(7.7 401ecccccccccccd, 2)
+  sum(""): TypeError: no implicit conversion of Float into String
+  each_entry.sum(""): TypeError: no implicit conversion of Float into String
+  inject("", :+): TypeError: no implicit conversion of Float into String
+  inject(:+): 7.7 401ecccccccccccd
+  inject(:-): 0.30000000000000004 3fd3333333333334
+  inject(:*): -6.63e+32 c6c0581e450fb33c
+  inject(:&): NoMethodError: undefined method '&' for an instance of Float
+  inject(:|): NoMethodError: undefined method '|' for an instance of Float
+  inject(:^): NoMethodError: undefined method '^' for an instance of Float
+  inject(:/): -1.357466063348416e-32 b9519ef469a1f6b1
+  inject("+"): 7.7 401ecccccccccccd
+  sum(0.1) {}: 6.1 4018666666666666
+  reduce(2, :*): -1.326e+33 c6d0581e450fb33c
+  reduce(1.5, :-): -5.7 c016cccccccccccd
+  reduce(1180591620717411303424, :|): TypeError: 3.0 can't be coerced into Integer
+  each_entry.inject(:+): 7.7 401ecccccccccccd
+3, 5.0, 2.5
+  sum: 50.0 4049000000000000
+  sum {}: 50.0 4049000000000000
+  each_entry.sum: 50.0 4049000000000000
+  each_entry.sum {}: 50.0 4049000000000000
+  sum(5): 55.0 404b800000000000
+  each_entry.sum(5): 55.0 404b800000000000
+  inject(5, :+): 55.0 404b800000000000
+  sum(0.0): 50.0 4049000000000000
+  each_entry.sum(0.0): 50.0 4049000000000000
+  inject(0.0, :+): 50.0 4049000000000000
+  sum(-0.0): 50.0 4049000000000000
+  each_entry.sum(-0.0): 50.0 4049000000000000
+  inject(-0.0, :+): 50.0 4049000000000000
+  sum(0.1): 50.1 40490ccccccccccd
+  each_entry.sum(0.1): 50.1 40490ccccccccccd
+  inject(0.1, :+): 50.1 40490ccccccccccd
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): 1.1805916207174113e+21 4450000000000000
+  each_entry.sum(1180591620717411303424): 1.1805916207174113e+21 4450000000000000
+  inject(1180591620717411303424, :+): 1.1805916207174113e+21 4450000000000000
+  sum((1/3)): 50.333333333333336 40492aaaaaaaaaab
+  each_entry.sum((1/3)): 50.333333333333336 40492aaaaaaaaaab
+  inject((1/3), :+): 50.333333333333336 40492aaaaaaaaaab
+  sum((1+2i)): Complex(51.0 4049800000000000, 2)
+  each_entry.sum((1+2i)): Complex(51.0 4049800000000000, 2)
+  inject((1+2i), :+): Complex(51.0 4049800000000000, 2)
+  sum(""): TypeError: no implicit conversion of Float into String
+  each_entry.sum(""): TypeError: no implicit conversion of Float into String
+  inject("", :+): TypeError: no implicit conversion of Float into String
+  inject(:+): 50.0 4049000000000000
+  inject(:-): -44.440000000000005 c0463851eb851eb9
+  inject(:*): 14012781.884344632 416aba2dbc4c8d1d
+  inject(:&): NoMethodError: undefined method '&' for an instance of Float
+  inject(:|): NoMethodError: undefined method '|' for an instance of Float
+  inject(:^): NoMethodError: undefined method '^' for an instance of Float
+  inject(:/): 5.515250336290702e-07 3ea281905ffdff06
+  inject("+"): 50.0 4049000000000000
+  sum(0.1) {}: 50.1 40490ccccccccccd
+  reduce(2, :*): 28025563.768689264 417aba2dbc4c8d1d
+  reduce(1.5, :-): -48.5 c048400000000000
+  reduce(1180591620717411303424, :|): TypeError: 2.78 can't be coerced into Integer
+  each_entry.inject(:+): 50.0 4049000000000000
+Integers, then Floats
+  sum: 3.3 400a666666666666
+  sum {}: 3.3 400a666666666666
+  each_entry.sum: 3.3 400a666666666666
+  each_entry.sum {}: 3.3 400a666666666666
+  sum(5): 8.3 402099999999999a
+  each_entry.sum(5): 8.3 402099999999999a
+  inject(5, :+): 8.299999999999999 4020999999999999
+  sum(0.0): 3.3 400a666666666666
+  each_entry.sum(0.0): 3.3 400a666666666666
+  inject(0.0, :+): 3.3000000000000003 400a666666666667
+  sum(-0.0): 3.3 400a666666666666
+  each_entry.sum(-0.0): 3.3 400a666666666666
+  inject(-0.0, :+): 3.3000000000000003 400a666666666667
+  sum(0.1): 3.4 400b333333333333
+  each_entry.sum(0.1): 3.4 400b333333333333
+  inject(0.1, :+): 3.4000000000000004 400b333333333334
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): 1.1805916207174113e+21 4450000000000000
+  each_entry.sum(1180591620717411303424): 1.1805916207174113e+21 4450000000000000
+  inject(1180591620717411303424, :+): 1.1805916207174113e+21 4450000000000000
+  sum((1/3)): 3.6333333333333333 400d111111111111
+  each_entry.sum((1/3)): 3.6333333333333333 400d111111111111
+  inject((1/3), :+): 3.6333333333333337 400d111111111112
+  sum((1+2i)): Complex(4.3 4011333333333333, 2)
+  each_entry.sum((1+2i)): Complex(4.3 4011333333333333, 2)
+  inject((1+2i), :+): Complex(4.3 4011333333333333, 2)
+  sum(""): TypeError: no implicit conversion of Integer into String
+  each_entry.sum(""): TypeError: no implicit conversion of Integer into String
+  inject("", :+): TypeError: no implicit conversion of Integer into String
+  inject(:+): 3.3000000000000003 400a666666666667
+  inject(:-): -1.3 bff4cccccccccccd
+  inject(:*): 0.04000000000000001 3fa47ae147ae147c
+  inject(:&): TypeError: 0.1 can't be coerced into Integer
+  inject(:|): TypeError: 0.1 can't be coerced into Integer
+  inject(:^): TypeError: 0.1 can't be coerced into Integer
+  inject(:/): 0.0 0000000000000000
+  inject("+"): 3.3000000000000003 400a666666666667
+  sum(0.1) {}: 3.4 400b333333333333
+  reduce(2, :*): 0.08000000000000002 3fb47ae147ae147c
+  reduce(1.5, :-): -1.8 bffccccccccccccd
+  reduce(1180591620717411303424, :|): TypeError: 0.1 can't be coerced into Integer
+  each_entry.inject(:+): 3.3000000000000003 400a666666666667
+Floats, then Integers
+  sum: 3.3 400a666666666666
+  sum {}: 3.3 400a666666666666
+  each_entry.sum: 3.3 400a666666666666
+  each_entry.sum {}: 3.3 400a666666666666
+  sum(5): 8.3 402099999999999a
+  each_entry.sum(5): 8.3 402099999999999a
+  inject(5, :+): 8.3 402099999999999a
+  sum(0.0): 3.3 400a666666666666
+  each_entry.sum(0.0): 3.3 400a666666666666
+  inject(0.0, :+): 3.3 400a666666666666
+  sum(-0.0): 3.3 400a666666666666
+  each_entry.sum(-0.0): 3.3 400a666666666666
+  inject(-0.0, :+): 3.3 400a666666666666
+  sum(0.1): 3.4 400b333333333333
+  each_entry.sum(0.1): 3.4 400b333333333333
+  inject(0.1, :+): 3.4 400b333333333333
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): 1.1805916207174113e+21 4450000000000000
+  each_entry.sum(1180591620717411303424): 1.1805916207174113e+21 4450000000000000
+  inject(1180591620717411303424, :+): 1.1805916207174113e+21 4450000000000000
+  sum((1/3)): 3.6333333333333333 400d111111111111
+  each_entry.sum((1/3)): 3.6333333333333333 400d111111111111
+  inject((1/3), :+): 3.6333333333333333 400d111111111111
+  sum((1+2i)): Complex(4.3 4011333333333333, 2)
+  each_entry.sum((1+2i)): Complex(4.3 4011333333333333, 2)
+  inject((1+2i), :+): Complex(4.3 4011333333333333, 2)
+  sum(""): TypeError: no implicit conversion of Float into String
+  each_entry.sum(""): TypeError: no implicit conversion of Float into String
+  inject("", :+): TypeError: no implicit conversion of Float into String
+  inject(:+): 3.3 400a666666666666
+  inject(:-): -3.1 c008cccccccccccd
+  inject(:*): 0.04000000000000001 3fa47ae147ae147c
+  inject(:&): NoMethodError: undefined method '&' for an instance of Float
+  inject(:|): NoMethodError: undefined method '|' for an instance of Float
+  inject(:^): NoMethodError: undefined method '^' for an instance of Float
+  inject(:/): 0.25 3fd0000000000000
+  inject("+"): 3.3 400a666666666666
+  sum(0.1) {}: 3.4 400b333333333333
+  reduce(2, :*): 0.08000000000000002 3fb47ae147ae147c
+  reduce(1.5, :-): -1.8 bffccccccccccccd
+  reduce(1180591620717411303424, :|): TypeError: 0.1 can't be coerced into Integer
+  each_entry.inject(:+): 3.3 400a666666666666
+Integers between Floats
+  sum: 1.6 3ff999999999999a
+  sum {}: 1.6 3ff999999999999a
+  each_entry.sum: 1.6 3ff999999999999a
+  each_entry.sum {}: 1.6 3ff999999999999a
+  sum(5): 6.6 401a666666666666
+  each_entry.sum(5): 6.6 401a666666666666
+  inject(5, :+): 0.0 0000000000000000
+  sum(0.0): 1.6 3ff999999999999a
+  each_entry.sum(0.0): 1.6 3ff999999999999a
+  inject(0.0, :+): 0.0 0000000000000000
+  sum(-0.0): 1.6 3ff999999999999a
+  each_entry.sum(-0.0): 1.6 3ff999999999999a
+  inject(-0.0, :+): 0.0 0000000000000000
+  sum(0.1): 1.7 3ffb333333333333
+  each_entry.sum(0.1): 1.7 3ffb333333333333
+  inject(0.1, :+): 0.0 0000000000000000
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): 1.1805916207174113e+21 4450000000000000
+  each_entry.sum(1180591620717411303424): 1.1805916207174113e+21 4450000000000000
+  inject(1180591620717411303424, :+): 1.1805916207174112e+21 444fffffffffffff
+  sum((1/3)): 1.9333333333333333 3ffeeeeeeeeeeeef
+  each_entry.sum((1/3)): 1.9333333333333333 3ffeeeeeeeeeeeef
+  inject((1/3), :+): 0.0 0000000000000000
+  sum((1+2i)): Complex(0.0 0000000000000000, 2)
+  each_entry.sum((1+2i)): Complex(0.0 0000000000000000, 2)
+  inject((1+2i), :+): Complex(0.0 0000000000000000, 2)
+  sum(""): TypeError: no implicit conversion of Float into String
+  each_entry.sum(""): TypeError: no implicit conversion of Float into String
+  inject("", :+): TypeError: no implicit conversion of Float into String
+  inject(:+): 0.0 0000000000000000
+  inject(:-): 0.0 0000000000000000
+  inject(:*): -6.000000000000002e+31 c687aa73a606841d
+  inject(:&): NoMethodError: undefined method '&' for an instance of Float
+  inject(:|): NoMethodError: undefined method '|' for an instance of Float
+  inject(:^): NoMethodError: undefined method '^' for an instance of Float
+  inject(:/): -1.6666666666666667e-34 b8ebb1374a4d7f25
+  inject("+"): 0.0 0000000000000000
+  sum(0.1) {}: 1.7 3ffb333333333333
+  reduce(2, :*): -1.2000000000000003e+32 c697aa73a606841d
+  reduce(1.5, :-): 0.0 0000000000000000
+  reduce(1180591620717411303424, :|): TypeError: 0.1 can't be coerced into Integer
+  each_entry.inject(:+): 0.0 0000000000000000
+past the fixnums and back
+  sum: 2
+  sum {}: 2
+  each_entry.sum: 2
+  each_entry.sum {}: 2
+  sum(5): 7
+  each_entry.sum(5): 7
+  inject(5, :+): 7
+  sum(0.0): 2.0 4000000000000000
+  each_entry.sum(0.0): 3.0 4008000000000000
+  inject(0.0, :+): -3.0 c008000000000000
+  sum(-0.0): 2.0 4000000000000000
+  each_entry.sum(-0.0): 3.0 4008000000000000
+  inject(-0.0, :+): -3.0 c008000000000000
+  sum(0.1): 2.1 4000cccccccccccd
+  each_entry.sum(0.1): 3.0999999999999996 4008cccccccccccc
+  inject(0.1, :+): -3.0 c008000000000000
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): 1180591620717411303426
+  each_entry.sum(1180591620717411303424): 1180591620717411303426
+  inject(1180591620717411303424, :+): 1180591620717411303426
+  sum((1/3)): (7/3)
+  each_entry.sum((1/3)): (7/3)
+  inject((1/3), :+): (7/3)
+  sum((1+2i)): Complex(3, 2)
+  each_entry.sum((1+2i)): Complex(3, 2)
+  inject((1+2i), :+): Complex(3, 2)
+  sum(""): TypeError: no implicit conversion of Integer into String
+  each_entry.sum(""): TypeError: no implicit conversion of Integer into String
+  inject("", :+): TypeError: no implicit conversion of Integer into String
+  inject(:+): 2
+  inject(:-): 9223372036854775804
+  inject(:*): 319014718988379809427738404190871879680
+  inject(:&): 0
+  inject(:|): -1
+  inject(:^): 6
+  inject(:/): 0
+  inject("+"): 2
+  sum(0.1) {}: 2.1 4000cccccccccccd
+  reduce(2, :*): 638029437976759618855476808381743759360
+  reduce(1.5, :-): 3.0 4008000000000000
+  reduce(1180591620717411303424, :|): -1
+  each_entry.inject(:+): 2
+below the fixnums and back
+  sum: 0
+  sum {}: 0
+  each_entry.sum: 0
+  each_entry.sum {}: 0
+  sum(5): 5
+  each_entry.sum(5): 5
+  inject(5, :+): 5
+  sum(0.0): 0.0 0000000000000000
+  each_entry.sum(0.0): 0.0 0000000000000000
+  inject(0.0, :+): 1.0 3ff0000000000000
+  sum(-0.0): 0.0 0000000000000000
+  each_entry.sum(-0.0): 0.0 0000000000000000
+  inject(-0.0, :+): 1.0 3ff0000000000000
+  sum(0.1): 0.1 3fb999999999999a
+  each_entry.sum(0.1): 0.09999999999999998 3fb9999999999998
+  inject(0.1, :+): 1.0 3ff0000000000000
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): 1180591620717411303424
+  each_entry.sum(1180591620717411303424): 1180591620717411303424
+  inject(1180591620717411303424, :+): 1180591620717411303424
+  sum((1/3)): (1/3)
+  each_entry.sum((1/3)): (1/3)
+  inject((1/3), :+): (1/3)
+  sum((1+2i)): Complex(1, 2)
+  each_entry.sum((1+2i)): Complex(1, 2)
+  inject((1+2i), :+): Complex(1, 2)
+  sum(""): TypeError: no implicit conversion of Integer into String
+  each_entry.sum(""): TypeError: no implicit conversion of Integer into String
+  inject("", :+): TypeError: no implicit conversion of Integer into String
+  inject(:+): 0
+  inject(:-): -9223372036854775808
+  inject(:*): 21267647932558653966460912964485513216
+  inject(:&): 0
+  inject(:|): -1
+  inject(:^): 9223372036854775806
+  inject(:/): 1
+  inject("+"): 0
+  sum(0.1) {}: 0.1 3fb999999999999a
+  reduce(2, :*): 42535295865117307932921825928971026432
+  reduce(1.5, :-): -1.0 bff0000000000000
+  reduce(1180591620717411303424, :|): -1
+  each_entry.inject(:+): 0
+past a word
+  sum: -5
+  sum {}: -5
+  each_entry.sum: -5
+  each_entry.sum {}: -5
+  sum(5): 0
+  each_entry.sum(5): 0
+  inject(5, :+): 0
+  sum(0.0): -5.0 c014000000000000
+  each_entry.sum(0.0): 0.0 0000000000000000
+  inject(0.0, :+): 0.0 0000000000000000
+  sum(-0.0): -5.0 c014000000000000
+  each_entry.sum(-0.0): 0.0 0000000000000000
+  inject(-0.0, :+): 0.0 0000000000000000
+  sum(0.1): -4.9 c01399999999999a
+  each_entry.sum(0.1): 0.1 3fb999999999999a
+  inject(0.1, :+): 0.0 0000000000000000
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): 1180591620717411303419
+  each_entry.sum(1180591620717411303424): 1180591620717411303419
+  inject(1180591620717411303424, :+): 1180591620717411303419
+  sum((1/3)): (-14/3)
+  each_entry.sum((1/3)): (-14/3)
+  inject((1/3), :+): (-14/3)
+  sum((1+2i)): Complex(-4, 2)
+  each_entry.sum((1+2i)): Complex(-4, 2)
+  inject((1+2i), :+): Complex(-4, 2)
+  sum(""): TypeError: no implicit conversion of Integer into String
+  each_entry.sum(""): TypeError: no implicit conversion of Integer into String
+  inject("", :+): TypeError: no implicit conversion of Integer into String
+  inject(:+): -5
+  inject(:-): 9223372036854775811
+  inject(:*): -4351082437154956067747653557050896306827952724119598069518311264075074519560796858621419220948890053874315059973217831011299295315554785575303551595408377783597933579708876612402866552832
+  inject(:&): 0
+  inject(:|): -1
+  inject(:^): -1
+  inject(:/): 0
+  inject("+"): -5
+  sum(0.1) {}: -4.9 c01399999999999a
+  reduce(2, :*): -8702164874309912135495307114101792613655905448239196139036622528150149039121593717242838441897780107748630119946435662022598590631109571150607103190816755567195867159417753224805733105664
+  reduce(1.5, :-): 0.0 0000000000000000
+  reduce(1180591620717411303424, :|): -1
+  each_entry.inject(:+): -5
+large Integers
+  sum: 1361129467683753855034090050444484149249
+  sum {}: 1361129467683753855034090050444484149249
+  each_entry.sum: 1361129467683753855034090050444484149249
+  each_entry.sum {}: 1361129467683753855034090050444484149249
+  sum(5): 1361129467683753855034090050444484149254
+  each_entry.sum(5): 1361129467683753855034090050444484149254
+  inject(5, :+): 1361129467683753855034090050444484149254
+  sum(0.0): 1.361129467683754e+39 4810000000000000
+  each_entry.sum(0.0): 1.361129467683754e+39 4810000000000000
+  inject(0.0, :+): 1.361129467683754e+39 4810000000000000
+  sum(-0.0): 1.361129467683754e+39 4810000000000000
+  each_entry.sum(-0.0): 1.361129467683754e+39 4810000000000000
+  inject(-0.0, :+): 1.361129467683754e+39 4810000000000000
+  sum(0.1): 1.361129467683754e+39 4810000000000000
+  each_entry.sum(0.1): 1.361129467683754e+39 4810000000000000
+  inject(0.1, :+): 1.361129467683754e+39 4810000000000000
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): 1361129467683753856214681671161895452673
+  each_entry.sum(1180591620717411303424): 1361129467683753856214681671161895452673
+  inject(1180591620717411303424, :+): 1361129467683753856214681671161895452673
+  sum((1/3)): (4083388403051261565102270151333452447748/3)
+  each_entry.sum((1/3)): (4083388403051261565102270151333452447748/3)
+  inject((1/3), :+): (4083388403051261565102270151333452447748/3)
+  sum((1+2i)): Complex(1361129467683753855034090050444484149250, 2)
+  each_entry.sum((1+2i)): Complex(1361129467683753855034090050444484149250, 2)
+  inject((1+2i), :+): Complex(1361129467683753855034090050444484149250, 2)
+  sum(""): TypeError: no implicit conversion of Integer into String
+  each_entry.sum(""): TypeError: no implicit conversion of Integer into String
+  inject("", :+): TypeError: no implicit conversion of Integer into String
+  inject(:+): 1361129467683753855034090050444484149249
+  inject(:-): -1361129467683753852672906809009661542401
+  inject(:*): -2239744742177804210557442280568444278121645497234649534899989100963791871180160945380877493271607115776
+  inject(:&): 0
+  inject(:|): -1180591620717411303423
+  inject(:^): -1361129467683753855034090050444484149247
+  inject(:/): -1
+  inject("+"): 1361129467683753855034090050444484149249
+  sum(0.1) {}: 1.361129467683754e+39 4810000000000000
+  reduce(2, :*): -4479489484355608421114884561136888556243290994469299069799978201927583742360321890761754986543214231552
+  reduce(1.5, :-): -1.361129467683754e+39 c810000000000000
+  reduce(1180591620717411303424, :|): -1180591620717411303423
+  each_entry.inject(:+): 1361129467683753855034090050444484149249
+large Integers that cancel
+  sum: 0
+  sum {}: 0
+  each_entry.sum: 0
+  each_entry.sum {}: 0
+  sum(5): 5
+  each_entry.sum(5): 5
+  inject(5, :+): 5
+  sum(0.0): 0.0 0000000000000000
+  each_entry.sum(0.0): 0.0 0000000000000000
+  inject(0.0, :+): 0.0 0000000000000000
+  sum(-0.0): 0.0 0000000000000000
+  each_entry.sum(-0.0): 0.0 0000000000000000
+  inject(-0.0, :+): 0.0 0000000000000000
+  sum(0.1): 0.1 3fb999999999999a
+  each_entry.sum(0.1): 0.1 3fb999999999999a
+  inject(0.1, :+): 0.0 0000000000000000
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): 1180591620717411303424
+  each_entry.sum(1180591620717411303424): 1180591620717411303424
+  inject(1180591620717411303424, :+): 1180591620717411303424
+  sum((1/3)): (1/3)
+  each_entry.sum((1/3)): (1/3)
+  inject((1/3), :+): (1/3)
+  sum((1+2i)): Complex(1, 2)
+  each_entry.sum((1+2i)): Complex(1, 2)
+  inject((1+2i), :+): Complex(1, 2)
+  sum(""): TypeError: no implicit conversion of Integer into String
+  each_entry.sum(""): TypeError: no implicit conversion of Integer into String
+  inject("", :+): TypeError: no implicit conversion of Integer into String
+  inject(:+): 0
+  inject(:-): 2361183241434822606848
+  inject(:*): -1393796574908163946345982392040522594123776
+  inject(:&): 1180591620717411303424
+  inject(:|): -1180591620717411303424
+  inject(:^): -2361183241434822606848
+  inject(:/): -1
+  inject("+"): 0
+  sum(0.1) {}: 0.1 3fb999999999999a
+  reduce(2, :*): -2787593149816327892691964784081045188247552
+  reduce(1.5, :-): 0.0 0000000000000000
+  reduce(1180591620717411303424, :|): -1180591620717411303424
+  each_entry.inject(:+): 0
+large Integers and Floats
+  sum: -1.2279376781021389e+27 c58fbdcf574f5ff6
+  sum {}: -1.2279376781021389e+27 c58fbdcf574f5ff6
+  each_entry.sum: -1.2279376781021389e+27 c58fbdcf574f5ff6
+  each_entry.sum {}: -1.2279376781021389e+27 c58fbdcf574f5ff6
+  sum(5): -1.2279376781021389e+27 c58fbdcf574f5ff6
+  each_entry.sum(5): -1.2279376781021389e+27 c58fbdcf574f5ff6
+  inject(5, :+): -1.2279376781021389e+27 c58fbdcf574f5ff6
+  sum(0.0): -1.2279376781021389e+27 c58fbdcf574f5ff6
+  each_entry.sum(0.0): -1.2279376781021389e+27 c58fbdcf574f5ff6
+  inject(0.0, :+): -1.2279376781021389e+27 c58fbdcf574f5ff6
+  sum(-0.0): -1.2279376781021389e+27 c58fbdcf574f5ff6
+  each_entry.sum(-0.0): -1.2279376781021389e+27 c58fbdcf574f5ff6
+  inject(-0.0, :+): -1.2279376781021389e+27 c58fbdcf574f5ff6
+  sum(0.1): -1.2279376781021389e+27 c58fbdcf574f5ff6
+  each_entry.sum(0.1): -1.2279376781021389e+27 c58fbdcf574f5ff6
+  inject(0.1, :+): -1.2279376781021389e+27 c58fbdcf574f5ff6
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): -1.2279364975105182e+27 c58fbdcd574f5ff6
+  each_entry.sum(1180591620717411303424): -1.2279364975105182e+27 c58fbdcd574f5ff6
+  inject(1180591620717411303424, :+): -1.2279364975105182e+27 c58fbdcd574f5ff6
+  sum((1/3)): -1.2279376781021389e+27 c58fbdcf574f5ff6
+  each_entry.sum((1/3)): -1.2279376781021389e+27 c58fbdcf574f5ff6
+  inject((1/3), :+): -1.2279376781021389e+27 c58fbdcf574f5ff6
+  sum((1+2i)): Complex(-1.2279376781021389e+27 c58fbdcf574f5ff6, 2)
+  each_entry.sum((1+2i)): Complex(-1.2279376781021389e+27 c58fbdcf574f5ff6, 2)
+  inject((1+2i), :+): Complex(-1.2279376781021389e+27 c58fbdcf574f5ff6, 2)
+  sum(""): TypeError: no implicit conversion of Integer into String
+  each_entry.sum(""): TypeError: no implicit conversion of Integer into String
+  inject("", :+): TypeError: no implicit conversion of Integer into String
+  inject(:+): -1.2279376781021389e+27 c58fbdcf574f5ff6
+  inject(:-): 1.2279400392853803e+27 458fbdd3574f5ff6
+  inject(:*): -8.627182933488206e+93 d3708b2a2c280291
+  inject(:&): TypeError: 0.5 can't be coerced into Integer
+  inject(:|): TypeError: 0.5 can't be coerced into Integer
+  inject(:^): TypeError: 0.5 can't be coerced into Integer
+  inject(:/): -1.615587133892632e-52 b52ef2d0f5da7dd8
+  inject("+"): -1.2279376781021389e+27 c58fbdcf574f5ff6
+  sum(0.1) {}: -1.2279376781021389e+27 c58fbdcf574f5ff6
+  reduce(2, :*): -1.725436586697641e+94 d3808b2a2c280291
+  reduce(1.5, :-): 1.2279376781021389e+27 458fbdcf574f5ff6
+  reduce(1180591620717411303424, :|): TypeError: 0.5 can't be coerced into Integer
+  each_entry.inject(:+): -1.2279376781021389e+27 c58fbdcf574f5ff6
+an exact total, rounded once
+  sum: 9.007199254740994e+15 4340000000000001
+  sum {}: 9.007199254740994e+15 4340000000000001
+  each_entry.sum: 9.007199254740994e+15 4340000000000001
+  each_entry.sum {}: 9.007199254740994e+15 4340000000000001
+  sum(5): 9.007199254741e+15 4340000000000004
+  each_entry.sum(5): 9.007199254741e+15 4340000000000004
+  inject(5, :+): 9.007199254741e+15 4340000000000004
+  sum(0.0): 9.007199254740994e+15 4340000000000001
+  each_entry.sum(0.0): 9.007199254740994e+15 4340000000000001
+  inject(0.0, :+): 9.007199254740992e+15 4340000000000000
+  sum(-0.0): 9.007199254740994e+15 4340000000000001
+  each_entry.sum(-0.0): 9.007199254740994e+15 4340000000000001
+  inject(-0.0, :+): 9.007199254740992e+15 4340000000000000
+  sum(0.1): 9.007199254740994e+15 4340000000000001
+  each_entry.sum(0.1): 9.007199254740994e+15 4340000000000001
+  inject(0.1, :+): 9.007199254740992e+15 4340000000000000
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): 1.180600627916666e+21 4450000800000000
+  each_entry.sum(1180591620717411303424): 1.180600627916666e+21 4450000800000000
+  inject(1180591620717411303424, :+): 1.180600627916666e+21 4450000800000000
+  sum((1/3)): 9.007199254740994e+15 4340000000000001
+  each_entry.sum((1/3)): 9.007199254740994e+15 4340000000000001
+  inject((1/3), :+): 9.007199254740994e+15 4340000000000001
+  sum((1+2i)): Complex(9.007199254740996e+15 4340000000000002, 2)
+  each_entry.sum((1+2i)): Complex(9.007199254740996e+15 4340000000000002, 2)
+  inject((1+2i), :+): Complex(9.007199254740996e+15 4340000000000002, 2)
+  sum(""): TypeError: no implicit conversion of Integer into String
+  each_entry.sum(""): TypeError: no implicit conversion of Integer into String
+  inject("", :+): TypeError: no implicit conversion of Integer into String
+  inject(:+): 9.007199254740994e+15 4340000000000001
+  inject(:-): 9.00719925474099e+15 433ffffffffffffe
+  inject(:*): 0.0 0000000000000000
+  inject(:&): TypeError: 0.0 can't be coerced into Integer
+  inject(:|): TypeError: 0.0 can't be coerced into Integer
+  inject(:^): TypeError: 0.0 can't be coerced into Integer
+  inject(:/): Infinity 7ff0000000000000
+  inject("+"): 9.007199254740994e+15 4340000000000001
+  sum(0.1) {}: 9.007199254740994e+15 4340000000000001
+  reduce(2, :*): 0.0 0000000000000000
+  reduce(1.5, :-): -9.007199254740992e+15 c340000000000000
+  reduce(1180591620717411303424, :|): TypeError: 0.0 can't be coerced into Integer
+  each_entry.inject(:+): 9.007199254740994e+15 4340000000000001
+more than a Float holds
+  sum: Infinity 7ff0000000000000
+  sum {}: Infinity 7ff0000000000000
+  each_entry.sum: Infinity 7ff0000000000000
+  each_entry.sum {}: Infinity 7ff0000000000000
+  sum(5): Infinity 7ff0000000000000
+  each_entry.sum(5): Infinity 7ff0000000000000
+  inject(5, :+): Infinity 7ff0000000000000
+  sum(0.0): Infinity 7ff0000000000000
+  each_entry.sum(0.0): Infinity 7ff0000000000000
+  inject(0.0, :+): Infinity 7ff0000000000000
+  sum(-0.0): Infinity 7ff0000000000000
+  each_entry.sum(-0.0): Infinity 7ff0000000000000
+  inject(-0.0, :+): Infinity 7ff0000000000000
+  sum(0.1): Infinity 7ff0000000000000
+  each_entry.sum(0.1): Infinity 7ff0000000000000
+  inject(0.1, :+): Infinity 7ff0000000000000
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): Infinity 7ff0000000000000
+  each_entry.sum(1180591620717411303424): Infinity 7ff0000000000000
+  inject(1180591620717411303424, :+): Infinity 7ff0000000000000
+  sum((1/3)): Infinity 7ff0000000000000
+  each_entry.sum((1/3)): Infinity 7ff0000000000000
+  inject((1/3), :+): Infinity 7ff0000000000000
+  sum((1+2i)): Complex(Infinity 7ff0000000000000, 2)
+  each_entry.sum((1+2i)): Complex(Infinity 7ff0000000000000, 2)
+  inject((1+2i), :+): Complex(Infinity 7ff0000000000000, 2)
+  sum(""): TypeError: no implicit conversion of Integer into String
+  each_entry.sum(""): TypeError: no implicit conversion of Integer into String
+  inject("", :+): TypeError: no implicit conversion of Integer into String
+  inject(:+): Infinity 7ff0000000000000
+  inject(:-): -Infinity fff0000000000000
+  inject(:*): Infinity 7ff0000000000000
+  inject(:&): TypeError: 2.5 can't be coerced into Integer
+  inject(:|): TypeError: 2.5 can't be coerced into Integer
+  inject(:^): TypeError: 2.5 can't be coerced into Integer
+  inject(:/): 0.0 0000000000000000
+  inject("+"): Infinity 7ff0000000000000
+  sum(0.1) {}: Infinity 7ff0000000000000
+  reduce(2, :*): Infinity 7ff0000000000000
+  reduce(1.5, :-): -Infinity fff0000000000000
+  reduce(1180591620717411303424, :|): TypeError: 2.5 can't be coerced into Integer
+  each_entry.inject(:+): Infinity 7ff0000000000000
+more than a Float holds, first
+  sum: Infinity 7ff0000000000000
+  sum {}: Infinity 7ff0000000000000
+  each_entry.sum: Infinity 7ff0000000000000
+  each_entry.sum {}: Infinity 7ff0000000000000
+  sum(5): Infinity 7ff0000000000000
+  each_entry.sum(5): Infinity 7ff0000000000000
+  inject(5, :+): Infinity 7ff0000000000000
+  sum(0.0): Infinity 7ff0000000000000
+  each_entry.sum(0.0): Infinity 7ff0000000000000
+  inject(0.0, :+): Infinity 7ff0000000000000
+  sum(-0.0): Infinity 7ff0000000000000
+  each_entry.sum(-0.0): Infinity 7ff0000000000000
+  inject(-0.0, :+): Infinity 7ff0000000000000
+  sum(0.1): Infinity 7ff0000000000000
+  each_entry.sum(0.1): Infinity 7ff0000000000000
+  inject(0.1, :+): Infinity 7ff0000000000000
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): Infinity 7ff0000000000000
+  each_entry.sum(1180591620717411303424): Infinity 7ff0000000000000
+  inject(1180591620717411303424, :+): Infinity 7ff0000000000000
+  sum((1/3)): Infinity 7ff0000000000000
+  each_entry.sum((1/3)): Infinity 7ff0000000000000
+  inject((1/3), :+): Infinity 7ff0000000000000
+  sum((1+2i)): Complex(Infinity 7ff0000000000000, 2)
+  each_entry.sum((1+2i)): Complex(Infinity 7ff0000000000000, 2)
+  inject((1+2i), :+): Complex(Infinity 7ff0000000000000, 2)
+  sum(""): TypeError: no implicit conversion of Integer into String
+  each_entry.sum(""): TypeError: no implicit conversion of Integer into String
+  inject("", :+): TypeError: no implicit conversion of Integer into String
+  inject(:+): Infinity 7ff0000000000000
+  inject(:-): Infinity 7ff0000000000000
+  inject(:*): Infinity 7ff0000000000000
+  inject(:&): TypeError: 2.5 can't be coerced into Integer
+  inject(:|): TypeError: 2.5 can't be coerced into Integer
+  inject(:^): TypeError: 2.5 can't be coerced into Integer
+  inject(:/): Infinity 7ff0000000000000
+  inject("+"): Infinity 7ff0000000000000
+  sum(0.1) {}: Infinity 7ff0000000000000
+  reduce(2, :*): Infinity 7ff0000000000000
+  reduce(1.5, :-): -Infinity fff0000000000000
+  reduce(1180591620717411303424, :|): TypeError: 2.5 can't be coerced into Integer
+  each_entry.inject(:+): Infinity 7ff0000000000000
+overflow
+  sum: NaN
+  sum {}: NaN
+  each_entry.sum: NaN
+  each_entry.sum {}: NaN
+  sum(5): NaN
+  each_entry.sum(5): NaN
+  inject(5, :+): Infinity 7ff0000000000000
+  sum(0.0): NaN
+  each_entry.sum(0.0): NaN
+  inject(0.0, :+): Infinity 7ff0000000000000
+  sum(-0.0): NaN
+  each_entry.sum(-0.0): NaN
+  inject(-0.0, :+): Infinity 7ff0000000000000
+  sum(0.1): NaN
+  each_entry.sum(0.1): NaN
+  inject(0.1, :+): Infinity 7ff0000000000000
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): NaN
+  each_entry.sum(1180591620717411303424): NaN
+  inject(1180591620717411303424, :+): Infinity 7ff0000000000000
+  sum((1/3)): NaN
+  each_entry.sum((1/3)): NaN
+  inject((1/3), :+): Infinity 7ff0000000000000
+  sum((1+2i)): Complex(Infinity 7ff0000000000000, 2)
+  each_entry.sum((1+2i)): Complex(Infinity 7ff0000000000000, 2)
+  inject((1+2i), :+): Complex(Infinity 7ff0000000000000, 2)
+  sum(""): TypeError: no implicit conversion of Float into String
+  each_entry.sum(""): TypeError: no implicit conversion of Float into String
+  inject("", :+): TypeError: no implicit conversion of Float into String
+  inject(:+): Infinity 7ff0000000000000
+  inject(:-): 0.0 0000000000000000
+  inject(:*): Infinity 7ff0000000000000
+  inject(:&): NoMethodError: undefined method '&' for an instance of Float
+  inject(:|): NoMethodError: undefined method '|' for an instance of Float
+  inject(:^): NoMethodError: undefined method '^' for an instance of Float
+  inject(:/): 1.0 3ff0000000000000
+  inject("+"): Infinity 7ff0000000000000
+  sum(0.1) {}: NaN
+  reduce(2, :*): Infinity 7ff0000000000000
+  reduce(1.5, :-): -Infinity fff0000000000000
+  reduce(1180591620717411303424, :|): TypeError: 1.0e+308 can't be coerced into Integer
+  each_entry.inject(:+): Infinity 7ff0000000000000
+overflow and back
+  sum: NaN
+  sum {}: NaN
+  each_entry.sum: NaN
+  each_entry.sum {}: NaN
+  sum(5): NaN
+  each_entry.sum(5): NaN
+  inject(5, :+): Infinity 7ff0000000000000
+  sum(0.0): NaN
+  each_entry.sum(0.0): NaN
+  inject(0.0, :+): Infinity 7ff0000000000000
+  sum(-0.0): NaN
+  each_entry.sum(-0.0): NaN
+  inject(-0.0, :+): Infinity 7ff0000000000000
+  sum(0.1): NaN
+  each_entry.sum(0.1): NaN
+  inject(0.1, :+): Infinity 7ff0000000000000
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): NaN
+  each_entry.sum(1180591620717411303424): NaN
+  inject(1180591620717411303424, :+): Infinity 7ff0000000000000
+  sum((1/3)): NaN
+  each_entry.sum((1/3)): NaN
+  inject((1/3), :+): Infinity 7ff0000000000000
+  sum((1+2i)): Complex(Infinity 7ff0000000000000, 2)
+  each_entry.sum((1+2i)): Complex(Infinity 7ff0000000000000, 2)
+  inject((1+2i), :+): Complex(Infinity 7ff0000000000000, 2)
+  sum(""): TypeError: no implicit conversion of Float into String
+  each_entry.sum(""): TypeError: no implicit conversion of Float into String
+  inject("", :+): TypeError: no implicit conversion of Float into String
+  inject(:+): Infinity 7ff0000000000000
+  inject(:-): 1.0e+308 7fe1ccf385ebc8a0
+  inject(:*): -Infinity fff0000000000000
+  inject(:&): NoMethodError: undefined method '&' for an instance of Float
+  inject(:|): NoMethodError: undefined method '|' for an instance of Float
+  inject(:^): NoMethodError: undefined method '^' for an instance of Float
+  inject(:/): -1.0e-308 800730d67819e8d2
+  inject("+"): Infinity 7ff0000000000000
+  sum(0.1) {}: NaN
+  reduce(2, :*): -Infinity fff0000000000000
+  reduce(1.5, :-): -Infinity fff0000000000000
+  reduce(1180591620717411303424, :|): TypeError: 1.0e+308 can't be coerced into Integer
+  each_entry.inject(:+): Infinity 7ff0000000000000
+infinity
+  sum: Infinity 7ff0000000000000
+  sum {}: Infinity 7ff0000000000000
+  each_entry.sum: Infinity 7ff0000000000000
+  each_entry.sum {}: Infinity 7ff0000000000000
+  sum(5): Infinity 7ff0000000000000
+  each_entry.sum(5): Infinity 7ff0000000000000
+  inject(5, :+): Infinity 7ff0000000000000
+  sum(0.0): Infinity 7ff0000000000000
+  each_entry.sum(0.0): Infinity 7ff0000000000000
+  inject(0.0, :+): Infinity 7ff0000000000000
+  sum(-0.0): Infinity 7ff0000000000000
+  each_entry.sum(-0.0): Infinity 7ff0000000000000
+  inject(-0.0, :+): Infinity 7ff0000000000000
+  sum(0.1): Infinity 7ff0000000000000
+  each_entry.sum(0.1): Infinity 7ff0000000000000
+  inject(0.1, :+): Infinity 7ff0000000000000
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): Infinity 7ff0000000000000
+  each_entry.sum(1180591620717411303424): Infinity 7ff0000000000000
+  inject(1180591620717411303424, :+): Infinity 7ff0000000000000
+  sum((1/3)): Infinity 7ff0000000000000
+  each_entry.sum((1/3)): Infinity 7ff0000000000000
+  inject((1/3), :+): Infinity 7ff0000000000000
+  sum((1+2i)): Complex(Infinity 7ff0000000000000, 2)
+  each_entry.sum((1+2i)): Complex(Infinity 7ff0000000000000, 2)
+  inject((1+2i), :+): Complex(Infinity 7ff0000000000000, 2)
+  sum(""): TypeError: no implicit conversion of Float into String
+  each_entry.sum(""): TypeError: no implicit conversion of Float into String
+  inject("", :+): TypeError: no implicit conversion of Float into String
+  inject(:+): Infinity 7ff0000000000000
+  inject(:-): -Infinity fff0000000000000
+  inject(:*): Infinity 7ff0000000000000
+  inject(:&): NoMethodError: undefined method '&' for an instance of Float
+  inject(:|): NoMethodError: undefined method '|' for an instance of Float
+  inject(:^): NoMethodError: undefined method '^' for an instance of Float
+  inject(:/): 0.0 0000000000000000
+  inject("+"): Infinity 7ff0000000000000
+  sum(0.1) {}: Infinity 7ff0000000000000
+  reduce(2, :*): Infinity 7ff0000000000000
+  reduce(1.5, :-): -Infinity fff0000000000000
+  reduce(1180591620717411303424, :|): TypeError: 1.5 can't be coerced into Integer
+  each_entry.inject(:+): Infinity 7ff0000000000000
+both infinities
+  sum: NaN
+  sum {}: NaN
+  each_entry.sum: NaN
+  each_entry.sum {}: NaN
+  sum(5): NaN
+  each_entry.sum(5): NaN
+  inject(5, :+): NaN
+  sum(0.0): NaN
+  each_entry.sum(0.0): NaN
+  inject(0.0, :+): NaN
+  sum(-0.0): NaN
+  each_entry.sum(-0.0): NaN
+  inject(-0.0, :+): NaN
+  sum(0.1): NaN
+  each_entry.sum(0.1): NaN
+  inject(0.1, :+): NaN
+  sum(Infinity): NaN
+  each_entry.sum(Infinity): NaN
+  inject(Infinity, :+): NaN
+  sum(1180591620717411303424): NaN
+  each_entry.sum(1180591620717411303424): NaN
+  inject(1180591620717411303424, :+): NaN
+  sum((1/3)): NaN
+  each_entry.sum((1/3)): NaN
+  inject((1/3), :+): NaN
+  sum((1+2i)): Complex(NaN, 2)
+  each_entry.sum((1+2i)): Complex(NaN, 2)
+  inject((1+2i), :+): Complex(NaN, 2)
+  sum(""): TypeError: no implicit conversion of Float into String
+  each_entry.sum(""): TypeError: no implicit conversion of Float into String
+  inject("", :+): TypeError: no implicit conversion of Float into String
+  inject(:+): NaN
+  inject(:-): NaN
+  inject(:*): -Infinity fff0000000000000
+  inject(:&): NoMethodError: undefined method '&' for an instance of Float
+  inject(:|): NoMethodError: undefined method '|' for an instance of Float
+  inject(:^): NoMethodError: undefined method '^' for an instance of Float
+  inject(:/): -0.0 8000000000000000
+  inject("+"): NaN
+  sum(0.1) {}: NaN
+  reduce(2, :*): -Infinity fff0000000000000
+  reduce(1.5, :-): NaN
+  reduce(1180591620717411303424, :|): TypeError: 1.5 can't be coerced into Integer
+  each_entry.inject(:+): NaN
+-infinity twice
+  sum: -Infinity fff0000000000000
+  sum {}: -Infinity fff0000000000000
+  each_entry.sum: -Infinity fff0000000000000
+  each_entry.sum {}: -Infinity fff0000000000000
+  sum(5): -Infinity fff0000000000000
+  each_entry.sum(5): -Infinity fff0000000000000
+  inject(5, :+): -Infinity fff0000000000000
+  sum(0.0): -Infinity fff0000000000000
+  each_entry.sum(0.0): -Infinity fff0000000000000
+  inject(0.0, :+): -Infinity fff0000000000000
+  sum(-0.0): -Infinity fff0000000000000
+  each_entry.sum(-0.0): -Infinity fff0000000000000
+  inject(-0.0, :+): -Infinity fff0000000000000
+  sum(0.1): -Infinity fff0000000000000
+  each_entry.sum(0.1): -Infinity fff0000000000000
+  inject(0.1, :+): -Infinity fff0000000000000
+  sum(Infinity): NaN
+  each_entry.sum(Infinity): NaN
+  inject(Infinity, :+): NaN
+  sum(1180591620717411303424): -Infinity fff0000000000000
+  each_entry.sum(1180591620717411303424): -Infinity fff0000000000000
+  inject(1180591620717411303424, :+): -Infinity fff0000000000000
+  sum((1/3)): -Infinity fff0000000000000
+  each_entry.sum((1/3)): -Infinity fff0000000000000
+  inject((1/3), :+): -Infinity fff0000000000000
+  sum((1+2i)): Complex(-Infinity fff0000000000000, 2)
+  each_entry.sum((1+2i)): Complex(-Infinity fff0000000000000, 2)
+  inject((1+2i), :+): Complex(-Infinity fff0000000000000, 2)
+  sum(""): TypeError: no implicit conversion of Float into String
+  each_entry.sum(""): TypeError: no implicit conversion of Float into String
+  inject("", :+): TypeError: no implicit conversion of Float into String
+  inject(:+): -Infinity fff0000000000000
+  inject(:-): NaN
+  inject(:*): Infinity 7ff0000000000000
+  inject(:&): NoMethodError: undefined method '&' for an instance of Float
+  inject(:|): NoMethodError: undefined method '|' for an instance of Float
+  inject(:^): NoMethodError: undefined method '^' for an instance of Float
+  inject(:/): NaN
+  inject("+"): -Infinity fff0000000000000
+  sum(0.1) {}: -Infinity fff0000000000000
+  reduce(2, :*): Infinity 7ff0000000000000
+  reduce(1.5, :-): Infinity 7ff0000000000000
+  reduce(1180591620717411303424, :|): TypeError: -Infinity can't be coerced into Integer
+  each_entry.inject(:+): -Infinity fff0000000000000
+NaN
+  sum: NaN
+  sum {}: NaN
+  each_entry.sum: NaN
+  each_entry.sum {}: NaN
+  sum(5): NaN
+  each_entry.sum(5): NaN
+  inject(5, :+): NaN
+  sum(0.0): NaN
+  each_entry.sum(0.0): NaN
+  inject(0.0, :+): NaN
+  sum(-0.0): NaN
+  each_entry.sum(-0.0): NaN
+  inject(-0.0, :+): NaN
+  sum(0.1): NaN
+  each_entry.sum(0.1): NaN
+  inject(0.1, :+): NaN
+  sum(Infinity): NaN
+  each_entry.sum(Infinity): NaN
+  inject(Infinity, :+): NaN
+  sum(1180591620717411303424): NaN
+  each_entry.sum(1180591620717411303424): NaN
+  inject(1180591620717411303424, :+): NaN
+  sum((1/3)): NaN
+  each_entry.sum((1/3)): NaN
+  inject((1/3), :+): NaN
+  sum((1+2i)): Complex(NaN, 2)
+  each_entry.sum((1+2i)): Complex(NaN, 2)
+  inject((1+2i), :+): Complex(NaN, 2)
+  sum(""): TypeError: no implicit conversion of Float into String
+  each_entry.sum(""): TypeError: no implicit conversion of Float into String
+  inject("", :+): TypeError: no implicit conversion of Float into String
+  inject(:+): NaN
+  inject(:-): NaN
+  inject(:*): NaN
+  inject(:&): NoMethodError: undefined method '&' for an instance of Float
+  inject(:|): NoMethodError: undefined method '|' for an instance of Float
+  inject(:^): NoMethodError: undefined method '^' for an instance of Float
+  inject(:/): NaN
+  inject("+"): NaN
+  sum(0.1) {}: NaN
+  reduce(2, :*): NaN
+  reduce(1.5, :-): NaN
+  reduce(1180591620717411303424, :|): TypeError: 1.5 can't be coerced into Integer
+  each_entry.inject(:+): NaN
+-0.0 twice
+  sum: 0.0 0000000000000000
+  sum {}: 0.0 0000000000000000
+  each_entry.sum: 0.0 0000000000000000
+  each_entry.sum {}: 0.0 0000000000000000
+  sum(5): 5.0 4014000000000000
+  each_entry.sum(5): 5.0 4014000000000000
+  inject(5, :+): 5.0 4014000000000000
+  sum(0.0): 0.0 0000000000000000
+  each_entry.sum(0.0): 0.0 0000000000000000
+  inject(0.0, :+): 0.0 0000000000000000
+  sum(-0.0): 0.0 0000000000000000
+  each_entry.sum(-0.0): 0.0 0000000000000000
+  inject(-0.0, :+): -0.0 8000000000000000
+  sum(0.1): 0.1 3fb999999999999a
+  each_entry.sum(0.1): 0.1 3fb999999999999a
+  inject(0.1, :+): 0.1 3fb999999999999a
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): 1.1805916207174113e+21 4450000000000000
+  each_entry.sum(1180591620717411303424): 1.1805916207174113e+21 4450000000000000
+  inject(1180591620717411303424, :+): 1.1805916207174113e+21 4450000000000000
+  sum((1/3)): 0.3333333333333333 3fd5555555555555
+  each_entry.sum((1/3)): 0.3333333333333333 3fd5555555555555
+  inject((1/3), :+): 0.3333333333333333 3fd5555555555555
+  sum((1+2i)): Complex(1.0 3ff0000000000000, 2)
+  each_entry.sum((1+2i)): Complex(1.0 3ff0000000000000, 2)
+  inject((1+2i), :+): Complex(1.0 3ff0000000000000, 2)
+  sum(""): TypeError: no implicit conversion of Float into String
+  each_entry.sum(""): TypeError: no implicit conversion of Float into String
+  inject("", :+): TypeError: no implicit conversion of Float into String
+  inject(:+): -0.0 8000000000000000
+  inject(:-): 0.0 0000000000000000
+  inject(:*): 0.0 0000000000000000
+  inject(:&): NoMethodError: undefined method '&' for an instance of Float
+  inject(:|): NoMethodError: undefined method '|' for an instance of Float
+  inject(:^): NoMethodError: undefined method '^' for an instance of Float
+  inject(:/): NaN
+  inject("+"): -0.0 8000000000000000
+  sum(0.1) {}: 0.1 3fb999999999999a
+  reduce(2, :*): 0.0 0000000000000000
+  reduce(1.5, :-): 1.5 3ff8000000000000
+  reduce(1180591620717411303424, :|): TypeError: -0.0 can't be coerced into Integer
+  each_entry.inject(:+): -0.0 8000000000000000
+0 and -0.0
+  sum: 0.0 0000000000000000
+  sum {}: 0.0 0000000000000000
+  each_entry.sum: 0.0 0000000000000000
+  each_entry.sum {}: 0.0 0000000000000000
+  sum(5): 5.0 4014000000000000
+  each_entry.sum(5): 5.0 4014000000000000
+  inject(5, :+): 5.0 4014000000000000
+  sum(0.0): 0.0 0000000000000000
+  each_entry.sum(0.0): 0.0 0000000000000000
+  inject(0.0, :+): 0.0 0000000000000000
+  sum(-0.0): 0.0 0000000000000000
+  each_entry.sum(-0.0): 0.0 0000000000000000
+  inject(-0.0, :+): 0.0 0000000000000000
+  sum(0.1): 0.1 3fb999999999999a
+  each_entry.sum(0.1): 0.1 3fb999999999999a
+  inject(0.1, :+): 0.1 3fb999999999999a
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): 1.1805916207174113e+21 4450000000000000
+  each_entry.sum(1180591620717411303424): 1.1805916207174113e+21 4450000000000000
+  inject(1180591620717411303424, :+): 1.1805916207174113e+21 4450000000000000
+  sum((1/3)): 0.3333333333333333 3fd5555555555555
+  each_entry.sum((1/3)): 0.3333333333333333 3fd5555555555555
+  inject((1/3), :+): 0.3333333333333333 3fd5555555555555
+  sum((1+2i)): Complex(1.0 3ff0000000000000, 2)
+  each_entry.sum((1+2i)): Complex(1.0 3ff0000000000000, 2)
+  inject((1+2i), :+): Complex(1.0 3ff0000000000000, 2)
+  sum(""): TypeError: no implicit conversion of Integer into String
+  each_entry.sum(""): TypeError: no implicit conversion of Integer into String
+  inject("", :+): TypeError: no implicit conversion of Integer into String
+  inject(:+): 0.0 0000000000000000
+  inject(:-): 0.0 0000000000000000
+  inject(:*): -0.0 8000000000000000
+  inject(:&): TypeError: -0.0 can't be coerced into Integer
+  inject(:|): TypeError: -0.0 can't be coerced into Integer
+  inject(:^): TypeError: -0.0 can't be coerced into Integer
+  inject(:/): NaN
+  inject("+"): 0.0 0000000000000000
+  sum(0.1) {}: 0.1 3fb999999999999a
+  reduce(2, :*): -0.0 8000000000000000
+  reduce(1.5, :-): 1.5 3ff8000000000000
+  reduce(1180591620717411303424, :|): TypeError: -0.0 can't be coerced into Integer
+  each_entry.inject(:+): 0.0 0000000000000000
+tiny
+  sum: 1.0e-323 0000000000000002
+  sum {}: 1.0e-323 0000000000000002
+  each_entry.sum: 1.0e-323 0000000000000002
+  each_entry.sum {}: 1.0e-323 0000000000000002
+  sum(5): 5.0 4014000000000000
+  each_entry.sum(5): 5.0 4014000000000000
+  inject(5, :+): 5.0 4014000000000000
+  sum(0.0): 1.0e-323 0000000000000002
+  each_entry.sum(0.0): 1.0e-323 0000000000000002
+  inject(0.0, :+): 0.0 0000000000000000
+  sum(-0.0): 1.0e-323 0000000000000002
+  each_entry.sum(-0.0): 1.0e-323 0000000000000002
+  inject(-0.0, :+): 0.0 0000000000000000
+  sum(0.1): 0.1 3fb999999999999a
+  each_entry.sum(0.1): 0.1 3fb999999999999a
+  inject(0.1, :+): 0.10000000000000009 3fb99999999999a0
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): 1.1805916207174113e+21 4450000000000000
+  each_entry.sum(1180591620717411303424): 1.1805916207174113e+21 4450000000000000
+  inject(1180591620717411303424, :+): 1.1805916207174113e+21 4450000000000000
+  sum((1/3)): 0.3333333333333333 3fd5555555555555
+  each_entry.sum((1/3)): 0.3333333333333333 3fd5555555555555
+  inject((1/3), :+): 0.33333333333333326 3fd5555555555554
+  sum((1+2i)): Complex(1.0 3ff0000000000000, 2)
+  each_entry.sum((1+2i)): Complex(1.0 3ff0000000000000, 2)
+  inject((1+2i), :+): Complex(1.0 3ff0000000000000, 2)
+  sum(""): TypeError: no implicit conversion of Float into String
+  each_entry.sum(""): TypeError: no implicit conversion of Float into String
+  inject("", :+): TypeError: no implicit conversion of Float into String
+  inject(:+): 0.0 0000000000000000
+  inject(:-): 0.0 0000000000000000
+  inject(:*): -0.0 8000000000000000
+  inject(:&): NoMethodError: undefined method '&' for an instance of Float
+  inject(:|): NoMethodError: undefined method '|' for an instance of Float
+  inject(:^): NoMethodError: undefined method '^' for an instance of Float
+  inject(:/): -1.0 bff0000000000000
+  inject("+"): 0.0 0000000000000000
+  sum(0.1) {}: 0.1 3fb999999999999a
+  reduce(2, :*): -0.0 8000000000000000
+  reduce(1.5, :-): 1.5 3ff8000000000000
+  reduce(1180591620717411303424, :|): TypeError: 5.0e-324 can't be coerced into Integer
+  each_entry.inject(:+): 0.0 0000000000000000
+Rationals
+  sum: (1/1)
+  sum {}: (1/1)
+  each_entry.sum: (1/1)
+  each_entry.sum {}: (1/1)
+  sum(5): (6/1)
+  each_entry.sum(5): (6/1)
+  inject(5, :+): (6/1)
+  sum(0.0): 1.0 3ff0000000000000
+  each_entry.sum(0.0): 1.0 3ff0000000000000
+  inject(0.0, :+): 0.9999999999999999 3fefffffffffffff
+  sum(-0.0): 1.0 3ff0000000000000
+  each_entry.sum(-0.0): 1.0 3ff0000000000000
+  inject(-0.0, :+): 0.9999999999999999 3fefffffffffffff
+  sum(0.1): 1.1 3ff199999999999a
+  each_entry.sum(0.1): 1.1 3ff199999999999a
+  inject(0.1, :+): 1.1 3ff199999999999a
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): (1180591620717411303425/1)
+  each_entry.sum(1180591620717411303424): (1180591620717411303425/1)
+  inject(1180591620717411303424, :+): (1180591620717411303425/1)
+  sum((1/3)): (4/3)
+  each_entry.sum((1/3)): (4/3)
+  inject((1/3), :+): (4/3)
+  sum((1+2i)): Complex((2/1), 2)
+  each_entry.sum((1+2i)): Complex((2/1), 2)
+  inject((1+2i), :+): Complex((2/1), 2)
+  sum(""): TypeError: no implicit conversion of Rational into String
+  each_entry.sum(""): TypeError: no implicit conversion of Rational into String
+  inject("", :+): TypeError: no implicit conversion of Rational into String
+  inject(:+): (1/1)
+  inject(:-): (0/1)
+  inject(:*): (1/36)
+  inject(:&): NoMethodError: undefined method '&' for an instance of Rational
+  inject(:|): NoMethodError: undefined method '|' for an instance of Rational
+  inject(:^): NoMethodError: undefined method '^' for an instance of Rational
+  inject(:/): (9/1)
+  inject("+"): (1/1)
+  sum(0.1) {}: 1.1 3ff199999999999a
+  reduce(2, :*): (1/18)
+  reduce(1.5, :-): 0.5000000000000001 3fe0000000000001
+  reduce(1180591620717411303424, :|): TypeError: Rational can't be coerced into Integer
+  each_entry.inject(:+): (1/1)
+Rationals and Integers
+  sum: (7083549724304467820567/6)
+  sum {}: (7083549724304467820567/6)
+  each_entry.sum: (7083549724304467820567/6)
+  each_entry.sum {}: (7083549724304467820567/6)
+  sum(5): (7083549724304467820597/6)
+  each_entry.sum(5): (7083549724304467820597/6)
+  inject(5, :+): (7083549724304467820597/6)
+  sum(0.0): 1.1805916207174113e+21 4450000000000000
+  each_entry.sum(0.0): 1.1805916207174113e+21 4450000000000000
+  inject(0.0, :+): 1.1805916207174113e+21 4450000000000000
+  sum(-0.0): 1.1805916207174113e+21 4450000000000000
+  each_entry.sum(-0.0): 1.1805916207174113e+21 4450000000000000
+  inject(-0.0, :+): 1.1805916207174113e+21 4450000000000000
+  sum(0.1): 1.1805916207174113e+21 4450000000000000
+  each_entry.sum(0.1): 1.1805916207174113e+21 4450000000000000
+  inject(0.1, :+): 1.1805916207174113e+21 4450000000000000
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): (14167099448608935641111/6)
+  each_entry.sum(1180591620717411303424): (14167099448608935641111/6)
+  inject(1180591620717411303424, :+): (14167099448608935641111/6)
+  sum((1/3)): (7083549724304467820569/6)
+  each_entry.sum((1/3)): (7083549724304467820569/6)
+  inject((1/3), :+): (7083549724304467820569/6)
+  sum((1+2i)): Complex((7083549724304467820573/6), 2)
+  each_entry.sum((1+2i)): Complex((7083549724304467820573/6), 2)
+  inject((1+2i), :+): Complex((7083549724304467820573/6), 2)
+  sum(""): TypeError: no implicit conversion of Integer into String
+  each_entry.sum(""): TypeError: no implicit conversion of Integer into String
+  inject("", :+): TypeError: no implicit conversion of Integer into String
+  inject(:+): (7083549724304467820567/6)
+  inject(:-): (-7083549724304467820555/6)
+  inject(:*): (1180591620717411303424/3)
+  inject(:&): TypeError: Rational can't be coerced into Integer
+  inject(:|): TypeError: Rational can't be coerced into Integer
+  inject(:^): TypeError: Rational can't be coerced into Integer
+  inject(:/): (3/1180591620717411303424)
+  inject("+"): (7083549724304467820567/6)
+  sum(0.1) {}: 1.1805916207174113e+21 4450000000000000
+  reduce(2, :*): (2361183241434822606848/3)
+  reduce(1.5, :-): -1.1805916207174113e+21 c450000000000000
+  reduce(1180591620717411303424, :|): TypeError: Rational can't be coerced into Integer
+  each_entry.inject(:+): (7083549724304467820567/6)
+Rationals, then Floats
+  sum: 5.776190476190476 40171ad1ad1ad1ad
+  sum {}: 5.776190476190476 40171ad1ad1ad1ad
+  each_entry.sum: 5.776190476190476 40171ad1ad1ad1ad
+  each_entry.sum {}: 5.776190476190476 40171ad1ad1ad1ad
+  sum(5): 10.776190476190475 40258d68d68d68d6
+  each_entry.sum(5): 10.776190476190475 40258d68d68d68d6
+  inject(5, :+): 10.776190476190475 40258d68d68d68d6
+  sum(0.0): 5.776190476190476 40171ad1ad1ad1ad
+  each_entry.sum(0.0): 5.776190476190476 40171ad1ad1ad1ad
+  inject(0.0, :+): 5.776190476190476 40171ad1ad1ad1ad
+  sum(-0.0): 5.776190476190476 40171ad1ad1ad1ad
+  each_entry.sum(-0.0): 5.776190476190476 40171ad1ad1ad1ad
+  inject(-0.0, :+): 5.776190476190476 40171ad1ad1ad1ad
+  sum(0.1): 5.876190476190477 4017813813813814
+  each_entry.sum(0.1): 5.876190476190477 4017813813813814
+  inject(0.1, :+): 5.876190476190477 4017813813813814
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): 1.1805916207174113e+21 4450000000000000
+  each_entry.sum(1180591620717411303424): 1.1805916207174113e+21 4450000000000000
+  inject(1180591620717411303424, :+): 1.1805916207174113e+21 4450000000000000
+  sum((1/3)): 6.109523809523809 4018702702702702
+  each_entry.sum((1/3)): 6.109523809523809 4018702702702702
+  inject((1/3), :+): 6.10952380952381 4018702702702703
+  sum((1+2i)): Complex(6.776190476190476 401b1ad1ad1ad1ad, 2)
+  each_entry.sum((1+2i)): Complex(6.776190476190476 401b1ad1ad1ad1ad, 2)
+  inject((1+2i), :+): Complex(6.776190476190476 401b1ad1ad1ad1ad, 2)
+  sum(""): TypeError: no implicit conversion of Rational into String
+  each_entry.sum(""): TypeError: no implicit conversion of Rational into String
+  inject("", :+): TypeError: no implicit conversion of Rational into String
+  inject(:+): 5.776190476190476 40171ad1ad1ad1ad
+  inject(:-): -5.10952380952381 c014702702702703
+  inject(:*): 0.005714285714285713 3f7767dce434a9b0
+  inject(:&): NoMethodError: undefined method '&' for an instance of Rational
+  inject(:|): NoMethodError: undefined method '|' for an instance of Rational
+  inject(:^): NoMethodError: undefined method '^' for an instance of Rational
+  inject(:/): 19.444444444444443 403371c71c71c71c
+  inject("+"): 5.776190476190476 40171ad1ad1ad1ad
+  sum(0.1) {}: 5.876190476190477 4017813813813814
+  reduce(2, :*): 0.011428571428571427 3f8767dce434a9b0
+  reduce(1.5, :-): -4.276190476190476 c0111ad1ad1ad1ad
+  reduce(1180591620717411303424, :|): TypeError: Rational can't be coerced into Integer
+  each_entry.inject(:+): 5.776190476190476 40171ad1ad1ad1ad
+a Rational among Floats
+  sum: 0.6333333333333333 3fe4444444444444
+  sum {}: 0.6333333333333333 3fe4444444444444
+  each_entry.sum: 0.6333333333333333 3fe4444444444444
+  each_entry.sum {}: 0.6333333333333333 3fe4444444444444
+  sum(5): 5.633333333333334 4016888888888889
+  each_entry.sum(5): 5.633333333333334 4016888888888889
+  inject(5, :+): 5.633333333333333 4016888888888888
+  sum(0.0): 0.6333333333333333 3fe4444444444444
+  each_entry.sum(0.0): 0.6333333333333333 3fe4444444444444
+  inject(0.0, :+): 0.6333333333333333 3fe4444444444444
+  sum(-0.0): 0.6333333333333333 3fe4444444444444
+  each_entry.sum(-0.0): 0.6333333333333333 3fe4444444444444
+  inject(-0.0, :+): 0.6333333333333333 3fe4444444444444
+  sum(0.1): 0.7333333333333334 3fe7777777777778
+  each_entry.sum(0.1): 0.7333333333333334 3fe7777777777778
+  inject(0.1, :+): 0.7333333333333334 3fe7777777777778
+  sum(Infinity): Infinity 7ff0000000000000
+  each_entry.sum(Infinity): Infinity 7ff0000000000000
+  inject(Infinity, :+): Infinity 7ff0000000000000
+  sum(1180591620717411303424): 1.1805916207174113e+21 4450000000000000
+  each_entry.sum(1180591620717411303424): 1.1805916207174113e+21 4450000000000000
+  inject(1180591620717411303424, :+): 1.1805916207174113e+21 4450000000000000
+  sum((1/3)): 0.9666666666666667 3feeeeeeeeeeeeef
+  each_entry.sum((1/3)): 0.9666666666666667 3feeeeeeeeeeeeef
+  inject((1/3), :+): 0.9666666666666666 3feeeeeeeeeeeeee
+  sum((1+2i)): Complex(1.6333333333333333 3ffa222222222222, 2)
+  each_entry.sum((1+2i)): Complex(1.6333333333333333 3ffa222222222222, 2)
+  inject((1+2i), :+): Complex(1.6333333333333333 3ffa222222222222, 2)
+  sum(""): TypeError: no implicit conversion of Float into String
+  each_entry.sum(""): TypeError: no implicit conversion of Float into String
+  inject("", :+): TypeError: no implicit conversion of Float into String
+  inject(:+): 0.6333333333333333 3fe4444444444444
+  inject(:-): -0.43333333333333335 bfdbbbbbbbbbbbbc
+  inject(:*): 0.006666666666666667 3f7b4e81b4e81b4f
+  inject(:&): NoMethodError: undefined method '&' for an instance of Float
+  inject(:|): NoMethodError: undefined method '|' for an instance of Float
+  inject(:^): NoMethodError: undefined method '^' for an instance of Float
+  inject(:/): 1.5000000000000002 3ff8000000000001
+  inject("+"): 0.6333333333333333 3fe4444444444444
+  sum(0.1) {}: 0.7333333333333334 3fe7777777777778
+  reduce(2, :*): 0.013333333333333334 3f8b4e81b4e81b4f
+  reduce(1.5, :-): 0.8666666666666667 3febbbbbbbbbbbbc
+  reduce(1180591620717411303424, :|): TypeError: 0.1 can't be coerced into Integer
+  each_entry.inject(:+): 0.6333333333333333 3fe4444444444444
+Complex
+  sum: Complex(7.5 401e000000000000, 2)
+  sum {}: Complex(7.5 401e000000000000, 2)
+  each_entry.sum: Complex(7.5 401e000000000000, 2)
+  each_entry.sum {}: Complex(7.5 401e000000000000, 2)
+  sum(5): Complex(12.5 4029000000000000, 2)
+  each_entry.sum(5): Complex(12.5 4029000000000000, 2)
+  inject(5, :+): Complex(12.5 4029000000000000, 2)
+  sum(0.0): Complex(7.5 401e000000000000, 2)
+  each_entry.sum(0.0): Complex(7.5 401e000000000000, 2)
+  inject(0.0, :+): Complex(7.5 401e000000000000, 2)
+  sum(-0.0): Complex(7.5 401e000000000000, 2)
+  each_entry.sum(-0.0): Complex(7.5 401e000000000000, 2)
+  inject(-0.0, :+): Complex(7.5 401e000000000000, 2)
+  sum(0.1): Complex(7.6 401e666666666666, 2)
+  each_entry.sum(0.1): Complex(7.6 401e666666666666, 2)
+  inject(0.1, :+): Complex(7.6 401e666666666666, 2)
+  sum(Infinity): Complex(Infinity 7ff0000000000000, 2)
+  each_entry.sum(Infinity): Complex(Infinity 7ff0000000000000, 2)
+  inject(Infinity, :+): Complex(Infinity 7ff0000000000000, 2)
+  sum(1180591620717411303424): Complex(1.1805916207174113e+21 4450000000000000, 2)
+  each_entry.sum(1180591620717411303424): Complex(1.1805916207174113e+21 4450000000000000, 2)
+  inject(1180591620717411303424, :+): Complex(1.1805916207174113e+21 4450000000000000, 2)
+  sum((1/3)): Complex(7.833333333333333 401f555555555555, 2)
+  each_entry.sum((1/3)): Complex(7.833333333333333 401f555555555555, 2)
+  inject((1/3), :+): Complex(7.833333333333333 401f555555555555, 2)
+  sum((1+2i)): Complex(8.5 4021000000000000, 4)
+  each_entry.sum((1+2i)): Complex(8.5 4021000000000000, 4)
+  inject((1+2i), :+): Complex(8.5 4021000000000000, 4)
+  sum(""): TypeError: no implicit conversion of Integer into String
+  each_entry.sum(""): TypeError: no implicit conversion of Integer into String
+  inject("", :+): TypeError: no implicit conversion of Integer into String
+  inject(:+): Complex(7.5 401e000000000000, 2)
+  inject(:-): Complex(-5.5 c016000000000000, -2)
+  inject(:*): Complex(3.0 4008000000000000, 6.0 4018000000000000)
+  inject(:&): TypeError: Complex can't be coerced into Integer
+  inject(:|): TypeError: Complex can't be coerced into Integer
+  inject(:^): TypeError: Complex can't be coerced into Integer
+  inject(:/): Complex(0.0 0000000000000000, 0.0 0000000000000000)
+  inject("+"): Complex(7.5 401e000000000000, 2)
+  sum(0.1) {}: Complex(7.6 401e666666666666, 2)
+  reduce(2, :*): Complex(6.0 4018000000000000, 12.0 4028000000000000)
+  reduce(1.5, :-): Complex(-6.0 c018000000000000, -2)
+  reduce(1180591620717411303424, :|): TypeError: Complex can't be coerced into Integer
+  each_entry.inject(:+): Complex(7.5 401e000000000000, 2)
+Complex after Floats
+  sum: Complex(1.5 3ff8000000000000, 1)
+  sum {}: Complex(1.5 3ff8000000000000, 1)
+  each_entry.sum: Complex(1.5 3ff8000000000000, 1)
+  each_entry.sum {}: Complex(1.5 3ff8000000000000, 1)
+  sum(5): Complex(6.5 401a000000000000, 1)
+  each_entry.sum(5): Complex(6.5 401a000000000000, 1)
+  inject(5, :+): Complex(6.5 401a000000000000, 1)
+  sum(0.0): Complex(1.5 3ff8000000000000, 1)
+  each_entry.sum(0.0): Complex(1.5 3ff8000000000000, 1)
+  inject(0.0, :+): Complex(1.5 3ff8000000000000, 1)
+  sum(-0.0): Complex(1.5 3ff8000000000000, 1)
+  each_entry.sum(-0.0): Complex(1.5 3ff8000000000000, 1)
+  inject(-0.0, :+): Complex(1.5 3ff8000000000000, 1)
+  sum(0.1): Complex(1.6 3ff999999999999a, 1)
+  each_entry.sum(0.1): Complex(1.6 3ff999999999999a, 1)
+  inject(0.1, :+): Complex(1.6 3ff999999999999a, 1)
+  sum(Infinity): Complex(Infinity 7ff0000000000000, 1)
+  each_entry.sum(Infinity): Complex(Infinity 7ff0000000000000, 1)
+  inject(Infinity, :+): Complex(Infinity 7ff0000000000000, 1)
+  sum(1180591620717411303424): Complex(1.1805916207174113e+21 4450000000000000, 1)
+  each_entry.sum(1180591620717411303424): Complex(1.1805916207174113e+21 4450000000000000, 1)
+  inject(1180591620717411303424, :+): Complex(1.1805916207174113e+21 4450000000000000, 1)
+  sum((1/3)): Complex(1.8333333333333335 3ffd555555555556, 1)
+  each_entry.sum((1/3)): Complex(1.8333333333333335 3ffd555555555556, 1)
+  inject((1/3), :+): Complex(1.8333333333333335 3ffd555555555556, 1)
+  sum((1+2i)): Complex(2.5 4004000000000000, 3)
+  each_entry.sum((1+2i)): Complex(2.5 4004000000000000, 3)
+  inject((1+2i), :+): Complex(2.5 4004000000000000, 3)
+  sum(""): TypeError: no implicit conversion of Float into String
+  each_entry.sum(""): TypeError: no implicit conversion of Float into String
+  inject("", :+): TypeError: no implicit conversion of Float into String
+  inject(:+): Complex(1.5 3ff8000000000000, 1)
+  inject(:-): Complex(-1.3 bff4cccccccccccd, -1)
+  inject(:*): Complex(0.0 0000000000000000, 0.0012000000000000003 3f53a92a30553263)
+  inject(:&): NoMethodError: undefined method '&' for an instance of Float
+  inject(:|): NoMethodError: undefined method '|' for an instance of Float
+  inject(:^): NoMethodError: undefined method '^' for an instance of Float
+  inject(:/): Complex(0.0 0000000000000000, -8.333333333333334 c020aaaaaaaaaaab)
+  inject("+"): Complex(1.5 3ff8000000000000, 1)
+  sum(0.1) {}: Complex(1.6 3ff999999999999a, 1)
+  reduce(2, :*): Complex(0.0 0000000000000000, 0.0024000000000000007 3f63a92a30553263)
+  reduce(1.5, :-): Complex(-1.1102230246251565e-16 bca0000000000000, -1)
+  reduce(1180591620717411303424, :|): TypeError: 0.1 can't be coerced into Integer
+  each_entry.inject(:+): Complex(1.5 3ff8000000000000, 1)
+nil at the end
+  sum: TypeError: nil can't be coerced into Integer
+  sum {}: TypeError: nil can't be coerced into Integer
+  each_entry.sum: TypeError: nil can't be coerced into Integer
+  each_entry.sum {}: TypeError: nil can't be coerced into Integer
+  sum(5): TypeError: nil can't be coerced into Integer
+  each_entry.sum(5): TypeError: nil can't be coerced into Integer
+  inject(5, :+): TypeError: nil can't be coerced into Integer
+  sum(0.0): TypeError: nil can't be coerced into Float
+  each_entry.sum(0.0): TypeError: nil can't be coerced into Float
+  inject(0.0, :+): TypeError: nil can't be coerced into Float
+  sum(-0.0): TypeError: nil can't be coerced into Float
+  each_entry.sum(-0.0): TypeError: nil can't be coerced into Float
+  inject(-0.0, :+): TypeError: nil can't be coerced into Float
+  sum(0.1): TypeError: nil can't be coerced into Float
+  each_entry.sum(0.1): TypeError: nil can't be coerced into Float
+  inject(0.1, :+): TypeError: nil can't be coerced into Float
+  sum(Infinity): TypeError: nil can't be coerced into Float
+  each_entry.sum(Infinity): TypeError: nil can't be coerced into Float
+  inject(Infinity, :+): TypeError: nil can't be coerced into Float
+  sum(1180591620717411303424): TypeError: nil can't be coerced into Integer
+  each_entry.sum(1180591620717411303424): TypeError: nil can't be coerced into Integer
+  inject(1180591620717411303424, :+): TypeError: nil can't be coerced into Integer
+  sum((1/3)): TypeError: nil can't be coerced into Rational
+  each_entry.sum((1/3)): TypeError: nil can't be coerced into Rational
+  inject((1/3), :+): TypeError: nil can't be coerced into Rational
+  sum((1+2i)): TypeError: nil can't be coerced into Complex
+  each_entry.sum((1+2i)): TypeError: nil can't be coerced into Complex
+  inject((1+2i), :+): TypeError: nil can't be coerced into Complex
+  sum(""): TypeError: no implicit conversion of Integer into String
+  each_entry.sum(""): TypeError: no implicit conversion of Integer into String
+  inject("", :+): TypeError: no implicit conversion of Integer into String
+  inject(:+): TypeError: nil can't be coerced into Integer
+  inject(:-): TypeError: nil can't be coerced into Integer
+  inject(:*): TypeError: nil can't be coerced into Integer
+  inject(:&): TypeError: nil can't be coerced into Integer
+  inject(:|): TypeError: nil can't be coerced into Integer
+  inject(:^): TypeError: nil can't be coerced into Integer
+  inject(:/): TypeError: nil can't be coerced into Integer
+  inject("+"): TypeError: nil can't be coerced into Integer
+  sum(0.1) {}: TypeError: nil can't be coerced into Float
+  reduce(2, :*): TypeError: nil can't be coerced into Integer
+  reduce(1.5, :-): TypeError: nil can't be coerced into Float
+  reduce(1180591620717411303424, :|): TypeError: nil can't be coerced into Integer
+  each_entry.inject(:+): TypeError: nil can't be coerced into Integer
+nil after Floats
+  sum: TypeError: nil can't be coerced into Float
+  sum {}: TypeError: nil can't be coerced into Float
+  each_entry.sum: TypeError: nil can't be coerced into Float
+  each_entry.sum {}: TypeError: nil can't be coerced into Float
+  sum(5): TypeError: nil can't be coerced into Float
+  each_entry.sum(5): TypeError: nil can't be coerced into Float
+  inject(5, :+): TypeError: nil can't be coerced into Float
+  sum(0.0): TypeError: nil can't be coerced into Float
+  each_entry.sum(0.0): TypeError: nil can't be coerced into Float
+  inject(0.0, :+): TypeError: nil can't be coerced into Float
+  sum(-0.0): TypeError: nil can't be coerced into Float
+  each_entry.sum(-0.0): TypeError: nil can't be coerced into Float
+  inject(-0.0, :+): TypeError: nil can't be coerced into Float
+  sum(0.1): TypeError: nil can't be coerced into Float
+  each_entry.sum(0.1): TypeError: nil can't be coerced into Float
+  inject(0.1, :+): TypeError: nil can't be coerced into Float
+  sum(Infinity): TypeError: nil can't be coerced into Float
+  each_entry.sum(Infinity): TypeError: nil can't be coerced into Float
+  inject(Infinity, :+): TypeError: nil can't be coerced into Float
+  sum(1180591620717411303424): TypeError: nil can't be coerced into Float
+  each_entry.sum(1180591620717411303424): TypeError: nil can't be coerced into Float
+  inject(1180591620717411303424, :+): TypeError: nil can't be coerced into Float
+  sum((1/3)): TypeError: nil can't be coerced into Float
+  each_entry.sum((1/3)): TypeError: nil can't be coerced into Float
+  inject((1/3), :+): TypeError: nil can't be coerced into Float
+  sum((1+2i)): TypeError: nil can't be coerced into Complex
+  each_entry.sum((1+2i)): TypeError: nil can't be coerced into Complex
+  inject((1+2i), :+): TypeError: nil can't be coerced into Complex
+  sum(""): TypeError: no implicit conversion of Float into String
+  each_entry.sum(""): TypeError: no implicit conversion of Float into String
+  inject("", :+): TypeError: no implicit conversion of Float into String
+  inject(:+): TypeError: nil can't be coerced into Float
+  inject(:-): TypeError: nil can't be coerced into Float
+  inject(:*): TypeError: nil can't be coerced into Float
+  inject(:&): NoMethodError: undefined method '&' for an instance of Float
+  inject(:|): NoMethodError: undefined method '|' for an instance of Float
+  inject(:^): NoMethodError: undefined method '^' for an instance of Float
+  inject(:/): TypeError: nil can't be coerced into Float
+  inject("+"): TypeError: nil can't be coerced into Float
+  sum(0.1) {}: TypeError: nil can't be coerced into Float
+  reduce(2, :*): TypeError: nil can't be coerced into Float
+  reduce(1.5, :-): TypeError: nil can't be coerced into Float
+  reduce(1180591620717411303424, :|): TypeError: 1.5 can't be coerced into Integer
+  each_entry.inject(:+): TypeError: nil can't be coerced into Float
+a String
+  sum: TypeError: String can't be coerced into Integer
+  sum {}: TypeError: String can't be coerced into Integer
+  each_entry.sum: TypeError: String can't be coerced into Integer
+  each_entry.sum {}: TypeError: String can't be coerced into Integer
+  sum(5): TypeError: String can't be coerced into Integer
+  each_entry.sum(5): TypeError: String can't be coerced into Integer
+  inject(5, :+): TypeError: String can't be coerced into Integer
+  sum(0.0): TypeError: String can't be coerced into Float
+  each_entry.sum(0.0): TypeError: String can't be coerced into Float
+  inject(0.0, :+): TypeError: String can't be coerced into Float
+  sum(-0.0): TypeError: String can't be coerced into Float
+  each_entry.sum(-0.0): TypeError: String can't be coerced into Float
+  inject(-0.0, :+): TypeError: String can't be coerced into Float
+  sum(0.1): TypeError: String can't be coerced into Float
+  each_entry.sum(0.1): TypeError: String can't be coerced into Float
+  inject(0.1, :+): TypeError: String can't be coerced into Float
+  sum(Infinity): TypeError: String can't be coerced into Float
+  each_entry.sum(Infinity): TypeError: String can't be coerced into Float
+  inject(Infinity, :+): TypeError: String can't be coerced into Float
+  sum(1180591620717411303424): TypeError: String can't be coerced into Integer
+  each_entry.sum(1180591620717411303424): TypeError: String can't be coerced into Integer
+  inject(1180591620717411303424, :+): TypeError: String can't be coerced into Integer
+  sum((1/3)): TypeError: String can't be coerced into Rational
+  each_entry.sum((1/3)): TypeError: String can't be coerced into Rational
+  inject((1/3), :+): TypeError: String can't be coerced into Rational
+  sum((1+2i)): TypeError: String can't be coerced into Complex
+  each_entry.sum((1+2i)): TypeError: String can't be coerced into Complex
+  inject((1+2i), :+): TypeError: String can't be coerced into Complex
+  sum(""): TypeError: no implicit conversion of Integer into String
+  each_entry.sum(""): TypeError: no implicit conversion of Integer into String
+  inject("", :+): TypeError: no implicit conversion of Integer into String
+  inject(:+): TypeError: String can't be coerced into Integer
+  inject(:-): TypeError: String can't be coerced into Integer
+  inject(:*): TypeError: String can't be coerced into Integer
+  inject(:&): TypeError: String can't be coerced into Integer
+  inject(:|): TypeError: String can't be coerced into Integer
+  inject(:^): TypeError: String can't be coerced into Integer
+  inject(:/): TypeError: String can't be coerced into Integer
+  inject("+"): TypeError: String can't be coerced into Integer
+  sum(0.1) {}: TypeError: String can't be coerced into Float
+  reduce(2, :*): TypeError: String can't be coerced into Integer
+  reduce(1.5, :-): TypeError: String can't be coerced into Float
+  reduce(1180591620717411303424, :|): TypeError: String can't be coerced into Integer
+  each_entry.inject(:+): TypeError: String can't be coerced into Integer
+a String after a Float
+  sum: TypeError: String can't be coerced into Float
+  sum {}: TypeError: String can't be coerced into Float
+  each_entry.sum: TypeError: String can't be coerced into Float
+  each_entry.sum {}: TypeError: String can't be coerced into Float
+  sum(5): TypeError: String can't be coerced into Float
+  each_entry.sum(5): TypeError: String can't be coerced into Float
+  inject(5, :+): TypeError: String can't be coerced into Float
+  sum(0.0): TypeError: String can't be coerced into Float
+  each_entry.sum(0.0): TypeError: String can't be coerced into Float
+  inject(0.0, :+): TypeError: String can't be coerced into Float
+  sum(-0.0): TypeError: String can't be coerced into Float
+  each_entry.sum(-0.0): TypeError: String can't be coerced into Float
+  inject(-0.0, :+): TypeError: String can't be coerced into Float
+  sum(0.1): TypeError: String can't be coerced into Float
+  each_entry.sum(0.1): TypeError: String can't be coerced into Float
+  inject(0.1, :+): TypeError: String can't be coerced into Float
+  sum(Infinity): TypeError: String can't be coerced into Float
+  each_entry.sum(Infinity): TypeError: String can't be coerced into Float
+  inject(Infinity, :+): TypeError: String can't be coerced into Float
+  sum(1180591620717411303424): TypeError: String can't be coerced into Float
+  each_entry.sum(1180591620717411303424): TypeError: String can't be coerced into Float
+  inject(1180591620717411303424, :+): TypeError: String can't be coerced into Float
+  sum((1/3)): TypeError: String can't be coerced into Float
+  each_entry.sum((1/3)): TypeError: String can't be coerced into Float
+  inject((1/3), :+): TypeError: String can't be coerced into Float
+  sum((1+2i)): TypeError: String can't be coerced into Complex
+  each_entry.sum((1+2i)): TypeError: String can't be coerced into Complex
+  inject((1+2i), :+): TypeError: String can't be coerced into Complex
+  sum(""): TypeError: no implicit conversion of Float into String
+  each_entry.sum(""): TypeError: no implicit conversion of Float into String
+  inject("", :+): TypeError: no implicit conversion of Float into String
+  inject(:+): TypeError: String can't be coerced into Float
+  inject(:-): TypeError: String can't be coerced into Float
+  inject(:*): TypeError: String can't be coerced into Float
+  inject(:&): NoMethodError: undefined method '&' for an instance of Float
+  inject(:|): NoMethodError: undefined method '|' for an instance of Float
+  inject(:^): NoMethodError: undefined method '^' for an instance of Float
+  inject(:/): TypeError: String can't be coerced into Float
+  inject("+"): TypeError: String can't be coerced into Float
+  sum(0.1) {}: TypeError: String can't be coerced into Float
+  reduce(2, :*): TypeError: String can't be coerced into Float
+  reduce(1.5, :-): TypeError: String can't be coerced into Float
+  reduce(1180591620717411303424, :|): TypeError: 1.5 can't be coerced into Integer
+  each_entry.inject(:+): TypeError: String can't be coerced into Float
+an Array
+  sum: TypeError: Array can't be coerced into Integer
+  sum {}: TypeError: Array can't be coerced into Integer
+  each_entry.sum: TypeError: Array can't be coerced into Integer
+  each_entry.sum {}: TypeError: Array can't be coerced into Integer
+  sum(5): TypeError: Array can't be coerced into Integer
+  each_entry.sum(5): TypeError: Array can't be coerced into Integer
+  inject(5, :+): TypeError: Array can't be coerced into Integer
+  sum(0.0): TypeError: Array can't be coerced into Float
+  each_entry.sum(0.0): TypeError: Array can't be coerced into Float
+  inject(0.0, :+): TypeError: Array can't be coerced into Float
+  sum(-0.0): TypeError: Array can't be coerced into Float
+  each_entry.sum(-0.0): TypeError: Array can't be coerced into Float
+  inject(-0.0, :+): TypeError: Array can't be coerced into Float
+  sum(0.1): TypeError: Array can't be coerced into Float
+  each_entry.sum(0.1): TypeError: Array can't be coerced into Float
+  inject(0.1, :+): TypeError: Array can't be coerced into Float
+  sum(Infinity): TypeError: Array can't be coerced into Float
+  each_entry.sum(Infinity): TypeError: Array can't be coerced into Float
+  inject(Infinity, :+): TypeError: Array can't be coerced into Float
+  sum(1180591620717411303424): TypeError: Array can't be coerced into Integer
+  each_entry.sum(1180591620717411303424): TypeError: Array can't be coerced into Integer
+  inject(1180591620717411303424, :+): TypeError: Array can't be coerced into Integer
+  sum((1/3)): TypeError: Array can't be coerced into Rational
+  each_entry.sum((1/3)): TypeError: Array can't be coerced into Rational
+  inject((1/3), :+): TypeError: Array can't be coerced into Rational
+  sum((1+2i)): TypeError: Array can't be coerced into Complex
+  each_entry.sum((1+2i)): TypeError: Array can't be coerced into Complex
+  inject((1+2i), :+): TypeError: Array can't be coerced into Complex
+  sum(""): TypeError: no implicit conversion of Integer into String
+  each_entry.sum(""): TypeError: no implicit conversion of Integer into String
+  inject("", :+): TypeError: no implicit conversion of Integer into String
+  inject(:+): TypeError: Array can't be coerced into Integer
+  inject(:-): TypeError: Array can't be coerced into Integer
+  inject(:*): TypeError: Array can't be coerced into Integer
+  inject(:&): TypeError: Array can't be coerced into Integer
+  inject(:|): TypeError: Array can't be coerced into Integer
+  inject(:^): TypeError: Array can't be coerced into Integer
+  inject(:/): TypeError: Array can't be coerced into Integer
+  inject("+"): TypeError: Array can't be coerced into Integer
+  sum(0.1) {}: TypeError: Array can't be coerced into Float
+  reduce(2, :*): TypeError: Array can't be coerced into Integer
+  reduce(1.5, :-): TypeError: Array can't be coerced into Float
+  reduce(1180591620717411303424, :|): TypeError: Array can't be coerced into Integer
+  each_entry.inject(:+): TypeError: Array can't be coerced into Integer
+a Symbol after a large Integer
+  sum: TypeError: :a can't be coerced into Integer
+  sum {}: TypeError: :a can't be coerced into Integer
+  each_entry.sum: TypeError: :a can't be coerced into Integer
+  each_entry.sum {}: TypeError: :a can't be coerced into Integer
+  sum(5): TypeError: :a can't be coerced into Integer
+  each_entry.sum(5): TypeError: :a can't be coerced into Integer
+  inject(5, :+): TypeError: :a can't be coerced into Integer
+  sum(0.0): TypeError: :a can't be coerced into Float
+  each_entry.sum(0.0): TypeError: :a can't be coerced into Float
+  inject(0.0, :+): TypeError: :a can't be coerced into Float
+  sum(-0.0): TypeError: :a can't be coerced into Float
+  each_entry.sum(-0.0): TypeError: :a can't be coerced into Float
+  inject(-0.0, :+): TypeError: :a can't be coerced into Float
+  sum(0.1): TypeError: :a can't be coerced into Float
+  each_entry.sum(0.1): TypeError: :a can't be coerced into Float
+  inject(0.1, :+): TypeError: :a can't be coerced into Float
+  sum(Infinity): TypeError: :a can't be coerced into Float
+  each_entry.sum(Infinity): TypeError: :a can't be coerced into Float
+  inject(Infinity, :+): TypeError: :a can't be coerced into Float
+  sum(1180591620717411303424): TypeError: :a can't be coerced into Integer
+  each_entry.sum(1180591620717411303424): TypeError: :a can't be coerced into Integer
+  inject(1180591620717411303424, :+): TypeError: :a can't be coerced into Integer
+  sum((1/3)): TypeError: :a can't be coerced into Rational
+  each_entry.sum((1/3)): TypeError: :a can't be coerced into Rational
+  inject((1/3), :+): TypeError: :a can't be coerced into Rational
+  sum((1+2i)): TypeError: :a can't be coerced into Complex
+  each_entry.sum((1+2i)): TypeError: :a can't be coerced into Complex
+  inject((1+2i), :+): TypeError: :a can't be coerced into Complex
+  sum(""): TypeError: no implicit conversion of Integer into String
+  each_entry.sum(""): TypeError: no implicit conversion of Integer into String
+  inject("", :+): TypeError: no implicit conversion of Integer into String
+  inject(:+): TypeError: :a can't be coerced into Integer
+  inject(:-): TypeError: :a can't be coerced into Integer
+  inject(:*): TypeError: :a can't be coerced into Integer
+  inject(:&): TypeError: :a can't be coerced into Integer
+  inject(:|): TypeError: :a can't be coerced into Integer
+  inject(:^): TypeError: :a can't be coerced into Integer
+  inject(:/): TypeError: :a can't be coerced into Integer
+  inject("+"): TypeError: :a can't be coerced into Integer
+  sum(0.1) {}: TypeError: :a can't be coerced into Float
+  reduce(2, :*): TypeError: :a can't be coerced into Integer
+  reduce(1.5, :-): TypeError: :a can't be coerced into Float
+  reduce(1180591620717411303424, :|): TypeError: :a can't be coerced into Integer
+  each_entry.inject(:+): TypeError: :a can't be coerced into Integer
+true
+  sum: TypeError: true can't be coerced into Float
+  sum {}: TypeError: true can't be coerced into Float
+  each_entry.sum: TypeError: true can't be coerced into Float
+  each_entry.sum {}: TypeError: true can't be coerced into Float
+  sum(5): TypeError: true can't be coerced into Float
+  each_entry.sum(5): TypeError: true can't be coerced into Float
+  inject(5, :+): TypeError: true can't be coerced into Float
+  sum(0.0): TypeError: true can't be coerced into Float
+  each_entry.sum(0.0): TypeError: true can't be coerced into Float
+  inject(0.0, :+): TypeError: true can't be coerced into Float
+  sum(-0.0): TypeError: true can't be coerced into Float
+  each_entry.sum(-0.0): TypeError: true can't be coerced into Float
+  inject(-0.0, :+): TypeError: true can't be coerced into Float
+  sum(0.1): TypeError: true can't be coerced into Float
+  each_entry.sum(0.1): TypeError: true can't be coerced into Float
+  inject(0.1, :+): TypeError: true can't be coerced into Float
+  sum(Infinity): TypeError: true can't be coerced into Float
+  each_entry.sum(Infinity): TypeError: true can't be coerced into Float
+  inject(Infinity, :+): TypeError: true can't be coerced into Float
+  sum(1180591620717411303424): TypeError: true can't be coerced into Float
+  each_entry.sum(1180591620717411303424): TypeError: true can't be coerced into Float
+  inject(1180591620717411303424, :+): TypeError: true can't be coerced into Float
+  sum((1/3)): TypeError: true can't be coerced into Float
+  each_entry.sum((1/3)): TypeError: true can't be coerced into Float
+  inject((1/3), :+): TypeError: true can't be coerced into Float
+  sum((1+2i)): TypeError: true can't be coerced into Complex
+  each_entry.sum((1+2i)): TypeError: true can't be coerced into Complex
+  inject((1+2i), :+): TypeError: true can't be coerced into Complex
+  sum(""): TypeError: no implicit conversion of Float into String
+  each_entry.sum(""): TypeError: no implicit conversion of Float into String
+  inject("", :+): TypeError: no implicit conversion of Float into String
+  inject(:+): TypeError: true can't be coerced into Float
+  inject(:-): TypeError: true can't be coerced into Float
+  inject(:*): TypeError: true can't be coerced into Float
+  inject(:&): NoMethodError: undefined method '&' for an instance of Float
+  inject(:|): NoMethodError: undefined method '|' for an instance of Float
+  inject(:^): NoMethodError: undefined method '^' for an instance of Float
+  inject(:/): TypeError: true can't be coerced into Float
+  inject("+"): TypeError: true can't be coerced into Float
+  sum(0.1) {}: TypeError: true can't be coerced into Float
+  reduce(2, :*): TypeError: true can't be coerced into Float
+  reduce(1.5, :-): TypeError: true can't be coerced into Float
+  reduce(1180591620717411303424, :|): TypeError: 0.5 can't be coerced into Integer
+  each_entry.inject(:+): TypeError: true can't be coerced into Float
+Strings
+  sum: TypeError: String can't be coerced into Integer
+  sum {}: TypeError: String can't be coerced into Integer
+  each_entry.sum: TypeError: String can't be coerced into Integer
+  each_entry.sum {}: TypeError: String can't be coerced into Integer
+  sum(5): TypeError: String can't be coerced into Integer
+  each_entry.sum(5): TypeError: String can't be coerced into Integer
+  inject(5, :+): TypeError: String can't be coerced into Integer
+  sum(0.0): TypeError: String can't be coerced into Float
+  each_entry.sum(0.0): TypeError: String can't be coerced into Float
+  inject(0.0, :+): TypeError: String can't be coerced into Float
+  sum(-0.0): TypeError: String can't be coerced into Float
+  each_entry.sum(-0.0): TypeError: String can't be coerced into Float
+  inject(-0.0, :+): TypeError: String can't be coerced into Float
+  sum(0.1): TypeError: String can't be coerced into Float
+  each_entry.sum(0.1): TypeError: String can't be coerced into Float
+  inject(0.1, :+): TypeError: String can't be coerced into Float
+  sum(Infinity): TypeError: String can't be coerced into Float
+  each_entry.sum(Infinity): TypeError: String can't be coerced into Float
+  inject(Infinity, :+): TypeError: String can't be coerced into Float
+  sum(1180591620717411303424): TypeError: String can't be coerced into Integer
+  each_entry.sum(1180591620717411303424): TypeError: String can't be coerced into Integer
+  inject(1180591620717411303424, :+): TypeError: String can't be coerced into Integer
+  sum((1/3)): TypeError: String can't be coerced into Rational
+  each_entry.sum((1/3)): TypeError: String can't be coerced into Rational
+  inject((1/3), :+): TypeError: String can't be coerced into Rational
+  sum((1+2i)): TypeError: String can't be coerced into Complex
+  each_entry.sum((1+2i)): TypeError: String can't be coerced into Complex
+  inject((1+2i), :+): TypeError: String can't be coerced into Complex
+  sum(""): "abc"
+  each_entry.sum(""): "abc"
+  inject("", :+): "abc"
+  inject(:+): "abc"
+  inject(:-): NoMethodError: undefined method '-' for an instance of String
+  inject(:*): TypeError: no implicit conversion of String into Integer
+  inject(:&): NoMethodError: undefined method '&' for an instance of String
+  inject(:|): NoMethodError: undefined method '|' for an instance of String
+  inject(:^): NoMethodError: undefined method '^' for an instance of String
+  inject(:/): NoMethodError: undefined method '/' for an instance of String
+  inject("+"): "abc"
+  sum(0.1) {}: TypeError: String can't be coerced into Float
+  reduce(2, :*): TypeError: String can't be coerced into Integer
+  reduce(1.5, :-): TypeError: String can't be coerced into Float
+  reduce(1180591620717411303424, :|): TypeError: String can't be coerced into Integer
+  each_entry.inject(:+): "abc"
+Arrays
+  sum: TypeError: Array can't be coerced into Integer
+  sum {}: TypeError: Array can't be coerced into Integer
+  each_entry.sum: TypeError: Array can't be coerced into Integer
+  each_entry.sum {}: TypeError: Array can't be coerced into Integer
+  sum(5): TypeError: Array can't be coerced into Integer
+  each_entry.sum(5): TypeError: Array can't be coerced into Integer
+  inject(5, :+): TypeError: Array can't be coerced into Integer
+  sum(0.0): TypeError: Array can't be coerced into Float
+  each_entry.sum(0.0): TypeError: Array can't be coerced into Float
+  inject(0.0, :+): TypeError: Array can't be coerced into Float
+  sum(-0.0): TypeError: Array can't be coerced into Float
+  each_entry.sum(-0.0): TypeError: Array can't be coerced into Float
+  inject(-0.0, :+): TypeError: Array can't be coerced into Float
+  sum(0.1): TypeError: Array can't be coerced into Float
+  each_entry.sum(0.1): TypeError: Array can't be coerced into Float
+  inject(0.1, :+): TypeError: Array can't be coerced into Float
+  sum(Infinity): TypeError: Array can't be coerced into Float
+  each_entry.sum(Infinity): TypeError: Array can't be coerced into Float
+  inject(Infinity, :+): TypeError: Array can't be coerced into Float
+  sum(1180591620717411303424): TypeError: Array can't be coerced into Integer
+  each_entry.sum(1180591620717411303424): TypeError: Array can't be coerced into Integer
+  inject(1180591620717411303424, :+): TypeError: Array can't be coerced into Integer
+  sum((1/3)): TypeError: Array can't be coerced into Rational
+  each_entry.sum((1/3)): TypeError: Array can't be coerced into Rational
+  inject((1/3), :+): TypeError: Array can't be coerced into Rational
+  sum((1+2i)): TypeError: Array can't be coerced into Complex
+  each_entry.sum((1+2i)): TypeError: Array can't be coerced into Complex
+  inject((1+2i), :+): TypeError: Array can't be coerced into Complex
+  sum(""): TypeError: no implicit conversion of Array into String
+  each_entry.sum(""): TypeError: no implicit conversion of Array into String
+  inject("", :+): TypeError: no implicit conversion of Array into String
+  inject(:+): [1, 2, 3]
+  inject(:-): [1]
+  inject(:*): TypeError: no implicit conversion of Array into Integer
+  inject(:&): []
+  inject(:|): [1, 2, 3]
+  inject(:^): NoMethodError: undefined method '^' for an instance of Array
+  inject(:/): NoMethodError: undefined method '/' for an instance of Array
+  inject("+"): [1, 2, 3]
+  sum(0.1) {}: TypeError: Array can't be coerced into Float
+  reduce(2, :*): TypeError: Array can't be coerced into Integer
+  reduce(1.5, :-): TypeError: Array can't be coerced into Float
+  reduce(1180591620717411303424, :|): TypeError: Array can't be coerced into Integer
+  each_entry.inject(:+): [1, 2, 3]
+long
+  sum: 31078
+  sum(0.1): 31078.1 40de598666666666
+  sum {}: 31078
+  inject(:+): 31078
+  with nil: TypeError: nil can't be coerced into Integer
+  sum: 4439.714285714286 40b157b6db6db6dc
+  sum(0.1): 4439.814285714286 40b157d075075075
+  sum {}: 4439.714285714286 40b157b6db6db6dc
+  inject(:+): 4439.714285714284 40b157b6db6db6da
+  with nil: TypeError: nil can't be coerced into Float
+  sum: 36690426388655708487816072
+  sum(0.1): 3.669042638865571e+25 453e598000000000
+  sum {}: 36690426388655708487816072
+  inject(:+): 36690426388655708487816072
+  with nil: TypeError: nil can't be coerced into Integer
+  sum: 35517.71428571428 40e157b6db6db6db
+  sum(0.1): 35517.81428571429 40e157ba0ea0ea0f
+  sum {}: 35517.71428571428 40e157b6db6db6db
+  inject(:+): 35517.71428571438 40e157b6db6db6e8
+  with nil: TypeError: nil can't be coerced into Float
+  sum: 3.669042638865571e+25 453e598000000000
+  sum(0.1): 3.669042638865571e+25 453e598000000000
+  sum {}: 3.669042638865571e+25 453e598000000000
+  inject(:+): 3.669042638865571e+25 453e598000000000
+  with nil: TypeError: nil can't be coerced into Float
+  product: 306057512216440636035370461297268629388588804173576999416776741259476533176716867465515291422477573349939147888701726368864263907759003154226842927906974559841225476930271954604008012215776252176854255965356903506788725264321896264299365204576448830388909753943489625436053225980776521270822437639449120128678675368305712293681943649956460498166450227716500185176546469340112226034729724066333258583506870150169794168850353752137554910289126407157154830282284937952636580145235233156936482233436799254594095276820608062232812387383880817049600000000000000000000000000000000000000000000000000000000000000000000000000
+  product of Floats: Infinity 7ff0000000000000
+  large powers: 10000
+  a large product: 695562
+  a large product, then nil: TypeError: nil can't be coerced into Integer
+others
+  Range: 55
+  Range {}: 5.5 4016000000000000
+  Range from a Float: 10.1 4024333333333333
+  Hash: 0.6 3fe3333333333333
+  Hash of pairs: [:a, 1]
+  Struct: 0.6 3fe3333333333333
+  lazy: 0.6 3fe3333333333333
+  frozen: 0.6 3fe3333333333333
+  several values: [1, 2]

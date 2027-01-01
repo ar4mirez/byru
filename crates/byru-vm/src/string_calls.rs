@@ -105,6 +105,22 @@ fn untouched(scope: &mut HandleScope<'_>) -> bool {
         && native_mask(scope, ARRAY_GUARD) & OF_ARRAY == OF_ARRAY
 }
 
+/// Whether an Array of `class` is walked by the core library's `Array#each`.
+pub(super) fn walks_as_an_array(scope: &mut HandleScope<'_>, class: ClassId) -> bool {
+    let at = ARRAY_STEPS.iter().position(|&step| step == "each");
+    let each = 1 << (FIRST_OF_ARRAY + at.expect("`each` is one of the steps"));
+    if native_mask(scope, ARRAY_GUARD) & each == 0 {
+        return false;
+    }
+    let array = Builtin::Array.id();
+    if class == array {
+        return true;
+    }
+    let name = crate::shared::symbols::each();
+    let theirs = scope.lookup_method(class, name).map(|method| method.body);
+    theirs.is_some() && theirs == scope.lookup_method(array, name).map(|method| method.body)
+}
+
 /// The methods of `core/string.rb` whose plain cases a call site answers. The
 /// private names that file gives them are the same bodies.
 const SHORTCUTS: [(&str, StrCall); 24] = [
