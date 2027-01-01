@@ -123,13 +123,13 @@ pub enum Plan {
     General,
     /// The call binds on the operand stack: see [`Direct`].
     Direct(Arc<Direct>),
-    /// A `yield` site's: the block body it last yielded to, and whether a
-    /// yield from it binds on the stack. See [`Yielded`].
+    /// A `yield` site's: the block body it last yielded to, and how a
+    /// yield from it binds. See [`Yielded`].
     Yielded(Arc<Yielded>),
     /// The call is to a primitive, or a method of `core/hash.rb`,
     /// `core/string.rb` or `core/array.rb` the VM has a shortcut for, that
     /// answers from the operand stack, for the cases it can, without a
-    /// `Pending`: see [`NativePlan`].
+    /// `Pending`, or to `Proc#call`: see [`NativePlan`].
     Native(NativePlan),
 }
 
@@ -139,7 +139,8 @@ pub enum Plan {
 /// every other to the general path, which then decides them as it always
 /// has. A method of `core/hash.rb`, `core/string.rb` or `core/array.rb` that
 /// `Classes::set_shortcuts` names gets one too (#131), and what that leaves
-/// runs the method. Made only for a
+/// runs the method. [`Native::Call`] gets one with no light form: its call
+/// pushes the `Proc`'s frame (`call_proc`). Made only for a
 /// public method, or a private one called with no receiver written, a site
 /// with positional arguments alone, and a receiver class `known_class_of`
 /// answers.

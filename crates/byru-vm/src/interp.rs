@@ -24570,7 +24570,8 @@ fn may_run_call(scope: &HandleScope<'_>, frame: &Call, insn: Insn) -> bool {
 /// [`yield_simple`] take, at the returns from the frames this pushed, at
 /// Array literals, which [`calls_new_array`] makes, and at the cuts of
 /// multiple assignments, where [`expand_array`] makes a named splat's Array,
-/// each allocation once what is fresh on the stack is rooted:
+/// and at the calls [`calls_declined`] takes, one of which makes a block
+/// splat's, each allocation once what is fresh on the stack is rooted:
 /// the frame is pushed and popped here, and the stretch goes on in the
 /// callee, then in the caller again, without the trip through [`run`]'s
 /// loop each call and each return made. [`run`] enters it at a `Send`, a
