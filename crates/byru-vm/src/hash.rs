@@ -15,9 +15,10 @@
 //! would run them.
 
 use super::{
-    ARRAY_LENGTH, ARRAY_LENGTH_BITS, ARRAY_STORAGE, Error, HeapKind, SLOT_IVARS, array_elements_of,
-    array_get, array_len, array_push, array_set, array_slice_of, class_of, dup_value, hash_value,
-    heap_kind, ivar_set, known_class_of, native_mask, new_array,
+    ARRAY_LENGTH, ARRAY_LENGTH_BITS, ARRAY_STORAGE, Error, HeapKind, SLOT_IVARS, alloc_hash_object,
+    array_calls, array_elements_of, array_get, array_len, array_push, array_set, array_slice_of,
+    class_handle, class_of, dup_cell, dup_value, hash_value, heap_kind, ivar_set, known_class_of,
+    native_mask, new_array,
 };
 use crate::callcache::NativePlan;
 use crate::class::{
@@ -40,6 +41,17 @@ pub(super) const FREEZE_GUARD: usize = EQL_GUARD + 1;
 pub(super) const STORE_GUARD: usize = super::CASE_GUARD + 1;
 /// `Hash#default`'s among `Hash`'s.
 pub(super) const DEFAULT_GUARD: usize = 0;
+/// `Hash#initialize_copy`'s, and those of the `initialize_dup` and the
+/// `initialize_clone` a Hash inherits.
+pub(super) const COPY_GUARD: usize = DEFAULT_GUARD + 1;
+pub(super) const COPY_DUP_GUARD: usize = COPY_GUARD + 1;
+pub(super) const COPY_CLONE_GUARD: usize = COPY_GUARD + 2;
+
+/// The most pairs one call here copies, stores or compares: a few
+/// milliseconds' work. `core/hash.rb` goes over a larger Hash in a loop of
+/// such passes, and between two of them other threads run and interrupts
+/// arrive.
+const PASS: usize = 10_000;
 
 /// The instance variables of `core/hash.rb`, nil for one the Hash does not
 /// have yet.
@@ -779,24 +791,34 @@ impl HashOp {
     /// it stands.
     pub(super) fn has_light(self, argc: usize) -> bool {
         match self {
-            HashOp::Get | HashOp::KeyP | HashOp::Index | HashOp::Cut => argc == 1,
+            HashOp::Get | HashOp::KeyP | HashOp::Index | HashOp::Cut | HashOp::Merge => argc == 1,
             HashOp::Set | HashOp::Seek => argc == 2,
             HashOp::Fetch => argc == 1 || argc == 2,
             HashOp::Walk => argc == 6,
             HashOp::Iterate | HashOp::Iterated | HashOp::Iterating => argc == 0,
-            HashOp::Pair => argc == 3,
-            HashOp::Table | HashOp::Append => false,
+            HashOp::Pair | HashOp::Put => argc == 3,
+            HashOp::Keys | HashOp::Values | HashOp::Rows | HashOp::Dup | HashOp::Clone => argc == 0,
+            HashOp::Copied | HashOp::Laid => argc == 0,
+            HashOp::Column | HashOp::Drop => argc == 1,
+            HashOp::Fill => argc == 2,
+            HashOp::TakeIn | HashOp::Same => argc == 3,
+            HashOp::Gather => argc == 4,
+            HashOp::Table | HashOp::Append | HashOp::Filed | HashOp::Turn => false,
         }
     }
 }
 
 /// The methods of `core/hash.rb` whose plain cases a call site answers.
-pub(super) const SHORTCUTS: [(&str, HashOp); 5] = [
+pub(super) const SHORTCUTS: [(&str, HashOp); 9] = [
     ("[]", HashOp::Get),
     ("[]=", HashOp::Set),
     ("key?", HashOp::KeyP),
     ("fetch", HashOp::Fetch),
     ("__index__", HashOp::Index),
+    ("keys", HashOp::Keys),
+    ("values", HashOp::Values),
+    ("to_a", HashOp::Rows),
+    ("merge", HashOp::Merge),
 ];
 
 /// The answer of `op`'s method for the Hash `receiver`, under
@@ -857,9 +879,525 @@ pub(super) fn light(
         (HashOp::Walk, args) => walk_from_ruby(scope, receiver, args),
         (HashOp::Pair, &[walked, now, at]) => pair_at(scope, walked, now, at),
         (HashOp::Cut, &[at]) if may_allocate => cut(scope, receiver, at),
+        (HashOp::Keys, []) if may_allocate => column(scope, receiver, Column::Keys),
+        (HashOp::Values, []) if may_allocate => column(scope, receiver, Column::Values),
+        (HashOp::Rows, []) if may_allocate => column(scope, receiver, Column::Rows),
+        (HashOp::Dup, []) if may_allocate => dup(scope, plan, receiver, COPY_DUP_GUARD),
+        (HashOp::Clone, []) if may_allocate => {
+            let plain = !scope.is_frozen_or_chilled_of(receiver)
+                && !scope.classes().is_singleton(plan.class);
+            plain.then(|| dup(scope, plan, receiver, COPY_CLONE_GUARD))?
+        }
+        (HashOp::Merge, &[other]) if may_allocate => merge(scope, receiver, other),
+        (HashOp::Put, &[pairs, at, value]) => put(scope, receiver, pairs, at, value),
+        (
+            HashOp::Copied
+            | HashOp::Laid
+            | HashOp::Gather
+            | HashOp::Column
+            | HashOp::Drop
+            | HashOp::Fill
+            | HashOp::TakeIn
+            | HashOp::Same,
+            args,
+        ) => {
+            if !may_allocate {
+                return None;
+            }
+            whole(scope, op, receiver, args)?
+        }
         (op, []) => count_iteration(scope, op, receiver),
         _ => None,
     }
+}
+
+/// What is taken of each pair.
+#[derive(Clone, Copy)]
+enum Column {
+    Keys,
+    Values,
+    /// A `[key, value]` of its own.
+    Rows,
+}
+
+impl Column {
+    fn of(which: Value) -> Option<Self> {
+        Some(match which.as_fixnum()? {
+            0 => Column::Keys,
+            1 => Column::Values,
+            2 => Column::Rows,
+            _ => return None,
+        })
+    }
+}
+
+/// A pair's key and value, nil for what the program, which `each_pair` hands
+/// it to, has cut off it.
+fn row(scope: &HandleScope<'_>, pair: Value) -> [Value; 2] {
+    let held = array_elements_of(scope, pair).unwrap_or(&[]);
+    [0, 1].map(|at| held.get(at).copied().unwrap_or(Value::NIL))
+}
+
+/// The pairs at `range` of the Array `list`, each replaced by what `which`
+/// says. What a pair holds stays held by it until it is, and it by the Hash
+/// or the Array the caller has rooted.
+fn turn(
+    scope: &mut HandleScope<'_>,
+    list: Value,
+    which: Column,
+    range: std::ops::Range<usize>,
+) -> Option<()> {
+    for at in range {
+        let pair = *array_elements_of(scope, list)?.get(at)?;
+        let [key, value] = row(scope, pair);
+        let taken = match which {
+            Column::Keys => key,
+            Column::Values => value,
+            Column::Rows => new_array(&mut scope.nested(), &[key, value]),
+        };
+        let slots = scope.slots_of::<2>(list)?;
+        let head = usize::try_from(slots[ARRAY_LENGTH].as_fixnum()? >> ARRAY_LENGTH_BITS).ok()?;
+        scope.set_slot_of(slots[ARRAY_STORAGE], head + at, taken);
+    }
+    Some(())
+}
+
+/// `Hash#__column__`: an Array of what `which` says of every pair, `None` when
+/// they are more than one [`PASS`].
+fn column(scope: &mut HandleScope<'_>, hash: Value, which: Column) -> Option<Value> {
+    let pairs = parts_of(scope, hash)?.pairs;
+    let held = array_elements_of(scope, pairs)?;
+    if held.len() > PASS {
+        return None;
+    }
+    if let Column::Rows = which {
+        return rows(scope, pairs);
+    }
+    let at = usize::from(matches!(which, Column::Values));
+    let taken: Vec<Value> = held.iter().map(|&pair| row(scope, pair)[at]).collect();
+    Some(new_array(&mut scope.nested(), &taken))
+}
+
+/// An Array of a copy of each of `pairs`, which a Hash holds.
+fn rows(scope: &mut HandleScope<'_>, pairs: Value) -> Option<Value> {
+    let held = array_elements_of(scope, pairs)?.to_vec();
+    let mut nested = scope.nested();
+    let list = new_array(&mut nested, &held);
+    nested.root(list);
+    turn(&mut nested, list, Column::Rows, 0..held.len())?;
+    Some(list)
+}
+
+/// A copy of the codes of a Hash and one of its table, nil for what it does
+/// not keep. Not of codes that are fewer than the pairs, as those of a Hash
+/// that a key's own `hash` froze are.
+fn filed(scope: &mut HandleScope<'_>, parts: &Parts) -> [Value; 2] {
+    let count = array_elements_of(scope, parts.pairs).map(<[Value]>::len);
+    let codes = array_elements_of(scope, parts.hashes).filter(|codes| Some(codes.len()) == count);
+    let Some(codes) = codes.map(<[Value]>::to_vec) else {
+        return [Value::NIL; 2];
+    };
+    let codes = new_array(scope, &codes);
+    scope.root(codes);
+    let table = array_elements_of(scope, parts.table).map(<[Value]>::to_vec);
+    let table = table.map_or(Value::NIL, |table| new_array(scope, &table));
+    [codes, table]
+}
+
+/// `Hash#__fill__`: see [`HashOp::Fill`]. `None` for a frozen Hash, which
+/// raises, and for more pairs than one [`PASS`].
+fn fill(scope: &mut HandleScope<'_>, hash: Value, other: Value, default: bool) -> Option<Value> {
+    if scope.is_frozen_or_chilled_of(hash) {
+        return None;
+    }
+    let mut nested = scope.nested();
+    let scope = &mut nested;
+    let mine = parts_of(scope, hash)?;
+    let theirs = parts_of(scope, other)?;
+    if array_elements_of(scope, theirs.pairs)?.len() > PASS {
+        return None;
+    }
+    // `other` may be `hash`, or hold its Arrays, until the new ones are made.
+    let pairs = rows(scope, theirs.pairs)?;
+    scope.root(pairs);
+    let [codes, table] = filed(scope, &theirs);
+    scope.root(table);
+    for (which, value) in [(0, pairs), (1, codes), (2, table)] {
+        ivar_set(scope, hash, name(which), value).ok()?;
+    }
+    if mine.identity != theirs.identity {
+        ivar_set(scope, hash, name(3), super::bool_value(theirs.identity)).ok()?;
+    }
+    if default && (mine.default, mine.default_is_proc) != (theirs.default, theirs.default_is_proc) {
+        ivar_set(scope, hash, name(4), theirs.default).ok()?;
+        let is_proc = super::bool_value(theirs.default_is_proc);
+        ivar_set(scope, hash, name(5), is_proc).ok()?;
+    }
+    Some(Value::TRUE)
+}
+
+/// `copy`, just made of a Hash by [`dup_cell`], as CRuby's allocator leaves
+/// one: with no pair and no default. `initialize_copy` gives it those, and
+/// a class's own may not.
+pub(super) fn empty(scope: &mut HandleScope<'_>, copy: Value) -> Result<(), Error> {
+    let mut nested = scope.nested();
+    let scope = &mut nested;
+    scope.root(copy);
+    let Some(parts) = parts_of(scope, copy) else {
+        return Err(not_a_hash());
+    };
+    let pairs = new_array(scope, &[]);
+    ivar_set(scope, copy, name(0), pairs)?;
+    for (which, held, blank) in [
+        (1, parts.hashes, Value::NIL),
+        (2, parts.table, Value::NIL),
+        (3, super::bool_value(parts.identity), Value::FALSE),
+        (4, parts.default, Value::NIL),
+        (5, super::bool_value(parts.default_is_proc), Value::FALSE),
+    ] {
+        if held != blank {
+            ivar_set(scope, copy, name(which), blank)?;
+        }
+    }
+    Ok(())
+}
+
+/// `Hash#__copied__`: CRuby's `rb_hash_dup`, without a subclass's own
+/// `initialize_copy`.
+fn copied(scope: &mut HandleScope<'_>, hash: Value) -> Option<Value> {
+    let parts = parts_of(scope, hash)?;
+    if array_elements_of(scope, parts.pairs)?.len() > PASS {
+        return None;
+    }
+    let mut nested = scope.nested();
+    let copy = dup_cell(&mut nested, hash).ok()?;
+    nested.root(copy);
+    fill(&mut nested, copy, hash, true)?;
+    Some(copy)
+}
+
+/// `Hash#__laid__`: see [`HashOp::Laid`].
+fn laid(scope: &mut HandleScope<'_>, hash: Value) -> Option<Value> {
+    let parts = parts_of(scope, hash)?;
+    let held = array_elements_of(scope, parts.pairs)?;
+    if held.len() > PASS {
+        return None;
+    }
+    let (keys, values): (Vec<Value>, Vec<Value>) =
+        held.iter().map(|&pair| row(scope, pair).into()).unzip();
+    let codes = array_elements_of(scope, parts.hashes)
+        .filter(|codes| codes.len() == held.len())
+        .map(<[Value]>::to_vec);
+    let mut nested = scope.nested();
+    let scope = &mut nested;
+    let keys = new_array(scope, &keys);
+    scope.root(keys);
+    let values = new_array(scope, &values);
+    scope.root(values);
+    let codes = codes.map_or(Value::NIL, |codes| new_array(scope, &codes));
+    scope.root(codes);
+    let identity = super::bool_value(parts.identity);
+    Some(new_array(scope, &[keys, values, codes, identity]))
+}
+
+/// `Hash#__gather__`: see [`HashOp::Gather`]. Nothing of the program's has seen
+/// `laid`, whose lists are as long as each other.
+fn gather(
+    scope: &mut HandleScope<'_>,
+    laid: Value,
+    doomed: Value,
+    out: Value,
+    from: usize,
+) -> Option<Value> {
+    let &[keys, values, codes, identity] = array_elements_of(scope, laid)? else {
+        return None;
+    };
+    let count = array_elements_of(scope, keys)?.len();
+    let range = from..count.min(from + PASS);
+    let kept: Vec<usize> = match array_elements_of(scope, doomed) {
+        None => range.collect(),
+        Some(doomed) => {
+            let first = doomed.partition_point(|at| at.as_fixnum() < i64::try_from(from).ok());
+            let mut next = doomed[first..].iter().peekable();
+            range
+                .filter(|&at| next.next_if(|&&gone| gone == position(at)).is_none())
+                .collect()
+        }
+    };
+    let mut nested = scope.nested();
+    let scope = &mut nested;
+    // The pairs not made yet are nil.
+    let pairs = new_array(scope, &vec![Value::NIL; kept.len()]);
+    let pairs = scope.root(pairs);
+    for (to, &at) in kept.iter().enumerate() {
+        let key = *array_elements_of(scope, keys)?.get(at)?;
+        let value = *array_elements_of(scope, values)?.get(at)?;
+        let mut nested = scope.nested();
+        let pair = new_array(&mut nested, &[key, value]);
+        array_set(&mut nested, pairs, to, pair);
+    }
+    let codes = match array_elements_of(scope, codes) {
+        Some(codes) if codes.len() == count => {
+            let codes: Vec<Value> = kept.iter().map(|&at| codes[at]).collect();
+            new_array(scope, &codes)
+        }
+        _ => Value::NIL,
+    };
+    let codes = scope.root(codes);
+    if out != Value::NIL {
+        let held = parts_of(scope, out)?;
+        for (held, more) in [(held.pairs, pairs), (held.hashes, codes)] {
+            let more = scope.get(more);
+            if let Some(more) = array_elements_of(scope, more).map(<[Value]>::to_vec) {
+                let held = scope.root(held);
+                for value in more {
+                    array_push(scope, held, value);
+                }
+            }
+        }
+        return Some(out);
+    }
+    let class = class_handle(scope, Builtin::Hash);
+    let out = alloc_hash_object(scope, Some(class));
+    let out = scope.get(out);
+    let held = [
+        scope.get(pairs),
+        scope.get(codes),
+        Value::NIL,
+        identity,
+        Value::NIL,
+        Value::FALSE,
+    ];
+    for (which, value) in held.into_iter().enumerate() {
+        ivar_set(scope, out, name(which), value).ok()?;
+    }
+    Some(out)
+}
+
+/// `Kernel#dup`, or `clone`, of a Hash whose `initialize_dup`, or
+/// `initialize_clone` as `hook` says, and `initialize_copy` are the core
+/// library's, and that has no finalizer to copy.
+fn dup(scope: &mut HandleScope<'_>, plan: &NativePlan, hash: Value, hook: usize) -> Option<Value> {
+    for guard in [hook, COPY_GUARD] {
+        let [hook, _] = scope.classes().sealed_operator(HASH_GUARD, guard);
+        let (hook, body) = hook?;
+        if scope.lookup_method(plan.class, hook)?.body != body {
+            return None;
+        }
+    }
+    {
+        let mut nested = scope.nested();
+        let handle = nested.root(hash);
+        if !nested.finalizers(handle).is_empty() {
+            return None;
+        }
+    }
+    copied(scope, hash)
+}
+
+/// `Hash#merge` of one Hash, when its pairs are few and the VM can store them
+/// all. What it has made is dropped when not.
+fn merge(scope: &mut HandleScope<'_>, hash: Value, other: Value) -> Option<Value> {
+    let pairs = parts_of(scope, other)?.pairs;
+    let count = array_elements_of(scope, pairs)?.len();
+    if count > PASS {
+        return None;
+    }
+    let copy = copied(scope, hash)?;
+    let mut nested = scope.nested();
+    nested.root(copy);
+    (take_in(&mut nested, copy, other, pairs, 0)? == count).then_some(copy)
+}
+
+/// `Hash#__put__`: see [`HashOp::Put`].
+fn put(
+    scope: &mut HandleScope<'_>,
+    hash: Value,
+    pairs: Value,
+    at: Value,
+    value: Value,
+) -> Option<Value> {
+    let at = usize::try_from(at.as_fixnum()?).ok()?;
+    if scope.is_frozen_or_chilled_of(hash) || parts_of(scope, hash)?.pairs != pairs {
+        return Some(Value::FALSE);
+    }
+    Some(super::bool_value(
+        set_value_at(scope, pairs, at, value).is_some(),
+    ))
+}
+
+/// Whether the code `key` was stored under is the one it has now: no program's
+/// `hash` says it, and nothing can change it.
+fn settled(scope: &mut HandleScope<'_>, key: Value) -> bool {
+    key.is_immediate()
+        || (scope.is_frozen_or_chilled_of(key) && heap_kind(scope, key) == Some(HeapKind::Str))
+}
+
+/// The code `other` keeps the key at `at` under, for a look-up in `hash`, if
+/// it is the same there.
+fn known_code(
+    scope: &mut HandleScope<'_>,
+    (hash, other): (&Parts, &Parts),
+    at: usize,
+    key: Value,
+) -> Option<Value> {
+    if hash.identity || other.identity || !settled(scope, key) {
+        return None;
+    }
+    array_elements_of(scope, other.hashes)?.get(at).copied()
+}
+
+/// `Hash#__take_in__`: see [`HashOp::TakeIn`]. It stops at the first pair
+/// Ruby has to store: of a key with a `hash` or `eql?` of its own, or one
+/// that is refused.
+fn take_in(
+    scope: &mut HandleScope<'_>,
+    hash: Value,
+    other: Value,
+    pairs: Value,
+    from: usize,
+) -> Option<usize> {
+    let mine = parts_of(scope, hash)?;
+    let theirs = parts_of(scope, other)?;
+    if scope.is_frozen_or_chilled_of(hash) || theirs.pairs != pairs {
+        return Some(from);
+    }
+    let end = array_elements_of(scope, pairs)?.len().min(from + PASS);
+    for at in from..end {
+        let pair = *array_elements_of(scope, pairs)?.get(at)?;
+        let [key, value] = row(scope, pair);
+        let mut nested = scope.nested();
+        let scope = &mut nested;
+        let code = known_code(scope, (&mine, &theirs), at, key);
+        let stored = look(scope, hash, key, code, true, true).and_then(|looked| {
+            match looked.at()? {
+                Some(at) => set_value_at(scope, looked.parts.pairs, at, value),
+                // A key changed since it was stored: refused, as by any Hash
+                // that is being iterated.
+                None if hash == other => None,
+                None => store_new(scope, hash, key, value, &looked),
+            }
+        });
+        if stored.is_none() {
+            return Some(at);
+        }
+    }
+    Some(end.max(from))
+}
+
+/// `Hash#__same__`: see [`HashOp::Same`]. Two empty Hashes are equal whatever
+/// their comparison, and two others only when it is the same.
+fn same(
+    scope: &mut HandleScope<'_>,
+    hash: Value,
+    other: Value,
+    strict: bool,
+    from: usize,
+) -> Option<Value> {
+    let mine = parts_of(scope, hash)?;
+    let theirs = parts_of(scope, other)?;
+    let count = array_elements_of(scope, mine.pairs)?.len();
+    if from == 0 {
+        if count != array_elements_of(scope, theirs.pairs)?.len() {
+            return Some(Value::FALSE);
+        }
+        if count > 0 && mine.identity != theirs.identity {
+            return Some(Value::FALSE);
+        }
+    }
+    let end = count.min(from + PASS);
+    let mut by_identity = None;
+    for at in from..end {
+        let pair = *array_elements_of(scope, mine.pairs)?.get(at)?;
+        let [key, value] = row(scope, pair);
+        let mut nested = scope.nested();
+        let scope = &mut nested;
+        let code = known_code(scope, (&theirs, &mine), at, key);
+        let Some(looked) = look(scope, other, key, code, false, true) else {
+            return Some(position(at));
+        };
+        let held = match looked.at() {
+            Some(Some(held)) => held,
+            Some(None) => return Some(Value::FALSE),
+            None => return Some(position(at)),
+        };
+        let held = value_at(scope, looked.parts.pairs, held).unwrap_or(Value::NIL);
+        let equal = if held == value {
+            Some(true)
+        } else if strict {
+            eql(scope, value, held)
+        } else {
+            array_calls::equal(scope, value, held, &mut by_identity, true)
+        };
+        match equal {
+            Some(true) => {}
+            Some(false) => return Some(Value::FALSE),
+            None => return Some(position(at)),
+        }
+    }
+    Some(if end == count {
+        Value::TRUE
+    } else {
+        position(end)
+    })
+}
+
+/// `value.eql?(other)` for two that are not one object, when the core
+/// library's says so.
+fn eql(scope: &mut HandleScope<'_>, value: Value, other: Value) -> Option<bool> {
+    if value.as_fixnum().is_some() {
+        return (native_mask(scope, 0) & (1 << EQL_GUARD) != 0).then_some(false);
+    }
+    if value.is_immediate() && !value.is_flonum() {
+        return Some(false);
+    }
+    let plain = plain(scope, value)?;
+    core_eql(scope, value, plain, other)
+}
+
+/// `Hash#__drop__`: see [`HashOp::Drop`]. Into Arrays of their own, as [`cut`]
+/// has it, and how many are gone.
+fn drop_pairs(scope: &mut HandleScope<'_>, hash: Value, doomed: Value) -> Option<Value> {
+    let parts = parts_of(scope, hash)?;
+    let pairs = array_elements_of(scope, parts.pairs)?;
+    let kept: Vec<usize> = if doomed == Value::NIL {
+        (0..pairs.len())
+            .filter(|&at| row(scope, pairs[at])[1] != Value::NIL)
+            .collect()
+    } else {
+        let doomed = array_elements_of(scope, doomed)?;
+        let mut next = doomed.iter().peekable();
+        let kept = (0..pairs.len())
+            .filter(|&at| next.next_if(|&&pair| pair == pairs[at]).is_none())
+            .collect();
+        if next.peek().is_none() {
+            kept
+        } else {
+            // The program's block deleted some of them itself.
+            let doomed: std::collections::HashSet<u64> =
+                doomed.iter().map(|pair| pair.to_bits()).collect();
+            (0..pairs.len())
+                .filter(|&at| !doomed.contains(&pairs[at].to_bits()))
+                .collect()
+        }
+    };
+    let gone = pairs.len() - kept.len();
+    if gone == 0 {
+        return Value::fixnum(0);
+    }
+    let codes = array_elements_of(scope, parts.hashes).filter(|codes| codes.len() == pairs.len());
+    let codes = codes.map(|codes| kept.iter().map(|&at| codes[at]).collect::<Vec<_>>());
+    let pairs: Vec<Value> = kept.iter().map(|&at| pairs[at]).collect();
+    let mut nested = scope.nested();
+    let scope = &mut nested;
+    let pairs = new_array(scope, &pairs);
+    scope.root(pairs);
+    let codes = codes.map_or(Value::NIL, |codes| new_array(scope, &codes));
+    scope.root(codes);
+    for (which, value) in [(0, pairs), (1, codes), (2, Value::NIL)] {
+        ivar_set(scope, hash, name(which), value).ok()?;
+    }
+    Some(position(gone))
 }
 
 /// `Hash#__cut__(at)`: the pairs and the codes without the one at `at`, in
@@ -1026,8 +1564,67 @@ pub(super) fn call(
         }
         (HashOp::Pair, &[walked, now, at]) => pair_at(scope, walked, now, at),
         (HashOp::Cut, &[at]) => cut(scope, receiver, at),
-        (op, []) => count_iteration(scope, op, receiver),
-        _ => None,
+        (op, args) => match whole(scope, op, receiver, args) {
+            Some(answer) => answer,
+            None => count_iteration(scope, op, receiver),
+        },
     }
     .ok_or_else(not_a_hash)
+}
+
+/// The operations over all the pairs of a Hash, one [`PASS`] at a time. `None`
+/// for any other, and `Some(None)` for what is not a Hash's.
+fn whole(
+    scope: &mut HandleScope<'_>,
+    op: HashOp,
+    hash: Value,
+    args: &[Value],
+) -> Option<Option<Value>> {
+    let index = |at: Value| at.as_fixnum().and_then(|at| usize::try_from(at).ok());
+    let or_nil = |answer: Option<Value>| Some(answer.unwrap_or(Value::NIL));
+    Some(match (op, args) {
+        (HashOp::Column, &[which]) => {
+            Column::of(which).and_then(|which| or_nil(column(scope, hash, which)))
+        }
+        (HashOp::Filed, &[codes]) => parts_of(scope, hash).and_then(|parts| {
+            let pairs = array_elements_of(scope, parts.pairs)?.to_vec();
+            let mut nested = scope.nested();
+            let pairs = new_array(&mut nested, &pairs);
+            nested.root(pairs);
+            let [codes, table] = if codes.is_truthy() {
+                filed(&mut nested, &parts)
+            } else {
+                [Value::NIL; 2]
+            };
+            nested.root(codes);
+            nested.root(table);
+            Some(new_array(&mut nested, &[pairs, codes, table]))
+        }),
+        (HashOp::Turn, &[list, which, at]) => (|| {
+            let (which, at) = (Column::of(which)?, index(at)?);
+            let count = array_elements_of(scope, list)?.len();
+            let end = count.min(at + PASS);
+            turn(scope, list, which, at..end)?;
+            Some(if end < count {
+                position(end)
+            } else {
+                Value::NIL
+            })
+        })(),
+        (HashOp::Copied, []) => or_nil(copied(scope, hash)),
+        (HashOp::Laid, []) => or_nil(laid(scope, hash)),
+        (HashOp::Gather, &[laid, doomed, out, at]) => {
+            index(at).and_then(|at| gather(scope, laid, doomed, out, at))
+        }
+        (HashOp::Fill, &[other, default]) => or_nil(fill(scope, hash, other, default.is_truthy())),
+        (HashOp::TakeIn, &[other, pairs, at]) => index(at)
+            .and_then(|at| take_in(scope, hash, other, pairs, at))
+            .map(position),
+        (HashOp::Same, &[other, strict, at]) => {
+            index(at).and_then(|at| same(scope, hash, other, strict.is_truthy(), at))
+        }
+        (HashOp::Drop, &[doomed]) => drop_pairs(scope, hash, doomed),
+        (HashOp::Put, &[pairs, at, value]) => put(scope, hash, pairs, at, value),
+        _ => return None,
+    })
 }

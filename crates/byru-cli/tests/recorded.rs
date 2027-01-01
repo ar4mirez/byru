@@ -419,6 +419,22 @@ fn hash_store_gc() {
     prints_what_ruby_does_compiled("hash_store_gc");
 }
 
+/// Copying, merging, comparing and filtering a Hash: what each keeps and what
+/// it asks of a key, a block that changes the Hash meanwhile, more pairs than
+/// one pass takes, and a program's own methods in the way (#131).
+#[test]
+fn hash_copies() {
+    prints_what_ruby_does("hash_copies");
+    prints_what_ruby_does_compiled("hash_copies");
+}
+
+/// The same with a collection at every allocation.
+#[test]
+fn hash_copies_gc() {
+    prints_what_ruby_does("hash_copies_gc");
+    prints_what_ruby_does_compiled("hash_copies_gc");
+}
+
 /// `allocate` of every kind of class, and of those that have no allocator.
 #[test]
 fn allocate() {
