@@ -7,11 +7,16 @@
 #
 # `Struct.new` does two jobs in Ruby, and which one depends on the receiver.
 # On `Struct`, or on a subclass that has no members yet, it *defines* a struct
-# class. On a class that has members it makes an instance. The second is the
-# `new` each defined class is given as a singleton method, so the first is all
-# `Struct.new` itself has to be.
+# class. On a class that has members it makes an instance. The second is
+# `Class#new`, which each defined class is given back as a singleton method, so
+# the first is all `Struct.new` itself has to be.
 class Struct
   include Enumerable
+
+  # `Class#new`, which the `new` below hides.
+  class << self
+    alias __instance__ new
+  end
 
   def self.new(*given, keyword_init: nil, &block)
     name = nil
@@ -67,12 +72,8 @@ class Struct
       end
     end
     class << self
-      def new(*args, **keywords, &block)
-        instance = allocate
-        instance.__send__(:initialize, *args, **keywords, &block)
-        instance
-      end
-      alias [] new
+      alias new __instance__
+      alias [] __instance__
 
       def members
         __members__.dup
@@ -90,16 +91,20 @@ class Struct
     end
   end
 
-  # The members, from whichever ancestor was defined as a struct: a class that
-  # inherits from `Struct.new(:a)` has the same ones.
-  def self.__members__
+  # The class that was defined as a struct: this one, or the ancestor it has
+  # its members from, as a class that inherits from `Struct.new(:a)` does.
+  def self.__struct_class__
+    return self unless @__members__.nil?
     scope = self
-    while scope.respond_to?(:__own_members__)
-      own = scope.__own_members__
-      return own unless own.nil?
+    until scope.equal?(Struct)
+      return scope unless scope.__own_members__.nil?
       scope = scope.superclass
     end
     raise TypeError, "uninitialized struct"
+  end
+
+  def self.__members__
+    __struct_class__.__own_members__
   end
 
   def self.__own_members__
@@ -107,12 +112,7 @@ class Struct
   end
 
   def self.__keyword_init__
-    scope = self
-    while scope.respond_to?(:__own_members__)
-      return scope.__own_keyword_init__ unless scope.__own_members__.nil?
-      scope = scope.superclass
-    end
-    nil
+    __struct_class__.__own_keyword_init__
   end
 
   def self.__own_keyword_init__
@@ -121,39 +121,47 @@ class Struct
 
   # Positional values fill the members in order and the rest are nil. Keywords
   # name them instead — always under `keyword_init: true`, and under the
-  # default when keywords are all that was given.
-  def initialize(*args, **keywords)
-    members = self.class.__members__
-    mode = self.class.__keyword_init__
-    # Every member is set, to nil where nothing was given — which overwrites
-    # what a subclass's `initialize` assigned before calling `super`.
-    @__values__ = Array.new(members.size)
+  # default when keywords are all that was given. Every member is set, which
+  # overwrites what a subclass's `initialize` assigned before calling `super`.
+  ruby2_keywords def initialize(*args)
+    # Not `self.class`: a member may be named `class`.
+    struct = __reflect_class_of__(self).__struct_class__
+    members = struct.__own_members__
+    mode = struct.__own_keyword_init__
     if mode
+      return __struct_fill_keywords__(members, {}) if args.empty?
       # One positional Hash is the keywords, written the old way.
-      if keywords.empty? && args.size == 1 && args[0].is_a?(Hash)
-        keywords = args[0]
-        args = []
-      end
-      unless args.empty?
-        raise ArgumentError, "wrong number of arguments (given " + args.size.to_s + ", expected 0)"
-      end
-      __struct_fill_keywords__(members, keywords)
-    elsif mode.nil? && args.empty? && !keywords.empty?
-      __struct_fill_keywords__(members, keywords)
-    else
-      args = args + [keywords] unless keywords.empty?
-      raise ArgumentError, "struct size differs" if args.size > members.size
-      args.each_with_index { |value, index| __struct_values__[index] = value }
+      return __struct_fill_keywords__(members, args[0]) if args.size == 1 && Hash === args[0]
+      __struct_check_frozen__
+      raise ArgumentError, "wrong number of arguments (given " + args.size.to_s + ", expected 0)"
     end
+    if Hash === args[-1] && __reflect_keywords_hash__(args[-1], false)
+      return __struct_fill_keywords__(members, args[0]) if mode.nil? && args.size == 1
+      # A member's value, and no longer a call's keywords.
+      args[-1] = args[-1].dup
+    end
+    if args.size != members.size
+      if args.size > members.size
+        __struct_check_frozen__
+        raise ArgumentError, "struct size differs"
+      end
+      args[members.size - 1] = nil
+    end
+    # The Array this call's arguments were gathered in, which nothing else has.
+    @__values__ = args
     nil
   end
 
+  # The members that were named are set even where a name is unknown.
   def __struct_fill_keywords__(members, keywords)
-    unknown = keywords.keys.reject { |key| members.include?(key) }
-    unless unknown.empty?
-      raise ArgumentError, "unknown keywords: " + unknown.map { |key| key.to_s }.join(", ")
+    known = 0
+    @__values__ = members.map do |member|
+      known += 1 if keywords.key?(member)
+      keywords.fetch(member, nil)
     end
-    keywords.each { |key, value| __struct_values__[members.index(key)] = value }
+    return nil if known == keywords.size
+    unknown = keywords.keys.reject { |key| members.include?(key) }
+    raise ArgumentError, "unknown keywords: " + unknown.map { |key| key.to_s }.join(", ")
   end
 
   def __struct_check_frozen__
@@ -170,7 +178,7 @@ class Struct
   # The values, made on first use: a subclass may assign a member before its
   # `initialize` reaches this class's.
   def __struct_values__
-    @__values__ ||= Array.new(self.class.__members__.size)
+    @__values__ ||= Array.new(__reflect_class_of__(self).__members__.size)
   end
 
   def members

@@ -161,6 +161,25 @@ pub fn hash_ivars() -> &'static [SymbolId; HASH_IVARS.len()] {
     IDS.get_or_init(|| HASH_IVARS.map(intern))
 }
 
+/// `initialize`, memoised as [`class_id_ivar`] is: every `new` looks it up
+/// (#131).
+#[must_use]
+pub fn initialize() -> SymbolId {
+    static ID: OnceLock<SymbolId> = OnceLock::new();
+    *ID.get_or_init(|| intern("initialize"))
+}
+
+/// The instance variables every exception is made with: its message and its
+/// backtrace.
+pub const EXCEPTION_IVARS: [&str; 2] = ["@__message__", "@__backtrace__"];
+
+/// The ids of [`EXCEPTION_IVARS`], memoised as [`class_id_ivar`] is (#131).
+#[must_use]
+pub fn exception_ivars() -> &'static [SymbolId; EXCEPTION_IVARS.len()] {
+    static IDS: OnceLock<[SymbolId; EXCEPTION_IVARS.len()]> = OnceLock::new();
+    IDS.get_or_init(|| EXCEPTION_IVARS.map(intern))
+}
+
 /// The names `string_calls.rs` looks up at a call, memoised as
 /// [`class_id_ivar`] is (#131): what a replacement is asked before it is taken
 /// for text, `split`'s default separator, and where an Encoding keeps its
