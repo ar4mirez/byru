@@ -364,6 +364,28 @@ def dm11; 1; end; defined?(dm11)  #=> "method"
 def dy12; defined?(yield); end; dy12  #=> nil
 def dy13; defined?(yield); end; dy13 { }  #=> "yield"
 class DC14; def self.boom; raise "never"; end; end; defined?(DC14.boom)  #=> "method"
+# Each link of a chain runs once, and the last not at all.
+$dl = []; class DL20; def a = ($dl << :a; self); def b(*) = ($dl << :b; self); def [](*) = ($dl << :[]; self); end; o = DL20.new; [defined?(o.a.b.a), $dl]  #=> ["method", [:a, :b]]
+$dl = []; class DL21; def a = ($dl << :a; self); def b(*) = ($dl << :b; self); def [](*) = ($dl << :[]; self); end; o = DL21.new; [defined?(o.a.b.a.b), $dl]  #=> ["method", [:a, :b, :a]]
+$dl = []; class DL22; def a = ($dl << :a; self); def b(*) = ($dl << :b; self); def [](*) = ($dl << :[]; self); end; o = DL22.new; [defined?(o.a(o.b).b), $dl]  #=> [nil, [:b]]
+$dl = []; class DL23; def a = ($dl << :a; self); def b(*) = ($dl << :b; self); def [](*) = ($dl << :[]; self); end; o = DL23.new; [defined?(o.b(o.a.b).a), $dl]  #=> ["method", [:a, :a, :b, :b]]
+$dl = []; class DL24; def a = ($dl << :a; self); def b(*) = ($dl << :b; self); def [](*) = ($dl << :[]; self); end; o = DL24.new; [defined?(o.a[o.b].b), $dl]  #=> ["method", [:a, :b, :[]]]
+$dl = []; class DL25; def a = ($dl << :a; self); def b(*) = ($dl << :b; self); def [](*) = ($dl << :[]; self); end; o = DL25.new; [defined?(o.a::b::a), $dl]  #=> ["method", [:a, :b]]
+$dl = []; class DL26; def a = ($dl << :a; self); def b(*) = ($dl << :b; self); def [](*) = ($dl << :[]; self); end; o = DL26.new; [defined?(o.a.class::DL), $dl]  #=> [nil, [:a, :a]]
+$dl = []; class DL27; def a = ($dl << :a; self); def b(*) = ($dl << :b; self); def [](*) = ($dl << :[]; self); end; o = DL27.new; [defined?([o.a, o.b].size.to_s), $dl]  #=> ["method", [:a, :b]]
+$dl = []; class DL28; def a = ($dl << :a; self); def b(*) = ($dl << :b; self); def [](*) = ($dl << :[]; self); end; o = DL28.new; [defined?(!o.a.b), $dl]  #=> ["method", [:a, :b]]
+$dl = []; class DL30; def a = ($dl << :a; self); def b(*) = ($dl << :b; self); def [](*) = ($dl << :[]; self); end; o = DL30.new; [defined?(@dl.a.b), $dl]  #=> [nil, []]
+$dl = []; class DL31; def a = ($dl << :a; self); def b(*) = ($dl << :b; self); def [](*) = ($dl << :[]; self); end; o = DL31.new; [defined?(o&.a&.b), $dl]  #=> ["method", [:a]]
+$dl = []; class DL32; def to_s = ($dl << :a; "x"); end; o = DL32.new; [defined?("#{o}".to_s.size), $dl]  #=> ["method", [:a]]
+$dl = []; class DL33; C = self; B = 1; def a = ($dl << :a; self); def k = self.class; end; o = DL33.new; [defined?(o.a.k::C::B), $dl]  #=> ["constant", [:a, :a, :a]]
+$dl = []; class DL34; C = self; B = 1; def a = ($dl << :a; self); def k = self.class; end; o = DL34.new; [defined?(o.a.k::C.name), $dl]  #=> ["method", [:a, :a, :a]]
+$dl = []; class DL35; C = self; B = 1; def a = ($dl << :a; self); def k = self.class; end; o = DL35.new; [defined?(o.a.k::C::C.name.size), $dl]  #=> ["method", [:a, :a, :a, :a]]
+$dl = []; class DL36; C = self; B = 1; def a = ($dl << :a; self); def k = self.class; end; o = DL36.new; [defined?((o.a; DL36)::C::B), $dl]  #=> ["constant", [:a, :a]]
+$dl = []; class DL37; C = self; B = 1; def a = ($dl << :a; self); def k = self.class; end; o = DL37.new; [defined?(o.a.k::C::Nope::B), $dl]  #=> [nil, [:a, :a, :a]]
+$dl = []; class DL38; C = self; B = 1; def a = ($dl << :a; self); def k = self.class; end; o = DL38.new; [defined?(DL38::C::C::B), $dl]  #=> ["constant", []]
+$dl = []; class DL39; C = self; B = 1; def a = ($dl << :a; self); def k = self.class; end; o = DL39.new; [defined?(::DL39::C.name), $dl]  #=> ["method", []]
+$dl = []; class DL40; C = self; B = 1; def a = ($dl << :a; self); def k = self.class; end; o = DL40.new; [defined?(DL40::Nope::B), $dl]  #=> [nil, []]
+[defined?("a".freeze.size), "a".freeze.equal?("a".freeze)]  #=> ["method", true]
 
 # --------------------------------------------------- exceptions (#12)
 # A raise that nothing catches is a Rust-side test, not a table entry: the

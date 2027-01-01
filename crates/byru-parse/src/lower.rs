@@ -27,14 +27,17 @@ use crate::{Diagnostic, Origin};
 /// `origin` is what `__FILE__` and `__LINE__` answer. Prism is never told
 /// either: `ruby-prism` exposes no parse options, so `SourceFileNode::filepath`
 /// is always empty, and a `Location` carries offsets rather than lines.
-pub(crate) fn program(
-    node: &pm::ProgramNode<'_>,
-    origin: SourceOrigin<'_>,
-) -> (Program, Vec<Diagnostic>) {
+pub(crate) fn program(node: &pm::ProgramNode<'_>, origin: SourceOrigin<'_>) -> Lowered {
     let mut lower = Lower {
         errors: Vec::new(),
         origin,
         flip_flops: Vec::new(),
+        depth: 0,
+        deepest: 0,
+        clauses: 0,
+        bodies: 0,
+        too_deep: false,
+        regexps: false,
     };
     let statements = node.statements();
     lower.open_scope();
@@ -48,8 +51,26 @@ pub(crate) fn program(
         source: std::sync::Arc::new(map),
         locals: lower.close_scope(constants(&node.locals())),
         body,
+        depth: lower.deepest,
     };
-    (program, lower.errors)
+    Lowered {
+        program,
+        errors: lower.errors,
+        too_deep: lower.too_deep,
+        regexps: lower.regexps,
+    }
+}
+
+/// What [`program`] made of a file.
+pub(crate) struct Lowered {
+    pub(crate) program: Program,
+    /// The bugs found lowering it.
+    pub(crate) errors: Vec<Diagnostic>,
+    /// It nests past [`stack::MAX_DEPTH`] or [`stack::MAX_BODIES`], and the
+    /// tree has holes from there on.
+    pub(crate) too_deep: bool,
+    /// Whether it holds a regexp literal.
+    pub(crate) regexps: bool,
 }
 
 /// Where the source came from, for the two keywords that name it.
@@ -62,8 +83,9 @@ pub(crate) struct SourceOrigin<'a> {
     pub(crate) line_starts: &'a [u32],
     /// What line 1 is numbered: `eval`'s `lineno` (#38).
     pub(crate) first_line: i64,
-    /// Where each regexp literal the parser compiled starts.
-    pub(crate) checked_regexps: &'a std::collections::HashSet<u32>,
+    /// The regexp literals are compiled by [`crate::RegexpLiterals`], but for
+    /// those [`crate::regexp_literal`] leaves to run time.
+    pub(crate) checks_regexps: bool,
 }
 
 impl SourceOrigin<'_> {
@@ -92,6 +114,21 @@ struct Lower<'a> {
     /// name. A block does not open an entry here, which is what makes the
     /// state belong to the method around it rather than to the block.
     flip_flops: Vec<Vec<u32>>,
+    /// How many expressions and targets are open around what is being lowered.
+    depth: u32,
+    /// The most `depth` and `clauses` have been together, less `clauses`: so
+    /// [`Self::nested`] has `depth` alone to compare with it.
+    deepest: u32,
+    /// How many `rescue` clauses are open around what is being lowered. Prism
+    /// has each inside the one before, and its tree is that much deeper than
+    /// this one, where they are a list.
+    clauses: u32,
+    /// How many bodies are open: see [`stack::MAX_BODIES`].
+    bodies: u32,
+    /// Set once either count is past its limit. Nothing is lowered after it.
+    too_deep: bool,
+    /// See [`Lowered::regexps`].
+    regexps: bool,
 }
 
 /// The local a flip-flop site keeps its state in.
@@ -302,7 +339,42 @@ macro_rules! index_write {
 impl Lower<'_> {
     fn expr(&mut self, node: &pm::Node<'_>) -> Expr {
         let span = span_of(&node.location());
-        Expr::new(span, self.kind(node, span))
+        self.nested(
+            || Expr::new(span, ExprKind::Missing),
+            |me| Expr::new(span, me.kind(node, span)),
+        )
+    }
+
+    /// Lower what is one level further in, or answer `refused` when that is
+    /// too deep. Both ways the tree nests go through here: [`Self::expr`] and
+    /// [`Self::target`].
+    #[inline(always)]
+    fn nested<T>(&mut self, refused: impl FnOnce() -> T, lower: impl FnOnce(&mut Self) -> T) -> T {
+        let depth = self.depth + 1;
+        // One comparison for nearly every node: most are no deeper than some
+        // node before them, and `deepest` never passes the limit.
+        if depth > self.deepest {
+            if depth + self.clauses > stack::MAX_DEPTH {
+                self.too_deep = true;
+                return refused();
+            }
+            self.deepest = depth;
+        }
+        self.depth = depth;
+        let lowered = stack::deeper(depth, || lower(self));
+        self.depth = depth - 1;
+        lowered
+    }
+
+    /// Lower a body: one more open around what is in it.
+    fn in_body<T>(&mut self, lower: impl FnOnce(&mut Self) -> T) -> T {
+        self.bodies += 1;
+        if self.bodies > stack::MAX_BODIES {
+            self.too_deep = true;
+        }
+        let lowered = lower(self);
+        self.bodies -= 1;
+        lowered
     }
 
     fn boxed(&mut self, node: &pm::Node<'_>) -> Box<Expr> {
@@ -428,10 +500,7 @@ impl Lower<'_> {
                         n.is_forced_us_ascii_encoding(),
                     )],
                     flags: regexp_flags_literal(&n),
-                    checked: self
-                        .origin
-                        .checked_regexps
-                        .contains(&span_of(&n.location()).start),
+                    checked: self.regexp_literal(crate::regexp_literal!(n)),
                 }))
             }
             pm::Node::InterpolatedRegularExpressionNode { .. } => {
@@ -454,10 +523,7 @@ impl Lower<'_> {
                         n.is_forced_us_ascii_encoding(),
                     )],
                     flags: regexp_flags_last_line(&n),
-                    checked: self
-                        .origin
-                        .checked_regexps
-                        .contains(&span_of(&n.location()).start),
+                    checked: self.regexp_literal(crate::regexp_literal!(n)),
                 }))
             }
             pm::Node::InterpolatedMatchLastLineNode { .. } => {
@@ -828,7 +894,7 @@ impl Lower<'_> {
             pm::Node::LambdaNode { .. } => {
                 let n = get!(node, as_lambda_node);
                 let params = self.params(n.parameters());
-                let body = self.body(n.body());
+                let body = self.in_body(|me| me.body(n.body()));
                 ExprKind::Lambda(Box::new(Block {
                     params,
                     body,
@@ -1309,6 +1375,13 @@ impl Lower<'_> {
 // ---------------------------------------------------------------------------
 
 impl Lower<'_> {
+    /// A regexp literal, [`crate::regexp_literal`]'s answer for it being
+    /// `literal`: whether it is one the parser compiles.
+    fn regexp_literal(&mut self, literal: Option<(byru_regex::Flags, &str)>) -> bool {
+        self.regexps = true;
+        self.origin.checks_regexps && literal.is_some()
+    }
+
     /// Record a lowering bug without producing a value.
     fn bug(&mut self, span: Span, message: String) {
         self.errors.push(Diagnostic {
@@ -1324,7 +1397,14 @@ impl Lower<'_> {
     /// so both spellings land here.
     fn target(&mut self, node: &pm::Node<'_>) -> Target {
         let span = span_of(&node.location());
-        let kind = match node {
+        self.nested(
+            || Target::new(span, TargetKind::Splat(None)),
+            |me| Target::new(span, me.target_kind(node, span)),
+        )
+    }
+
+    fn target_kind(&mut self, node: &pm::Node<'_>, span: Span) -> TargetKind {
+        match node {
             pm::Node::LocalVariableTargetNode { .. } => {
                 let n = get!(node, as_local_variable_target_node);
                 TargetKind::Var(VarRef::Local {
@@ -1450,8 +1530,7 @@ impl Lower<'_> {
                     depth: 0,
                 })
             }
-        };
-        Target::new(span, kind)
+        }
     }
 
     fn multi_target(
@@ -1531,7 +1610,7 @@ impl Lower<'_> {
     /// [`Self::close_scope`] when it builds the node's local list.
     fn scoped_body(&mut self, body: Option<pm::Node<'_>>) -> Vec<Expr> {
         self.open_scope();
-        self.body(body)
+        self.in_body(|me| me.body(body))
     }
 
     /// Open a Ruby scope that owns flip-flop state: a program, a method body,
@@ -1552,7 +1631,7 @@ impl Lower<'_> {
 
     fn block(&mut self, n: &pm::BlockNode<'_>) -> Block {
         let params = self.params(n.parameters());
-        let body = self.body(n.body());
+        let body = self.in_body(|me| me.body(n.body()));
         Block {
             params,
             body,
@@ -1893,7 +1972,14 @@ impl Lower<'_> {
     fn rescues(&mut self, first: Option<pm::RescueNode<'_>>) -> Vec<Rescue> {
         let mut out = Vec::new();
         let mut current = first;
+        let around = self.clauses;
         while let Some(r) = current {
+            if self.depth + self.clauses >= stack::MAX_DEPTH {
+                self.too_deep = true;
+                break;
+            }
+            self.clauses += 1;
+            self.deepest = self.depth.max(self.deepest - 1);
             let exceptions = r.exceptions();
             let exceptions = self.exprs(&exceptions);
             let reference = r.reference().map(|t| self.target(&t));
@@ -1905,6 +1991,8 @@ impl Lower<'_> {
             });
             current = r.subsequent();
         }
+        self.deepest += self.clauses - around;
+        self.clauses = around;
         out
     }
 

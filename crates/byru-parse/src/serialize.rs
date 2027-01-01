@@ -15,7 +15,9 @@
 
 #![allow(unsafe_code)]
 
-use std::ffi::{CStr, c_char};
+use std::ffi::{CStr, c_char, c_int, c_void};
+
+use crate::depth::Depth;
 
 /// Prism's `pm_buffer_t`, which it allocates, grows and frees: nothing here
 /// knows its fields.
@@ -24,7 +26,59 @@ struct Buffer {
     _opaque: [u8; 0],
 }
 
+/// Prism's `pm_arena_t`, `pm_options_t`, `pm_parser_t` and `pm_node_t`, which
+/// it allocates and frees.
+#[repr(C)]
+struct Arena {
+    _opaque: [u8; 0],
+}
+
+#[repr(C)]
+struct Options {
+    _opaque: [u8; 0],
+}
+
+#[repr(C)]
+struct Parser {
+    _opaque: [u8; 0],
+}
+
+#[repr(C)]
+struct Node {
+    _opaque: [u8; 0],
+}
+
+/// `pm_visit_callback_t`, which answers a `pm_visit_result_t`.
+type Visitor = unsafe extern "C" fn(*const Node, *mut c_void) -> c_int;
+
 unsafe extern "C" {
+    #[link_name = "byru_prism_gem_pm_arena_new"]
+    fn pm_arena_new() -> *mut Arena;
+    #[link_name = "byru_prism_gem_pm_arena_free"]
+    fn pm_arena_free(arena: *mut Arena);
+    #[link_name = "byru_prism_gem_pm_options_new"]
+    fn pm_options_new() -> *mut Options;
+    #[link_name = "byru_prism_gem_pm_options_free"]
+    fn pm_options_free(options: *mut Options);
+    #[link_name = "byru_prism_gem_pm_options_read"]
+    fn pm_options_read(options: *mut Options, data: *const c_char);
+    #[link_name = "byru_prism_gem_pm_options_attach_comments"]
+    fn pm_options_attach_comments(options: *const Options) -> bool;
+    #[link_name = "byru_prism_gem_pm_options_attach_comments_set"]
+    fn pm_options_attach_comments_set(options: *mut Options, attach: bool);
+    #[link_name = "byru_prism_gem_pm_parser_new"]
+    fn pm_parser_new(
+        arena: *mut Arena,
+        source: *const u8,
+        size: usize,
+        options: *const Options,
+    ) -> *mut Parser;
+    #[link_name = "byru_prism_gem_pm_parser_free"]
+    fn pm_parser_free(parser: *mut Parser);
+    #[link_name = "byru_prism_gem_pm_parse"]
+    fn pm_parse(parser: *mut Parser) -> *mut Node;
+    #[link_name = "byru_prism_gem_pm_visit_child_nodes"]
+    fn pm_visit_child_nodes(node: *const Node, visitor: Visitor, data: *mut c_void) -> bool;
     #[link_name = "byru_prism_gem_pm_buffer_new"]
     fn pm_buffer_new() -> *mut Buffer;
     #[link_name = "byru_prism_gem_pm_buffer_free"]
@@ -221,12 +275,72 @@ pub fn dump(dump: Dump, source: &[u8], options: &[u8]) -> Result<Vec<u8>, Malfor
         Dump::Comments => pm_serialize_parse_comments,
     };
     let ((), bytes) = with_buffer(|buffer| {
-        // SAFETY: `buffer` is Prism's own, live for the call. The source
-        // pointer is valid for its length, and the options are null or a
-        // blob whose every length `options_ptr` checked.
-        unsafe { run(buffer, source.as_ptr(), source.len(), options) }
+        on_stack(source, options, || {
+            // SAFETY: `buffer` is Prism's own, live for the call. The source
+            // pointer is valid for its length, and the options are null or a
+            // blob whose every length `options_ptr` checked.
+            unsafe { run(buffer, source.as_ptr(), source.len(), options) }
+        })
     });
     Ok(bytes)
+}
+
+/// Run `call`, one into Prism's C that parses `source` under `options`, on the
+/// native stack that can take.
+///
+/// This Prism writes its tree out from a list and frees it all at once. But it
+/// gives the comments to the nodes, where the options ask it to, by going down
+/// the tree, in the same call that parses it. So that is sized by what parsing
+/// takes and the depth of the same tree, parsed once before without them.
+fn on_stack<T>(source: &[u8], options: *const c_char, call: impl FnOnce() -> T) -> T {
+    // The most a node takes is measured as `crate::PRISM_LEVEL` is.
+    let node_bytes = if cfg!(debug_assertions) { 2560 } else { 512 };
+    let bytes = crate::parsing_stack(source) + commented_depth(source, options) * node_bytes;
+    byru_ast::stack::with(bytes, call)
+}
+
+/// How deep the tree is that Prism gives the comments of `source` to, or 0
+/// when `options`, which [`options_ptr`] checked, do not ask for that.
+fn commented_depth(source: &[u8], options: *const c_char) -> usize {
+    // SAFETY: Prism allocates each of these, or ends the process, and each is
+    // freed once, after what points into it. The source and the options are
+    // valid for the calls, and the tree until its arena is freed. `visit` is
+    // given the `Depth` it expects.
+    unsafe {
+        let read = pm_options_new();
+        pm_options_read(read, options);
+        let mut depth = Depth::default();
+        if pm_options_attach_comments(read) {
+            pm_options_attach_comments_set(read, false);
+            let arena = pm_arena_new();
+            let parser = pm_parser_new(arena, source.as_ptr(), source.len(), read);
+            let parse = || pm_parse(parser);
+            let root = byru_ast::stack::with(crate::parsing_stack(source), parse);
+            visit(root, (&raw mut depth).cast());
+            pm_parser_free(parser);
+            pm_arena_free(arena);
+        }
+        pm_options_free(read);
+        depth.most()
+    }
+}
+
+/// Count `node` and go down it, and have Prism not do so again.
+///
+/// # Safety
+///
+/// `node` is one of a live tree, and `data` a [`Depth`] nothing else uses.
+unsafe extern "C" fn visit(node: *const Node, data: *mut c_void) -> c_int {
+    /// `PM_VISIT_SKIP`.
+    const SKIP: c_int = 0;
+
+    // SAFETY: the caller's promise, which holds for each child as well.
+    unsafe {
+        (*data.cast::<Depth>()).node(|depth| {
+            pm_visit_child_nodes(node, visit, std::ptr::from_mut(depth).cast());
+        });
+    }
+    SKIP
 }
 
 /// Run `write` on a buffer of Prism's, and copy out what it wrote.
@@ -264,17 +378,19 @@ pub fn errors(
 ) -> Result<Option<Errors>, MalformedOptions> {
     let options = options_ptr(options)?;
     let (level, text) = with_buffer(|buffer| {
-        // SAFETY: as in `dump`, and `format` is one of the three values
-        // `pm_errors_format_type_t` has.
-        unsafe {
-            pm_serialize_parse_errors_format(
-                buffer,
-                source.as_ptr(),
-                source.len(),
-                options,
-                format as u32,
-            )
-        }
+        on_stack(source, options, || {
+            // SAFETY: as in `dump`, and `format` is one of the three values
+            // `pm_errors_format_type_t` has.
+            unsafe {
+                pm_serialize_parse_errors_format(
+                    buffer,
+                    source.as_ptr(),
+                    source.len(),
+                    options,
+                    format as u32,
+                )
+            }
+        })
     });
     Ok((level >= 0).then_some(Errors { level, text }))
 }
@@ -286,9 +402,11 @@ pub fn errors(
 /// [`MalformedOptions`] when `options` is not a blob Prism can read.
 pub fn success(source: &[u8], options: &[u8]) -> Result<bool, MalformedOptions> {
     let options = options_ptr(options)?;
-    // SAFETY: `source` is valid for its length for the call, and `options`
-    // is null or a blob whose every length `options_ptr` checked.
-    Ok(unsafe { pm_serialize_parse_success_p(source.as_ptr(), source.len(), options) })
+    Ok(on_stack(source, options, || {
+        // SAFETY: `source` is valid for its length for the call, and `options`
+        // is null or a blob whose every length `options_ptr` checked.
+        unsafe { pm_serialize_parse_success_p(source.as_ptr(), source.len(), options) }
+    }))
 }
 
 /// Prism's answer for `string` in the encoding named `encoding`, by the
@@ -423,6 +541,17 @@ mod tests {
         assert!(options_ptr(&blob).is_ok());
         assert_eq!(success(b"x + yz", &blob), Ok(true));
         assert!(dump(Dump::Parse, b"x + yz", &blob).is_ok());
+    }
+
+    /// Prism finds the node a comment goes to by going
+    /// down the tree, which is as deep as this source is long.
+    #[test]
+    fn attaches_comments_to_a_deep_tree() {
+        let mut blob = packed();
+        let flags = 4 + 4 + 4 + 4 + 5;
+        blob[flags + FLAG_BYTES - 1] = 1;
+        let source = format!("# a\n1{}", ".a".repeat(400_000));
+        assert_eq!(success(source.as_bytes(), &blob), Ok(true));
     }
 
     #[test]

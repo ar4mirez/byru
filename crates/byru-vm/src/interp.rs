@@ -3007,7 +3007,7 @@ pub fn eval_in(
     frame: &mut Frame,
     iseq: &Iseq,
 ) -> Result<Value, Error> {
-    note_block_users(scope, iseq);
+    note_block_users(scope, iseq, 0);
     frame.reserve(iseq.locals.len());
     let env = frame.env(scope);
     if frame.receiver == Value::NIL {
@@ -9088,7 +9088,7 @@ fn unused_block_warning(
 /// Record the names of the methods `iseq` defines, at any depth, whose bodies
 /// use a block (#273): what [`unused_block_warning`]'s relief reads, filled
 /// when a file or `eval` string is loaded rather than when its `def`s run.
-fn note_block_users(scope: &mut HandleScope<'_>, iseq: &Iseq) {
+fn note_block_users(scope: &mut HandleScope<'_>, iseq: &Iseq, depth: u32) {
     if is_internal(iseq) {
         return;
     }
@@ -9098,9 +9098,11 @@ fn note_block_users(scope: &mut HandleScope<'_>, iseq: &Iseq) {
             scope.definitions_mut().note_block_user(name);
         }
     }
-    for child in &iseq.children {
-        note_block_users(scope, child);
-    }
+    byru_ast::stack::deeper(depth, || {
+        for child in &iseq.children {
+            note_block_users(scope, child, depth + 1);
+        }
+    });
 }
 
 /// The frames a block body inherits from its `Proc`: where `return` goes, and
@@ -29601,6 +29603,9 @@ fn binding_eval(
         Err(crate::heap::ParseFailure::Syntax(message)) => {
             return Err(syntax_error(scope, message, &path));
         }
+        Err(crate::heap::ParseFailure::TooDeep(message)) => {
+            return Err(Error::raise(STACK_ERROR, message));
+        }
         Err(crate::heap::ParseFailure::Unsupported) => {
             return Err(Error::Unknowable {
                 what: "an `eval` string the parser cannot lower",
@@ -29632,7 +29637,7 @@ fn binding_eval(
             });
         }
     };
-    note_block_users(scope, &iseq);
+    note_block_users(scope, &iseq, 0);
     let handle = scope.root(binding);
     let outer = scope.slot(handle, BINDING_ENV);
     let receiver = scope.slot(handle, BINDING_SELF);
@@ -32572,6 +32577,9 @@ fn load_file(
                 Err(crate::heap::ParseFailure::Syntax(message)) => {
                     return Err(syntax_error(scope, message, &name));
                 }
+                Err(crate::heap::ParseFailure::TooDeep(message)) => {
+                    return Err(Error::raise(STACK_ERROR, message));
+                }
                 Err(crate::heap::ParseFailure::Unsupported) => {
                     return Err(Error::Unknowable {
                         what: "a file the parser cannot lower",
@@ -32594,7 +32602,7 @@ fn load_file(
             (iseq, warnings)
         }
     };
-    note_block_users(scope, &iseq);
+    note_block_users(scope, &iseq, 0);
     // `load(file, true)`: the file's constants and methods land in an
     // anonymous module rather than at the top level.
     let wrap = call
@@ -35606,7 +35614,7 @@ mod tests {
             ],
             symbols: vec!["yielder".into()],
             locals: vec!["y".into()],
-            children: vec![block],
+            children: crate::bytecode::Bodies(vec![block]),
             call_sites: vec![crate::bytecode::CallSite {
                 name: 0,
                 argc: 0,
@@ -35727,7 +35735,7 @@ mod tests {
             name: "<test>".into(),
             insns: vec![Insn::PushSelf, Insn::PushSelf, Insn::Send(0), Insn::Leave],
             symbols: vec!["yielder".into()],
-            children: vec![block],
+            children: crate::bytecode::Bodies(vec![block]),
             call_sites: vec![crate::bytecode::CallSite {
                 implicit_self: true,
                 ..send(1, crate::bytecode::BlockRef::Literal(0))

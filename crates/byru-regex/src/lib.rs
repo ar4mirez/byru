@@ -240,7 +240,36 @@ pub enum Encoding {
 ///
 /// As [`Regex::new`], for what is found before compiling.
 pub fn check(source: &str, flags: Flags, encoding: Encoding) -> Result<Vec<String>, Error> {
-    parse::parse(source, flags, encoding).map(|parsed| parsed.warnings)
+    on_stack(stack_for(source), || {
+        parse::parse(source, flags, encoding).map(|parsed| parsed.warnings)
+    })
+}
+
+/// The most native stack a level of a pattern takes, of all the passes over
+/// it: parsing, checking its calls, compiling and freeing it. The most any
+/// shape in `every_shape_nests_to_the_limit` takes on x86-64 is some 1.4 KiB
+/// optimised and 6 KiB not.
+const LEVEL: usize = if cfg!(debug_assertions) {
+    16 << 10
+} else {
+    4 << 10
+};
+
+/// The native stack `source` takes to compile.
+fn stack_for(source: &str) -> usize {
+    parse::levels(source) * LEVEL
+}
+
+/// Run `work` with at least `bytes` of native stack, the thread's own when
+/// it has them left. A pattern may nest deeper than any thread's stack goes.
+fn on_stack<R>(bytes: usize, work: impl FnOnce() -> R) -> R {
+    // As for any other call, what little an ordinary pattern takes is taken
+    // to be there.
+    if bytes <= 256 << 10 {
+        work()
+    } else {
+        byru_ast::stack::reserve(bytes, work)
+    }
 }
 
 /// `source` as Ruby quotes a pattern in a message: between slashes, with a
@@ -305,15 +334,17 @@ impl Regex {
     ///
     /// As [`Regex::new`].
     pub fn with_encoding(source: &str, flags: Flags, encoding: Encoding) -> Result<Regex, Error> {
-        let parsed = parse::parse(source, flags, encoding)?;
-        let program = exec::compile(&parsed.ast, parsed.groups)?;
-        Ok(Regex {
-            source: source.to_owned(),
-            flags,
-            encoding,
-            program,
-            names: parsed.names,
-            warnings: parsed.warnings,
+        on_stack(stack_for(source), || {
+            let parsed = parse::parse(source, flags, encoding)?;
+            let program = exec::compile(&parsed.ast, parsed.groups)?;
+            Ok(Regex {
+                source: source.to_owned(),
+                flags,
+                encoding,
+                program,
+                names: parsed.names,
+                warnings: parsed.warnings,
+            })
         })
     }
 
@@ -1432,6 +1463,10 @@ mod tests {
 
     /// Onigmo's limit on a pattern's own nesting, and a match as deep.
     #[test]
+    #[cfg_attr(
+        miri,
+        ignore = "4,096 levels; every_shape_nests_to_the_limit is scaled"
+    )]
     fn a_pattern_nests_as_deep_as_onigmos() {
         let nested = |open: &str, close: &str, depth: usize| {
             Regex::new(
@@ -1439,25 +1474,154 @@ mod tests {
                 Flags::default(),
             )
         };
-        // A debug build's frames are too large for a test's own stack.
-        let deep = move || {
-            for (open, close, matches) in
-                [("(", ")", true), ("(?=a", ")", false), ("[a", "]", true)]
-            {
-                let re = nested(open, close, 4095).expect("compiles");
-                assert_eq!(re.is_match("a"), Ok(matches), "{open}");
+        for (open, close, matches) in [("(", ")", true), ("(?=a", ")", false), ("[a", "]", true)] {
+            let re = nested(open, close, 4095).expect("compiles");
+            assert_eq!(re.is_match("a"), Ok(matches), "{open}");
+            assert_eq!(
+                nested(open, close, 4096).err(),
+                Some(Error::Syntax("parse depth limit over".into()))
+            );
+        }
+    }
+
+    /// Each shape as deep as a pattern goes, compiled, matched and freed on a
+    /// thread with next to no stack of its own, which holds [`LEVEL`] to its
+    /// word; and then too deep, which is an error like any other.
+    #[test]
+    fn every_shape_nests_to_the_limit() {
+        // One around the next, `a` in the middle; and what the whole answers
+        // for `aaa`, unless the answer takes for ever, as it does CRuby.
+        let shapes = [
+            ("(", ")", Some(true)),
+            ("(?:", ")", Some(true)),
+            ("(?>", ")", Some(true)),
+            ("(?=", ")", Some(true)),
+            ("(?!", ")", Some(true)),
+            ("(?<=", ")", Some(true)),
+            ("(?<!", ")", Some(true)),
+            ("(?<=b|", ")", Some(true)),
+            ("(?i:", ")", Some(true)),
+            ("(?i:s", "|a)", Some(true)),
+            ("(?:b|", ")", Some(true)),
+            ("(?:", "|b)", Some(true)),
+            ("(?:", ")*", Some(true)),
+            ("(", ")*", None),
+            ("(?:", "b?)+?", Some(true)),
+            ("(?:", "){2}{2}", Some(false)),
+            ("(?:", "b?){1,3}", Some(true)),
+            ("[a", "]", Some(true)),
+            ("[^", "]", Some(true)),
+            ("[a&&", "]", Some(true)),
+            ("(?i)[^k", "]", Some(false)),
+        ];
+        // Under Miri, few enough that no repeat is written out at length.
+        let deep = if cfg!(miri) { 6 } else { 1000 };
+        let work = move || {
+            for (open, close, matches) in shapes {
+                // A class is checked against every character there is.
+                if cfg!(miri) && open.contains('[') {
+                    continue;
+                }
+                let nested = |depth: usize| {
+                    let source = format!("{}a{}", open.repeat(depth), close.repeat(depth));
+                    Regex::new(&source, Flags::default())
+                };
+                let re = nested(deep).unwrap_or_else(|e| panic!("{open}{close}: {e:?}"));
+                if let Some(matches) = matches {
+                    assert_eq!(re.is_match("aaa"), Ok(matches), "{open}{close}");
+                }
+                if cfg!(miri) {
+                    continue; // Minutes of reading characters.
+                }
                 assert_eq!(
-                    nested(open, close, 4096).err(),
-                    Some(Error::Syntax("parse depth limit over".into()))
+                    nested(5000).err(),
+                    Some(Error::Syntax("parse depth limit over".into())),
+                    "{open}{close}"
                 );
             }
         };
         std::thread::Builder::new()
-            .stack_size(256 << 20)
-            .spawn(deep)
+            .stack_size(1 << 20)
+            .spawn(work)
             .expect("starts")
             .join()
             .expect("neither overflows nor fails");
+    }
+
+    /// Quantifiers side by side do not nest, however many there are.
+    #[test]
+    #[cfg_attr(miri, ignore = "minutes of reading characters")]
+    fn a_flat_pattern_compiles_at_any_length() {
+        let flat = "a?".repeat(70_000);
+        assert_eq!(check(&flat, Flags::default(), Encoding::Utf8), Ok(vec![]));
+    }
+
+    /// Repeats that would take too long to write out are loops that count, and
+    /// answer the same. Each measured on CRuby 4.0.10.
+    #[test]
+    fn a_repeat_too_long_to_write_out_counts() {
+        let full = |source: &str, subject: &str| {
+            Regex::new(source, Flags::default())
+                .expect("compiles")
+                .find_at(subject, 0)
+                .expect("runs")
+                .map(|found| (found.group(0), found.group(1)))
+        };
+        let (ab, short) = ("ab".repeat(60_000), "ab".repeat(59_999));
+        assert_eq!(
+            full("\\A(ab){60000}\\z", &ab),
+            Some((Some((0, 120_000)), Some((119_998, 120_000))))
+        );
+        assert_eq!(full("\\A(ab){60000}\\z", &short), None);
+        // As few as it can, as many as it can, and giving some back.
+        assert_eq!(
+            full("(ab){2,60000}?", &ab),
+            Some((Some((0, 4)), Some((2, 4))))
+        );
+        assert_eq!(
+            full("(ab){2,60000}abab\\z", &ab),
+            Some((Some((0, 120_000)), Some((119_994, 119_996))))
+        );
+        assert_eq!(
+            full("(ab|a){60000,}", &ab),
+            Some((Some((0, 120_000)), Some((119_998, 120_000))))
+        );
+        // A loop in a loop counts from nothing each time round it.
+        assert_eq!(
+            full(
+                "\\A(?:(a){300}b){400}\\z",
+                &("a".repeat(300) + "b").repeat(400)
+            ),
+            Some((Some((0, 120_400)), Some((120_398, 120_399))))
+        );
+        // One that moves nothing does not go round for the rest.
+        assert_eq!(
+            full("(a?){60000}{60000}b", "aab"),
+            Some((Some((0, 3)), Some((2, 2))))
+        );
+        for source in ["a{100001}", "a{1,100001}", "a{99999999999,}"] {
+            assert_eq!(
+                Regex::new(source, Flags::default()).err(),
+                Some(Error::Syntax("too big number for repeat range".into())),
+                "{source}"
+            );
+        }
+    }
+
+    /// However many groups each call the next, which is not nesting at all.
+    #[test]
+    fn a_long_chain_of_calls_is_followed() {
+        let links = if cfg!(miri) { 100 } else { 20_000 };
+        let mut chain: String = (0..links)
+            .map(|i| format!("(?<n{i}>b|\\g<n{}>)", i + 1))
+            .collect();
+        chain.push_str(&format!("(?<n{links}>b)"));
+        assert!(check(&chain, Flags::default(), Encoding::Utf8).is_ok());
+        let chain = chain.replace(&format!("(?<n{links}>b)"), &format!("(?<n{links}>\\g<n0>)"));
+        assert_eq!(
+            check(&chain, Flags::default(), Encoding::Utf8).err(),
+            Some(Error::Syntax("never ending recursion".into()))
+        );
     }
 
     /// What follows a backreference depends on what it captured, so nothing is

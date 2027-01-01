@@ -205,6 +205,7 @@ pub fn parse(source: &str, flags: Flags, encoding: Encoding) -> Result<Parsed, E
         numeric_backref: false,
         conditioned: 0,
         depth: 0,
+        quantified: 0,
         warnings: Vec::new(),
     };
     let ast = parser.alternation()?;
@@ -292,12 +293,13 @@ fn resolve_calls(ast: &mut Ast, names: &HashMap<String, usize>) -> Result<(), Er
     if !contains_call(ast) {
         return Ok(());
     }
-    let mut groups: HashMap<usize, Ast> = HashMap::new();
+    let mut groups = HashMap::new();
     collect_groups(ast, &mut groups);
-    resolve(ast, names, &groups)?;
-    let mut groups: HashMap<usize, Ast> = HashMap::new();
+    let known: HashSet<usize> = groups.into_keys().collect();
+    resolve(ast, names, &known)?;
+    let ast = &*ast;
+    let mut groups = HashMap::from([(0, ast)]);
     collect_groups(ast, &mut groups);
-    groups.insert(0, ast.clone());
     if never_ends(&groups) {
         return Err(Error::Syntax("never ending recursion".into()));
     }
@@ -318,11 +320,11 @@ fn contains_call(ast: &Ast) -> bool {
     }
 }
 
-fn collect_groups(ast: &Ast, groups: &mut HashMap<usize, Ast>) {
+fn collect_groups<'a>(ast: &'a Ast, groups: &mut HashMap<usize, &'a Ast>) {
     match ast {
         Ast::Group { index, body, .. } => {
             if let Some(index) = index {
-                groups.insert(*index, (**body).clone());
+                groups.insert(*index, body);
             }
             collect_groups(body, groups);
         }
@@ -345,7 +347,7 @@ fn collect_groups(ast: &Ast, groups: &mut HashMap<usize, Ast>) {
 fn resolve(
     ast: &mut Ast,
     names: &HashMap<String, usize>,
-    groups: &HashMap<usize, Ast>,
+    groups: &HashSet<usize>,
 ) -> Result<(), Error> {
     match ast {
         Ast::Call(name) => {
@@ -355,7 +357,7 @@ fn resolve(
                     .get(name.as_str())
                     .ok_or_else(|| Error::Syntax(format!("undefined name <{name}> reference")))?,
             };
-            if index != 0 && !groups.contains_key(&index) {
+            if index != 0 && !groups.contains(&index) {
                 return Err(Error::Syntax(format!("undefined group <{name}> reference")));
             }
             *ast = Ast::CallGroup(index);
@@ -384,7 +386,7 @@ fn resolve(
 /// through the groups it calls first. Which groups may match empty is settled
 /// first, by [`empty_groups`]; then each body is walked once for the calls it
 /// makes first, and the answer is a cycle search over those calls.
-fn never_ends(groups: &HashMap<usize, Ast>) -> bool {
+fn never_ends(groups: &HashMap<usize, &Ast>) -> bool {
     let empty = empty_groups(groups);
     let firsts: HashMap<usize, Vec<usize>> = groups
         .iter()
@@ -401,28 +403,44 @@ fn never_ends(groups: &HashMap<usize, Ast>) -> bool {
 }
 
 /// Depth-first from `group`: whether it reaches a group still being followed.
-/// `done` holds each group already settled, `false` while it is open.
+/// `done` holds each group already settled, `false` while it is open. The
+/// groups being followed are a list and not calls of this: a pattern can hold
+/// any number of them, each calling the next.
 fn on_cycle(
     group: usize,
     firsts: &HashMap<usize, Vec<usize>>,
     done: &mut HashMap<usize, bool>,
 ) -> bool {
-    if let Some(&settled) = done.get(&group) {
-        return !settled;
+    if done.contains_key(&group) {
+        return false;
     }
+    let calls = |group| firsts.get(&group).map_or(&[][..], Vec::as_slice).iter();
     done.insert(group, false);
-    let cycle = firsts
-        .get(&group)
-        .is_some_and(|calls| calls.iter().any(|&next| on_cycle(next, firsts, done)));
-    done.insert(group, true);
-    cycle
+    let mut open = vec![(group, calls(group))];
+    while let Some((group, rest)) = open.last_mut() {
+        match rest.next() {
+            Some(&next) => match done.get(&next) {
+                Some(false) => return true,
+                Some(true) => {}
+                None => {
+                    done.insert(next, false);
+                    open.push((next, calls(next)));
+                }
+            },
+            None => {
+                done.insert(*group, true);
+                open.pop();
+            }
+        }
+    }
+    false
 }
 
 /// The groups whose bodies can match without consuming a character, as a
 /// least fixpoint: a group counts as consuming until its body is shown not to.
 /// Each body is walked once, and again only when a group it calls turns out
 /// to be empty.
-fn empty_groups(groups: &HashMap<usize, Ast>) -> HashSet<usize> {
+fn empty_groups(groups: &HashMap<usize, &Ast>) -> HashSet<usize> {
     let mut callers: HashMap<usize, Vec<usize>> = HashMap::new();
     for (&group, body) in groups {
         let mut calls = Vec::new();
@@ -436,7 +454,7 @@ fn empty_groups(groups: &HashMap<usize, Ast>) -> HashSet<usize> {
     let mut empty = HashSet::new();
     let mut pending: Vec<usize> = groups.keys().copied().collect();
     while let Some(group) = pending.pop() {
-        if empty.contains(&group) || !may_be_empty(&groups[&group], &empty) {
+        if empty.contains(&group) || !may_be_empty(groups[&group], &empty) {
             continue;
         }
         empty.insert(group);
@@ -447,10 +465,15 @@ fn empty_groups(groups: &HashMap<usize, Ast>) -> HashSet<usize> {
     empty
 }
 
-/// Every group `ast` calls, wherever the call sits.
+/// Every group `ast` calls, wherever the call sits. One written in it counts
+/// as a call of it and answers for what it holds itself, so that a group
+/// inside a group is not walked again for each around it.
 fn all_calls(ast: &Ast, calls: &mut Vec<usize>) {
     match ast {
-        Ast::CallGroup(group) => calls.push(*group),
+        Ast::CallGroup(group)
+        | Ast::Group {
+            index: Some(group), ..
+        } => calls.push(*group),
         Ast::Concat(parts) | Ast::Alt(parts) => {
             parts.iter().for_each(|part| all_calls(part, calls))
         }
@@ -467,10 +490,14 @@ fn all_calls(ast: &Ast, calls: &mut Vec<usize>) {
     }
 }
 
-/// The groups `ast` can call before it has matched a character.
+/// The groups `ast` can call before it has matched a character, counting the
+/// ones written in it as [`all_calls`] does.
 fn first_calls(ast: &Ast, empty: &HashSet<usize>, calls: &mut Vec<usize>) {
     match ast {
-        Ast::CallGroup(group) => calls.push(*group),
+        Ast::CallGroup(group)
+        | Ast::Group {
+            index: Some(group), ..
+        } => calls.push(*group),
         Ast::Concat(parts) => {
             for part in parts {
                 first_calls(part, empty, calls);
@@ -502,9 +529,12 @@ fn may_be_empty(ast: &Ast, empty: &HashSet<usize>) -> bool {
         Ast::Literal { .. } | Ast::Class(_) | Ast::Any { .. } | Ast::Grapheme => false,
         Ast::Concat(parts) => parts.iter().all(|part| may_be_empty(part, empty)),
         Ast::Alt(parts) => parts.iter().any(|part| may_be_empty(part, empty)),
+        Ast::CallGroup(group)
+        | Ast::Group {
+            index: Some(group), ..
+        } => empty.contains(group),
         Ast::Group { body, .. } | Ast::Atomic(body) => may_be_empty(body, empty),
         Ast::Repeat { body, min, .. } => *min == 0 || may_be_empty(body, empty),
-        Ast::CallGroup(group) => empty.contains(group),
         _ => true,
     }
 }
@@ -611,6 +641,38 @@ fn peel(atom: Ast) -> Ast {
 /// or twice for each.
 const MAX_DEPTH: usize = 4096;
 
+/// How many quantifiers may apply to one character, each to what the one
+/// inside it made. Onigmo stops at [`MAX_DEPTH`] of them in a row, as this
+/// does, and otherwise where its stack ends: past here, on CRuby's 8 MiB.
+const MAX_QUANTIFIERS: usize = 16 * MAX_DEPTH;
+
+/// The most a count in `{n,m}` may be: Onigmo's `ONIG_MAX_REPEAT_NUM`.
+const MAX_REPEAT: u32 = 100_000;
+
+/// No more than how many levels of the parser and the compiler `source` can
+/// open: one for each group and class, and one for each quantifier, which
+/// nests what it is written after.
+pub(crate) fn levels(source: &str) -> usize {
+    // In runs a byte can count, which the compiler turns into vectors: this
+    // reads every pattern there is.
+    fn count(source: &str, is: impl Fn(u8) -> bool) -> usize {
+        let of = |run: &[u8]| run.iter().map(|&b| u8::from(is(b))).sum::<u8>();
+        let runs = source.as_bytes().chunks(255);
+        runs.map(|run| usize::from(of(run))).sum()
+    }
+    let opened = count(source, |b| matches!(b, b'(' | b'['));
+    let quantified = count(source, |b| matches!(b, b'*' | b'+' | b'?' | b'{'));
+    opened.min(MAX_DEPTH) + quantified.min(MAX_QUANTIFIERS)
+}
+
+/// A count in a `{n,m}`.
+fn repeat_count(digits: &str) -> Result<u32, Error> {
+    match digits.parse() {
+        Ok(count) if count <= MAX_REPEAT => Ok(count),
+        _ => Err(Error::Syntax("too big number for repeat range".into())),
+    }
+}
+
 struct Parser {
     chars: Vec<char>,
     pos: usize,
@@ -636,6 +698,9 @@ struct Parser {
     /// How many groups and classes are open around what is being read, the
     /// pattern itself counting as one.
     depth: usize,
+    /// How many quantifiers there are one inside another in what was read
+    /// last.
+    quantified: usize,
     /// What Onigmo would warn about this pattern, without the `: /source/`
     /// Ruby ends each with.
     warnings: Vec<String>,
@@ -705,10 +770,13 @@ impl Parser {
     fn alternation(&mut self) -> Result<Ast, Error> {
         self.open()?;
         let mut branches = vec![self.concat()?];
+        let mut quantified = self.quantified;
         while self.peek() == Some('|') {
             self.pos += 1;
             branches.push(self.concat()?);
+            quantified = quantified.max(self.quantified);
         }
+        self.quantified = quantified;
         self.depth -= 1;
         Ok(if branches.len() == 1 {
             branches.pop().expect("just checked there is one")
@@ -719,6 +787,7 @@ impl Parser {
 
     fn concat(&mut self) -> Result<Ast, Error> {
         let mut items: Vec<Ast> = Vec::new();
+        let mut most = 0;
         loop {
             self.skip_extended();
             match self.peek() {
@@ -735,6 +804,7 @@ impl Parser {
                 self.atom()?;
                 continue;
             }
+            self.quantified = 0;
             let atom = self.atom()?;
             // A `(?i)` mid-pattern parses as `Empty` after mutating flags; it
             // must not then pick up a quantifier of its own.
@@ -744,7 +814,9 @@ impl Parser {
                 self.quantifier(atom)?
             };
             items.push(quantified);
+            most = most.max(self.quantified);
         }
+        self.quantified = most;
         Ok(match items.len() {
             0 => Ast::Empty,
             1 => items.pop().expect("just checked there is one"),
@@ -764,6 +836,7 @@ impl Parser {
     /// second quantifier, so `a{0,1}+` is `(?:a?)+`, which [`Parser::nest`]
     /// then reduces to `a*`.
     fn quantifier(&mut self, mut atom: Ast) -> Result<Ast, Error> {
+        let mut stacked = 0;
         loop {
             self.skip_extended();
             let (min, max, exact, interval) = match self.peek() {
@@ -786,6 +859,11 @@ impl Parser {
                 },
                 _ => return Ok(atom),
             };
+            stacked += 1;
+            self.quantified += 1;
+            if stacked >= MAX_DEPTH || self.quantified > MAX_QUANTIFIERS {
+                return Err(Error::Syntax("parse depth limit over".into()));
+            }
             // `{1}` is the atom itself, which Onigmo drops before anything
             // else sees it: `(?:a+){1}?` is `(?:a+)?`, and warns as that.
             if exact && min == 1 {
@@ -931,14 +1009,15 @@ impl Parser {
                 self.pos = start;
                 return Ok(None);
             }
-            let min = low.parse::<u32>().unwrap_or(0);
+            let min = if low.is_empty() {
+                0
+            } else {
+                repeat_count(&low)?
+            };
             let max = if high.is_empty() {
                 None
             } else {
-                Some(
-                    high.parse::<u32>()
-                        .map_err(|_| Error::Syntax("repeat count too large".into()))?,
-                )
+                Some(repeat_count(&high)?)
             };
             (min, max, false)
         } else if low.is_empty() {
@@ -946,9 +1025,7 @@ impl Parser {
             self.pos = start;
             return Ok(None);
         } else {
-            let n = low
-                .parse::<u32>()
-                .map_err(|_| Error::Syntax("repeat count too large".into()))?;
+            let n = repeat_count(&low)?;
             (n, Some(n), true)
         };
         if !self.eat('}') {

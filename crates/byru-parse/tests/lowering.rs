@@ -9,13 +9,13 @@ use byru_parse::{Origin, parse};
 
 /// Parse, and insist the source was clean. Returns the top-level statements.
 fn body(source: &str) -> Vec<Expr> {
-    let parsed = parse(source.as_bytes());
+    let mut parsed = parse(source.as_bytes());
     assert!(
         parsed.errors.is_empty(),
         "{source:?} should lower cleanly: {:?}",
         parsed.errors
     );
-    parsed.program.body
+    std::mem::take(&mut parsed.program.body)
 }
 
 fn only(source: &str) -> ExprKind {
@@ -575,4 +575,133 @@ fn a_regexp_literal_is_compiled_as_it_is_parsed() {
 
     // An interpolated pattern is only known when it runs.
     assert!(parse(b"x = 1; /#{x}[[:etc:]]/").is_ok());
+}
+
+/// `open` `depth` times, then `middle`, then `close` as often.
+fn around(open: &str, middle: &str, close: &str, depth: usize) -> String {
+    open.repeat(depth) + middle + &close.repeat(depth)
+}
+
+/// What ruby 4.0.10 takes on its main thread, this takes on a small one: the
+/// stack that Prism, the lowering and freeing the tree need is found as they
+/// go. The depths are the most that ruby takes, to some steps, where its
+/// limit is Prism's count and not its own stack.
+#[test]
+fn source_nests_as_deep_as_rubys() {
+    let shapes: &[(&str, &str, &str, usize)] = &[
+        ("[", "1", "]", 9_856),
+        ("(", "1", ")", 9_856),
+        ("!", "1", "", 9_856),
+        ("{a: ", "1", "}", 4_864),
+        ("1+(", "1", ")", 3_328),
+        ("f(", "1", ")", 3_328),
+        ("f { ", "1", " }", 1_984),
+        ("-> { ", "1", " }", 3_712),
+        ("def f; ", "1", " end;", 3_712),
+        ("if true\n", "1", "\nend", 3_328),
+        ("begin\n", "1", "\nensure 2 end", 4_864),
+        ("\"#{", "1", "}\"", 2_464),
+        ("/#{", "1", "}/", 3_328),
+        ("1", "", ".a", 16_768),
+        ("1", "", " + 1", 16_768),
+        ("1", "", " if b", 7_744),
+    ];
+    std::thread::Builder::new()
+        .stack_size(1 << 20)
+        .spawn(move || {
+            for &(open, middle, close, depth) in shapes {
+                let chain = matches!(close, ".a" | " + 1" | " if b");
+                let source = if chain {
+                    format!("{open}{}", close.repeat(depth))
+                } else {
+                    around(open, middle, close, depth)
+                };
+                let parsed = parse(source.as_bytes());
+                assert!(parsed.errors.is_empty(), "{open}{close}");
+                assert!(!parsed.is_too_deep(), "{open}{close}");
+            }
+            for (open, close, depth) in [("[", "]", 3_328), ("{a: ", "}", 2_464)] {
+                let pattern = around(open, "1", close, depth);
+                let parsed = parse(format!("case 1; in {pattern} then 1 end").as_bytes());
+                assert!(parsed.errors.is_empty(), "in {open}{close}");
+            }
+        })
+        .expect("a thread")
+        .join()
+        .expect("neither overflows nor fails");
+}
+
+/// Past Prism's own count it is a syntax error, as in ruby. What Prism does
+/// not count (a chain, a list of parameters) is too deep for this.
+#[test]
+fn source_nested_too_deep_is_refused() {
+    for (open, close) in [("[", "]"), ("(", ")"), ("{a: ", "}"), ("-> { ", " }")] {
+        let parsed = parse(around(open, "1", close, 20_000).as_bytes());
+        let message = &parsed.errors.first().expect("an error").message;
+        assert!(message.contains("nesting too deep"), "{open}: {message}");
+        assert!(!parsed.is_too_deep(), "{open}");
+    }
+    let deep = byru_ast::stack::MAX_DEPTH as usize + 10;
+    for source in [
+        format!("1{}", ".a".repeat(deep)),
+        format!("1{}", " && 1".repeat(deep)),
+        format!("case 1; in 1{} then 1 end", "|1".repeat(deep)),
+        format!("proc {{ |{}, c| }}", around("(", "a, b", ")", deep)),
+        // Prism has each clause inside the one before, and so all of them.
+        around(
+            &format!("begin; 1\n{}", "rescue A\n".repeat(1000)),
+            "2",
+            "\nend",
+            deep / 1000,
+        ),
+    ] {
+        let parsed = parse(source.as_bytes());
+        assert!(parsed.is_too_deep(), "{}", &source[..20]);
+    }
+    // Width is not depth, and a bracket in a string is not one.
+    for source in ["[];".repeat(50_000), format!("'{}'", "[".repeat(50_000))] {
+        let parsed = parse(source.as_bytes());
+        assert!(parsed.errors.is_empty() && !parsed.is_too_deep());
+    }
+    let many = "(".repeat(1_100_000);
+    for source in [
+        format!("\"{many}\""),
+        format!("# {many}\n42"),
+        format!("x = <<A\n{many}\nA\n"),
+        format!("%q<{many}>"),
+        format!("x = /a/\n__END__\n{many}"),
+    ] {
+        let parsed = parse(source.as_bytes());
+        assert!(parsed.errors.is_empty(), "{}", &source[..20]);
+    }
+    // What a syntax error leaves out of the tree is still there to free.
+    let parsed = parse(format!("module f(1{}); end", ".a".repeat(200_000)).as_bytes());
+    assert!(parsed.syntax_errors().next().is_some());
+    for source in [
+        format!("x = [{}1]", "1, ".repeat(1_000_000)),
+        format!("1{}", ".a".repeat(200_000)),
+        format!("1{}", " + 1".repeat(200_000)),
+        format!("begin; 1\n{}end", "rescue A\n".repeat(100_000)),
+    ] {
+        let parsed = parse(format!("{source}\n1 +").as_bytes());
+        assert!(parsed.syntax_errors().next().is_some(), "{}", &source[..8]);
+    }
+}
+
+/// A literal that is easily taken to end elsewhere than it does, and after it
+/// more patterns than Prism has stack for by its own count.
+#[test]
+fn a_deep_pattern_after_any_literal_is_refused() {
+    for literal in [
+        r#""\c"""#,
+        r#""\C-"""#,
+        r#""\M-"""#,
+        r##""#$"""##,
+        "1\n/ \"/",
+        "1\n% \" ",
+    ] {
+        let source = format!("x = {literal}; case 1; in {}\"", "[".repeat(100_000));
+        let parsed = parse(source.as_bytes());
+        assert!(!parsed.errors.is_empty(), "{literal}");
+    }
 }

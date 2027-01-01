@@ -528,13 +528,15 @@ impl Outer {
                     reassigned,
                 });
             }
-            for child in &iseq.children {
-                // A block written inside sits one environment further in; a
-                // method or a class body starts a scope of its own.
-                if child.outer.len() > iseq.outer.len() {
-                    walk(child, base, outer);
+            byru_ast::stack::deeper(level as u32, || {
+                for child in &iseq.children {
+                    // A block written inside sits one environment further in; a
+                    // method or a class body starts a scope of its own.
+                    if child.outer.len() > iseq.outer.len() {
+                        walk(child, base, outer);
+                    }
                 }
-            }
+            });
         }
         let mut outer = Outer {
             uses: Vec::new(),

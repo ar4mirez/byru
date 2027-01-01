@@ -36,7 +36,7 @@ use std::sync::Arc;
 use byru_ast::{
     Assign, AssignOp, Begin, BlockArg, Case, CaseBranches, Expr, ExprKind, Guard, HashEntryKind,
     If, InClause, IntValue, Logical, LogicalOp, MultiTarget, Name, ParamList, Params, PatternRest,
-    Program, Rescue, RescueMod, SourceMap, Span, StrPart, Target, TargetKind, VarRef, While,
+    Program, RescueMod, SourceMap, Span, StrPart, Target, TargetKind, VarRef, While,
 };
 
 use crate::bytecode::{
@@ -153,7 +153,7 @@ pub fn core_program(program: &Program) -> Result<Iseq, Unsupported> {
     let mut compiler = Compiler::new("<main>", &program.locals);
     compiler.core = true;
     compiler.source = Some(Arc::clone(&program.source));
-    compiler.statements(&hoist_begin(&program.body), true)?;
+    compiler.top_level(program)?;
     Ok(compiler.finish())
 }
 
@@ -185,29 +185,32 @@ fn file(
     compiler.chill = chill;
     compiler.own_default = true;
     compiler.source = Some(Arc::clone(&program.source));
-    compiler.statements(&hoist_begin(&program.body), true)?;
+    compiler.top_level(program)?;
     Ok(compiler.finish())
 }
 
 /// The program with every `BEGIN { }` body moved to the front, in order:
 /// they run before anything else in the file, in its own scope. A `BEGIN`
-/// is only ever at the top level; Prism refuses one anywhere else.
-fn hoist_begin(body: &[Expr]) -> std::borrow::Cow<'_, [Expr]> {
-    let is_begin =
-        |e: &Expr| matches!(&e.kind, ExprKind::Exec(exec) if exec.kind == byru_ast::ExecKind::Pre);
-    if !body.iter().any(is_begin) {
-        return std::borrow::Cow::Borrowed(body);
+/// is only ever at the top level; Prism refuses one anywhere else. `None`
+/// when there is none to move.
+fn hoist_begin(body: &[Expr]) -> Option<Vec<&Expr>> {
+    let begin = |e: &'_ Expr| match &e.kind {
+        ExprKind::Exec(exec) => exec.kind == byru_ast::ExecKind::Pre,
+        _ => false,
+    };
+    if !body.iter().any(begin) {
+        return None;
     }
     let mut hoisted = Vec::with_capacity(body.len());
     for expr in body {
         if let ExprKind::Exec(exec) = &expr.kind
             && exec.kind == byru_ast::ExecKind::Pre
         {
-            hoisted.extend(exec.body.iter().cloned());
+            hoisted.extend(&exec.body);
         }
     }
-    hoisted.extend(body.iter().filter(|e| !is_begin(e)).cloned());
-    std::borrow::Cow::Owned(hoisted)
+    hoisted.extend(body.iter().filter(|e| !begin(e)));
+    Some(hoisted)
 }
 
 /// Compile a string `eval` (#38) whose environment sits inside one whose
@@ -254,7 +257,7 @@ pub fn eval(
     compiler.eval_phantoms = vec![Vec::new()];
     compiler.find_eval_phantoms();
     // An `eval` string is a code unit of its own: its `BEGIN`s run first in it.
-    compiler.statements(&hoist_begin(&program.body), true)?;
+    compiler.top_level(program)?;
     Ok(compiler.finish())
 }
 
@@ -308,6 +311,22 @@ enum Slot {
         /// `[]` or the attribute's name; `set` is the same name with `=`.
         get: Box<str>,
     },
+}
+
+/// Where a `defined?` goes on finding something that is not.
+#[derive(Default)]
+struct Undefined {
+    /// With nothing of its own on the stack.
+    bare: Vec<usize>,
+    /// With the value it was asking about there.
+    holding: Vec<usize>,
+}
+
+/// A `rescue` clause: one written out, or a `rescue` modifier's.
+struct Clause<'a> {
+    exceptions: &'a [Expr],
+    reference: Option<&'a Target>,
+    body: &'a [Expr],
 }
 
 /// A `begin` body a `retry` inside its `rescue` can restart.
@@ -487,6 +506,14 @@ struct Compiler {
     /// Compiling Byru's `core/*.rb` (see [`core_program`]): `x.nil?` is an
     /// identity test rather than a send.
     core: bool,
+    /// How many levels of the tree are open around what is being compiled,
+    /// for [`byru_ast::stack::deeper`].
+    nesting: u32,
+    /// [`Program::depth`] of the tree this is compiling.
+    tree_depth: u32,
+    /// The expression whose value is on the stack already, for whoever
+    /// compiles it next: see [`Compiler::checked`].
+    given: Option<*const Expr>,
 }
 
 /// A method's parameters as a bare `super` inside an `eval` string forwards
@@ -601,6 +628,9 @@ impl Compiler {
             frozen_default: false,
             chill: false,
             core: false,
+            nesting: 0,
+            tree_depth: 0,
+            given: None,
         }
     }
 
@@ -649,6 +679,8 @@ impl Compiler {
         compiler.frozen_default = parent.frozen_default;
         compiler.chill = parent.chill;
         compiler.core = parent.core;
+        compiler.nesting = parent.nesting;
+        compiler.tree_depth = parent.tree_depth;
         if !barrier {
             compiler.outer.push(parent.locals.clone());
             compiler.outer.extend(parent.outer.iter().cloned());
@@ -779,9 +811,11 @@ impl Compiler {
             }
             let depth = u16::try_from(iseq.outer.len() - base).unwrap_or(u16::MAX);
             count(&iseq.insns, depth, counts);
-            for child in &iseq.children {
-                count_blocks(child, base, counts);
-            }
+            byru_ast::stack::deeper(u32::from(depth), || {
+                for child in &iseq.children {
+                    count_blocks(child, base, counts);
+                }
+            });
         }
         let base = self.outer.len();
         count(&self.insns, 0, &mut counts);
@@ -807,9 +841,11 @@ impl Compiler {
                 iseq.outer_reassigned.resize(level + 1, Vec::new());
             }
             iseq.outer_reassigned[level] = reassigned.to_vec();
-            for child in &mut iseq.children {
-                mark(child, base, reassigned);
-            }
+            byru_ast::stack::deeper(level as u32, || {
+                for child in &mut iseq.children {
+                    mark(child, base, reassigned);
+                }
+            });
         }
         for child in &mut self.children {
             mark(child, base, &reassigned);
@@ -837,10 +873,11 @@ impl Compiler {
         }
         fn body_uses(iseq: &Iseq) -> bool {
             uses(&iseq.insns, &iseq.call_sites, &iseq.symbols)
-                || iseq
-                    .children
-                    .iter()
-                    .any(|child| !child.scope_barrier && body_uses(child))
+                || byru_ast::stack::deeper(iseq.block_level, || {
+                    iseq.children
+                        .iter()
+                        .any(|child| !child.scope_barrier && body_uses(child))
+                })
         }
         /// `own` is the locals of the scope that keeps it, when that is not
         /// an `eval` string's caller: a block's list of them is from when
@@ -861,9 +898,11 @@ impl Compiler {
             if let Some(own) = own {
                 child.outer[level - 1] = own.to_vec();
             }
-            for grandchild in &mut child.children {
-                mark(grandchild, base, (slot, depth), own);
-            }
+            byru_ast::stack::deeper(level as u32, || {
+                for grandchild in &mut child.children {
+                    mark(grandchild, base, (slot, depth), own);
+                }
+            });
         }
         if self.is_core() {
             return None;
@@ -938,7 +977,7 @@ impl Compiler {
             // for one value even when the body pushed nothing.
             max_stack: self.max_stack.max(1),
             params: self.params,
-            children: self.children,
+            children: crate::bytecode::Bodies(self.children),
             call_sites: self.call_sites,
             definitions: self.definitions,
             class_defs: self.class_defs,
@@ -1288,13 +1327,41 @@ impl Compiler {
         fresh as u16
     }
 
+    /// Compile what is one level further into the tree. Every way the
+    /// compiler comes back to itself goes through here, so that none runs out
+    /// of native stack however deep the tree is.
+    #[inline(always)]
+    fn deeper<T>(
+        &mut self,
+        compile: impl FnOnce(&mut Self) -> Result<T, Unsupported>,
+    ) -> Result<T, Unsupported> {
+        self.nesting += 1;
+        let compiled = byru_ast::stack::deeper(self.nesting, || compile(self));
+        self.nesting -= 1;
+        compiled
+    }
+
     // -- statements -------------------------------------------------------
+
+    /// A whole file, or a whole `eval` string.
+    fn top_level(&mut self, program: &Program) -> Emit {
+        self.tree_depth = program.depth;
+        match hoist_begin(&program.body) {
+            Some(hoisted) => self.statements(hoisted, true),
+            None => self.statements(&program.body, true),
+        }
+    }
 
     /// A statement list. Every expression pushes exactly one value, so the ones
     /// whose value is discarded are followed by `Pop`. An empty list is `nil`,
     /// which is what makes `if ()` falsy without a special case.
-    fn statements(&mut self, statements: &[Expr], keep: bool) -> Emit {
-        let Some((last, rest)) = statements.split_last() else {
+    fn statements<'e>(
+        &mut self,
+        statements: impl IntoIterator<Item = &'e Expr, IntoIter: DoubleEndedIterator>,
+        keep: bool,
+    ) -> Emit {
+        let mut rest = statements.into_iter();
+        let Some(last) = rest.next_back() else {
             if keep {
                 self.emit(Insn::PushNil);
             }
@@ -1384,7 +1451,7 @@ impl Compiler {
         }
         if let ExprKind::If(node) = &expr.kind {
             self.at(expr.span.start);
-            return self.if_arms(node, false);
+            return self.deeper(|me| me.if_arms(node, false));
         }
         self.expr(expr)?;
         self.emit(Insn::Pop);
@@ -1395,6 +1462,14 @@ impl Compiler {
 
     /// Compile one expression. Always leaves exactly one value on the stack.
     fn expr(&mut self, expr: &Expr) -> Emit {
+        if self.given.is_some_and(|given| std::ptr::eq(given, expr)) {
+            self.given = None;
+            return Ok(());
+        }
+        self.deeper(|me| me.expr_kind(expr))
+    }
+
+    fn expr_kind(&mut self, expr: &Expr) -> Emit {
         let span = expr.span;
         self.at(span.start);
         match &expr.kind {
@@ -1464,34 +1539,7 @@ impl Compiler {
                 }
             }
 
-            ExprKind::Str(string) => match flat_bytes(&string.parts) {
-                // Under `# frozen_string_literal: true` a literal is frozen,
-                // and one object per content (#21).
-                Some(bytes)
-                    if string.frozen == Some(true)
-                        || (string.frozen.is_none() && self.frozen_default) =>
-                {
-                    let encoding = self.literal_encoding(string.encoding);
-                    let index = self.literal(Literal::FrozenStr(bytes, encoding));
-                    self.emit(Insn::PushLit(index));
-                }
-                // Chilled where the file says nothing; mutable as ever under
-                // `# frozen_string_literal: false`.
-                Some(bytes) if string.frozen.is_none() && self.chill => {
-                    let encoding = self.literal_encoding(string.encoding);
-                    let index = self.literal(Literal::ChilledStr(bytes, encoding));
-                    self.emit(Insn::PushLit(index));
-                }
-                Some(bytes) => {
-                    let encoding = self.literal_encoding(string.encoding);
-                    let index = self.literal(Literal::Str(bytes, encoding));
-                    self.emit(Insn::PushLit(index));
-                }
-                None => {
-                    let encoding = self.literal_encoding(string.encoding);
-                    self.interpolated(&string.parts, encoding)?;
-                }
-            },
+            ExprKind::Str(string) => self.string_literal(string)?,
 
             // `` `cmd` `` is a call to `Kernel#`` with the command as a String,
             // so a class that defines its own `` ` `` is asked — Ruby's rule,
@@ -1500,15 +1548,14 @@ impl Compiler {
                 self.emit(Insn::PushSelf);
                 // The command is a frozen String when it has no
                 // interpolation, measured: `` def `(s) = s.frozen? `` is true.
-                let mut literal = command.clone();
-                if literal.frozen.is_none() && flat_bytes(&literal.parts).is_some() {
-                    literal.frozen = Some(true);
+                if command.frozen.is_none() && flat_bytes(&command.parts).is_some() {
+                    self.string_literal(&byru_ast::StrLit {
+                        frozen: Some(true),
+                        ..(**command).clone()
+                    })?;
+                } else {
+                    self.string_literal(command)?;
                 }
-                let string = Expr {
-                    span,
-                    kind: ExprKind::Str(literal),
-                };
-                self.expr(&string)?;
                 let symbol = self.symbol("`");
                 let site = self.push_site(
                     CallSite {
@@ -1657,7 +1704,15 @@ impl Compiler {
                 }
                 self.emit(Insn::PushNil);
             }
-            ExprKind::ShareableConstant(node) => self.expr(&shareable_write(node))?,
+            ExprKind::ShareableConstant(node) => match shareable_freeze(node) {
+                None => self.expr(&node.write)?,
+                Some((assign, name)) => {
+                    let write = || frozen_write(node.write.span, assign, name);
+                    // The copy nests as deeply as the tree it is of.
+                    let copy = Program::of(write, self.tree_depth.saturating_add(1));
+                    self.expr(&copy.body[0])?;
+                }
+            },
             ExprKind::Assign(assign) => self.assign(assign, span, true)?,
             // Prism flags an `if` or `unless` for a `:line` event wherever it
             // is, not only as a statement (#127): a ternary on a line of its
@@ -1694,8 +1749,8 @@ impl Compiler {
             {
                 self.statements(&node.body, true)?;
             }
-            ExprKind::Begin(node) => self.begin_expr(node, span)?,
-            ExprKind::RescueMod(node) => self.rescue_mod(node, span)?,
+            ExprKind::Begin(node) => self.begin_expr(node)?,
+            ExprKind::RescueMod(node) => self.rescue_mod(node)?,
             ExprKind::Retry => self.retry_expr(span)?,
             ExprKind::Redo => self.redo_expr(span)?,
 
@@ -1718,6 +1773,39 @@ impl Compiler {
             ExprKind::Return(value) => self.return_expr(value.as_deref(), span)?,
 
             other => return Err(Unsupported::at(node_name(other), span)),
+        }
+        Ok(())
+    }
+
+    /// A String literal, `string`'s parts joined when it has several.
+    fn string_literal(&mut self, string: &byru_ast::StrLit) -> Emit {
+        match flat_bytes(&string.parts) {
+            // Under `# frozen_string_literal: true` a literal is frozen,
+            // and one object per content (#21).
+            Some(bytes)
+                if string.frozen == Some(true)
+                    || (string.frozen.is_none() && self.frozen_default) =>
+            {
+                let encoding = self.literal_encoding(string.encoding);
+                let index = self.literal(Literal::FrozenStr(bytes, encoding));
+                self.emit(Insn::PushLit(index));
+            }
+            // Chilled where the file says nothing; mutable as ever under
+            // `# frozen_string_literal: false`.
+            Some(bytes) if string.frozen.is_none() && self.chill => {
+                let encoding = self.literal_encoding(string.encoding);
+                let index = self.literal(Literal::ChilledStr(bytes, encoding));
+                self.emit(Insn::PushLit(index));
+            }
+            Some(bytes) => {
+                let encoding = self.literal_encoding(string.encoding);
+                let index = self.literal(Literal::Str(bytes, encoding));
+                self.emit(Insn::PushLit(index));
+            }
+            None => {
+                let encoding = self.literal_encoding(string.encoding);
+                self.interpolated(&string.parts, encoding)?;
+            }
         }
         Ok(())
     }
@@ -2799,7 +2887,7 @@ impl Compiler {
         match &target.kind {
             TargetKind::Multi(inner) => {
                 out.push(None);
-                self.prepare_multi(inner, out)
+                self.deeper(|me| me.prepare_multi(inner, out))
             }
             _ => {
                 let slot = self.target_slot(target)?;
@@ -2857,7 +2945,7 @@ impl Compiler {
             // `a, (b, c) = ...`.
             TargetKind::Multi(inner) => {
                 self.emit(Insn::MasgnArray);
-                self.spread_into(inner, prepared, span)
+                self.deeper(|me| me.spread_into(inner, prepared, span))
             }
             _ => {
                 let slot = slot.expect("a non-group target is prepared with a slot");
@@ -3675,6 +3763,10 @@ impl Compiler {
     /// Arguments are *checked* but never *evaluated*; only the receiver chain
     /// runs. `defined?(D.any(D.side))` is `"method"` and calls neither.
     fn defined(&mut self, expr: &Expr, span: Span) -> Emit {
+        self.deeper(|me| me.defined_kind(expr, span))
+    }
+
+    fn defined_kind(&mut self, expr: &Expr, span: Span) -> Emit {
         match &expr.kind {
             ExprKind::Nil => self.push_word("nil"),
             ExprKind::True => self.push_word("true"),
@@ -3702,8 +3794,8 @@ impl Compiler {
                 match &path.parent {
                     // `A::B` is `nil` when `A` itself is not defined, so the
                     // parent is a guard before it is a receiver.
-                    Some(parent) => self.guarded(std::slice::from_ref(parent), |me| {
-                        me.expr(parent)?;
+                    Some(parent) => self.guarded(|me, undefined| {
+                        me.checked_scope(parent, undefined)?;
                         me.emit(Insn::DefinedConst(symbol, ConstScope::Qualified));
                         Ok(())
                     }),
@@ -3722,7 +3814,10 @@ impl Compiler {
             ExprKind::Call(call) => self.defined_call(call, span),
 
             // Every element must be defined for the literal to be.
-            ExprKind::Array(elements) => self.guarded(elements, |me| me.push_word("expression")),
+            ExprKind::Array(elements) => self.guarded(|me, undefined| {
+                me.check_all(elements, undefined)?;
+                me.push_word("expression")
+            }),
 
             // #13 refused this rather than answer `nil`: a VM with no instance
             // variables would have passed `defined?(@nope).should be_nil`
@@ -3804,16 +3899,12 @@ impl Compiler {
             return Err(Unsupported::at("`defined?` on a call with a block", span));
         }
         let name = self.symbol(&call.name);
-        // Receiver before arguments, which is Ruby's evaluation order and the
-        // order the checks can have side effects in.
-        let mut guards: Vec<Expr> = call.receiver.iter().cloned().collect();
-        guards.extend(call.args.iter().cloned());
-        let receiver = call.receiver.clone();
-        self.guarded(&guards, move |me| {
-            match &receiver {
-                // The receiver runs; the arguments never do.
+        self.guarded(|me, undefined| {
+            // The arguments are checked and never run; the receiver runs.
+            me.check_all(&call.args, undefined)?;
+            match &call.receiver {
                 Some(receiver) => {
-                    me.expr(receiver)?;
+                    me.checked(receiver, undefined)?;
                     me.emit(Insn::DefinedMethod(name));
                 }
                 None => me.emit(Insn::DefinedSelfMethod(name)),
@@ -3822,25 +3913,117 @@ impl Compiler {
         })
     }
 
+    /// Check that `expr`, a receiver, is defined, and leave its value on the
+    /// stack.
+    ///
+    /// Each call of `a.b.c` is checked against the value of the one before it
+    /// and then made on that same value, so each is made once, as in CRuby,
+    /// however long the chain is.
+    fn checked(&mut self, expr: &Expr, undefined: &mut Undefined) -> Emit {
+        self.deeper(|me| {
+            let call = match &expr.kind {
+                ExprKind::Call(call) if call.block.is_none() && !call.flags.variable_call => call,
+                _ => return me.checked_scope(expr, undefined),
+            };
+            me.check_all(&call.args, undefined)?;
+            let name = me.symbol(&call.name);
+            let Some(receiver) = &call.receiver else {
+                me.emit(Insn::DefinedSelfMethod(name));
+                undefined.bare.push(me.emit_jump(Insn::JumpUnless));
+                return me.expr(expr);
+            };
+            me.checked(receiver, undefined)?;
+            // A literal's call may not ask for it: `"a".freeze` is one object.
+            if matches!(&receiver.kind, ExprKind::Str(string) if flat_bytes(&string.parts).is_some())
+            {
+                me.emit(Insn::DefinedMethod(name));
+                undefined.bare.push(me.emit_jump(Insn::JumpUnless));
+                return me.expr(expr);
+            }
+            me.checked_link(receiver, Insn::DefinedMethod(name), expr, undefined)
+        })
+    }
+
+    /// [`Self::checked`] for what a constant is looked up in.
+    ///
+    /// A path of constants is a chain too: looking one up again shows nowhere.
+    /// A path that starts at anything else, as `a.b::C::D` does, is asked about
+    /// and then run from its beginning at each of its constants, as in CRuby,
+    /// so what it starts at runs once more for each.
+    fn checked_scope(&mut self, scope: &Expr, undefined: &mut Undefined) -> Emit {
+        let Some((mut before, links)) = constant_path(scope) else {
+            return self.checked_whole(scope, undefined);
+        };
+        self.checked_whole(before, undefined)?;
+        for (link, name) in links.into_iter().rev() {
+            let name = self.symbol(name);
+            let check = Insn::DefinedConst(name, ConstScope::Qualified);
+            self.checked_link(before, check, link, undefined)?;
+            before = link;
+        }
+        Ok(())
+    }
+
+    /// Replace the value of `before`, on the stack, by that of `expr`, which is
+    /// looked up on it, once `check` has found it there.
+    fn checked_link(
+        &mut self,
+        before: &Expr,
+        check: Insn,
+        expr: &Expr,
+        undefined: &mut Undefined,
+    ) -> Emit {
+        self.emit(Insn::Dup);
+        self.emit(check);
+        undefined.holding.push(self.emit_jump(Insn::JumpUnless));
+        self.given = Some(std::ptr::from_ref(before));
+        let compiled = self.expr(expr);
+        debug_assert!(
+            compiled.is_err() || self.given.is_none(),
+            "a link that did not compile what it is looked up on"
+        );
+        self.given = None;
+        compiled
+    }
+
+    fn checked_whole(&mut self, expr: &Expr, undefined: &mut Undefined) -> Emit {
+        self.defined(expr, expr.span)?;
+        undefined.bare.push(self.emit_jump(Insn::JumpUnless));
+        self.expr(expr)
+    }
+
+    /// Check that each of `guards` is defined, running none of them.
+    fn check_all(&mut self, guards: &[Expr], undefined: &mut Undefined) -> Emit {
+        for guard in guards {
+            self.defined(guard, guard.span)?;
+            undefined.bare.push(self.emit_jump(Insn::JumpUnless));
+        }
+        Ok(())
+    }
+
     /// Emit `answer` guarded by a `defined?` check on each of `guards`.
     ///
     /// The first guard that answers `nil` is the answer for the whole
     /// expression, which is a chain of `JumpUnless` — the same shape `&&` has.
-    fn guarded(&mut self, guards: &[Expr], answer: impl FnOnce(&mut Self) -> Emit) -> Emit {
-        let mut undefined = Vec::new();
-        for guard in guards {
-            self.defined(guard, guard.span)?;
-            undefined.push(self.emit_jump(Insn::JumpUnless));
-        }
-        answer(self)?;
-        if undefined.is_empty() {
+    fn guarded(&mut self, answer: impl FnOnce(&mut Self, &mut Undefined) -> Emit) -> Emit {
+        let mut undefined = Undefined::default();
+        answer(self, &mut undefined)?;
+        let Undefined { bare, holding } = undefined;
+        if bare.is_empty() && holding.is_empty() {
             return Ok(());
         }
         let done = self.emit_jump(Insn::Jump);
-        // Both arms leave exactly one value, so the merge point is at the same
+        // Every arm leaves exactly one value, so the merge point is at the same
         // depth either way — which `emit` asserts.
-        self.depth -= 1;
-        for jump in undefined {
+        if !holding.is_empty() {
+            for jump in holding {
+                self.patch_here(jump);
+            }
+            self.emit(Insn::Pop);
+        } else {
+            self.depth -= 1;
+        }
+        for jump in bare {
             self.patch_here(jump);
         }
         self.emit(Insn::PushNil);
@@ -4205,7 +4388,7 @@ impl Compiler {
                 // rather than in `b`'s.
                 RequiredParamKind::Destructure(multi) => {
                     let mut names = Vec::new();
-                    destructure_names(multi, &mut names);
+                    destructure_names(multi, 1, &mut names);
                     // `{ |(*), c| }` binds nothing, so there is no first inner
                     // name whose slot the parameter can borrow. It takes a
                     // hidden one of its own: the argument has to land
@@ -4252,7 +4435,7 @@ impl Compiler {
                 // `def m(a = 1, (b, c), d)` puts `d` two slots past `b`.
                 RequiredParamKind::Destructure(multi) => {
                     let mut names = Vec::new();
-                    destructure_names(multi, &mut names);
+                    destructure_names(multi, 1, &mut names);
                     let Some(first) = names.first() else {
                         let hidden = format!("%destructure{at}");
                         spec.post.push(self.param_slot(&hidden, at));
@@ -5062,6 +5245,10 @@ impl Compiler {
     /// pattern spills the subject into a hidden local first, so every jump
     /// inside it happens at one depth and the arms cannot drift apart.
     fn pattern(&mut self, pat: &Expr) -> Emit {
+        self.deeper(|me| me.pattern_kind(pat))
+    }
+
+    fn pattern_kind(&mut self, pat: &Expr) -> Emit {
         match &pat.kind {
             // A bare name always matches, and binds. `in x` is Ruby's way of
             // saying "whatever this is, call it x".
@@ -5589,11 +5776,36 @@ impl Compiler {
     /// or `return` written inside one. Entering it through the same door either
     /// way costs two instructions instead, and makes "runs on every exit path"
     /// true by construction rather than by keeping two copies in step.
-    fn begin_expr(&mut self, node: &Begin, span: Span) -> Emit {
+    fn begin_expr(&mut self, node: &Begin) -> Emit {
+        let clauses: Vec<Clause<'_>> = node
+            .rescues
+            .iter()
+            .map(|rescue| Clause {
+                exceptions: &rescue.exceptions,
+                reference: rescue.reference.as_ref(),
+                body: &rescue.body,
+            })
+            .collect();
+        self.protected(
+            &node.body,
+            &clauses,
+            node.else_body.as_deref(),
+            node.ensure_body.as_deref(),
+        )
+    }
+
+    /// [`Self::begin_expr`], in its parts.
+    fn protected(
+        &mut self,
+        body: &[Expr],
+        rescues: &[Clause<'_>],
+        else_body: Option<&[Expr]>,
+        ensure_body: Option<&[Expr]>,
+    ) -> Emit {
         let base = self.depth;
         // Everything from here to the end of the last `rescue` clause is
         // covered by the `ensure`, so a jump out of it has to run that body.
-        if node.ensure_body.is_some() {
+        if ensure_body.is_some() {
             self.open_ensures += 1;
         }
         // `$!` is restored on every path out of a `rescue`, so the cell is
@@ -5605,7 +5817,7 @@ impl Compiler {
         //
         // Only when there are clauses: an `ensure` on its own never sets the
         // cell, and whatever encloses it restores what the unwinder set.
-        let errinfo = if node.rescues.is_empty() {
+        let errinfo = if rescues.is_empty() {
             None
         } else {
             let slot = self.slot(&format!("%errinfo{}", self.here()));
@@ -5614,27 +5826,27 @@ impl Compiler {
             Some(slot)
         };
         let body_start = self.here();
-        let body = self.statements(&node.body, true);
-        if body.is_err() && node.ensure_body.is_some() {
+        let body = self.statements(body, true);
+        if body.is_err() && ensure_body.is_some() {
             self.open_ensures -= 1;
         }
         body?;
         let body_end = self.here();
 
-        if let Some(else_body) = &node.else_body {
+        if let Some(else_body) = else_body {
             self.emit(Insn::Pop);
             self.statements(else_body, true)?;
         }
 
         let mut done = Vec::new();
-        if !node.rescues.is_empty() {
+        if !rescues.is_empty() {
             done.push(self.emit_jump(Insn::Jump));
             let rescue_start = self.here();
             // The unwinder jumps here having pushed the exception, so the
             // handler starts one deeper than the `begin` did.
             self.depth = base + 1;
             self.max_stack = self.max_stack.max(self.depth);
-            self.rescue_clauses(&node.rescues, body_start, base, &mut done)?;
+            self.rescue_clauses(rescues, body_start, base, &mut done)?;
             self.catch_table.push(CatchEntry {
                 kind: CatchKind::Rescue,
                 start: body_start as u32,
@@ -5652,7 +5864,7 @@ impl Compiler {
             self.emit(Insn::SetErrinfo);
         }
 
-        if let Some(ensure_body) = &node.ensure_body {
+        if let Some(ensure_body) = ensure_body {
             // The `ensure` body itself is not protected by its own entry, so a
             // jump written inside one is an ordinary jump again.
             self.open_ensures -= 1;
@@ -5676,14 +5888,13 @@ impl Compiler {
                 stack_depth: base as u32,
             });
         }
-        let _ = span;
         Ok(())
     }
 
     /// The clause dispatch, entered with the exception on top of the stack.
     fn rescue_clauses(
         &mut self,
-        clauses: &[Rescue],
+        clauses: &[Clause<'_>],
         body_start: usize,
         base: usize,
         done: &mut Vec<usize>,
@@ -5699,7 +5910,7 @@ impl Compiler {
                 self.emit(Insn::CheckMatch);
                 hits.push(self.emit_jump(Insn::JumpIf));
             } else {
-                for exception in &clause.exceptions {
+                for exception in clause.exceptions {
                     // `rescue *classes` contributes a number of classes known
                     // only at run time, so it cannot be one `CheckMatch` in this
                     // straight line. It becomes the one-element array literal
@@ -5728,7 +5939,7 @@ impl Compiler {
             }
             self.depth = base + 1;
             self.emit(Insn::Rescued);
-            match &clause.reference {
+            match clause.reference {
                 Some(target) => {
                     let slot = self.target_slot(target)?;
                     self.emit_set(&slot);
@@ -5740,7 +5951,7 @@ impl Compiler {
                 base_depth: base,
                 ensure_bodies: self.ensure_bodies,
             });
-            let result = self.statements(&clause.body, true);
+            let result = self.statements(clause.body, true);
             self.retries.pop();
             result?;
             done.push(self.emit_jump(Insn::Jump));
@@ -5754,19 +5965,13 @@ impl Compiler {
     }
 
     /// `expr rescue fallback`, which is `begin expr rescue fallback end`.
-    fn rescue_mod(&mut self, node: &RescueMod, span: Span) -> Emit {
-        let begin = Begin {
-            body: vec![node.value.clone()],
-            rescues: vec![Rescue {
-                span,
-                exceptions: Vec::new(),
-                reference: None,
-                body: vec![node.rescue_value.clone()],
-            }],
-            else_body: None,
-            ensure_body: None,
+    fn rescue_mod(&mut self, node: &RescueMod) -> Emit {
+        let clause = Clause {
+            exceptions: &[],
+            reference: None,
+            body: std::slice::from_ref(&node.rescue_value),
         };
-        self.begin_expr(&begin, span)
+        self.protected(std::slice::from_ref(&node.value), &[clause], None, None)
     }
 
     /// `redo`: run the body again without re-testing anything.
@@ -6000,27 +6205,50 @@ fn pair_value(pair: &byru_ast::HashEntry) -> Option<&Expr> {
 /// Only plain locals: the parser rejects everything else inside one, and an
 /// anonymous `*` binds nothing and so claims no slot. Deduplicated because a
 /// repeated name is one slot, which is what `param_slot` would resolve it to.
-fn destructure_names(multi: &MultiTarget, out: &mut Vec<Name>) {
-    fn walk(target: &Target, out: &mut Vec<Name>) {
+fn destructure_names(multi: &MultiTarget, depth: u32, out: &mut Vec<Name>) {
+    fn walk(target: &Target, depth: u32, out: &mut Vec<Name>) {
         match &target.kind {
             TargetKind::Var(VarRef::Local { name, depth: 0 }) => {
                 if !out.contains(name) {
                     out.push(name.clone());
                 }
             }
-            TargetKind::Multi(inner) => destructure_names(inner, out),
-            TargetKind::Splat(Some(inner)) => walk(inner, out),
+            TargetKind::Multi(inner) => {
+                byru_ast::stack::deeper(depth, || destructure_names(inner, depth + 1, out));
+            }
+            TargetKind::Splat(Some(inner)) => walk(inner, depth, out),
             _ => {}
         }
     }
     for target in &multi.lefts {
-        walk(target, out);
+        walk(target, depth, out);
     }
     if let Some(rest) = &multi.rest {
-        walk(rest, out);
+        walk(rest, depth, out);
     }
     for target in &multi.rights {
-        walk(target, out);
+        walk(target, depth, out);
+    }
+}
+
+/// A path of constants that starts at one, `A::B::C` or `::A::B`: what it
+/// starts at, and each constant after that with its name, the last one first.
+fn constant_path(path: &Expr) -> Option<(&Expr, Vec<(&Expr, &str)>)> {
+    let mut links = Vec::new();
+    let mut at = path;
+    loop {
+        match &at.kind {
+            ExprKind::Var(VarRef::Const(_)) => return Some((at, links)),
+            ExprKind::ConstPath(path) => {
+                let name = path.name.as_ref()?;
+                let Some(parent) = &path.parent else {
+                    return Some((at, links));
+                };
+                links.push((at, name));
+                at = parent;
+            }
+            _ => return None,
+        }
     }
 }
 
@@ -6169,52 +6397,59 @@ fn match_ref(name: &str) -> Option<MatchRef> {
     }
 }
 
-/// The write a `# shareable_constant_value:` comment governs, its value made
-/// shareable — deep-frozen — when the mode says to: always for the two
-/// experimental modes, and for a literal one under `literal`, as CRuby's
-/// `compile_shareable_constant_value` does.
+/// The assignment a `# shareable_constant_value:` comment governs, and the
+/// method that makes its value shareable, when the mode says to: always for
+/// the two experimental modes, and for a literal one under `literal`, as
+/// CRuby's `compile_shareable_constant_value` does.
 ///
 /// ponytail: under `literal`, a value that is not a literal is left as it
 /// is, where CRuby checks that it is already shareable and raises
 /// `Ractor::IsolationError` if not. The check waits on Ractors (#117).
-fn shareable_write(node: &byru_ast::ShareableConstant) -> Expr {
+fn shareable_freeze(node: &byru_ast::ShareableConstant) -> Option<(&Assign, &'static str)> {
     let ExprKind::Assign(assign) = &node.write.kind else {
-        return node.write.clone();
+        return None;
     };
     let freeze = match node.mode {
-        byru_ast::ShareableMode::Literal => shareable_literal(&assign.value),
+        byru_ast::ShareableMode::Literal => shareable_literal(&assign.value, 1),
         byru_ast::ShareableMode::ExperimentalEverything
         | byru_ast::ShareableMode::ExperimentalCopy => true,
     };
-    if !freeze {
-        return node.write.clone();
-    }
     let name = if node.mode == byru_ast::ShareableMode::ExperimentalCopy {
         "__make_shareable_copy__"
     } else {
         "__make_shareable__"
     };
-    let span = assign.value.span;
+    freeze.then_some((assign, name))
+}
+
+/// `assign`, with its value passed through `name`.
+fn frozen_write(span: Span, assign: &Assign, name: &str) -> Expr {
     let value = Expr::new(
-        span,
+        assign.value.span,
         ExprKind::Call(Box::new(byru_ast::Call {
             receiver: None,
             name: name.into(),
-            name_span: span,
+            name_span: assign.value.span,
             args: vec![assign.value.clone()],
             block: None,
             flags: byru_ast::CallFlags::default(),
         })),
     );
-    let mut assign = (**assign).clone();
-    assign.value = value;
-    Expr::new(node.write.span, ExprKind::Assign(Box::new(assign)))
+    Expr::new(
+        span,
+        ExprKind::Assign(Box::new(Assign {
+            target: assign.target.clone(),
+            op: assign.op.clone(),
+            value,
+        })),
+    )
 }
 
 /// Whether CRuby's `literal` mode counts this as a literal: a number, a
 /// String, Symbol or Regexp written out, nil, true, false, or an Array, Hash
 /// or Range of those.
-fn shareable_literal(expr: &Expr) -> bool {
+fn shareable_literal(expr: &Expr, depth: u32) -> bool {
+    let inner = |e: &Expr| byru_ast::stack::deeper(depth, || shareable_literal(e, depth + 1));
     match &expr.kind {
         ExprKind::Nil
         | ExprKind::True
@@ -6226,16 +6461,13 @@ fn shareable_literal(expr: &Expr) -> bool {
         | ExprKind::Str(_)
         | ExprKind::Sym(_)
         | ExprKind::Regexp(_) => true,
-        ExprKind::Array(items) => items.iter().all(shareable_literal),
+        ExprKind::Array(items) => items.iter().all(inner),
         ExprKind::Hash(hash) => hash.entries.iter().all(|entry| match &entry.kind {
-            byru_ast::HashEntryKind::Pair { key, value } => {
-                shareable_literal(key) && shareable_literal(value)
-            }
+            byru_ast::HashEntryKind::Pair { key, value } => inner(key) && inner(value),
             _ => false,
         }),
         ExprKind::Range(range) => {
-            range.left.as_ref().is_none_or(shareable_literal)
-                && range.right.as_ref().is_none_or(shareable_literal)
+            range.left.as_ref().is_none_or(inner) && range.right.as_ref().is_none_or(inner)
         }
         _ => false,
     }

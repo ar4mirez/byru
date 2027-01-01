@@ -32,6 +32,10 @@ byru-parse = { path = "crates/byru-parse", version = "0.1.0" }
 byru-regex = { path = "crates/byru-regex", version = "0.1.0" }
 byru-vm = { path = "crates/byru-vm", version = "0.1.0" }
 clap = { version = "4", features = ["derive"] }
+# Asks a thread how much native stack it has left, and runs a call on a new
+# stretch of it: what a walk of deeply nested source or of a deeply nested
+# regexp needs (`byru_ast::stack`). rustc walks its own trees with it.
+stacker = "0.1.25"
 # The JIT (phase 6, #120). 0.121 is the newest whose `rust-version` the
 # workspace's allows.
 cranelift-codegen = "0.121"

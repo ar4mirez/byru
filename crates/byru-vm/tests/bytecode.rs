@@ -421,3 +421,39 @@ fn the_core_library_asks_nil_p_by_identity_and_a_program_by_a_send() {
     let core = compile::core_program(&parsed.program).expect("should compile");
     assert_eq!(sends(&core), 1, "a block makes it a send");
 }
+
+/// The compiler and freeing what it made go as deep as the tree, on whatever
+/// thread: this one's stack holds a few hundred levels of either.
+#[test]
+fn deep_source_compiles_on_a_small_stack() {
+    let bodies = 1_500;
+    let shapes = [
+        format!("{}1{}", "[".repeat(5_000), "]".repeat(5_000)),
+        format!("1{}", ".a".repeat(10_000)),
+        format!("1{}", " + 1".repeat(10_000)),
+        format!("1{}", " rescue 1".repeat(5_000)),
+        format!("defined?(1{})", ".a".repeat(5_000)),
+        format!("{}1{}", "-> { ".repeat(bodies), " }".repeat(bodies)),
+        format!("{}1{}", "class A; ".repeat(bodies), "; end".repeat(bodies)),
+        format!(
+            "case 1; in {}1{} then 1 end",
+            "[".repeat(3_000),
+            "]".repeat(3_000)
+        ),
+        format!(
+            "proc {{ |{}a, b{}, c| }}",
+            "(".repeat(5_000),
+            ")".repeat(5_000)
+        ),
+    ];
+    std::thread::Builder::new()
+        .stack_size(1 << 20)
+        .spawn(move || {
+            for source in &shapes {
+                assert_eq!(iseq(source).insns.last(), Some(&Insn::Leave));
+            }
+        })
+        .expect("a thread")
+        .join()
+        .expect("neither overflows nor fails");
+}
