@@ -118,6 +118,13 @@ fn a_symbol_as_a_block_follows_what_changes() {
     prints_what_ruby_does_compiled("symbol_to_proc_changes");
 }
 
+/// Finalizers run while the program has `Array`'s own methods redefined.
+#[test]
+fn a_finalizer_asks_no_redefined_method() {
+    prints_what_ruby_does("finalizer_overrides");
+    prints_what_ruby_does_compiled("finalizer_overrides");
+}
+
 /// The same with a collection at every allocation.
 #[test]
 fn a_symbol_as_a_block_survives_gc_stress() {

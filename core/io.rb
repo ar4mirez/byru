@@ -2441,8 +2441,8 @@ end
         end
         until pending.empty?
           written = __fd_write__(wfd || fd, pending)
-          break unless Array === written && written[0] > 0
-          pending = pending.byteslice(written[0], pending.bytesize - written[0])
+          break unless Array === written && written.__aref__(0) > 0
+          pending = pending.byteslice(written.__aref__(0), pending.bytesize - written.__aref__(0))
         end
       end
       __fd_close__(wfd) unless wfd.nil?
