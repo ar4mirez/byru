@@ -77,7 +77,11 @@ fn a_block_takes_an_array_apart_beside_other_threads() {
 /// resumed or transferred to, and is over; a fiber, a thread and a Ractor go on.
 #[test]
 fn a_fiber_that_cannot_start_raises_in_its_resumer() {
-    for name in ["fiber_start_errors", "fiber_start_errors_ractor"] {
+    for name in [
+        "fiber_start_errors",
+        "fiber_start_errors_ractor",
+        "fiber_start_errors_threads",
+    ] {
         prints_what_ruby_does(name);
         prints_what_ruby_does_compiled(name);
     }

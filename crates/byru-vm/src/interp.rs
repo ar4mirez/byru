@@ -867,6 +867,9 @@ struct FiberEntry {
     /// Who to return to when this one yields or ends: their vectors, and which
     /// fiber they are (`None` for the root).
     resumer: Option<(Context, Option<usize>)>,
+    /// The thread it was last resumed in, whose root a `resumer` of `None` is:
+    /// an index into the heap's threads, which no later thread takes.
+    thread: usize,
     /// Entered by `transfer` rather than `resume`: ending returns to the root,
     /// as CRuby's transferred fiber does, and it cannot then be resumed.
     transferred: bool,
@@ -1007,12 +1010,11 @@ fn leave_fiber(
         // `a = Fiber.new { b.transfer }` resumed from the root has `b`'s last
         // value come back in `a`.
         _ => {
+            let thread = fibers.threads.current;
             let mut innermost = None;
-            while let Some(next) = fibers
-                .entries
-                .iter()
-                .position(|e| matches!(e.resumer, Some((_, by)) if by == innermost))
-            {
+            while let Some(next) = fibers.entries.iter().position(|e| {
+                e.thread == thread && matches!(e.resumer, Some((_, by)) if by == innermost)
+            }) {
                 innermost = Some(next);
             }
             let transferred_away = innermost.filter(|&id| {
@@ -2500,6 +2502,7 @@ fn fiber_enter(
             fibers.entries[from].state = FiberState::Resuming;
         }
         fibers.entries[id].resumer = Some((saved, previous));
+        fibers.entries[id].thread = fibers.threads.current;
     }
     fibers.current = Some(id);
     let state = std::mem::replace(&mut fibers.entries[id].state, FiberState::Resumed);
@@ -2742,6 +2745,7 @@ fn fiber_native(
                 block,
                 state: FiberState::Created,
                 resumer: None,
+                thread: fibers.threads.current,
                 transferred: false,
                 waiting: 0,
             });
