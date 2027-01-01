@@ -75,9 +75,9 @@ class NameError
 end
 
 # `Exception#initialize` is Ruby now, which is what lets the subclasses below
-# have their own and reach this through `super`. The VM still writes `@__message__`
-# directly on the path where *it* raises; this is the path where a program
-# builds one with `new`.
+# have their own and reach this through `super`. The VM writes `@__message__`
+# directly where *it* raises, and in a `new` that would run this body with a
+# String, nil or no message, so a change here has to be made there too.
 #
 # Measured: `StandardError.new.message` is "StandardError", so an absent
 # message is the class name rather than nil, and a non-String is converted.

@@ -19507,8 +19507,8 @@ fn native_call<'h>(
                 );
             }
             // `raise Klass, msg` is `Klass.exception(msg)`, which is `new`. A
-            // class whose `initialize` is Ruby — `Errno::ENOENT`, or any user
-            // exception with its own — has to run it first, so this is `new`
+            // class whose `initialize` is not the core `Exception`'s —
+            // `Errno::ENOENT`'s, or a program's — has to run it first, so this is `new`
             // with its frame told to raise the object when it leaves.
             if let Some(class) = ruby_initialized_exception(scope, &call.args) {
                 let depth = frames.len();
