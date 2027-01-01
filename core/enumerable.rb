@@ -389,67 +389,62 @@ module Enumerable
 
   # --- folding --------------------------------------------------------------
 
-  # Four call shapes: `inject { }`, `inject(init) { }`, `inject(:sym)`, and
-  # `inject(init, :sym)`. The symbol forms take no block.
-  def inject(*given)
-    if given.size > 2
-      raise ArgumentError, "wrong number of arguments (given #{given.size}, expected 0..2)"
-    end
-    if given.empty? && !block_given?
-      raise ArgumentError, "wrong number of arguments (given 0, expected 1..2)"
-    end
-    operation = nil
-    accumulator = nil
-    started = false
-    # Asked once, not for each element.
-    yields = true
-    if given.size == 2
-      __warning__("given block not used", true) if block_given?
+  # `inject` and `reduce`, a primitive for an Array and an operator's name, are
+  # this for everything else: `inject { }`, `inject(init) { }`, `inject(:sym)`
+  # and `inject(init, :sym)`. The symbol forms take no block.
+  def __inject_slow__(*given)
+    if block_given? && given.size < 2
+      started = given.size == 1
       accumulator = given[0]
-      started = true
-      operation = given[1]
-      yields = operation.nil?
-    elsif given.size == 1
-      if block_given?
-        accumulator = given[0]
-        started = true
-      else
-        operation = given[0]
-        yields = operation.nil?
+      each do |*__item__|
+        if started
+          accumulator = yield(accumulator, __item__)
+        else
+          accumulator = __item__
+          started = true
+        end
+        nil
       end
+      return accumulator
     end
+    if given.size > 2 || given.empty?
+      raise ArgumentError, "wrong number of arguments (given #{given.size}, expected #{block_given? ? 0 : 1}..2)"
+    end
+    __warning__("given block not used", true) if block_given?
+    operation = given[-1]
+    unless Symbol === operation
+      unless String === operation
+        name = operation
+        operation = Kernel.__check_funcall__(name, :to_str) { nil }
+        raise TypeError, "#{name.inspect} is not a symbol nor a string" unless String === operation
+      end
+      given[-1] = operation.to_sym
+      return __inject__(*given)
+    end
+    return __inject__(*given) if block_given?
+    started = given.size == 2
+    accumulator = given[0] if started
     each do |*__item__|
-      if !started
+      if started
+        accumulator = accumulator.__public_send__(operation, __item__)
+      else
         accumulator = __item__
         started = true
-      elsif yields
-        accumulator = yield(accumulator, __item__)
-      else
-        accumulator = accumulator.send(operation, __item__)
       end
       nil
     end
     accumulator
   end
 
-  def reduce(*given)
-    if block_given?
-      inject(*given) { |acc, item| yield(acc, item) }
-    else
-      inject(*given)
-    end
-  end
-
-  # `Array#sum`'s, over the values: the Kahan-Babuska compensation for
-  # Floats lives there, and Ruby applies it to any Enumerable. Measured.
+  # CRuby's `enum_sum`, which adds numbers as `Array#sum` does: `__sum_add__`
+  # and its state are described there. Unlike that one it starts from an
+  # initial Float, and goes back to adding numbers when something else's `+`
+  # answers one.
   #
   # A Range of Integers is not walked: CRuby's `int_range_sum` computes the
   # answer from the ends, and not even a subclass's own `each` is asked.
   def sum(initial = 0)
-    values = []
-    if block_given?
-      each { |*__item__| values << yield(__item__); nil }
-    else
+    unless block_given?
       if Range === self && Integer === initial
         from, to, exclude = __values__
         if Integer === from && Integer === to
@@ -457,9 +452,32 @@ module Enumerable
           return to < from ? initial : initial + (to - from + 1) * (to + from) / 2
         end
       end
-      each { |*__item__| values << __item__; nil }
     end
-    values.sum(initial)
+    total = initial
+    state = Float === initial ? [initial, 0.0, nil, nil] : Array.__sum_state__(initial)
+    # The Rationals' total while one follows another, which is `state`'s own.
+    held = nil
+    each do |*__item__|
+      __item__ = yield(__item__) if block_given?
+      if held
+        if Rational === __item__
+          held = held + __item__
+          next
+        end
+        state[3] = held
+        held = nil
+      end
+      next if state && state.__sum_add__(__item__)
+      if state && !state[1] && Rational === __item__
+        held = state[3] ? state[3] + __item__ : __item__
+      elsif !state || !state.__sum_other__(__item__)
+        total = (state ? state.__sum_left__ : total).__send__(:+, __item__)
+        state = Array.__sum_state__(total)
+      end
+      nil
+    end
+    state[3] = held if held
+    state ? state.__sum_total__ : total
   end
 
   # --- grouping -------------------------------------------------------------

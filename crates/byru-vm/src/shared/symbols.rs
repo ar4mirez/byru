@@ -243,6 +243,22 @@ pub fn compare() -> SymbolId {
     *ID.get_or_init(|| intern("<=>"))
 }
 
+/// The id of `each`, memoised as [`class_id_ivar`] is: what a fold asks of an
+/// Array's class.
+#[must_use]
+pub fn each() -> SymbolId {
+    static ID: OnceLock<SymbolId> = OnceLock::new();
+    *ID.get_or_init(|| intern("each"))
+}
+
+/// The id of `__sum_slow__`, memoised as [`each`] is: what every `sum` with a
+/// block is sent.
+#[must_use]
+pub fn sum_slow() -> SymbolId {
+    static ID: OnceLock<SymbolId> = OnceLock::new();
+    *ID.get_or_init(|| intern("__sum_slow__"))
+}
+
 /// The operations of `__math__` whose answer is one Float, `interp.rs`'s
 /// `math_float`'s names, the ones Ruby code calls most first. A name it
 /// answers that is missing here is still answered, by the primitive's own

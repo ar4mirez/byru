@@ -786,6 +786,9 @@ mod string_calls;
 #[path = "order.rs"]
 mod order;
 
+#[path = "fold.rs"]
+mod fold;
+
 #[path = "feature.rs"]
 mod feature;
 
@@ -7265,6 +7268,7 @@ fn has_native_light(native: Native, argc: usize) -> bool {
         Native::Math => argc == 2 || argc == 3,
         Native::Reflect(ReflectOp::KindOf) => argc == 2,
         Native::NilP => argc == 0,
+        Native::SumAdd => argc == 1,
         Native::Hash(op) => op.has_light(argc),
         Native::StrCall(op) => op.has_light(argc),
         Native::ArrayCall(op) => op.has_light(argc),
@@ -7380,6 +7384,7 @@ fn native_light(
         // answers `true`, so `nil` reaches this one only once that is gone
         // (#923). Last, so that the forms before it keep the tests they had.
         Native::NilP => Some(Value::FALSE),
+        Native::SumAdd => fold::add_light(scope, receiver, *args.first()?),
         Native::Hash(op) => hash::light(scope, plan, op, receiver, args, may_allocate),
         Native::StrCall(op) => string_calls::light(scope, plan, op, receiver, args, may_allocate),
         Native::ArrayCall(op) => array_calls::light(scope, plan, op, receiver, args, may_allocate),
@@ -11303,6 +11308,8 @@ fn frame_label(scope: &mut HandleScope<'_>, frame: &Call) -> String {
         "__cmp_slow__" if is_internal(&frame.iseq) => "<=>",
         "__min_slow__" if is_internal(&frame.iseq) => "min",
         "__max_slow__" if is_internal(&frame.iseq) => "max",
+        "__sum_slow__" if is_internal(&frame.iseq) => "sum",
+        "__inject_slow__" | "__fold_rest__" if is_internal(&frame.iseq) => "inject",
         written => written,
     };
     let base = match frame.owner {
@@ -18239,6 +18246,93 @@ fn native_call<'h>(
             stack.push(found);
             Ok(None)
         }
+        Native::ArraySum => {
+            let mut call = call;
+            if !call.keywords.is_empty() {
+                call.args.push(hash_of_pairs(scope, &call.keywords)?);
+                call.keywords.clear();
+            }
+            if call.args.len() > 1 {
+                return Err(Error::raise(
+                    "ArgumentError",
+                    format!(
+                        "wrong number of arguments (given {}, expected 0..1)",
+                        call.args.len()
+                    ),
+                ));
+            }
+            let initial = match call.args.first() {
+                Some(&initial) => initial,
+                None => index_value(0),
+            };
+            let block = call.block != Value::NIL;
+            let args = match fold::sum(scope, call.receiver, initial, block) {
+                Ok(sum) => {
+                    stack.push(sum);
+                    return Ok(None);
+                }
+                Err(left) => left.to_vec(),
+            };
+            let forwarded = Pending {
+                cache: None,
+                name: crate::shared::symbols::sum_slow(),
+                args,
+                target: Target::Method,
+                owner: None,
+                defined_as: None,
+                ..call
+            };
+            dispatch(scope, stack, frames, forwarded, proc_class, ids)
+        }
+        Native::SumAdd => {
+            let added = fold::add(scope, call.receiver, first_arg(&call));
+            stack.push(added);
+            Ok(None)
+        }
+        Native::SumRun => {
+            let reached = match call.args[..] {
+                [array, at] => {
+                    let at = at.as_fixnum().and_then(|at| usize::try_from(at).ok());
+                    fold::run(scope, call.receiver, array, at.unwrap_or(0))
+                }
+                _ => 0,
+            };
+            stack.push(index_value(reached));
+            Ok(None)
+        }
+        Native::Inject => {
+            let named = match call.args[..] {
+                _ if call.block != Value::NIL || !call.keywords.is_empty() => None,
+                [name] => name.as_symbol().map(|name| (None, name)),
+                [initial, name] => name.as_symbol().map(|name| (Some(initial), name)),
+                _ => None,
+            };
+            let fold = named.and_then(|(initial, name)| {
+                let fold = fold::inject(scope, call.receiver, initial, name)?;
+                Some((fold, name))
+            });
+            let (name, args) = match fold {
+                Some((fold, _)) if fold.done => {
+                    stack.push(fold.value);
+                    return Ok(None);
+                }
+                Some((fold, name)) => (
+                    "__fold_rest__",
+                    vec![Value::symbol(name), fold.value, index_value(fold.at)],
+                ),
+                None => ("__inject_slow__", call.args),
+            };
+            let forwarded = Pending {
+                cache: None,
+                name: crate::shared::symbols::intern(name),
+                args,
+                target: Target::Method,
+                owner: None,
+                defined_as: None,
+                ..call
+            };
+            dispatch(scope, stack, frames, forwarded, proc_class, ids)
+        }
         Native::StringAppend(rest) => {
             let other = first_arg(&call);
             let receiver_is_string = call.args.len() == 1
@@ -23203,6 +23297,14 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
         (Builtin::Array, &["__sort_plain__"], Native::SortPlain),
         (Builtin::Array, &["min", "__min__"], Native::ArrayMin),
         (Builtin::Array, &["max", "__max__"], Native::ArrayMax),
+        (Builtin::Array, &["sum"], Native::ArraySum),
+        (Builtin::Array, &["__sum_add__"], Native::SumAdd),
+        (Builtin::Array, &["__sum_run__"], Native::SumRun),
+        (
+            Builtin::Enumerable,
+            &["inject", "reduce", "__inject__"],
+            Native::Inject,
+        ),
         (
             Builtin::String,
             &["__byte_index__"],
@@ -23399,6 +23501,12 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
             Builtin::BasicObject,
             &["__send__"],
             Native::Send { public_only: false },
+        ),
+        // `public_send` for core code, which a program may have replaced.
+        (
+            Builtin::BasicObject,
+            &["__public_send__"],
+            Native::Send { public_only: true },
         ),
         (
             Builtin::Kernel,
@@ -26116,6 +26224,14 @@ fn the_one_arg(call: &Pending) -> Result<Value, Error> {
             ),
         )),
     }
+}
+
+/// An index into an Array, which has room for no more than a fixnum counts.
+fn index_value(at: usize) -> Value {
+    i64::try_from(at)
+        .ok()
+        .and_then(Value::fixnum)
+        .expect("an Array's index is a fixnum")
 }
 
 /// What `<=>` answers for an order.

@@ -133,6 +133,39 @@ fn a_known_order_holds_under_gc_and_in_ractors() {
     }
 }
 
+/// `sum`, `inject` and `reduce` of numbers, which the VM adds up itself: every
+/// answer to the last bit, what cannot be added, and what a program hears of
+/// its own `+`, `coerce`, `each` and blocks.
+#[test]
+fn numbers_add_up_to_what_ruby_has() {
+    for name in ["number_sums", "number_sums_heard"] {
+        prints_what_ruby_does(name);
+        prints_what_ruby_does_compiled(name);
+    }
+}
+
+/// The same with the operators and `Array#each` replaced, and refined.
+#[test]
+fn numbers_add_up_under_a_programs_own_operators() {
+    for name in [
+        "number_sums_replaced",
+        "number_sums_each",
+        "number_sums_refined",
+    ] {
+        prints_what_ruby_does(name);
+        prints_what_ruby_does_compiled(name);
+    }
+}
+
+/// The same while every allocation collects, and in Ractors.
+#[test]
+fn numbers_add_up_under_gc_and_in_ractors() {
+    for name in ["number_sums_gc", "number_sums_ractor"] {
+        prints_what_ruby_does(name);
+        prints_what_ruby_does_compiled(name);
+    }
+}
+
 /// In a string `eval`, the names a block's parameter list declares are the
 /// block's own, and any other assignment is still the caller's variable.
 #[test]
