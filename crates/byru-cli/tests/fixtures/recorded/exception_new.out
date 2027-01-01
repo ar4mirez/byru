@@ -1,0 +1,250 @@
+1 [Exception, "Exception", "Exception", "#<Exception: Exception>", nil, nil, nil]
+2 ["a", true, "#<Exception: a>", "exception_new.rb:16:in 'full_message': a (Exception)\n"]
+3 ["Exception", "#<Exception: Exception>"]
+4 [Exception, "q"]
+5 [Exception, "Exception", true, nil]
+6 [Exception, "m", "(2 levels) in <main>': m (Exception)"]
+7 [Exception, "m"]
+8 [Exception, "y", false, true, "z", true, "z", "z"]
+9 [StandardError, "StandardError", "StandardError", "#<StandardError: StandardError>", nil, nil, nil]
+10 ["a", true, "#<StandardError: a>", "exception_new.rb:16:in 'full_message': a (StandardError)\n"]
+11 ["StandardError", "#<StandardError: StandardError>"]
+12 [StandardError, "q"]
+13 [StandardError, "StandardError", true, nil]
+14 [StandardError, "m", "(2 levels) in <main>': m (StandardError)"]
+15 [StandardError, "m"]
+16 [StandardError, "y", false, true, "z", true, "z", "z"]
+17 [ArgumentError, "ArgumentError", "ArgumentError", "#<ArgumentError: ArgumentError>", nil, nil, nil]
+18 ["a", true, "#<ArgumentError: a>", "exception_new.rb:16:in 'full_message': a (ArgumentError)\n"]
+19 ["ArgumentError", "#<ArgumentError: ArgumentError>"]
+20 [ArgumentError, "q"]
+21 [ArgumentError, "ArgumentError", true, nil]
+22 [ArgumentError, "m", "(2 levels) in <main>': m (ArgumentError)"]
+23 [ArgumentError, "m"]
+24 [ArgumentError, "y", false, true, "z", true, "z", "z"]
+25 [RuntimeError, "RuntimeError", "RuntimeError", "#<RuntimeError: RuntimeError>", nil, nil, nil]
+26 ["a", true, "#<RuntimeError: a>", "exception_new.rb:16:in 'full_message': a (RuntimeError)\n"]
+27 ["RuntimeError", "#<RuntimeError: RuntimeError>"]
+28 [RuntimeError, "q"]
+29 [RuntimeError, "RuntimeError", true, nil]
+30 [RuntimeError, "m", "(2 levels) in <main>': m (RuntimeError)"]
+31 [RuntimeError, "m"]
+32 [RuntimeError, "y", false, true, "z", true, "z", "z"]
+33 [E1, "E1", "E1", "#<E1: E1>", nil, nil, nil]
+34 ["a", true, "#<E1: a>", "exception_new.rb:16:in 'full_message': a (E1)\n"]
+35 ["E1", "#<E1: E1>"]
+36 [E1, "q"]
+37 [E1, "E1", true, nil]
+38 [E1, "m", "(2 levels) in <main>': m (E1)"]
+39 [E1, "m"]
+40 [E1, "y", false, true, "z", true, "z", "z"]
+41 [E2, "<dflt>", "<dflt>", "#<E2: <dflt>>", nil, nil, nil]
+42 ["<a>", false, "#<E2: <a>>", "exception_new.rb:16:in 'full_message': <a> (E2)\n"]
+43 ["<>", "#<E2: <>>"]
+44 [E2, "<q>"]
+45 [E2, "<dflt>", true, nil]
+46 [E2, "<m>", "(2 levels) in <main>': <m> (E2)"]
+47 [E2, "m"]
+48 [E2, "y", false, true, "<z>", true, "<z>", "<z>"]
+49 [E3, "msg", "E3", "#<E3: E3>", nil, nil, nil]
+50 ["msg", false, "#<E3: a>", "exception_new.rb:16:in 'full_message': msg (E3)\n"]
+51 ["msg", "#<E3: E3>"]
+52 [E3, "msg"]
+53 [E3, "msg", true, nil]
+54 [E3, "msg", "(2 levels) in <main>': msg (E3)"]
+55 [E3, "msg"]
+56 [E3, "msg", false, true, "msg", true, "msg", "msg"]
+57 [E4, "tos", "tos", "#<E4: tos>", nil, nil, nil]
+58 ["tos", false, "#<E4: tos>", "exception_new.rb:16:in 'full_message': tos (E4)\n"]
+59 ["tos", "#<E4: tos>"]
+60 [E4, "tos"]
+61 [E4, "tos", true, nil]
+62 [E4, "tos", "(2 levels) in <main>': tos (E4)"]
+63 [E4, "tos"]
+64 [E4, "tos", false, true, "tos", true, "tos", "tos"]
+65 [E6, "E6", "E6", "#<E6: E6>", nil, nil, nil]
+66 ["E6", false, "#<E6: E6>", "exception_new.rb:16:in 'full_message': E6 (E6)\n"]
+67 ["E6", "#<E6: E6>"]
+68 [E6, "E6"]
+69 [E6, "E6", true, nil]
+70 [E6, "E6", "(2 levels) in <main>': E6 (E6)"]
+71 [E6, "m"]
+72 [E6, "y", false, true, "E6", true, "E6", "E6"]
+73 [KeyError, "KeyError", "KeyError", "#<KeyError: KeyError>", nil, nil, nil]
+74 ["a", true, "#<KeyError: a>", "exception_new.rb:16:in 'full_message': a (KeyError)\n"]
+75 ["KeyError", "#<KeyError: KeyError>"]
+76 [KeyError, "q"]
+77 [KeyError, "KeyError", true, nil]
+78 [KeyError, "m", "(2 levels) in <main>': m (KeyError)"]
+79 [KeyError, "m"]
+80 [KeyError, "y", false, true, "z", true, "z", "z"]
+81 [NameError, "NameError", "NameError", "#<NameError: NameError>", nil, nil, nil]
+82 ["a", true, "#<NameError: a>", "exception_new.rb:16:in 'full_message': a (NameError)\n"]
+83 ["NameError", "#<NameError: NameError>"]
+84 [NameError, "q"]
+85 [NameError, "NameError", true, nil]
+86 [NameError, "m", "(2 levels) in <main>': m (NameError)"]
+87 [NameError, "m"]
+88 [NameError, "y", false, true, "z", true, "z", "z"]
+89 [NoMethodError, "NoMethodError", "NoMethodError", "#<NoMethodError: NoMethodError>", nil, nil, nil]
+90 ["a", true, "#<NoMethodError: a>", "exception_new.rb:16:in 'full_message': a (NoMethodError)\n"]
+91 ["NoMethodError", "#<NoMethodError: NoMethodError>"]
+92 [NoMethodError, "q"]
+93 [NoMethodError, "NoMethodError", true, nil]
+94 [NoMethodError, "m", "(2 levels) in <main>': m (NoMethodError)"]
+95 [NoMethodError, "m"]
+96 [NoMethodError, "y", false, true, "z", true, "z", "z"]
+97 [FrozenError, "FrozenError", "FrozenError", "#<FrozenError: FrozenError>", nil, nil, nil]
+98 ["a", true, "#<FrozenError: a>", "exception_new.rb:16:in 'full_message': a (FrozenError)\n"]
+99 ["FrozenError", "#<FrozenError: FrozenError>"]
+100 [FrozenError, "q"]
+101 [FrozenError, "FrozenError", true, nil]
+102 [FrozenError, "m", "(2 levels) in <main>': m (FrozenError)"]
+103 [FrozenError, "m"]
+104 [FrozenError, "y", false, true, "z", true, "z", "z"]
+105 [SystemExit, "SystemExit", "SystemExit", "#<SystemExit: SystemExit>", nil, nil, nil]
+106 ["a", true, "#<SystemExit: a>", "exception_new.rb:16:in 'full_message': a (SystemExit)\n"]
+107 ["SystemExit", "#<SystemExit: SystemExit>"]
+108 [SystemExit, "q"]
+109 [SystemExit, "SystemExit", true, nil]
+110 [SystemExit, "m", "(2 levels) in <main>': m (SystemExit)"]
+111 [SystemExit, "m"]
+112 [SystemExit, "y", false, true, "z", true, "z", "z"]
+113 [StopIteration, "StopIteration", "StopIteration", "#<StopIteration: StopIteration>", nil, nil, nil]
+114 ["a", true, "#<StopIteration: a>", "exception_new.rb:16:in 'full_message': a (StopIteration)\n"]
+115 ["StopIteration", "#<StopIteration: StopIteration>"]
+116 [StopIteration, "q"]
+117 [StopIteration, "StopIteration", true, nil]
+118 [StopIteration, "m", "(2 levels) in <main>': m (StopIteration)"]
+119 [StopIteration, "m"]
+120 [StopIteration, "y", false, true, "z", true, "z", "z"]
+121 [IOError, "IOError", "IOError", "#<IOError: IOError>", nil, nil, nil]
+122 ["a", true, "#<IOError: a>", "exception_new.rb:16:in 'full_message': a (IOError)\n"]
+123 ["IOError", "#<IOError: IOError>"]
+124 [IOError, "q"]
+125 [IOError, "IOError", true, nil]
+126 [IOError, "m", "(2 levels) in <main>': m (IOError)"]
+127 [IOError, "m"]
+128 [IOError, "y", false, true, "z", true, "z", "z"]
+129 [LoadError, "LoadError", "LoadError", "#<LoadError: LoadError>", nil, nil, nil]
+130 ["a", true, "#<LoadError: a>", "exception_new.rb:16:in 'full_message': a (LoadError)\n"]
+131 ["LoadError", "#<LoadError: LoadError>"]
+132 [LoadError, "q"]
+133 [LoadError, "LoadError", true, nil]
+134 [LoadError, "m", "(2 levels) in <main>': m (LoadError)"]
+135 [LoadError, "m"]
+136 [LoadError, "y", false, true, "z", true, "z", "z"]
+137 [SyntaxError, "compile error", "compile error", "#<SyntaxError: compile error>", nil, nil, nil]
+138 ["a", true, "#<SyntaxError: a>", "exception_new.rb:16:in 'full_message': a (SyntaxError)\n"]
+139 0
+140 [SyntaxError, "q"]
+141 [SyntaxError, "compile error", true, nil]
+142 [SyntaxError, "m", "(2 levels) in <main>': m (SyntaxError)"]
+143 [SyntaxError, "m"]
+144 [SyntaxError, "y", false, true, "z", true, "z", "z"]
+145 [Errno::ENOENT, "No such file or directory", "No such file or directory", "#<Errno::ENOENT: No such file or directory>", nil, nil, nil]
+146 ["No such file or directory - a", false, "#<Errno::ENOENT: No such file or directory - a>", "exception_new.rb:16:in 'full_message': No such file or directory - a (Errno::ENOENT)\n"]
+147 ["No such file or directory", "#<Errno::ENOENT: No such file or directory>"]
+148 [Errno::ENOENT, "No such file or directory - q"]
+149 [Errno::ENOENT, "No such file or directory", true, nil]
+150 [Errno::ENOENT, "No such file or directory - m", "(2 levels) in <main>': No such file or directory - m (Errno::ENOENT)"]
+151 [Errno::ENOENT, "m"]
+152 [Errno::ENOENT, "y", false, true, "No such file or directory - z", true, "No such file or directory - z", "No such file or directory - z"]
+153 [LocalJumpError, "LocalJumpError", "LocalJumpError", "#<LocalJumpError: LocalJumpError>", nil, nil, nil]
+154 ["a", true, "#<LocalJumpError: a>", "exception_new.rb:16:in 'full_message': a (LocalJumpError)\n"]
+155 ["LocalJumpError", "#<LocalJumpError: LocalJumpError>"]
+156 [LocalJumpError, "q"]
+157 [LocalJumpError, "LocalJumpError", true, nil]
+158 [LocalJumpError, "m", "(2 levels) in <main>': m (LocalJumpError)"]
+159 [LocalJumpError, "m"]
+160 [LocalJumpError, "y", false, true, "z", true, "z", "z"]
+161 [NoMatchingPatternKeyError, "NoMatchingPatternKeyError", "NoMatchingPatternKeyError", "#<NoMatchingPatternKeyError: NoMatchingPatternKeyError>", nil, nil, nil]
+162 ["a", true, "#<NoMatchingPatternKeyError: a>", "exception_new.rb:16:in 'full_message': a (NoMatchingPatternKeyError)\n"]
+163 ["NoMatchingPatternKeyError", "#<NoMatchingPatternKeyError: NoMatchingPatternKeyError>"]
+164 [NoMatchingPatternKeyError, "q"]
+165 [NoMatchingPatternKeyError, "NoMatchingPatternKeyError", true, nil]
+166 [NoMatchingPatternKeyError, "m", "(2 levels) in <main>': m (NoMatchingPatternKeyError)"]
+167 [NoMatchingPatternKeyError, "m"]
+168 [NoMatchingPatternKeyError, "y", false, true, "z", true, "z", "z"]
+169 [FloatDomainError, "FloatDomainError", "FloatDomainError", "#<FloatDomainError: FloatDomainError>", nil, nil, nil]
+170 ["a", true, "#<FloatDomainError: a>", "exception_new.rb:16:in 'full_message': a (FloatDomainError)\n"]
+171 ["FloatDomainError", "#<FloatDomainError: FloatDomainError>"]
+172 [FloatDomainError, "q"]
+173 [FloatDomainError, "FloatDomainError", true, nil]
+174 [FloatDomainError, "m", "(2 levels) in <main>': m (FloatDomainError)"]
+175 [FloatDomainError, "m"]
+176 [FloatDomainError, "y", false, true, "z", true, "z", "z"]
+177 "sym"
+178 "4"
+179 "S!"
+180 "[1]"
+181 "false"
+182 ArgumentError: wrong number of arguments (given 2, expected 0..1)
+183 ArgumentError: wrong number of arguments (given 2, expected 0..1)
+184 ArgumentError: wrong number of arguments (given 3, expected 0..1)
+185 ArgumentError: wrong number of arguments (given 2, expected 0..1)
+186 ArgumentError: wrong number of arguments (given 1, expected 2)
+187 "k1"
+188 ArgumentError: missing keyword: :k
+189 ArgumentError: missing keyword: :k
+190 E7: k3
+191 E2: <dflt>
+192 E2: <5>
+193 E6: E6
+194 E6: E6
+195 "{a: 1}"
+196 ArgumentError: wrong number of arguments (given 2, expected 0..1)
+197 "ArgumentError"
+198 "ArgumentError"
+199 ArgumentError: x
+200 ArgumentError: m
+201 ["l1", "l2"]
+202 [1, 2, "m"]
+203 ArgumentError: no key is available
+204 [:n, 3]
+205 ArgumentError: no receiver is available
+206 [1]
+207 5
+208 [3, "z", false]
+209 0
+210 "Interrupt"
+211 "x"
+212 2
+213 ArgumentError: wrong number of arguments (given 0, expected 1)
+214 Errno::ENOENT
+215 "No such file or directory"
+216 "No such file or directory @ b - a"
+217 true
+218 "muted"
+219 #<Encoding:BINARY (ASCII-8BIT)>
+220 #<Encoding:UTF-16LE>
+221 Str2
+222 ["a", RuntimeError]
+223 ["a", "<b>", "b"]
+224 "Exception"
+225 "E1"
+226 "E2"
+227 []
+228 false
+229 #<Class:Exception>
+230 "a (E1)"
+231 "<dflt> (E2)"
+232 "#<Class"
+233 "a"
+234 "in"
+235 "a"
+236 "<a>"
+237 [:mine, [1]]
+238 NoMethodError: private method 'new' called for class #<Class:0xX>
+239 NoMethodError: undefined method 'initialize' for an instance of #<Class:0xX>
+240 NoMethodError: undefined method 'initialize' for an instance of #<Class:0xX>
+241 ["b", 1]
+242 ["r", 1]
+243 ["x", "x"]
+244 ["X", "X"]
+245 ["X", "IOERROR", "T", [IOError, IOError, TypeError]]
+246 ["TYPEERROR", [TypeError]]
+247 ["own\"x\"", "ownnil", [:@mine]]
+248 RangeError: OWN"VIA"
+249 RangeError: OWNNIL
+250 E1: OWN"V"

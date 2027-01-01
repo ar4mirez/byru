@@ -1,0 +1,148 @@
+1  [A, []]
+2  ArgumentError: wrong number of arguments (given 1, expected 0)
+3  ArgumentError: wrong number of arguments (given 2, expected 0)
+4  ArgumentError: wrong number of arguments (given 1, expected 0)
+5  ArgumentError: wrong number of arguments (given 1, expected 0)
+6  A
+7  ArgumentError: wrong number of arguments (given 1, expected 0)
+8  ArgumentError: wrong number of arguments (given 1, expected 0)
+9  1
+10  A
+11  A
+12 before [C1, "wrong number of arguments (given 1, expected 0)"]
+13 def [C1, [[:@a, :d]], C1, [[:@a, 1]]]
+14 redef [C1, [[:@b, :e]], C1, [[:@b, 1]]]
+15 rem [[C1, []], "wrong number of arguments (given 1, expected 0)"]
+16 undef NoMethodError: undefined method 'initialize' for an instance of C1
+17 undef1 NoMethodError: undefined method 'initialize' for an instance of C1
+18 back [C1, [[:@z, 1]]]
+19  [R, []]
+20  [R, [[:@p, 1]]]
+21  [R, [[:@p, 1], [:@q, 1]]]
+22  [R, [[:@q, 1]]]
+23  NoMethodError: super: no superclass method 'initialize' for an instance of R
+24  [D, [[:@a, 5]]]
+25  [D, [[:@a, 7]]]
+26  NoMethodError: private method 'initialize' called for an instance of D
+27  [E1, [[:@a, 3], [:@b, nil]], E1, [[:@a, 4], [:@b, 9]]]
+28  [E2, [[:@g, 1]], E2, [[:@g, 1]]]
+TypeError
+29  [E4, [[:@l, 2]], E4, [[:@l, 1]]]
+30  [F, []]
+31  [F, [[:@mi, []]], F, [[:@mi, [1]]]]
+32  [F, [[:@mp, [1]], [:@mi, [1]]]]
+33  [G, []]
+34  [G, [[:@late, 1]]]
+35  [G, []]
+36  [G, [[:@late2, 1]]]
+37  [:mine, [H, [[:@a, 1]]]]
+38  [H, [[:@a, 1]]]
+39  [H, [[:@a, 1]]]
+40  RuntimeError: called
+41  [H, [[:@a, 1]]]
+42  [H, [[:@a, 3]]]
+43  [:refined, [3]]
+44  [H, [[:@a, 1]]]
+45  [I, [[:@x, 1], [:@y, 2]], J, [[:@x, 1], [:@y, 2]], K, [[:@x, 1], [:@y, 2]]]
+46  ArgumentError: wrong number of arguments (given 1, expected 0)
+47  [L2, []]
+48  [Kw, [[:@v, [1, 3, {c: 4}, 2]]]]
+49  [Kw, [[:@v, [1, 3, {c: 4}, 2]]]]
+50  ArgumentError: wrong number of arguments (given 0, expected 1)
+51  ArgumentError: wrong number of arguments (given 2, expected 1)
+52  ArgumentError: wrong number of arguments (given 0, expected 1)
+53  ArgumentError: missing keyword: :b
+54  ArgumentError: unknown keyword: :c
+55  42
+56  [Y, [[:@r, 5]]]
+57  LocalJumpError: no block given (yield)
+58  8
+59  RuntimeError: in
+60  77
+61  [Ret, [[:@a, 1]]]
+62  [BG, [[:@b, false]], BG, [[:@b, true]], BG, [[:@b, true]], BG, [[:@b, false]]]
+63  [B, [[:@x, 2]]]
+64  [B, [[:@x, 2]]]
+65  [B, [[:@x, 3]]]
+66  [1, 2]
+67  [B, [[:@x, 4]]]
+68  [B, [[:@x, 4]]]
+69  [B, [[:@x, 6]]]
+70  [B, [[:@x, 1]]]
+71  [A, B]
+72  -1
+73  [[:rest]]
+74  Class
+75  "#<Method: #<Class:B>(Class)#new(*)>"
+76  NoMethodError: private method 'new' called for class PN
+77  NoMethodError: private method 'new' called for class PN
+78  PN
+79  PN
+80  NoMethodError: private method 'new' called for class PN
+81  PN
+82  NoMethodError: undefined method 'new' for class UN
+83  UN
+84  Class
+85  8
+86  TypeError: superclass must be an instance of Class (given an instance of Integer)
+87  TypeError: can't make subclass of Class
+88  NoMethodError: undefined method 'new' for module #<Module>
+89  NoMethodError: undefined method 'new' for module Comparable
+90  1
+91  TypeError: can't create instance of singleton class
+92  TypeError: can't create instance of singleton class
+93  TypeError: can't create instance of singleton class
+94  TypeError: can't instantiate uninitialized class
+95  TypeError: can't instantiate uninitialized class
+96  TypeError: can't instantiate uninitialized class
+97  ArgumentError: tried to create Proc object without a block
+98  Numeric
+99  Module
+100  [[[:@a, 1]], 3]
+101  [[1, 1, 1], [[:@a, [2]]], {4 => 1}, "xxx", MyS]
+102  [[], [nil, nil], [1, 1], [1], [0, 1], 4, 5, {}, "", "q", [1], 1...2]
+103  ArgumentError: negative array size
+104  ArgumentError: wrong number of arguments (given 3, expected 0..2)
+105  ArgumentError: wrong number of arguments (given 1, expected 0)
+106  ArgumentError: wrong number of arguments (given 1, expected 2..3)
+107  TypeError: no implicit conversion of Integer into String
+108  ArgumentError: wrong number of arguments (given 2, expected 0..1)
+109  /a+/
+110  false
+111  [[:@x, 5]]
+112  5
+113  [[[:@z, 1]], [[:@x, 1]]]
+114  [[[:@n, 1]], []]
+115  NoMethodError: private method 'new' called for class #<Class>
+116  "a"
+117  2
+118  true
+119  [Inh2, [[:@from, :hook]]]
+120  [[:@from, :hook]]
+121  [Inh, []]
+122  [[[210, "W#initialize"], [13, "Object#m0"], [211, "block in <main>"], [6, "Object#t"]], :initialize, :initialize]
+123  [[[210, "W#initialize"], [212, "block in <main>"], [6, "Object#t"], [212, "<main>"]], :initialize]
+124  ["213:in 'Wr#initialize'", "214:in 'Object#bt'", "215:in 'block in <main>'"]
+125  SystemStackError: stack level too deep
+126  [A, []]
+127  1500
+128  true
+129  [[:call, :initialize, B], [:return, :initialize, B]]
+130  []
+131  [[:call, :initialize, E1], [:return, :initialize, E1]]
+132  [A, [[:@obj, [:mark]]]]
+133  [A, []]
+134  [A, []]
+135  ArgumentError: wrong number of arguments (given 1, expected 0)
+136  [A, []]
+137  [A, [[:@bo, [:mark]]]]
+138  [A, []]
+139  ArgumentError: wrong number of arguments (given 1, expected 0)
+140  [A, []]
+141  [B, [[:@x, 1]], B]
+142  1
+143  [B, [[:@x, 1]]]
+144  [[0], [1], [2], [3]]
+145  [1, ArgumentError]
+146  [[B, [[:@x, "ab"]]], "xy", ["pq", "rs", {}, "pqt"]]
+147  [4, A, "r", 1]

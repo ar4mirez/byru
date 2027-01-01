@@ -403,6 +403,28 @@ fn allocate() {
     prints_what_ruby_does_compiled("allocate");
 }
 
+/// `new` of every kind of class, however it is called, and after `initialize`,
+/// `new` or an ancestor changes under a call site that has run (#131).
+#[test]
+fn class_new() {
+    prints_what_ruby_does("class_new");
+    prints_what_ruby_does_compiled("class_new");
+}
+
+/// `new` and `raise` of exception classes, and with `Exception` changed (#131).
+#[test]
+fn exception_new() {
+    prints_what_ruby_does("exception_new");
+    prints_what_ruby_does_compiled("exception_new");
+}
+
+/// `new` of Struct classes, for every form of arguments (#131).
+#[test]
+fn struct_new() {
+    prints_what_ruby_does("struct_new");
+    prints_what_ruby_does_compiled("struct_new");
+}
+
 /// `instance_of?` for every kind of object and module, and with a program's
 /// own method in the way.
 #[test]

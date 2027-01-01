@@ -462,25 +462,6 @@ fn exception_hierarchy() -> impl Iterator<Item = (&'static str, &'static str)> {
         .filter(|&(name, _)| name != Builtin::Exception.name())
 }
 
-/// Whether the exception class `name` defines its own `initialize` in CRuby.
-///
-/// Byru implements `Exception#initialize` and nothing else, so `new` on one
-/// of these would answer as though it had validated arguments it never looked
-/// at — `UncaughtThrowError.new("x")` raises in Ruby and would not here. The
-/// marker is measured by `scripts/exceptions-oracle.rb`, not judged.
-#[must_use]
-pub fn exception_defines_initialize(name: &str) -> bool {
-    EXCEPTION_TABLE.lines().any(|line| {
-        let Some((declaration, comment)) = line.split_once('#') else {
-            return false;
-        };
-        comment.trim() == "own initialize"
-            && declaration
-                .split_once('<')
-                .is_some_and(|(class, _)| class.trim() == name)
-    })
-}
-
 impl Builtin {
     /// In bootstrap order, which is what makes [`Builtin::id`] a cast.
     pub const ALL: [Builtin; 21] = [
@@ -733,6 +714,8 @@ pub struct Classes {
     shortcuts: Vec<(Value, Native)>,
     /// See [`Classes::class_question`].
     class_questions: [Option<Value>; 2],
+    /// See [`Classes::set_core_initialize`].
+    core_initialize: [Option<Value>; 2],
     /// Cleared by every [`Classes::invalidate`], so the guards are re-read only
     /// after something was defined somewhere.
     operators_fresh: bool,
@@ -1189,6 +1172,20 @@ impl Classes {
 
     pub fn superclass(&self, id: ClassId) -> Option<ClassId> {
         self.entry(id).superclass
+    }
+
+    /// Whether `above`, a class, is `id` or one of its superclasses.
+    #[must_use]
+    #[inline]
+    pub fn inherits(&self, id: ClassId, above: ClassId) -> bool {
+        let mut current = Some(id);
+        while let Some(class) = current {
+            if class == above {
+                return true;
+            }
+            current = self.superclass(class);
+        }
+        false
     }
 
     /// Whether this is a class `Class.allocate` made and `Class#initialize`
@@ -2081,6 +2078,29 @@ impl Classes {
             .iter()
             .find(|&&(known, _)| known == body)
             .map(|&(_, native)| native)
+    }
+
+    /// The bodies the core library gave `BasicObject#initialize`, which does
+    /// nothing, and `Exception#initialize`, which keeps its message, in that
+    /// order: `new` does what they do without running them. By body, as
+    /// [`Classes::set_shortcuts`]'s are, and called when it is.
+    pub fn set_core_initialize(&mut self, bodies: [Option<Value>; 2]) {
+        self.core_initialize = bodies;
+    }
+
+    /// Which of [`Classes::set_core_initialize`]'s classes `body` is the
+    /// `initialize` of, if it is one's.
+    #[must_use]
+    #[inline]
+    pub fn core_initialize(&self, body: Value) -> Option<Builtin> {
+        let [object, exception] = self.core_initialize;
+        if object == Some(body) {
+            Some(Builtin::BasicObject)
+        } else if exception == Some(body) {
+            Some(Builtin::Exception)
+        } else {
+            None
+        }
     }
 
     /// [`Native::IsA`] or [`Native::InstanceOf`] when `body` is the one

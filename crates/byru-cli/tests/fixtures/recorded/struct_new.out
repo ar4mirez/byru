@@ -1,0 +1,381 @@
+1 #<struct S0>
+2 #<struct S0>
+3 ArgumentError: struct size differs
+4 ArgumentError: struct size differs
+5 ArgumentError: struct size differs
+6 ArgumentError: struct size differs
+7 ArgumentError: struct size differs
+8 ArgumentError: struct size differs
+9 ArgumentError: struct size differs
+10 ArgumentError: struct size differs
+11 ArgumentError: unknown keywords: a
+12 ArgumentError: unknown keywords: a
+13 ArgumentError: unknown keywords: b, a
+14 ArgumentError: unknown keywords: b, a
+15 ArgumentError: unknown keywords: z
+16 ArgumentError: unknown keywords: z
+17 ArgumentError: unknown keywords: a, z, y
+18 ArgumentError: unknown keywords: a, z, y
+19 ArgumentError: struct size differs
+20 ArgumentError: struct size differs
+21 ArgumentError: struct size differs
+22 ArgumentError: struct size differs
+23 ArgumentError: struct size differs
+24 ArgumentError: struct size differs
+25 ArgumentError: struct size differs
+26 ArgumentError: struct size differs
+27 ArgumentError: struct size differs
+28 ArgumentError: struct size differs
+29 ArgumentError: struct size differs
+30 ArgumentError: struct size differs
+31 ArgumentError: struct size differs
+32 ArgumentError: struct size differs
+33 #<struct S1 a=nil>
+34 #<struct S1 a=nil>
+35 #<struct S1 a=1>
+36 #<struct S1 a=1>
+37 ArgumentError: struct size differs
+38 ArgumentError: struct size differs
+39 ArgumentError: struct size differs
+40 ArgumentError: struct size differs
+41 ArgumentError: struct size differs
+42 ArgumentError: struct size differs
+43 #<struct S1 a=1>
+44 #<struct S1 a=1>
+45 ArgumentError: unknown keywords: b
+46 ArgumentError: unknown keywords: b
+47 ArgumentError: unknown keywords: z
+48 ArgumentError: unknown keywords: z
+49 ArgumentError: unknown keywords: z, y
+50 ArgumentError: unknown keywords: z, y
+51 ArgumentError: struct size differs
+52 ArgumentError: struct size differs
+53 ArgumentError: struct size differs
+54 ArgumentError: struct size differs
+55 #<struct S1 a={a: 1}>
+56 #<struct S1 a={a: 1}>
+57 ArgumentError: struct size differs
+58 ArgumentError: struct size differs
+59 #<struct S1 a={z: 1}>
+60 #<struct S1 a={z: 1}>
+61 #<struct S1 a=[1, 2]>
+62 #<struct S1 a=[1, 2]>
+63 #<struct S1 a={}>
+64 #<struct S1 a={}>
+65 #<struct S2 a=nil, b=nil>
+66 #<struct S2 a=nil, b=nil>
+67 #<struct S2 a=1, b=nil>
+68 #<struct S2 a=1, b=nil>
+69 #<struct S2 a=1, b=2>
+70 #<struct S2 a=1, b=2>
+71 ArgumentError: struct size differs
+72 ArgumentError: struct size differs
+73 #<struct S2 a=nil, b=2>
+74 #<struct S2 a=nil, b=2>
+75 #<struct S2 a=1, b=nil>
+76 #<struct S2 a=1, b=nil>
+77 #<struct S2 a=1, b=2>
+78 #<struct S2 a=1, b=2>
+79 ArgumentError: unknown keywords: z
+80 ArgumentError: unknown keywords: z
+81 ArgumentError: unknown keywords: z, y
+82 ArgumentError: unknown keywords: z, y
+83 #<struct S2 a=1, b={b: 2}>
+84 #<struct S2 a=1, b={b: 2}>
+85 ArgumentError: struct size differs
+86 ArgumentError: struct size differs
+87 #<struct S2 a={a: 1}, b=nil>
+88 #<struct S2 a={a: 1}, b=nil>
+89 #<struct S2 a={a: 1}, b=2>
+90 #<struct S2 a={a: 1}, b=2>
+91 #<struct S2 a={z: 1}, b=nil>
+92 #<struct S2 a={z: 1}, b=nil>
+93 #<struct S2 a=[1, 2], b=nil>
+94 #<struct S2 a=[1, 2], b=nil>
+95 #<struct S2 a={}, b=nil>
+96 #<struct S2 a={}, b=nil>
+97 #<struct S3 a=nil, b=nil, c=nil>
+98 #<struct S3 a=nil, b=nil, c=nil>
+99 #<struct S3 a=1, b=nil, c=nil>
+100 #<struct S3 a=1, b=nil, c=nil>
+101 #<struct S3 a=1, b=2, c=nil>
+102 #<struct S3 a=1, b=2, c=nil>
+103 #<struct S3 a=1, b=2, c=3>
+104 #<struct S3 a=1, b=2, c=3>
+105 #<struct S3 a=nil, b=2, c=nil>
+106 #<struct S3 a=nil, b=2, c=nil>
+107 #<struct S3 a=1, b=nil, c=nil>
+108 #<struct S3 a=1, b=nil, c=nil>
+109 #<struct S3 a=1, b=2, c=nil>
+110 #<struct S3 a=1, b=2, c=nil>
+111 ArgumentError: unknown keywords: z
+112 ArgumentError: unknown keywords: z
+113 ArgumentError: unknown keywords: z, y
+114 ArgumentError: unknown keywords: z, y
+115 #<struct S3 a=1, b={b: 2}, c=nil>
+116 #<struct S3 a=1, b={b: 2}, c=nil>
+117 #<struct S3 a=1, b=2, c={b: 2}>
+118 #<struct S3 a=1, b=2, c={b: 2}>
+119 #<struct S3 a={a: 1}, b=nil, c=nil>
+120 #<struct S3 a={a: 1}, b=nil, c=nil>
+121 #<struct S3 a={a: 1}, b=2, c=nil>
+122 #<struct S3 a={a: 1}, b=2, c=nil>
+123 #<struct S3 a={z: 1}, b=nil, c=nil>
+124 #<struct S3 a={z: 1}, b=nil, c=nil>
+125 #<struct S3 a=[1, 2], b=nil, c=nil>
+126 #<struct S3 a=[1, 2], b=nil, c=nil>
+127 #<struct S3 a={}, b=nil, c=nil>
+128 #<struct S3 a={}, b=nil, c=nil>
+129 #<struct KT a=nil, b=nil>
+130 #<struct KT a=nil, b=nil>
+131 ArgumentError: wrong number of arguments (given 1, expected 0)
+132 ArgumentError: wrong number of arguments (given 1, expected 0)
+133 ArgumentError: wrong number of arguments (given 2, expected 0)
+134 ArgumentError: wrong number of arguments (given 2, expected 0)
+135 ArgumentError: wrong number of arguments (given 3, expected 0)
+136 ArgumentError: wrong number of arguments (given 3, expected 0)
+137 ArgumentError: wrong number of arguments (given 2, expected 0)
+138 ArgumentError: wrong number of arguments (given 2, expected 0)
+139 #<struct KT a=1, b=nil>
+140 #<struct KT a=1, b=nil>
+141 #<struct KT a=1, b=2>
+142 #<struct KT a=1, b=2>
+143 ArgumentError: unknown keywords: z
+144 ArgumentError: unknown keywords: z
+145 ArgumentError: unknown keywords: z, y
+146 ArgumentError: unknown keywords: z, y
+147 ArgumentError: wrong number of arguments (given 2, expected 0)
+148 ArgumentError: wrong number of arguments (given 2, expected 0)
+149 ArgumentError: wrong number of arguments (given 3, expected 0)
+150 ArgumentError: wrong number of arguments (given 3, expected 0)
+151 #<struct KT a=1, b=nil>
+152 #<struct KT a=1, b=nil>
+153 ArgumentError: wrong number of arguments (given 2, expected 0)
+154 ArgumentError: wrong number of arguments (given 2, expected 0)
+155 ArgumentError: unknown keywords: z
+156 ArgumentError: unknown keywords: z
+157 ArgumentError: wrong number of arguments (given 1, expected 0)
+158 ArgumentError: wrong number of arguments (given 1, expected 0)
+159 #<struct KT a=nil, b=nil>
+160 #<struct KT a=nil, b=nil>
+161 #<struct KF a=nil, b=nil>
+162 #<struct KF a=nil, b=nil>
+163 #<struct KF a=1, b=nil>
+164 #<struct KF a=1, b=nil>
+165 #<struct KF a=1, b=2>
+166 #<struct KF a=1, b=2>
+167 ArgumentError: struct size differs
+168 ArgumentError: struct size differs
+169 #<struct KF a=nil, b=2>
+170 #<struct KF a=nil, b=2>
+171 #<struct KF a={a: 1}, b=nil>
+172 #<struct KF a={a: 1}, b=nil>
+173 #<struct KF a={b: 2, a: 1}, b=nil>
+174 #<struct KF a={b: 2, a: 1}, b=nil>
+175 #<struct KF a={z: 1}, b=nil>
+176 #<struct KF a={z: 1}, b=nil>
+177 #<struct KF a={a: 1, z: 2, y: 3}, b=nil>
+178 #<struct KF a={a: 1, z: 2, y: 3}, b=nil>
+179 #<struct KF a=1, b={b: 2}>
+180 #<struct KF a=1, b={b: 2}>
+181 ArgumentError: struct size differs
+182 ArgumentError: struct size differs
+183 #<struct KF a={a: 1}, b=nil>
+184 #<struct KF a={a: 1}, b=nil>
+185 #<struct KF a={a: 1}, b=2>
+186 #<struct KF a={a: 1}, b=2>
+187 #<struct KF a={z: 1}, b=nil>
+188 #<struct KF a={z: 1}, b=nil>
+189 #<struct KF a=[1, 2], b=nil>
+190 #<struct KF a=[1, 2], b=nil>
+191 #<struct KF a={}, b=nil>
+192 #<struct KF a={}, b=nil>
+193 #<struct KN a=nil, b=nil>
+194 #<struct KN a=nil, b=nil>
+195 #<struct KN a=1, b=nil>
+196 #<struct KN a=1, b=nil>
+197 #<struct KN a=1, b=2>
+198 #<struct KN a=1, b=2>
+199 ArgumentError: struct size differs
+200 ArgumentError: struct size differs
+201 #<struct KN a=nil, b=2>
+202 #<struct KN a=nil, b=2>
+203 #<struct KN a=1, b=nil>
+204 #<struct KN a=1, b=nil>
+205 #<struct KN a=1, b=2>
+206 #<struct KN a=1, b=2>
+207 ArgumentError: unknown keywords: z
+208 ArgumentError: unknown keywords: z
+209 ArgumentError: unknown keywords: z, y
+210 ArgumentError: unknown keywords: z, y
+211 #<struct KN a=1, b={b: 2}>
+212 #<struct KN a=1, b={b: 2}>
+213 ArgumentError: struct size differs
+214 ArgumentError: struct size differs
+215 #<struct KN a={a: 1}, b=nil>
+216 #<struct KN a={a: 1}, b=nil>
+217 #<struct KN a={a: 1}, b=2>
+218 #<struct KN a={a: 1}, b=2>
+219 #<struct KN a={z: 1}, b=nil>
+220 #<struct KN a={z: 1}, b=nil>
+221 #<struct KN a=[1, 2], b=nil>
+222 #<struct KN a=[1, 2], b=nil>
+223 #<struct KN a={}, b=nil>
+224 #<struct KN a={}, b=nil>
+225 [1, 2, 3]
+226 [[1, 2, 3], [9, 2], 2]
+227 [#<struct S2 a=1, b=4>, 2, 4]
+228 [1, 2, 1, 2, 1, {a: 1, b: 2}, [:a, :b], [1, 2], [1, 2], 1, 2]
+229 #<struct S2 a=1, b=2>
+230 []
+231 [:a, :b]
+232 nil
+233 true
+234 "KT(keyword_init: true)"
+235 [:a, :a=, :b, :b=]
+236 [-1, [[:rest]], -1, "#<Class:S2>", :new, :[]]
+237 [:[], :inspect, :keyword_init?, :members, :new]
+238 Struct
+239 -1
+240 [[:rest]]
+241 []
+242 [#<struct A1 a=1, b=nil>, #<struct A1 a=1, b=2>, [:a, :b], #<struct A1 a=3, b=nil>]
+243 [#<struct A2 a=2, b=4>, 1, #<struct A2 a=3, b=6>]
+244 [#<struct A3 a=1, b=2>, [5, nil], #<struct A3 a=nil, b=nil>]
+245 #<struct A4 a=3, b=nil>
+246 #<struct A5 a=3, b=4>
+247 ArgumentError: wrong number of arguments (given 1, expected 2)
+248 #<struct A6 a=1, b=3>
+249 #<struct A7 a=2, b=4>
+250 [#<struct A8 a=7, b=nil>, "struct size differs"]
+251 [#<struct A9 a=1, b=nil>, "unknown keywords: zz"]
+252 #<struct A10 a=1, b=1>
+253 #<struct A11 a=1, b=1>
+254 ArgumentError: struct size differs
+255 ArgumentError: wrong number of arguments (given 0, expected 1)
+256 ArgumentError: wrong number of arguments (given 2, expected 1)
+257 ArgumentError: wrong number of arguments (given 13, expected 0)
+258 ArgumentError: wrong number of arguments (given 1, expected 0)
+259 ArgumentError: wrong number of arguments (given 1, expected 0)
+260 ArgumentError: wrong number of arguments (given 2, expected 0)
+261 [1, 2]
+262 [nil, 2]
+263 ArgumentError: struct size differs
+264 [1, 2]
+265 ArgumentError: struct size differs
+266 [nil, 2]
+267 [#<struct B1 a=2>, #<struct B1 a=2>, 4]
+268 [#<struct B3 a=1, b=:n>, #<struct B3 a=1, b=2>]
+269 NoMethodError: private method 'new' called for class B4
+270 #<struct B4 a=1, b=nil>
+271 #<struct B5 a=1, b=2>
+272 #<struct S2 a=nil, b=nil>
+273 #<struct S2 a=nil, b=1>
+274 nil
+275 [nil, nil]
+276 #<Class:0xX>
+277 NameError: identifier lower needs to be constant
+278 ArgumentError: duplicate member: a
+279 #<struct Struct::Abc1 a=1>
+280 #<struct q=3>
+281 #<struct R1 a=1>
+282 [#<struct R1 a=10>, #<struct R1 a=20>]
+283 #<struct R1 a=1>
+284 #<struct R1 a=[[1]]>
+285 #<struct R1 a=[[1]]>
+286 #<struct S1 a=4>
+287 [true, true, true, true, 1, false, true, false]
+288 FrozenError: can't modify frozen S2: #<struct S2 a=1, b=2>
+289 FrozenError: can't modify frozen S2: #<struct S2 a=1, b=2>
+290 FrozenError: can't modify frozen S2: #<struct S2 a=1, b=2>
+291 FrozenError: can't modify frozen S2: #<struct S2 a=1, b=2>
+292 #<struct S2 a=3, b=nil>
+293 [nil, NoMethodError]
+294 [#<struct S2 a=[1, 5], b=2>, #<struct S2 a=[1, 5], b=3>]
+295 1
+296 true
+297 [#<struct S2 a=1, b="a">, #<struct A2 a=4, b=8>, #<struct KT a=1, b=nil>]
+298 "\x04\bS:\aS2\a:\x06ai\x06:\x06bi\a"
+299 [[1, 2], [:a, :b], false]
+300 ArgumentError: struct size differs
+301 [3, 6]
+302 [4, nil]
+303 [#<struct S2 a=1, b=2>]
+304 #<struct S2 a=1, b=nil>
+305 [#<struct S2 a=1, b=2>, #<struct S2 a=3, b=4>]
+306 nil
+307 #<struct S2 a=1, b=2>
+308 #<struct x=1>
+309 #<struct S2 a=#<struct S2:...>, b=nil>
+310 [1, 2]
+311 1
+312 ["120:in 'Struct#initialize'", "120:in 'Object#bt'"]
+313 ["120:in 'Struct#initialize'", "120:in 'Object#bt'"]
+314 ["120:in 'Struct#initialize'", "120:in 'Object#bt'"]
+315 ["Cl#initialize", "block in <main>", "Object#t"]
+316 []
+317 [[:call, :initialize, A2], [:return, :initialize, A2]]
+318 [#<struct S2 a="ab", b="cd">, #<struct S2 a="xy", b=nil>, #<struct KT a="pq", b=nil>, #<struct A2 a="rs", b="rsrs">]
+319 [2, 4]
+320 [0, 1, 2]
+321 [true, false, 1]
+322 [:@q]
+323 ArgumentError: missing keywords: :x, :y
+324 ArgumentError: missing keywords: :x, :y
+325 ArgumentError: missing keyword: :y
+326 ArgumentError: missing keyword: :y
+327 #<data D2 x=1, y=2>
+328 #<data D2 x=1, y=2>
+329 ArgumentError: wrong number of arguments (given 3, expected 0..2)
+330 ArgumentError: wrong number of arguments (given 3, expected 0..2)
+331 #<data D2 x=1, y=2>
+332 #<data D2 x=1, y=2>
+333 ArgumentError: missing keyword: :y
+334 ArgumentError: missing keyword: :y
+335 ArgumentError: unknown keyword: :z
+336 ArgumentError: unknown keyword: :z
+337 ArgumentError: wrong number of arguments (given 2, expected 0)
+338 ArgumentError: wrong number of arguments (given 2, expected 0)
+339 #<data D2 x=1, y=2>
+340 #<data D2 x=1, y=2>
+341 ArgumentError: missing keyword: :x
+342 ArgumentError: missing keyword: :x
+343 #<data D3 x=2, y=5>
+344 #<data D3 x=2, y=5>
+345 #<data D3 x=2, y=2>
+346 #<data D3 x=2, y=2>
+347 ArgumentError: wrong number of arguments (given 3, expected 0..2)
+348 ArgumentError: wrong number of arguments (given 3, expected 0..2)
+349 #<data D3 x=2, y=2>
+350 #<data D3 x=2, y=2>
+351 #<data D3 x=2, y=5>
+352 #<data D3 x=2, y=5>
+353 ArgumentError: unknown keyword: :z
+354 ArgumentError: unknown keyword: :z
+355 ArgumentError: wrong number of arguments (given 2, expected 0)
+356 ArgumentError: wrong number of arguments (given 2, expected 0)
+357 ArgumentError: missing keyword: :x
+358 ArgumentError: missing keyword: :x
+359 [true, #<data D2 x=1, y=9>, {x: 1, y: 2}, true, true, "#<data D2 x=1, y=2>"]
+360 NoMethodError: undefined method 'new' for class Data
+361 [[[1, {b: 2}], {}], [[{b: 2}], {}], false]
+362 [#<struct KF a={b: 2}, b=nil>, [[{b: 2}], {}]]
+363 [#<struct S2 a=1, b={b: 2}>, false, [[{b: 2}], {}], [[1, {b: 2}], {}]]
+364 [true, #<struct S2 a={a: 1}, b=nil>]
+365 true
+366 1
+367 1
+368 ArgumentError: wrong number of arguments (given 1, expected 0)
+369 ArgumentError: wrong number of arguments (given 2, expected 0)
+370 ArgumentError: wrong number of arguments (given 3, expected 0)
+371 #<struct KT a=1, b=nil>
+372 #<struct KT a=nil, b=nil>
+373 #<struct S2 a=nil, b=nil>
+374 #<struct S2 a={}, b=nil>
+375 #<struct S2 a={}, b=nil>
+376 -1
+377 #<struct KT a=1, b=nil>
+378 #<struct KT a=1, b=nil>
+379 #<struct S2 a=1, b=2>
+380 #<struct S2 a=3, b=nil>
+381 #<struct a=1, b={b: 3}>

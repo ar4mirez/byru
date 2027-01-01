@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# The oracle behind `crates/byru-vm/tests/exceptions.txt`.
+# The oracle behind `crates/byru-vm/src/exceptions.txt`.
 #
 # `rescue TypeError` picks a handler by walking a class's superclass chain, so
 # the chain has to be Ruby's. Which classes exist, and which one each inherits
@@ -14,9 +14,8 @@
 # The table is one `Name < Superclass` per line, **parents before children**, so
 # `Classes::bootstrap` can define them in file order and never look ahead. A
 # trailing `# own initialize` marks a class whose `initialize` is its own rather
-# than `Exception`'s: Byru implements only `Exception#initialize`, so `new` on
-# one of those would answer as if it had validated arguments it never looked at,
-# and refuses instead until `core/*.rb` defines them.
+# than `Exception`'s, which `core/*.rb` has to define. Nothing in the VM reads
+# the mark.
 #
 # Only core classes are listed: a name with no `::` in it that is still a
 # constant on `Object` when Ruby starts with no gems and nothing required. That

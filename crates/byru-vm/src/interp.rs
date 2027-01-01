@@ -10112,8 +10112,8 @@ pub(crate) fn proc_method(
 ///
 /// `@__backtrace__` is `nil` until `backtrace` is asked for, or the program
 /// gives one: see [`attach_backtrace`].
-const EXC_MESSAGE: &str = "@__message__";
-const EXC_BACKTRACE: &str = "@__backtrace__";
+const EXC_MESSAGE: &str = crate::shared::symbols::EXCEPTION_IVARS[0];
+const EXC_BACKTRACE: &str = crate::shared::symbols::EXCEPTION_IVARS[1];
 /// See [`attach_backtrace`].
 const EXC_LOCATIONS: &str = "@__backtrace_locations__";
 /// `Exception#cause`, set on the first raise. See [`attach_backtrace`].
@@ -10527,18 +10527,24 @@ fn exception_backtrace(scope: &mut HandleScope<'_>, exception: Value) -> Result<
 
 /// An instance of `class`, an already-resolved exception class object.
 fn exception_of(scope: &mut HandleScope<'_>, class: Value, message: &str) -> Value {
-    // The message is allocated first and stays rooted in the scope, so the
-    // allocation below cannot collect it out from under the slot write.
     let text = string_new(scope, message);
+    exception_with(scope, class, text)
+}
+
+/// [`exception_of`] for a message that is an object already: a String, or nil
+/// for none.
+fn exception_with(scope: &mut HandleScope<'_>, class: Value, message: Value) -> Value {
+    // Rooted before the allocations below, which could collect it out from
+    // under the slot write.
+    scope.root(message);
     let class = scope.root(class);
     let handle = alloc_ivar_object(scope, Some(class));
     let object = scope.get(handle);
-    let set = |scope: &mut HandleScope<'_>, name, value| {
-        ivar_set(scope, object, symbol(name), value)
+    let [named_message, named_backtrace] = *crate::shared::symbols::exception_ivars();
+    for (name, value) in [(named_message, message), (named_backtrace, Value::NIL)] {
+        ivar_set(scope, object, name, value)
             .expect("a fresh exception is unfrozen and holds instance variables");
-    };
-    set(scope, EXC_MESSAGE, text);
-    set(scope, EXC_BACKTRACE, Value::NIL);
+    }
     object
 }
 
@@ -11995,6 +12001,12 @@ pub fn watch_optimised(scope: &mut HandleScope<'_>) {
             Some((method.body, asked))
         })
         .collect();
+    let initialize = crate::shared::symbols::initialize();
+    let core = [Builtin::BasicObject, Builtin::Exception].map(|class| {
+        let method = scope.classes().own_method(class.id(), initialize);
+        method.map(|method| method.body)
+    });
+    scope.classes_mut().set_core_initialize(core);
     // The classes whose instances only the VM and the core library make.
     for name in ["Binding", "Method", "UnboundMethod"] {
         let name = crate::shared::symbols::intern(name);
@@ -15079,8 +15091,9 @@ fn allocate_instance(scope: &mut HandleScope<'_>, id: ClassId) -> Result<Value, 
         ));
     }
     // A subclass of one, through the `class` keyword: CRuby finds no allocator
-    // above it.
-    if scope.classes().reaches_uninitialized(id) {
+    // above it. A class with a representation has it from `BasicObject` down,
+    // so there is none above that one.
+    if scope.classes().repr(id).is_none() && scope.classes().reaches_uninitialized(id) {
         let name = match scope.classes().name(id) {
             Some(name) => name.to_owned(),
             None => {
@@ -15169,15 +15182,14 @@ fn allocate_instance(scope: &mut HandleScope<'_>, id: ClassId) -> Result<Value, 
                 format!("allocator undefined for {name}"),
             ))
         }
+        // Allocated with no message, as CRuby's: `to_s` answers the class when
+        // an `initialize` never set one. A copy of `Exception` is here too,
+        // which is no exception class.
+        Some(Builtin::Exception) => {
+            let class = scope.class_object(id);
+            Ok(exception_with(scope, class, Value::NIL))
+        }
         Some(other) => {
-            if is_exception_class(scope, id) {
-                let class = scope.class_object(id);
-                // Allocated with no message, as CRuby's: `to_s` answers the class
-                // when an `initialize` never set one.
-                let exception = exception_of(scope, class, "");
-                ivar_set(scope, exception, symbol(EXC_MESSAGE), Value::NIL)?;
-                return Ok(exception);
-            }
             // `Proc.new` without a block, `Integer.new`, `Symbol.new` all raise
             // in Ruby. Saying so needs each class's rule; refusing says the VM
             // does not know it yet, which is the true answer.
@@ -15655,60 +15667,23 @@ fn native_call<'h>(
                 return anonymous_module(scope, stack, frames, &call, id, proc_class, ids);
             }
 
-            // An exception class is allocatable: `raise ArgumentError.new("x")`
-            // and `rescue Klass => e` are everywhere in the corpus, and the
-            // representation is two slots this module owns rather than one
-            // `core/*.rb` has yet to define.
-            // A class whose `initialize` is written in Ruby is not this
-            // module's business at all: it falls through to the ordinary
-            // allocate-then-`initialize` path below and reaches
-            // `Exception#initialize` through `super`. That is what lets
-            // `core/exception.rb` own `SystemExit`, `NameError`, `KeyError`
-            // and the rest (#29) — the fast path here is for the classes
-            // that still have no Ruby `initialize` to dispatch to.
-            // Owned *below* `Exception`: since #29 `Exception#initialize` is
-            // itself Ruby, so "has a Ruby initialize" would be true of every
-            // exception class and would take `UncaughtThrowError.new("x")`
-            // off the refusal it still needs. What matters is whether the
-            // class or one of its ancestors under `Exception` wrote its own.
-            let written_in_ruby = {
-                let initialize = crate::shared::symbols::intern("initialize");
-                scope
-                    .classes()
-                    .lookup_uncached(id, initialize)
-                    .is_some_and(|method| method.owner != Builtin::Exception.id())
-            };
-            // A message that is not a String is asked for its `to_s`, which is
-            // a send: that one goes to `Exception#initialize`, in Ruby.
-            let plain_message = call
-                .args
-                .first()
-                .is_none_or(|&v| v == Value::NIL || string_bytes(scope, v).is_some());
-            let refused = scope
-                .classes()
-                .name(id)
-                .is_some_and(crate::class::exception_defines_initialize);
-            if is_exception_class(scope, id) && !written_in_ruby && (plain_message || refused) {
-                // ...unless CRuby gives it an `initialize` of its own, which
-                // Byru does not have. `UncaughtThrowError.new("x")` raises
-                // there and would quietly succeed here, which is a wrong answer
-                // rather than a missing one. Measured by the oracle, not judged.
-                if scope
-                    .classes()
-                    .name(id)
-                    .is_some_and(crate::class::exception_defines_initialize)
-                {
-                    return Err(Error::Unknowable {
-                        what: "`new` on an exception class with its own `initialize`",
-                        needs: "`core/*.rb` defines that initialize (#15)",
-                    });
-                }
-                // `Exception#initialize` takes 0..1 arguments, and an extra one
-                // is an error rather than something to ignore. Measured: a
-                // second argument raises `ArgumentError` in Ruby, and accepting
-                // it here let `NetHTTPExceptionsSpecs::Simple.new(msg, resp)`
-                // build an object Ruby refuses to build — a pass
-                // `scripts/verify-passes.rb` caught and this removes.
+            let initialize = crate::shared::symbols::initialize();
+            let method = scope.lookup_method(id, initialize);
+            let core = method.and_then(|method| scope.classes().core_initialize(method.body));
+            // An exception whose `initialize` is the core library's
+            // `Exception#initialize`, and whose message it would keep as it is,
+            // is made here: `raise ArgumentError.new("x")` is everywhere. A
+            // message that is not a String is asked for its `to_s`, which is a
+            // send, and any other `initialize` — `KeyError`'s, a program's, one
+            // put in place of `Exception`'s — is run below as any class's is.
+            if core == Some(Builtin::Exception)
+                && is_exception_class(scope, id)
+                && call.keywords.is_empty()
+                && call
+                    .args
+                    .first()
+                    .is_none_or(|&v| v == Value::NIL || string_bytes(scope, v).is_some())
+            {
                 if call.args.len() > 1 {
                     return Err(Error::raise(
                         "ArgumentError",
@@ -15718,34 +15693,13 @@ fn native_call<'h>(
                         ),
                     ));
                 }
-                // A nil message is no message, measured:
-                // `RuntimeError.new(nil).message` is "RuntimeError".
-                let message = match call.args.first().filter(|&&v| v != Value::NIL) {
-                    Some(&argument) => match string_bytes(scope, argument) {
-                        Some(text) => String::from_utf8_lossy(&text).into_owned(),
-                        None => inspect(scope, argument),
-                    },
-                    // Measured: `StandardError.new.message` is "StandardError".
-                    None => scope
-                        .classes()
-                        .name(id)
-                        .map_or_else(String::new, str::to_owned),
-                };
-                let class = scope.class_object(id);
-                let exception = exception_of(scope, class, &message);
                 // No message is kept as none: `to_s` answers the class name,
-                // and `Marshal` writes the nil. A String is kept as the
-                // object it is, encoding and all — measured:
+                // and `Marshal` writes the nil. A String is kept as the object
+                // it is, encoding and all — measured:
                 // `Exception.new(s).message.equal?(s)`.
-                match call.args.first().copied() {
-                    None | Some(Value::NIL) => {
-                        ivar_set(scope, exception, symbol(EXC_MESSAGE), Value::NIL)?;
-                    }
-                    Some(given) if string_bytes(scope, given).is_some() => {
-                        ivar_set(scope, exception, symbol(EXC_MESSAGE), given)?;
-                    }
-                    Some(_) => {}
-                }
+                let message = call.args.first().copied().unwrap_or(Value::NIL);
+                let class = scope.class_object(id);
+                let exception = exception_with(scope, class, message);
                 stack.push(exception);
                 return Ok(None);
             }
@@ -15763,8 +15717,17 @@ fn native_call<'h>(
             // shape refuses inside `allocate` and names which one, rather than
             // handing back a bare object wearing a class that would misread it.
             let object = allocate_instance(scope, id)?;
-            let initialize = crate::shared::symbols::intern("initialize");
-            match scope.lookup_method(id, initialize) {
+            // `BasicObject#initialize` takes nothing and does nothing, so its
+            // frame is only run for a `TracePoint`, or to refuse an argument.
+            if core == Some(Builtin::BasicObject)
+                && call.args.is_empty()
+                && call.keywords.is_empty()
+                && scope.trace_events() == 0
+            {
+                stack.push(object);
+                return Ok(None);
+            }
+            match method {
                 // An `initialize` undefined on purpose is a call to nothing,
                 // as `rb_obj_call_init` makes it: `undef_method :initialize`
                 // is how `IO::ConsoleMode` refuses `new` (#110).
@@ -19544,8 +19507,8 @@ fn native_call<'h>(
                 );
             }
             // `raise Klass, msg` is `Klass.exception(msg)`, which is `new`. A
-            // class whose `initialize` is Ruby — `Errno::ENOENT`, or any user
-            // exception with its own — has to run it first, so this is `new`
+            // class whose `initialize` is not the core `Exception`'s —
+            // `Errno::ENOENT`'s, or a program's — has to run it first, so this is `new`
             // with its frame told to raise the object when it leaves.
             if let Some(class) = ruby_initialized_exception(scope, &call.args) {
                 let depth = frames.len();
@@ -19989,8 +19952,8 @@ fn native_call<'h>(
 /// raise TypeError, "boom"      # both
 /// raise TypeError.new("boom")  # an instance, passed through
 /// ```
-/// The exception class `raise`'s first argument names, when that class's
-/// `initialize` is written in Ruby below `Exception` — the same test
+/// The exception class `raise`'s first argument names, when its `initialize`
+/// is not the core library's `Exception#initialize` — the same test
 /// `Native::New` uses to decide it cannot build the object itself.
 fn ruby_initialized_exception(scope: &mut HandleScope<'_>, args: &[Value]) -> Option<Value> {
     let &first = args.first()?;
@@ -19998,12 +19961,9 @@ fn ruby_initialized_exception(scope: &mut HandleScope<'_>, args: &[Value]) -> Op
     if !is_exception_class(scope, id) {
         return None;
     }
-    let initialize = crate::shared::symbols::intern("initialize");
-    scope
-        .classes()
-        .lookup_uncached(id, initialize)
-        .is_some_and(|method| method.owner != Builtin::Exception.id())
-        .then_some(first)
+    let method = scope.lookup_method(id, crate::shared::symbols::initialize());
+    let core = method.and_then(|method| scope.classes().core_initialize(method.body));
+    (core != Some(Builtin::Exception)).then_some(first)
 }
 
 fn raise_argument(
@@ -20106,21 +20066,13 @@ fn check_funcall(scope: &mut HandleScope<'_>, class: ClassId, name: SymbolId) ->
 }
 
 /// Whether the class `id` names is `Exception` or below it.
-fn is_exception_class(scope: &mut HandleScope<'_>, id: ClassId) -> bool {
-    scope
-        .classes()
-        .ancestors(id)
-        .contains(&Builtin::Exception.id())
+fn is_exception_class(scope: &HandleScope<'_>, id: ClassId) -> bool {
+    scope.classes().inherits(id, Builtin::Exception.id())
 }
 
 /// Whether `value` is an instance of `Exception` or one of its descendants.
 fn is_exception(scope: &mut HandleScope<'_>, value: Value) -> bool {
-    class_of(scope, value).is_some_and(|id| {
-        scope
-            .classes()
-            .ancestors(id)
-            .contains(&Builtin::Exception.id())
-    })
+    class_of(scope, value).is_some_and(|id| is_exception_class(scope, id))
 }
 
 /// A String's name as a Symbol in the String's own encoding (#333), or
