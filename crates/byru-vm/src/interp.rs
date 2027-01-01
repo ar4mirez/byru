@@ -47,7 +47,9 @@ use crate::bytecode::{
     BinOp, BlockRef, CallSite, CatchKind, ClassDef, ConstScope, DefKind, Insn, Iseq, Literal,
     MatchRef, ParamSpec,
 };
-use crate::callcache::{CallCaches, Callable, Direct, Entered, NativePlan, Plan, Yielded};
+use crate::callcache::{
+    CallCaches, Callable, Direct, Entered, Fit, NativePlan, Places, Plan, Yielded,
+};
 use crate::class::Builtin;
 use crate::class::{
     ARRAY_GUARD, ClassId, CrefId, HASH_GUARD, Kind, MODULE_GUARD, Method, NIL_P_GUARD,
@@ -3605,6 +3607,21 @@ fn run<'h>(
                         let declined = std::mem::take(&mut declined);
                         match scope.call_caches().plan(slot) {
                             Plan::General => {}
+                            // Never answered where it stands, and not asked again
+                            // of a call `run_calls` has just tried it for.
+                            Plan::Native(NativePlan {
+                                native: Native::Call,
+                                ..
+                            }) => {
+                                if !declined
+                                    && !tp_calls
+                                    && call_proc(scope, &mut stack, &mut frames, index, &mut ids)
+                                        .is_some()
+                                {
+                                    reload!();
+                                    continue;
+                                }
+                            }
                             Plan::Native(_) => {
                                 if light_send_here(scope, &mut stack, &frames, index) {
                                     continue;
@@ -3651,6 +3668,12 @@ fn run<'h>(
                         if !std::mem::take(&mut declined)
                             && yield_simple(scope, &mut stack, &mut frames, index, &mut ids)
                                 .is_some()
+                        {
+                            reload!();
+                            continue;
+                        }
+                        if yield_collecting(scope, &mut stack, &mut frames, index, &mut ids)
+                            .is_some()
                         {
                             reload!();
                             continue;
@@ -7112,8 +7135,10 @@ fn append_byte_plain(
         && crate::strings::append_byte(scope, receiver, code, may_allocate)
 }
 
-/// Whether `native` has a light form, [`native_light`], for a site passing
-/// `argc` positional arguments and nothing else.
+/// Whether a site passing `argc` positional arguments and nothing else to
+/// `native` is worth a [`Plan::Native`]: `native` has a light form in
+/// [`native_light`] for that many, or is [`Native::Call`], which has none and
+/// whose plan is for [`call_proc`].
 fn has_native_light(native: Native, argc: usize) -> bool {
     match native {
         Native::StringAppend(_) | Native::ArrayIndex | Native::ArrayPush => argc == 1,
@@ -7126,6 +7151,9 @@ fn has_native_light(native: Native, argc: usize) -> bool {
         Native::ArrayCall(op) => op.has_light(argc),
         Native::ModuleCaseEq | Native::IsA | Native::InstanceOf => argc == 1,
         Native::KeyHash => argc == 1,
+        // Answers nothing itself: what declines it pushes the `Proc`'s frame,
+        // in [`call_proc`].
+        Native::Call => true,
         _ => false,
     }
 }
@@ -7788,19 +7816,22 @@ fn nil_answers_nil_p(scope: &mut HandleScope<'_>, frame: &Call, name: SymbolId) 
 }
 
 /// `Insn::Yield` without a `Pending`, for the yield most are: positional
-/// arguments only, to a block — not a lambda — whose parameters are all
-/// required and plain, so that `bind` would write each argument to the slot
-/// of its position, pad the missing with `nil` and drop the extras. The
-/// arguments are already on the stack where the block's first locals go,
-/// so its frame is pushed around them, as [`send_simple`] pushes a method's;
-/// its locals reach the scope the block was written in through
-/// [`Call::env`].
+/// arguments only, to a block — not a lambda — whose parameters [`fit_of`]
+/// finds a fit for that collects nothing. With [`Fit::InPlace`] each argument
+/// is already on the stack where its parameter's local goes, the missing are
+/// padded with `nil` and the extras dropped. With [`Fit::Placed`],
+/// [`push_placed`] writes them there: optional and bracketed parameters, and
+/// one `Array` spread across the parameters. The block's frame is pushed
+/// around them, as [`send_simple`] pushes a method's; its locals reach the
+/// scope the block was written in through [`Call::env`].
 ///
 /// Answers the receiver of the frame it pushed — the block's `self` — or
-/// `None` when it pushed none. Then nothing has changed and `dispatch` takes
-/// the yield, which is where everything this skips — no block, a lambda's
-/// arity, an `Array` spread across the parameters, a native or
-/// `Symbol#to_proc` body — is decided.
+/// `None` when it pushed none. Then nothing a program can see has changed. A
+/// splat, whose `Array` allocates, is [`yield_collecting`]'s, and a symbol's
+/// `Proc` [`yield_symbol`]'s. `dispatch` takes the rest: no block, a lambda's
+/// arity, a native body, the parameters of [`Fit::General`], and one argument
+/// that [`spread_of`] does not settle, such as an object to ask for its
+/// `to_ary`.
 ///
 /// It never allocates, so it cannot collect, for the reason [`send_simple`]
 /// cannot: a block whose class is not remembered is declined for `dispatch`
@@ -7834,48 +7865,218 @@ fn yield_simple(
     // the parameter check and the body's run of caches, once per site and
     // body rather than per yield.
     let known = match scope.call_caches().plan(slot) {
-        Plan::Yielded(plan) if plan.body == body => Some((plan.fits, plan.iseq, plan.cache_base)),
+        Plan::Yielded(plan) if plan.body == body => Some((plan.fit, plan.iseq, plan.cache_base)),
         _ => None,
     };
-    let (fits, iseq, cache_base) = match known {
+    let (fit, iseq, cache_base) = match known {
         Some(known) => known,
         None => {
             let (cache_base, iseq) = scope.enter_body(body)?;
-            let params = &iseq.params;
-            let required = params.required.len();
-            let fits = iseq.locals.len() + iseq.max_stack <= MAX_DIRECT_SLOTS
-                && params.optional.is_empty()
-                && params.rest.is_none()
-                && params.post.is_empty()
-                && params.keywords.is_empty()
-                && params.kwrest.is_none()
-                && params.block.is_none()
-                && !params.trailing_comma
-                // One argument to a block with room for more is spread when
-                // it is an `Array`, which is `bind`'s to decide.
-                && !(argc == 1 && required > 1)
-                && params
-                    .required
-                    .iter()
-                    .enumerate()
-                    .all(|(position, &slot)| usize::from(slot) == position);
+            let fit = fit_of(&iseq, argc);
             let plan = Yielded {
                 body,
-                fits,
+                fit,
                 iseq,
                 cache_base,
             };
             scope
                 .call_caches_mut()
                 .set_plan(slot, Plan::Yielded(Arc::new(plan)));
-            (fits, iseq, cache_base)
+            (fit, iseq, cache_base)
         }
     };
-    if !fits {
-        return None;
+    match fit {
+        Fit::InPlace => {}
+        Fit::Placed(places) if !places.collects => {
+            return push_placed(
+                room, scope, stack, frames, block, iseq, cache_base, argc, places, false, ids,
+            );
+        }
+        _ => return None,
     }
-    let required = iseq.params.required.len();
     let at = stack.len().checked_sub(argc)?;
+    // The extras go, the missing are `nil`, and the rest are the first
+    // locals already.
+    stack.truncate(at + argc.min(iseq.params.required.len()));
+    let base = at + iseq.locals.len();
+    stack.values.resize(base, Value::NIL);
+    Some(push_block(
+        room,
+        scope,
+        frames,
+        block,
+        iseq,
+        cache_base,
+        (at, base),
+        false,
+        ids,
+    ))
+}
+
+/// How a block whose body is `iseq` binds `argc` positional arguments, and
+/// nothing else, on the operand stack.
+fn fit_of(iseq: &Iseq, argc: usize) -> Fit {
+    let params = &iseq.params;
+    if iseq.locals.len() + iseq.max_stack > MAX_DIRECT_SLOTS
+        || !params.post.is_empty()
+        || !params.keywords.is_empty()
+        || params.kwrest.is_some()
+        || params.block.is_some()
+    {
+        return Fit::General;
+    }
+    // Each parameter's slot is past the one before, or a move could write over
+    // an argument still to be moved.
+    let mut next = 0;
+    let mut moved = false;
+    for (position, slot) in place_slots(params).chain(params.rest).enumerate() {
+        let slot = usize::from(slot);
+        if slot < next {
+            return Fit::General;
+        }
+        next = slot + 1;
+        moved |= slot != position;
+    }
+    let spread = argc == 1 && spreads(params);
+    let collects = params.rest.is_some();
+    if spread || moved || collects || !params.optional.is_empty() {
+        Fit::Placed(Places {
+            spread,
+            moved,
+            collects,
+        })
+    } else {
+        Fit::InPlace
+    }
+}
+
+/// The slots of the parameters that take one argument each, from the left: the
+/// required ones, then the optional.
+fn place_slots(params: &ParamSpec) -> impl Iterator<Item = u16> + '_ {
+    let optional = params.optional.iter().map(|entry| entry.slot);
+    params.required.iter().copied().chain(optional)
+}
+
+/// What the one argument of a block with room for more spreads as: itself when
+/// it is an `Array`, and `Some(None)` for a value with no `to_ary` to ask, which
+/// goes to the first parameter. `None` for what the general path settles: an
+/// object that has to be asked, and one whose class is not remembered.
+#[inline(always)]
+fn spread_of(scope: &mut HandleScope<'_>, value: Value) -> Option<Option<Value>> {
+    if array_slice_of(scope, value).is_some() {
+        return Some(Some(value));
+    }
+    known_class_of(scope, value)?;
+    (!may_spread(scope, value)).then_some(None)
+}
+
+/// Push the frame of a call of `block` whose `argc` arguments, the top of the
+/// stack, go to their parameters as `places` says: what [`bind`] would have
+/// written, with the frame's locals on the stack. `None`, with nothing changed,
+/// for the one argument [`spread_of`] does not settle.
+///
+/// It allocates only when `places.collects`, and the stack must be rooted then.
+#[inline(never)]
+#[expect(clippy::too_many_arguments, reason = "what a yield has in hand")]
+fn push_placed(
+    room: Room,
+    scope: &mut HandleScope<'_>,
+    stack: &mut Stack,
+    frames: &mut Vec<Call>,
+    block: Value,
+    iseq: Entered,
+    cache_base: u32,
+    argc: usize,
+    places: Places,
+    lambda: bool,
+    ids: &mut u64,
+) -> Option<Value> {
+    let at = stack.len().checked_sub(argc)?;
+    let params = &iseq.params;
+    let required = params.required.len();
+    let single = required + params.optional.len();
+    let array = if places.spread {
+        spread_of(scope, stack[at])?
+    } else {
+        None
+    };
+    // `array_slice_of` has said it is an `Array`; asked that way again, it may
+    // not, for a collection forgets the remembered classes.
+    fn given<'s>(
+        scope: &'s HandleScope<'_>,
+        stack: &'s [Value],
+        array: Option<Value>,
+    ) -> &'s [Value] {
+        match array {
+            Some(array) => array_elements_of(scope, array).expect("read as an Array"),
+            None => stack,
+        }
+    }
+    let rest = places.collects.then(|| {
+        let left = given(scope, &stack[at..], array).get(single..);
+        let left = left.unwrap_or(&[]).to_vec();
+        new_array(scope, &left)
+    });
+    let taken = given(scope, &stack[at..], array).len().min(single);
+    match array {
+        // Element by element: a call of `extend_from_slice` for two values
+        // costs more than the copy.
+        Some(array) => {
+            stack.truncate(at);
+            for &value in &given(scope, &[], Some(array))[..taken] {
+                stack.values.push(value);
+            }
+        }
+        None => stack.truncate(at + taken),
+    }
+    let base = at + iseq.locals.len();
+    stack.values.resize(base, Value::NIL);
+    let locals = &mut stack.values[at..];
+    if places.moved {
+        // From the last, whose slot no other argument is still waiting in.
+        for position in (0..taken).rev() {
+            let slot = if position < required {
+                params.required[position]
+            } else {
+                params.optional[position - required].slot
+            };
+            let value = std::mem::replace(&mut locals[position], Value::NIL);
+            locals[usize::from(slot)] = value;
+        }
+    }
+    // Not supplied: the body's guarded default fills it in.
+    for entry in params.optional.iter().skip(taken.saturating_sub(required)) {
+        locals[usize::from(entry.slot)] = Value::UNDEF;
+    }
+    if let (Some(slot), Some(rest)) = (params.rest, rest) {
+        locals[usize::from(slot)] = rest;
+    }
+    stack.unsettle(at);
+    let window = (at, base);
+    Some(push_block(
+        room, scope, frames, block, iseq, cache_base, window, lambda, ids,
+    ))
+}
+
+/// Push the frame of a call of `block`, whose body is `iseq` and whose locals
+/// are bound already, from `floor` up to `base` on the operand stack. Answers
+/// its receiver, the block's `self`. Cannot collect.
+///
+/// A `lambda` is its own `return` and `break` target, as in
+/// [`push_proc_frame_as`].
+#[inline(always)]
+#[expect(clippy::too_many_arguments, reason = "what a yield has in hand")]
+fn push_block(
+    room: Room,
+    scope: &mut HandleScope<'_>,
+    frames: &mut Vec<Call>,
+    block: Value,
+    iseq: Entered,
+    cache_base: u32,
+    (floor, base): (usize, usize),
+    lambda: bool,
+    ids: &mut u64,
+) -> Value {
     let read = |scope: &HandleScope<'_>, slot: usize| {
         scope
             .slot_of(block, slot)
@@ -7899,11 +8100,6 @@ fn yield_simple(
     };
     *ids += 1;
     let id = *ids;
-    // The extras go, the missing are `nil`, and the rest are the first
-    // locals already.
-    stack.truncate(at + argc.min(required));
-    let base = at + iseq.locals.len();
-    stack.values.resize(base, Value::NIL);
     let errinfo_on_entry = scope.errinfo();
     push_call(
         room,
@@ -7913,7 +8109,7 @@ fn yield_simple(
             cache_base,
             env: outer,
             locals_on_stack: true,
-            floor: at,
+            floor,
             receiver,
             cref,
             block: captured,
@@ -7925,8 +8121,8 @@ fn yield_simple(
             booleanizes_value: false,
             scope_default,
             id,
-            home,
-            breaks,
+            home: if lambda { id } else { home },
+            breaks: if lambda { id } else { breaks },
             errinfo_on_entry,
             owner,
             defined_as,
@@ -7935,7 +8131,119 @@ fn yield_simple(
             rare: None,
         },
     );
-    Some(receiver)
+    receiver
+}
+
+/// `Insn::Yield` to a block whose splat collects arguments, `{ |*a| }`, once
+/// [`yield_simple`] has declined it for the `Array` that makes: the stack must
+/// be rooted. Answers what `yield_simple` does.
+#[inline(never)]
+fn yield_collecting(
+    scope: &mut HandleScope<'_>,
+    stack: &mut Stack,
+    frames: &mut Vec<Call>,
+    index: u32,
+    ids: &mut u64,
+) -> Option<Value> {
+    let frame = frames.last()?;
+    // `yield_simple` made the plan, so the site passes positional arguments
+    // alone.
+    let Plan::Yielded(plan) = scope.call_caches().plan(frame.cache_base + index) else {
+        return None;
+    };
+    let Fit::Placed(places @ Places { collects: true, .. }) = plan.fit else {
+        return None;
+    };
+    let (body, iseq, cache_base) = (plan.body, plan.iseq, plan.cache_base);
+    let argc = usize::from(frame.iseq.call_sites[index as usize].argc);
+    let block = frame.block;
+    if proc_body_of(scope, block) != Some(body) || scope.slot_of(block, PROC_LAMBDA).is_truthy() {
+        return None;
+    }
+    let room = room_for_frame(frames)?;
+    push_placed(
+        room, scope, stack, frames, block, iseq, cache_base, argc, places, false, ids,
+    )
+}
+
+/// `Proc#call`, by any of its names, from a site whose plan is that primitive's
+/// and passes positional arguments alone: the `Proc`'s frame, pushed as a
+/// `yield` to it pushes one. Answers its receiver, or `None`, with nothing
+/// changed, for what `dispatch` takes: an arity a lambda refuses, parameters
+/// [`fit_of`] leaves to the binder, and a symbol's `Proc`.
+///
+/// The stack must be rooted, for a splat's `Array`.
+#[inline(never)]
+fn call_proc(
+    scope: &mut HandleScope<'_>,
+    stack: &mut Stack,
+    frames: &mut Vec<Call>,
+    index: u32,
+    ids: &mut u64,
+) -> Option<Value> {
+    let frame = frames.last()?;
+    let Plan::Native(plan) = *scope.call_caches().plan(frame.cache_base + index) else {
+        return None;
+    };
+    if !matches!(plan.native, Native::Call) {
+        return None;
+    }
+    let argc = usize::from(plan.argc);
+    let at = stack.len().checked_sub(argc + 1)?;
+    let block = stack[at];
+    let site = &frame.iseq.call_sites[index as usize];
+    if scope.class_object_of(block) != Some(plan.class_object)
+        || scope.classes().serial(plan.class) != plan.serial
+        || scope.has_pending_warning()
+        || scope.classes().has_redefined()
+        || refined_send(scope, frame, site, plan.class)
+    {
+        return None;
+    }
+    let body = proc_body_of(scope, block)?;
+    let (cache_base, iseq) = scope.enter_body(body)?;
+    let fit = if Some(body) == scope.classes().symbol_proc_body() {
+        Fit::General
+    } else {
+        fit_of(&iseq, argc)
+    };
+    let mut places = match fit {
+        // ponytail: one such `Proc` sends the site the general way for as long
+        // as its entry lasts, which saves asking each time. Keep the bodies a
+        // site has called, if one that calls many kinds matters.
+        Fit::General => {
+            let slot = frame.cache_base + index;
+            scope.call_caches_mut().set_plan(slot, Plan::General);
+            return None;
+        }
+        Fit::InPlace => Places {
+            spread: false,
+            moved: false,
+            collects: false,
+        },
+        Fit::Placed(places) => places,
+    };
+    let lambda = scope.slot_of(block, PROC_LAMBDA).is_truthy();
+    if lambda {
+        places.spread = false;
+        let most = iseq.params.max_positional();
+        if argc < iseq.params.min_positional() || most.is_some_and(|most| argc > most) {
+            return None;
+        }
+    }
+    if places.spread {
+        spread_of(scope, stack[at + 1])?;
+    }
+    let room = room_for_frame(frames)?;
+    // Off the stack from here on, and what it holds is the frame's: the handle
+    // keeps both until the loop roots the frame.
+    scope.root(block);
+    // The arguments move down over it, as a method's do over its receiver.
+    stack.values[at..].rotate_left(1);
+    stack.truncate(at + argc);
+    push_placed(
+        room, scope, stack, frames, block, iseq, cache_base, argc, places, lambda, ids,
+    )
 }
 
 /// A `Proc` that sends a symbol to its first argument, `&:name` or what
@@ -24248,7 +24556,7 @@ fn may_run_call(scope: &HandleScope<'_>, frame: &Call, insn: Insn) -> bool {
         Insn::Send(index) | Insn::Yield(index) => {
             match scope.call_caches().plan(frame.cache_base + index) {
                 Plan::General => false,
-                Plan::Yielded(plan) => plan.fits,
+                Plan::Yielded(plan) => plan.fit != Fit::General,
                 Plan::Unknown | Plan::Direct(_) | Plan::Native(_) => true,
             }
         }
@@ -24262,7 +24570,8 @@ fn may_run_call(scope: &HandleScope<'_>, frame: &Call, insn: Insn) -> bool {
 /// [`yield_simple`] take, at the returns from the frames this pushed, at
 /// Array literals, which [`calls_new_array`] makes, and at the cuts of
 /// multiple assignments, where [`expand_array`] makes a named splat's Array,
-/// each allocation once what is fresh on the stack is rooted:
+/// and at the calls [`calls_declined`] takes, one of which makes a block
+/// splat's, each allocation once what is fresh on the stack is rooted:
 /// the frame is pushed and popped here, and the stretch goes on in the
 /// callee, then in the caller again, without the trip through [`run`]'s
 /// loop each call and each return made. [`run`] enters it at a `Send`, a
@@ -24330,7 +24639,7 @@ fn run_calls(
             calls_loop::<false>(scope, stack, frames, &mut state, calls.ids)
         };
         if !switched
-            && !(state.declined && calls_symbol(scope, stack, frames, &mut state, calls.ids))
+            && !(state.declined && calls_declined(scope, stack, frames, &mut state, calls.ids))
         {
             break;
         }
@@ -24343,14 +24652,15 @@ fn run_calls(
     }
 }
 
-/// The `yield` [`calls_loop`] has just declined, when it is to a symbol's
-/// `Proc` and [`yield_symbol`] makes its call: the loop then goes on after it,
-/// or in the frame it pushed. Answers whether it did.
+/// The call [`calls_loop`] has just declined, when it is a `yield` to a
+/// symbol's `Proc` whose call [`yield_symbol`] makes, or to a block with a splat
+/// ([`yield_collecting`]), or a `Proc#call` ([`call_proc`]): the loop then goes
+/// on after it, or in the frame it pushed. Answers whether the loop does.
 ///
 /// Here rather than in the loop, whose code every `map { |x| x.succ }` runs and
 /// an arm for it would change: a few instructions at each yield (#131).
 #[inline(never)]
-fn calls_symbol(
+fn calls_declined(
     scope: &mut HandleScope<'_>,
     stack: &mut Stack,
     frames: &mut Vec<Call>,
@@ -24358,36 +24668,84 @@ fn calls_symbol(
     ids: &mut u64,
 ) -> bool {
     let top = frames.len() - 1;
-    let Insn::Yield(index) = frames[top].iseq.insns[state.at] else {
+    // An allocation roots what is fresh on the stack first, as `run` does.
+    let roots = scope.rooted() + stack.len() <= state.root_limit;
+    let slot = |index: u32| frames[top].cache_base + index;
+    let pushed = match frames[top].iseq.insns[state.at] {
+        Insn::Yield(index) => match scope.call_caches().plan(slot(index)) {
+            Plan::Yielded(plan)
+                if matches!(plan.fit, Fit::Placed(Places { collects: true, .. })) =>
+            {
+                if !roots {
+                    return false;
+                }
+                root_fresh(scope, stack);
+                yield_collecting(scope, stack, frames, index, ids)
+            }
+            _ => match yield_symbol(scope, stack, frames, index, ids, false) {
+                Yielding::No => None,
+                Yielding::Answered => {
+                    state.at += 1;
+                    state.ran += 1;
+                    state.declined = false;
+                    state.stretch_first = true;
+                    return true;
+                }
+                Yielding::Pushed(receiver) => Some(receiver),
+            },
+        },
+        Insn::Send(index)
+            if roots
+                && matches!(
+                    scope.call_caches().plan(slot(index)),
+                    Plan::Native(NativePlan {
+                        native: Native::Call,
+                        ..
+                    })
+                ) =>
+        {
+            root_fresh(scope, stack);
+            call_proc(scope, stack, frames, index, ids)
+        }
+        _ => None,
+    };
+    let Some(receiver) = pushed else {
         return false;
     };
-    match yield_symbol(scope, stack, frames, index, ids, false) {
-        Yielding::No => return false,
-        Yielding::Answered => state.at += 1,
-        // What `calls_loop` does for a frame it pushed.
-        Yielding::Pushed(receiver) => {
-            if !receiver.is_immediate() && receiver != frames[top].receiver {
-                scope.root(receiver);
-            }
-            frames[top].pc = state.at + 1;
-            state.at = 0;
-            if state.jit
-                && let Some((pc, done)) = jit_enter(
-                    scope,
-                    stack,
-                    &frames[top + 1],
-                    state.room.saturating_sub(state.ran + 1),
-                )
-            {
-                state.at = pc;
-                state.ran += done;
-            }
-        }
+    // What `calls_loop` does for a frame it pushed.
+    if !receiver.is_immediate() && receiver != frames[top].receiver {
+        scope.root(receiver);
     }
+    frames[top].pc = state.at + 1;
+    state.at = 0;
     state.ran += 1;
     state.declined = false;
     state.stretch_first = true;
+    // `run` runs them, at its next call or return.
+    if scope.has_pending_finalizers() {
+        return false;
+    }
+    if state.jit
+        && let Some((pc, done)) = jit_enter(
+            scope,
+            stack,
+            &frames[top + 1],
+            state.room.saturating_sub(state.ran),
+        )
+    {
+        state.at = pc;
+        state.ran += done;
+    }
     true
+}
+
+/// Root what is fresh on the stack, as [`run`] does at the top of its loop.
+fn root_fresh(scope: &mut HandleScope<'_>, stack: &mut Stack) {
+    for &value in stack.fresh() {
+        if !value.is_immediate() {
+            scope.root(value);
+        }
+    }
 }
 
 /// What [`run_calls`]'s loops share: where the running frame is, what has
@@ -36274,6 +36632,150 @@ mod tests {
         let value = eval_in(&mut scope, &mut frame, &caller).expect("should run");
         scope.set_gc_stress(false);
         assert_eq!(inspect(&mut scope, value), r#"[["cd"], "ab"]"#);
+    }
+
+    /// Blocks given one `Array` that nothing but the operand stack holds, by a
+    /// `yield` and by `Proc#call` (#131): its elements go to the block's locals
+    /// where they stand, moved apart for a bracketed parameter, and a splat's
+    /// `Array` is made while they wait. Every allocation collects. Built by hand
+    /// for miri.
+    #[test]
+    fn a_block_spreads_an_array_on_the_stack_under_miri() {
+        let send =
+            |name: u32, argc: u16, block: crate::bytecode::BlockRef| crate::bytecode::CallSite {
+                name,
+                argc,
+                splats: Vec::new(),
+                keywords: Vec::new(),
+                block,
+                implicit_self: true,
+                variable_call: false,
+                kwsplat: false,
+            };
+        // def yields = yield(["ab", "cd", "ef"])
+        let literals = || {
+            [&b"ab"[..], b"cd", b"ef"]
+                .map(|text| Literal::Str(Box::from(text), crate::strings::UTF_8))
+                .to_vec()
+        };
+        let yields = Arc::new(Iseq {
+            name: "yields".into(),
+            insns: vec![
+                Insn::PushLit(0),
+                Insn::PushLit(1),
+                Insn::PushLit(2),
+                Insn::NewArray(3),
+                Insn::Yield(0),
+                Insn::Leave,
+            ],
+            literals: literals(),
+            symbols: vec!["yield".into()],
+            call_sites: vec![send(0, 1, crate::bytecode::BlockRef::None)],
+            max_stack: 3,
+            scope_barrier: true,
+            uses_block: true,
+            ..Iseq::default()
+        });
+        // def calls(&b) = b.call(["ab", "cd", "ef"])
+        let calls = Arc::new(Iseq {
+            name: "calls".into(),
+            insns: vec![
+                Insn::GetLocal(0, 0),
+                Insn::PushLit(0),
+                Insn::PushLit(1),
+                Insn::PushLit(2),
+                Insn::NewArray(3),
+                Insn::Send(0),
+                Insn::Leave,
+            ],
+            literals: literals(),
+            symbols: vec!["call".into()],
+            locals: vec!["b".into()],
+            call_sites: vec![send(0, 1, crate::bytecode::BlockRef::None)],
+            max_stack: 4,
+            scope_barrier: true,
+            uses_block: true,
+            params: ParamSpec {
+                block: Some(0),
+                ..ParamSpec::default()
+            },
+            ..Iseq::default()
+        });
+        // Each answers its first two parameters, the last first, in an `Array`.
+        let block = |locals: usize, second: u16, params: ParamSpec| {
+            Arc::new(Iseq {
+                name: "block".into(),
+                insns: vec![
+                    Insn::GetLocal(second, 0),
+                    Insn::GetLocal(0, 0),
+                    Insn::NewArray(2),
+                    Insn::Leave,
+                ],
+                locals: (0..locals).map(|at| format!("l{at}").into()).collect(),
+                max_stack: 2,
+                params,
+                block_level: 1,
+                ..Iseq::default()
+            })
+        };
+        let plain = |required: &[u16]| ParamSpec {
+            required: required.to_vec(),
+            ..ParamSpec::default()
+        };
+        let splat = |slot: u16| ParamSpec {
+            rest: Some(slot),
+            ..plain(&[0])
+        };
+        let blocks = vec![
+            // { |a, b| [b, a] }
+            block(2, 1, plain(&[0, 1])),
+            // { |(a, x), b| [b, a] }, less what takes the first apart
+            block(3, 2, plain(&[0, 2])),
+            // { |a, *b| [b, a] }, and with a local between
+            block(2, 1, splat(1)),
+            block(3, 2, splat(2)),
+        ];
+        let expected = [
+            r#"["cd", "ab"]"#,
+            r#"["cd", "ab"]"#,
+            r#"[["cd", "ef"], "ab"]"#,
+            r#"[["cd", "ef"], "ab"]"#,
+        ];
+        let mut heap = Heap::new();
+        let mut frame = Frame::new(0);
+        let mut scope = heap.scope();
+        scope.bootstrap();
+        for iseq in [&yields, &calls] {
+            let name = crate::shared::symbols::intern(&iseq.name);
+            let body = scope
+                .definitions_mut()
+                .intern_iseq(iseq, Arc::as_ptr(iseq) as usize);
+            scope
+                .classes_mut()
+                .define_method(Builtin::Object.id(), name, body);
+        }
+        for (name, stressed) in [("yields", &[0, 1, 2, 3][..]), ("calls", &[0, 3])] {
+            for &at in stressed {
+                // yields { ... }
+                let caller = Iseq {
+                    name: "<test>".into(),
+                    insns: vec![Insn::PushSelf, Insn::Send(0), Insn::Leave],
+                    symbols: vec![name.into()],
+                    children: crate::bytecode::Bodies(blocks.clone()),
+                    call_sites: vec![send(0, 0, crate::bytecode::BlockRef::Literal(at as u32))],
+                    max_stack: 2,
+                    ..Iseq::default()
+                };
+                // The site in it takes its plan first: only the last run has
+                // every allocation collect, for each marks the whole heap.
+                for stress in [false, false, true] {
+                    scope.set_gc_stress(stress);
+                    let value = eval_in(&mut scope, &mut frame, &caller).expect("should run");
+                    scope.set_gc_stress(false);
+                    assert_eq!(inspect(&mut scope, value), expected[at], "{name} {at}");
+                }
+            }
+        }
     }
 
     /// `String#<<` in a loop (#749): the first call fills the site's cache

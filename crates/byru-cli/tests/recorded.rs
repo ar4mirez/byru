@@ -51,6 +51,28 @@ fn prints_what_ruby_does_with(name: &str, environment: &[(&str, &str)]) {
     );
 }
 
+/// A block that takes one Array apart over its parameters: what each parameter
+/// list binds, by every way into a block, and what a program can see of it.
+#[test]
+fn a_block_takes_one_array_apart_over_its_parameters() {
+    prints_what_ruby_does("block_spread");
+    prints_what_ruby_does_compiled("block_spread");
+}
+
+/// The same while every allocation collects.
+#[test]
+fn a_block_holds_what_it_took_from_an_array() {
+    prints_what_ruby_does("block_spread_gc");
+    prints_what_ruby_does_compiled("block_spread_gc");
+}
+
+/// The same while another thread changes the Array, and in Ractors and fibers.
+#[test]
+fn a_block_takes_an_array_apart_beside_other_threads() {
+    prints_what_ruby_does("block_spread_threads");
+    prints_what_ruby_does_compiled("block_spread_threads");
+}
+
 /// `&:name` and `Symbol#to_proc`: what they call through every way into a
 /// block, and what a program can see of the `Proc`.
 #[test]
