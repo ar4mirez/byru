@@ -81,7 +81,7 @@ fn runs_short() -> bool {
     stacker::remaining_stack().is_none_or(|left| left < SPARE)
 }
 
-/// Run `walk` with at least `bytes` of native stack.
+/// Run `walk` with at least `bytes` of native stack, or what there is to have.
 ///
 /// The pages come from the system as they are touched, so asking for more
 /// than is used costs address space alone.
@@ -90,8 +90,37 @@ pub fn with<R>(bytes: usize, walk: impl FnOnce() -> R) -> R {
     if bytes <= UNASKED {
         walk()
     } else {
-        stacker::maybe_grow(bytes, bytes, walk)
+        reserve(bytes, walk)
     }
+}
+
+/// The most that is asked for without finding out whether it is there: past
+/// what any ordinary source or pattern takes.
+const ORDINARY: usize = 32 << 20;
+
+/// [`with`], for a caller that decides itself what is worth asking for.
+///
+/// How much is asked for is an estimate, and often far too high, so a system
+/// that will not give that much gives half of it, or half of that: where
+/// `stacker` would panic.
+pub fn reserve<R>(bytes: usize, walk: impl FnOnce() -> R) -> R {
+    let here = stacker::remaining_stack().is_some_and(|left| left >= bytes);
+    let bytes = if here { bytes } else { available(bytes) };
+    stacker::maybe_grow(bytes, bytes, walk)
+}
+
+/// `bytes`, or as much of it as leaves the walk that much memory again.
+fn available(mut bytes: usize) -> usize {
+    while bytes > ORDINARY {
+        let mut probe = Vec::<u8>::new();
+        let had = probe.try_reserve_exact(bytes.saturating_mul(2)).is_ok();
+        std::hint::black_box(&probe);
+        if had {
+            break;
+        }
+        bytes /= 2;
+    }
+    bytes
 }
 
 #[cfg(test)]
@@ -114,6 +143,13 @@ mod tests {
             .stack_size(4 << 20)
             .spawn(move || walk(0, to));
         assert_eq!(thread.unwrap().join().unwrap(), to);
+    }
+
+    /// No system has this much, and the walk does not need it.
+    #[test]
+    #[cfg_attr(miri, ignore = "allocates for real what it can")]
+    fn a_stack_that_cannot_be_had_is_a_smaller_one() {
+        assert_eq!(with(usize::MAX / 4, || 42), 42);
     }
 
     #[test]

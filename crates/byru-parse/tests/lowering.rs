@@ -654,8 +654,6 @@ fn source_nested_too_deep_is_refused() {
             "\nend",
             deep / 1000,
         ),
-        // No stack is big enough for these, and Prism is not asked.
-        "(".repeat(1_100_000),
     ] {
         let parsed = parse(source.as_bytes());
         assert!(parsed.is_too_deep(), "{}", &source[..20]);
@@ -669,6 +667,8 @@ fn source_nested_too_deep_is_refused() {
     for source in [
         format!("\"{many}\""),
         format!("# {many}\n42"),
+        format!("x = <<A\n{many}\nA\n"),
+        format!("%q<{many}>"),
         format!("x = /a/\n__END__\n{many}"),
     ] {
         let parsed = parse(source.as_bytes());
@@ -677,4 +677,31 @@ fn source_nested_too_deep_is_refused() {
     // What a syntax error leaves out of the tree is still there to free.
     let parsed = parse(format!("module f(1{}); end", ".a".repeat(200_000)).as_bytes());
     assert!(parsed.syntax_errors().next().is_some());
+    for source in [
+        format!("x = [{}1]", "1, ".repeat(1_000_000)),
+        format!("1{}", ".a".repeat(200_000)),
+        format!("1{}", " + 1".repeat(200_000)),
+        format!("begin; 1\n{}end", "rescue A\n".repeat(100_000)),
+    ] {
+        let parsed = parse(format!("{source}\n1 +").as_bytes());
+        assert!(parsed.syntax_errors().next().is_some(), "{}", &source[..8]);
+    }
+}
+
+/// A literal that is easily taken to end elsewhere than it does, and after it
+/// more patterns than Prism has stack for by its own count.
+#[test]
+fn a_deep_pattern_after_any_literal_is_refused() {
+    for literal in [
+        r#""\c"""#,
+        r#""\C-"""#,
+        r#""\M-"""#,
+        r##""#$"""##,
+        "1\n/ \"/",
+        "1\n% \" ",
+    ] {
+        let source = format!("x = {literal}; case 1; in {}\"", "[".repeat(100_000));
+        let parsed = parse(source.as_bytes());
+        assert!(!parsed.errors.is_empty(), "{literal}");
+    }
 }

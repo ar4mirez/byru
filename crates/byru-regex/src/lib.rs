@@ -268,7 +268,7 @@ fn on_stack<R>(bytes: usize, work: impl FnOnce() -> R) -> R {
     if bytes <= 256 << 10 {
         work()
     } else {
-        stacker::maybe_grow(bytes, bytes, work)
+        byru_ast::stack::reserve(bytes, work)
     }
 }
 
@@ -1546,6 +1546,14 @@ mod tests {
             .expect("starts")
             .join()
             .expect("neither overflows nor fails");
+    }
+
+    /// Quantifiers side by side do not nest, however many there are.
+    #[test]
+    #[cfg_attr(miri, ignore = "minutes of reading characters")]
+    fn a_flat_pattern_compiles_at_any_length() {
+        let flat = "a?".repeat(70_000);
+        assert_eq!(check(&flat, Flags::default(), Encoding::Utf8), Ok(vec![]));
     }
 
     /// Repeats that would take too long to write out are loops that count, and
