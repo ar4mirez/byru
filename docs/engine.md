@@ -558,7 +558,9 @@ ordinary pattern from needing many:
   Onigmo's match cache, and it turns `/^(a|a)*$/` from exponential to linear. A
   pattern with a back-reference, a condition, an absent operator or a
   subexpression call is not remembered, since what follows such a place depends
-  on more than the position. Neither is one whose bits would take over 32 MiB,
+  on more than the position. Nor is one that would take more than 100,000
+  instructions with its repeats written out (`MAX_PROGRAM`), whose repeats are
+  loops that count instead. Neither is one whose bits would take over 32 MiB,
   which is the most a match allocates for it. A match that never backtracks
   much allocates none of it. A loop that captures and stops on an empty
   iteration may leave different captures when a place is skipped, so places in

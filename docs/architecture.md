@@ -34,7 +34,7 @@ A Cargo workspace. More than one crate because the engine and the tooling have d
 
 | crate | contents | depends on |
 |---|---|---|
-| `byru-ast` | AST types, spans, and the Prism coverage table. No parser. | nothing |
+| `byru-ast` | AST types, spans, the Prism coverage table, and the native stack that walks of a deep tree take (`stack`). No parser. | no other crate here |
 | `byru-parse` | `ruby-prism` in, `byru_ast` out. The only place Prism is imported. It also builds the prism gem's own C library, for `require "prism"` alone (engine.md, "Built-in gems"). The lowering matches Prism's node enum exhaustively, so a new upstream node kind is a build failure here rather than a run-time surprise. | ast |
 | `byru-vm` | `Value`, `Heap`, GC, shapes, symbols, bytecode, compiler, interpreter, frames, exceptions, fibers, Ractors, the host side of the extension ABI | ast, ext |
 | `byru-core` | `core/*.rb` and the loader that compiles and evaluates it into a heap. Depends on `byru-parse` so `byru-vm` does not have to; a `build.rs` producing a serialised bytecode image replaces the runtime compile when boot cost justifies it | vm, parse |
