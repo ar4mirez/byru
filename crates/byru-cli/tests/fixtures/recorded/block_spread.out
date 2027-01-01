@@ -1,0 +1,1822 @@
+== |a| 1 [[:opt, :a]]
+[]: []
+[nil]: [nil]
+[1]: [1]
+[1, 2]: [1, 2]
+[1, 2, 3]: [1, 2, 3]
+five: [1, 2, 3, 4, 5]
+nested: [1, [2, 3]]
+nested first: [[1, 2], 3]
+one nested: [[1, 2]]
+hash last: [1, {a: 1}]
+hash alone: [{a: 1}]
+frozen: [1, 2]
+shared: [2, 3, 4, 5, 6, 7]
+shifted: [3, 4, 5, 6]
+unshifted: [1, 2, 3, 4]
+subclass: [1, 2]
+odd: [1, 2, 3]
+singleton: [1, 2, 3]
+nil: nil
+false: false
+5: 5
+string: "ab"
+hash: {a: 1}
+range: 1..2
+symbol: :s
+false inside: [false, nil, 3]
+none: nil
+none call: nil
+two: [1, 2]
+two call: [1, 2]
+three: 1
+three call: 1
+four call: 1
+keywords: [1, 2]
+== |a,| 1 [[:opt, :a]]
+[]: nil
+[nil]: nil
+[1]: 1
+[1, 2]: 1
+[1, 2, 3]: 1
+five: 1
+nested: 1
+nested first: [1, 2]
+one nested: [1, 2]
+hash last: 1
+hash alone: {a: 1}
+frozen: 1
+shared: 2
+shifted: 3
+unshifted: 1
+subclass: 1
+odd: 1
+singleton: 1
+nil: nil
+false: false
+5: 5
+string: "ab"
+hash: {a: 1}
+range: 1..2
+symbol: :s
+false inside: false
+none: nil
+none call: nil
+two: [1, 2]
+two call: [1, 2]
+three: 1
+three call: 1
+four call: 1
+keywords: [1, 2]
+== |a, b| 2 [[:opt, :a], [:opt, :b]]
+[]: [nil, nil]
+[nil]: [nil, nil]
+[1]: [1, nil]
+[1, 2]: [1, 2]
+[1, 2, 3]: [1, 2]
+five: [1, 2]
+nested: [1, [2, 3]]
+nested first: [[1, 2], 3]
+one nested: [[1, 2], nil]
+hash last: [1, {a: 1}]
+hash alone: [{a: 1}, nil]
+frozen: [1, 2]
+shared: [2, 3]
+shifted: [3, 4]
+unshifted: [1, 2]
+subclass: [1, 2]
+odd: [1, 2]
+singleton: [1, 2]
+nil: [nil, nil]
+false: [false, nil]
+5: [5, nil]
+string: ["ab", nil]
+hash: [{a: 1}, nil]
+range: [1..2, nil]
+symbol: [:s, nil]
+false inside: [false, nil]
+none: [nil, nil]
+none call: [nil, nil]
+two: [[1, 2], 3]
+two call: [[1, 2], 3]
+three: [1, [2, 3]]
+three call: [1, [2, 3]]
+four call: [1, [2, 3]]
+keywords: [[1, 2], {k: 1}]
+== |a, b, c| 3 [[:opt, :a], [:opt, :b], [:opt, :c]]
+[]: [nil, nil, nil]
+[nil]: [nil, nil, nil]
+[1]: [1, nil, nil]
+[1, 2]: [1, 2, nil]
+[1, 2, 3]: [1, 2, 3]
+five: [1, 2, 3]
+nested: [1, [2, 3], nil]
+nested first: [[1, 2], 3, nil]
+one nested: [[1, 2], nil, nil]
+hash last: [1, {a: 1}, nil]
+hash alone: [{a: 1}, nil, nil]
+frozen: [1, 2, nil]
+shared: [2, 3, 4]
+shifted: [3, 4, 5]
+unshifted: [1, 2, 3]
+subclass: [1, 2, nil]
+odd: [1, 2, 3]
+singleton: [1, 2, 3]
+nil: [nil, nil, nil]
+false: [false, nil, nil]
+5: [5, nil, nil]
+string: ["ab", nil, nil]
+hash: [{a: 1}, nil, nil]
+range: [1..2, nil, nil]
+symbol: [:s, nil, nil]
+false inside: [false, nil, 3]
+none: [nil, nil, nil]
+none call: [nil, nil, nil]
+two: [[1, 2], 3, nil]
+two call: [[1, 2], 3, nil]
+three: [1, [2, 3], 4]
+three call: [1, [2, 3], 4]
+four call: [1, [2, 3], 4]
+keywords: [[1, 2], {k: 1}, nil]
+== |a, b,| 2 [[:opt, :a], [:opt, :b]]
+[]: [nil, nil]
+[nil]: [nil, nil]
+[1]: [1, nil]
+[1, 2]: [1, 2]
+[1, 2, 3]: [1, 2]
+five: [1, 2]
+nested: [1, [2, 3]]
+nested first: [[1, 2], 3]
+one nested: [[1, 2], nil]
+hash last: [1, {a: 1}]
+hash alone: [{a: 1}, nil]
+frozen: [1, 2]
+shared: [2, 3]
+shifted: [3, 4]
+unshifted: [1, 2]
+subclass: [1, 2]
+odd: [1, 2]
+singleton: [1, 2]
+nil: [nil, nil]
+false: [false, nil]
+5: [5, nil]
+string: ["ab", nil]
+hash: [{a: 1}, nil]
+range: [1..2, nil]
+symbol: [:s, nil]
+false inside: [false, nil]
+none: [nil, nil]
+none call: [nil, nil]
+two: [[1, 2], 3]
+two call: [[1, 2], 3]
+three: [1, [2, 3]]
+three call: [1, [2, 3]]
+four call: [1, [2, 3]]
+keywords: [[1, 2], {k: 1}]
+== |a, b; c| 2 [[:opt, :a], [:opt, :b]]
+[]: [nil, nil, nil]
+[nil]: [nil, nil, nil]
+[1]: [1, nil, nil]
+[1, 2]: [1, 2, nil]
+[1, 2, 3]: [1, 2, nil]
+five: [1, 2, nil]
+nested: [1, [2, 3], nil]
+nested first: [[1, 2], 3, nil]
+one nested: [[1, 2], nil, nil]
+hash last: [1, {a: 1}, nil]
+hash alone: [{a: 1}, nil, nil]
+frozen: [1, 2, nil]
+shared: [2, 3, nil]
+shifted: [3, 4, nil]
+unshifted: [1, 2, nil]
+subclass: [1, 2, nil]
+odd: [1, 2, nil]
+singleton: [1, 2, nil]
+nil: [nil, nil, nil]
+false: [false, nil, nil]
+5: [5, nil, nil]
+string: ["ab", nil, nil]
+hash: [{a: 1}, nil, nil]
+range: [1..2, nil, nil]
+symbol: [:s, nil, nil]
+false inside: [false, nil, nil]
+none: [nil, nil, nil]
+none call: [nil, nil, nil]
+two: [[1, 2], 3, nil]
+two call: [[1, 2], 3, nil]
+three: [1, [2, 3], nil]
+three call: [1, [2, 3], nil]
+four call: [1, [2, 3], nil]
+keywords: [[1, 2], {k: 1}, nil]
+== |a, (b, c)| 2 [[:opt, :a], [:opt]]
+[]: [nil, nil, nil]
+[nil]: [nil, nil, nil]
+[1]: [1, nil, nil]
+[1, 2]: [1, 2, nil]
+[1, 2, 3]: [1, 2, nil]
+five: [1, 2, nil]
+nested: [1, 2, 3]
+nested first: [[1, 2], 3, nil]
+one nested: [[1, 2], nil, nil]
+hash last: [1, {a: 1}, nil]
+hash alone: [{a: 1}, nil, nil]
+frozen: [1, 2, nil]
+shared: [2, 3, nil]
+shifted: [3, 4, nil]
+unshifted: [1, 2, nil]
+subclass: [1, 2, nil]
+odd: [1, 2, nil]
+singleton: [1, 2, nil]
+nil: [nil, nil, nil]
+false: [false, nil, nil]
+5: [5, nil, nil]
+string: ["ab", nil, nil]
+hash: [{a: 1}, nil, nil]
+range: [1..2, nil, nil]
+symbol: [:s, nil, nil]
+false inside: [false, nil, nil]
+none: [nil, nil, nil]
+none call: [nil, nil, nil]
+two: [[1, 2], 3, nil]
+two call: [[1, 2], 3, nil]
+three: [1, 2, 3]
+three call: [1, 2, 3]
+four call: [1, 2, 3]
+keywords: [[1, 2], {k: 1}, nil]
+== |(a, b), c| 2 [[:opt], [:opt, :c]]
+[]: [nil, nil, nil]
+[nil]: [nil, nil, nil]
+[1]: [1, nil, nil]
+[1, 2]: [1, nil, 2]
+[1, 2, 3]: [1, nil, 2]
+five: [1, nil, 2]
+nested: [1, nil, [2, 3]]
+nested first: [1, 2, 3]
+one nested: [1, 2, nil]
+hash last: [1, nil, {a: 1}]
+hash alone: [{a: 1}, nil, nil]
+frozen: [1, nil, 2]
+shared: [2, nil, 3]
+shifted: [3, nil, 4]
+unshifted: [1, nil, 2]
+subclass: [1, nil, 2]
+odd: [1, nil, 2]
+singleton: [1, nil, 2]
+nil: [nil, nil, nil]
+false: [false, nil, nil]
+5: [5, nil, nil]
+string: ["ab", nil, nil]
+hash: [{a: 1}, nil, nil]
+range: [1..2, nil, nil]
+symbol: [:s, nil, nil]
+false inside: [false, nil, nil]
+none: [nil, nil, nil]
+none call: [nil, nil, nil]
+two: [1, 2, 3]
+two call: [1, 2, 3]
+three: [1, nil, [2, 3]]
+three call: [1, nil, [2, 3]]
+four call: [1, nil, [2, 3]]
+keywords: [1, 2, {k: 1}]
+== |(a, b), (c, d), e| 3 [[:opt], [:opt], [:opt, :e]]
+[]: [nil, nil, nil, nil, nil]
+[nil]: [nil, nil, nil, nil, nil]
+[1]: [1, nil, nil, nil, nil]
+[1, 2]: [1, nil, 2, nil, nil]
+[1, 2, 3]: [1, nil, 2, nil, 3]
+five: [1, nil, 2, nil, 3]
+nested: [1, nil, 2, 3, nil]
+nested first: [1, 2, 3, nil, nil]
+one nested: [1, 2, nil, nil, nil]
+hash last: [1, nil, {a: 1}, nil, nil]
+hash alone: [{a: 1}, nil, nil, nil, nil]
+frozen: [1, nil, 2, nil, nil]
+shared: [2, nil, 3, nil, 4]
+shifted: [3, nil, 4, nil, 5]
+unshifted: [1, nil, 2, nil, 3]
+subclass: [1, nil, 2, nil, nil]
+odd: [1, nil, 2, nil, 3]
+singleton: [1, nil, 2, nil, 3]
+nil: [nil, nil, nil, nil, nil]
+false: [false, nil, nil, nil, nil]
+5: [5, nil, nil, nil, nil]
+string: ["ab", nil, nil, nil, nil]
+hash: [{a: 1}, nil, nil, nil, nil]
+range: [1..2, nil, nil, nil, nil]
+symbol: [:s, nil, nil, nil, nil]
+false inside: [false, nil, nil, nil, 3]
+none: [nil, nil, nil, nil, nil]
+none call: [nil, nil, nil, nil, nil]
+two: [1, 2, 3, nil, nil]
+two call: [1, 2, 3, nil, nil]
+three: [1, nil, 2, 3, 4]
+three call: [1, nil, 2, 3, 4]
+four call: [1, nil, 2, 3, 4]
+keywords: [1, 2, {k: 1}, nil, nil]
+== |(a, (b, c)), d = 7| 1 [[:opt], [:opt, :d]]
+[]: [nil, nil, nil, 7]
+[nil]: [nil, nil, nil, 7]
+[1]: [1, nil, nil, 7]
+[1, 2]: [1, nil, nil, 2]
+[1, 2, 3]: [1, nil, nil, 2]
+five: [1, nil, nil, 2]
+nested: [1, nil, nil, [2, 3]]
+nested first: [1, 2, nil, 3]
+one nested: [1, 2, nil, 7]
+hash last: [1, nil, nil, {a: 1}]
+hash alone: [{a: 1}, nil, nil, 7]
+frozen: [1, nil, nil, 2]
+shared: [2, nil, nil, 3]
+shifted: [3, nil, nil, 4]
+unshifted: [1, nil, nil, 2]
+subclass: [1, nil, nil, 2]
+odd: [1, nil, nil, 2]
+singleton: [1, nil, nil, 2]
+nil: [nil, nil, nil, 7]
+false: [false, nil, nil, 7]
+5: [5, nil, nil, 7]
+string: ["ab", nil, nil, 7]
+hash: [{a: 1}, nil, nil, 7]
+range: [1..2, nil, nil, 7]
+symbol: [:s, nil, nil, 7]
+false inside: [false, nil, nil, nil]
+none: [nil, nil, nil, 7]
+none call: [nil, nil, nil, 7]
+two: [1, 2, nil, 3]
+two call: [1, 2, nil, 3]
+three: [1, nil, nil, [2, 3]]
+three call: [1, nil, nil, [2, 3]]
+four call: [1, nil, nil, [2, 3]]
+keywords: [1, 2, nil, {k: 1}]
+== |(a, b), c, *d| -3 [[:opt], [:opt, :c], [:rest, :d]]
+[]: [nil, nil, nil, []]
+[nil]: [nil, nil, nil, []]
+[1]: [1, nil, nil, []]
+[1, 2]: [1, nil, 2, []]
+[1, 2, 3]: [1, nil, 2, [3]]
+five: [1, nil, 2, [3, 4, 5]]
+nested: [1, nil, [2, 3], []]
+nested first: [1, 2, 3, []]
+one nested: [1, 2, nil, []]
+hash last: [1, nil, {a: 1}, []]
+hash alone: [{a: 1}, nil, nil, []]
+frozen: [1, nil, 2, []]
+shared: [2, nil, 3, [4, 5, 6, 7]]
+shifted: [3, nil, 4, [5, 6]]
+unshifted: [1, nil, 2, [3, 4]]
+subclass: [1, nil, 2, []]
+odd: [1, nil, 2, [3]]
+singleton: [1, nil, 2, [3]]
+nil: [nil, nil, nil, []]
+false: [false, nil, nil, []]
+5: [5, nil, nil, []]
+string: ["ab", nil, nil, []]
+hash: [{a: 1}, nil, nil, []]
+range: [1..2, nil, nil, []]
+symbol: [:s, nil, nil, []]
+false inside: [false, nil, nil, [3]]
+none: [nil, nil, nil, []]
+none call: [nil, nil, nil, []]
+two: [1, 2, 3, []]
+two call: [1, 2, 3, []]
+three: [1, nil, [2, 3], [4]]
+three call: [1, nil, [2, 3], [4]]
+four call: [1, nil, [2, 3], [4, 5]]
+keywords: [1, 2, {k: 1}, []]
+== |(a, *b), c| 2 [[:opt], [:opt, :c]]
+[]: [nil, [], nil]
+[nil]: [nil, [], nil]
+[1]: [1, [], nil]
+[1, 2]: [1, [], 2]
+[1, 2, 3]: [1, [], 2]
+five: [1, [], 2]
+nested: [1, [], [2, 3]]
+nested first: [1, [2], 3]
+one nested: [1, [2], nil]
+hash last: [1, [], {a: 1}]
+hash alone: [{a: 1}, [], nil]
+frozen: [1, [], 2]
+shared: [2, [], 3]
+shifted: [3, [], 4]
+unshifted: [1, [], 2]
+subclass: [1, [], 2]
+odd: [1, [], 2]
+singleton: [1, [], 2]
+nil: [nil, [], nil]
+false: [false, [], nil]
+5: [5, [], nil]
+string: ["ab", [], nil]
+hash: [{a: 1}, [], nil]
+range: [1..2, [], nil]
+symbol: [:s, [], nil]
+false inside: [false, [], nil]
+none: [nil, [], nil]
+none call: [nil, [], nil]
+two: [1, [2], 3]
+two call: [1, [2], 3]
+three: [1, [], [2, 3]]
+three call: [1, [], [2, 3]]
+four call: [1, [], [2, 3]]
+keywords: [1, [2], {k: 1}]
+== |(a, b)| 1 [[:opt]]
+[]: [nil, nil]
+[nil]: [nil, nil]
+[1]: [1, nil]
+[1, 2]: [1, 2]
+[1, 2, 3]: [1, 2]
+five: [1, 2]
+nested: [1, [2, 3]]
+nested first: [[1, 2], 3]
+one nested: [[1, 2], nil]
+hash last: [1, {a: 1}]
+hash alone: [{a: 1}, nil]
+frozen: [1, 2]
+shared: [2, 3]
+shifted: [3, 4]
+unshifted: [1, 2]
+subclass: [1, 2]
+odd: [1, 2]
+singleton: [1, 2]
+nil: [nil, nil]
+false: [false, nil]
+5: [5, nil]
+string: ["ab", nil]
+hash: [{a: 1}, nil]
+range: [1..2, nil]
+symbol: [:s, nil]
+false inside: [false, nil]
+none: [nil, nil]
+none call: [nil, nil]
+two: [1, 2]
+two call: [1, 2]
+three: [1, nil]
+three call: [1, nil]
+four call: [1, nil]
+keywords: [1, 2]
+== |(a, b),| 1 [[:opt]]
+[]: [nil, nil]
+[nil]: [nil, nil]
+[1]: [1, nil]
+[1, 2]: [1, nil]
+[1, 2, 3]: [1, nil]
+five: [1, nil]
+nested: [1, nil]
+nested first: [1, 2]
+one nested: [1, 2]
+hash last: [1, nil]
+hash alone: [{a: 1}, nil]
+frozen: [1, nil]
+shared: [2, nil]
+shifted: [3, nil]
+unshifted: [1, nil]
+subclass: [1, nil]
+odd: [1, nil]
+singleton: [1, nil]
+nil: [nil, nil]
+false: [false, nil]
+5: [5, nil]
+string: ["ab", nil]
+hash: [{a: 1}, nil]
+range: [1..2, nil]
+symbol: [:s, nil]
+false inside: [false, nil]
+none: [nil, nil]
+none call: [nil, nil]
+two: [1, 2]
+two call: [1, 2]
+three: [1, nil]
+three call: [1, nil]
+four call: [1, nil]
+keywords: [1, 2]
+== |a, b = 8| 1 [[:opt, :a], [:opt, :b]]
+[]: [nil, 8]
+[nil]: [nil, 8]
+[1]: [1, 8]
+[1, 2]: [1, 2]
+[1, 2, 3]: [1, 2]
+five: [1, 2]
+nested: [1, [2, 3]]
+nested first: [[1, 2], 3]
+one nested: [[1, 2], 8]
+hash last: [1, {a: 1}]
+hash alone: [{a: 1}, 8]
+frozen: [1, 2]
+shared: [2, 3]
+shifted: [3, 4]
+unshifted: [1, 2]
+subclass: [1, 2]
+odd: [1, 2]
+singleton: [1, 2]
+nil: [nil, 8]
+false: [false, 8]
+5: [5, 8]
+string: ["ab", 8]
+hash: [{a: 1}, 8]
+range: [1..2, 8]
+symbol: [:s, 8]
+false inside: [false, nil]
+none: [nil, 8]
+none call: [nil, 8]
+two: [[1, 2], 3]
+two call: [[1, 2], 3]
+three: [1, [2, 3]]
+three call: [1, [2, 3]]
+four call: [1, [2, 3]]
+keywords: [[1, 2], {k: 1}]
+== |a, b = a| 1 [[:opt, :a], [:opt, :b]]
+[]: [nil, nil]
+[nil]: [nil, nil]
+[1]: [1, 1]
+[1, 2]: [1, 2]
+[1, 2, 3]: [1, 2]
+five: [1, 2]
+nested: [1, [2, 3]]
+nested first: [[1, 2], 3]
+one nested: [[1, 2], [1, 2]]
+hash last: [1, {a: 1}]
+hash alone: [{a: 1}, {a: 1}]
+frozen: [1, 2]
+shared: [2, 3]
+shifted: [3, 4]
+unshifted: [1, 2]
+subclass: [1, 2]
+odd: [1, 2]
+singleton: [1, 2]
+nil: [nil, nil]
+false: [false, false]
+5: [5, 5]
+string: ["ab", "ab"]
+hash: [{a: 1}, {a: 1}]
+range: [1..2, 1..2]
+symbol: [:s, :s]
+false inside: [false, nil]
+none: [nil, nil]
+none call: [nil, nil]
+two: [[1, 2], 3]
+two call: [[1, 2], 3]
+three: [1, [2, 3]]
+three call: [1, [2, 3]]
+four call: [1, [2, 3]]
+keywords: [[1, 2], {k: 1}]
+== |a = 8| 0 [[:opt, :a]]
+[]: []
+[nil]: [nil]
+[1]: [1]
+[1, 2]: [1, 2]
+[1, 2, 3]: [1, 2, 3]
+five: [1, 2, 3, 4, 5]
+nested: [1, [2, 3]]
+nested first: [[1, 2], 3]
+one nested: [[1, 2]]
+hash last: [1, {a: 1}]
+hash alone: [{a: 1}]
+frozen: [1, 2]
+shared: [2, 3, 4, 5, 6, 7]
+shifted: [3, 4, 5, 6]
+unshifted: [1, 2, 3, 4]
+subclass: [1, 2]
+odd: [1, 2, 3]
+singleton: [1, 2, 3]
+nil: nil
+false: false
+5: 5
+string: "ab"
+hash: {a: 1}
+range: 1..2
+symbol: :s
+false inside: [false, nil, 3]
+none: 8
+none call: 8
+two: [1, 2]
+two call: [1, 2]
+three: 1
+three call: 1
+four call: 1
+keywords: [1, 2]
+== |a = 8, b = 9| 0 [[:opt, :a], [:opt, :b]]
+[]: [8, 9]
+[nil]: [nil, 9]
+[1]: [1, 9]
+[1, 2]: [1, 2]
+[1, 2, 3]: [1, 2]
+five: [1, 2]
+nested: [1, [2, 3]]
+nested first: [[1, 2], 3]
+one nested: [[1, 2], 9]
+hash last: [1, {a: 1}]
+hash alone: [{a: 1}, 9]
+frozen: [1, 2]
+shared: [2, 3]
+shifted: [3, 4]
+unshifted: [1, 2]
+subclass: [1, 2]
+odd: [1, 2]
+singleton: [1, 2]
+nil: [nil, 9]
+false: [false, 9]
+5: [5, 9]
+string: ["ab", 9]
+hash: [{a: 1}, 9]
+range: [1..2, 9]
+symbol: [:s, 9]
+false inside: [false, nil]
+none: [8, 9]
+none call: [8, 9]
+two: [[1, 2], 3]
+two call: [[1, 2], 3]
+three: [1, [2, 3]]
+three call: [1, [2, 3]]
+four call: [1, [2, 3]]
+keywords: [[1, 2], {k: 1}]
+== |a = 8, b = a, *c| -1 [[:opt, :a], [:opt, :b], [:rest, :c]]
+[]: [8, 8, []]
+[nil]: [nil, nil, []]
+[1]: [1, 1, []]
+[1, 2]: [1, 2, []]
+[1, 2, 3]: [1, 2, [3]]
+five: [1, 2, [3, 4, 5]]
+nested: [1, [2, 3], []]
+nested first: [[1, 2], 3, []]
+one nested: [[1, 2], [1, 2], []]
+hash last: [1, {a: 1}, []]
+hash alone: [{a: 1}, {a: 1}, []]
+frozen: [1, 2, []]
+shared: [2, 3, [4, 5, 6, 7]]
+shifted: [3, 4, [5, 6]]
+unshifted: [1, 2, [3, 4]]
+subclass: [1, 2, []]
+odd: [1, 2, [3]]
+singleton: [1, 2, [3]]
+nil: [nil, nil, []]
+false: [false, false, []]
+5: [5, 5, []]
+string: ["ab", "ab", []]
+hash: [{a: 1}, {a: 1}, []]
+range: [1..2, 1..2, []]
+symbol: [:s, :s, []]
+false inside: [false, nil, [3]]
+none: [8, 8, []]
+none call: [8, 8, []]
+two: [[1, 2], 3, []]
+two call: [[1, 2], 3, []]
+three: [1, [2, 3], [4]]
+three call: [1, [2, 3], [4]]
+four call: [1, [2, 3], [4, 5]]
+keywords: [[1, 2], {k: 1}, []]
+== |a, *b| -2 [[:opt, :a], [:rest, :b]]
+[]: [nil, []]
+[nil]: [nil, []]
+[1]: [1, []]
+[1, 2]: [1, [2]]
+[1, 2, 3]: [1, [2, 3]]
+five: [1, [2, 3, 4, 5]]
+nested: [1, [[2, 3]]]
+nested first: [[1, 2], [3]]
+one nested: [[1, 2], []]
+hash last: [1, [{a: 1}]]
+hash alone: [{a: 1}, []]
+frozen: [1, [2]]
+shared: [2, [3, 4, 5, 6, 7]]
+shifted: [3, [4, 5, 6]]
+unshifted: [1, [2, 3, 4]]
+subclass: [1, [2]]
+odd: [1, [2, 3]]
+singleton: [1, [2, 3]]
+nil: [nil, []]
+false: [false, []]
+5: [5, []]
+string: ["ab", []]
+hash: [{a: 1}, []]
+range: [1..2, []]
+symbol: [:s, []]
+false inside: [false, [nil, 3]]
+none: [nil, []]
+none call: [nil, []]
+two: [[1, 2], [3]]
+two call: [[1, 2], [3]]
+three: [1, [[2, 3], 4]]
+three call: [1, [[2, 3], 4]]
+four call: [1, [[2, 3], 4, 5]]
+keywords: [[1, 2], [{k: 1}]]
+== |a, *| -2 [[:opt, :a], [:rest, :*]]
+[]: nil
+[nil]: nil
+[1]: 1
+[1, 2]: 1
+[1, 2, 3]: 1
+five: 1
+nested: 1
+nested first: [1, 2]
+one nested: [1, 2]
+hash last: 1
+hash alone: {a: 1}
+frozen: 1
+shared: 2
+shifted: 3
+unshifted: 1
+subclass: 1
+odd: 1
+singleton: 1
+nil: nil
+false: false
+5: 5
+string: "ab"
+hash: {a: 1}
+range: 1..2
+symbol: :s
+false inside: false
+none: nil
+none call: nil
+two: [1, 2]
+two call: [1, 2]
+three: 1
+three call: 1
+four call: 1
+keywords: [1, 2]
+== |*a| -1 [[:rest, :a]]
+[]: [[]]
+[nil]: [[nil]]
+[1]: [[1]]
+[1, 2]: [[1, 2]]
+[1, 2, 3]: [[1, 2, 3]]
+five: [[1, 2, 3, 4, 5]]
+nested: [[1, [2, 3]]]
+nested first: [[[1, 2], 3]]
+one nested: [[[1, 2]]]
+hash last: [[1, {a: 1}]]
+hash alone: [[{a: 1}]]
+frozen: [[1, 2]]
+shared: [[2, 3, 4, 5, 6, 7]]
+shifted: [[3, 4, 5, 6]]
+unshifted: [[1, 2, 3, 4]]
+subclass: [[1, 2]]
+odd: [[1, 2, 3]]
+singleton: [[1, 2, 3]]
+nil: [nil]
+false: [false]
+5: [5]
+string: ["ab"]
+hash: [{a: 1}]
+range: [1..2]
+symbol: [:s]
+false inside: [[false, nil, 3]]
+none: []
+none call: []
+two: [[1, 2], 3]
+two call: [[1, 2], 3]
+three: [1, [2, 3], 4]
+three call: [1, [2, 3], 4]
+four call: [1, [2, 3], 4, 5]
+keywords: [[1, 2], {k: 1}]
+== |*a, b| -2 [[:rest, :a], [:opt, :b]]
+[]: [[], nil]
+[nil]: [[], nil]
+[1]: [[], 1]
+[1, 2]: [[1], 2]
+[1, 2, 3]: [[1, 2], 3]
+five: [[1, 2, 3, 4], 5]
+nested: [[1], [2, 3]]
+nested first: [[[1, 2]], 3]
+one nested: [[], [1, 2]]
+hash last: [[1], {a: 1}]
+hash alone: [[], {a: 1}]
+frozen: [[1], 2]
+shared: [[2, 3, 4, 5, 6], 7]
+shifted: [[3, 4, 5], 6]
+unshifted: [[1, 2, 3], 4]
+subclass: [[1], 2]
+odd: [[1, 2], 3]
+singleton: [[1, 2], 3]
+nil: [[], nil]
+false: [[], false]
+5: [[], 5]
+string: [[], "ab"]
+hash: [[], {a: 1}]
+range: [[], 1..2]
+symbol: [[], :s]
+false inside: [[false, nil], 3]
+none: [[], nil]
+none call: [[], nil]
+two: [[[1, 2]], 3]
+two call: [[[1, 2]], 3]
+three: [[1, [2, 3]], 4]
+three call: [[1, [2, 3]], 4]
+four call: [[1, [2, 3], 4], 5]
+keywords: [[[1, 2]], {k: 1}]
+== |a, *b, c| -3 [[:opt, :a], [:rest, :b], [:opt, :c]]
+[]: [nil, [], nil]
+[nil]: [nil, [], nil]
+[1]: [1, [], nil]
+[1, 2]: [1, [], 2]
+[1, 2, 3]: [1, [2], 3]
+five: [1, [2, 3, 4], 5]
+nested: [1, [], [2, 3]]
+nested first: [[1, 2], [], 3]
+one nested: [[1, 2], [], nil]
+hash last: [1, [], {a: 1}]
+hash alone: [{a: 1}, [], nil]
+frozen: [1, [], 2]
+shared: [2, [3, 4, 5, 6], 7]
+shifted: [3, [4, 5], 6]
+unshifted: [1, [2, 3], 4]
+subclass: [1, [], 2]
+odd: [1, [2], 3]
+singleton: [1, [2], 3]
+nil: [nil, [], nil]
+false: [false, [], nil]
+5: [5, [], nil]
+string: ["ab", [], nil]
+hash: [{a: 1}, [], nil]
+range: [1..2, [], nil]
+symbol: [:s, [], nil]
+false inside: [false, [nil], 3]
+none: [nil, [], nil]
+none call: [nil, [], nil]
+two: [[1, 2], [], 3]
+two call: [[1, 2], [], 3]
+three: [1, [[2, 3]], 4]
+three call: [1, [[2, 3]], 4]
+four call: [1, [[2, 3], 4], 5]
+keywords: [[1, 2], [], {k: 1}]
+== |a = 8, b| 1 [[:opt, :a], [:opt, :b]]
+[]: [8, nil]
+[nil]: [8, nil]
+[1]: [8, 1]
+[1, 2]: [1, 2]
+[1, 2, 3]: [1, 2]
+five: [1, 2]
+nested: [1, [2, 3]]
+nested first: [[1, 2], 3]
+one nested: [8, [1, 2]]
+hash last: [1, {a: 1}]
+hash alone: [8, {a: 1}]
+frozen: [1, 2]
+shared: [2, 3]
+shifted: [3, 4]
+unshifted: [1, 2]
+subclass: [1, 2]
+odd: [1, 2]
+singleton: [1, 2]
+nil: [8, nil]
+false: [8, false]
+5: [8, 5]
+string: [8, "ab"]
+hash: [8, {a: 1}]
+range: [8, 1..2]
+symbol: [8, :s]
+false inside: [false, nil]
+none: [8, nil]
+none call: [8, nil]
+two: [[1, 2], 3]
+two call: [[1, 2], 3]
+three: [1, [2, 3]]
+three call: [1, [2, 3]]
+four call: [1, [2, 3]]
+keywords: [[1, 2], {k: 1}]
+== |a, b = 8, *c, d| -3 [[:opt, :a], [:opt, :b], [:rest, :c], [:opt, :d]]
+[]: [nil, 8, [], nil]
+[nil]: [nil, 8, [], nil]
+[1]: [1, 8, [], nil]
+[1, 2]: [1, 8, [], 2]
+[1, 2, 3]: [1, 2, [], 3]
+five: [1, 2, [3, 4], 5]
+nested: [1, 8, [], [2, 3]]
+nested first: [[1, 2], 8, [], 3]
+one nested: [[1, 2], 8, [], nil]
+hash last: [1, 8, [], {a: 1}]
+hash alone: [{a: 1}, 8, [], nil]
+frozen: [1, 8, [], 2]
+shared: [2, 3, [4, 5, 6], 7]
+shifted: [3, 4, [5], 6]
+unshifted: [1, 2, [3], 4]
+subclass: [1, 8, [], 2]
+odd: [1, 2, [], 3]
+singleton: [1, 2, [], 3]
+nil: [nil, 8, [], nil]
+false: [false, 8, [], nil]
+5: [5, 8, [], nil]
+string: ["ab", 8, [], nil]
+hash: [{a: 1}, 8, [], nil]
+range: [1..2, 8, [], nil]
+symbol: [:s, 8, [], nil]
+false inside: [false, nil, [], 3]
+none: [nil, 8, [], nil]
+none call: [nil, 8, [], nil]
+two: [[1, 2], 8, [], 3]
+two call: [[1, 2], 8, [], 3]
+three: [1, [2, 3], [], 4]
+three call: [1, [2, 3], [], 4]
+four call: [1, [2, 3], [4], 5]
+keywords: [[1, 2], 8, [], {k: 1}]
+== |a, k: 9| 1 [[:opt, :a], [:key, :k]]
+[]: [[], 9]
+[nil]: [[nil], 9]
+[1]: [[1], 9]
+[1, 2]: [[1, 2], 9]
+[1, 2, 3]: [[1, 2, 3], 9]
+five: [[1, 2, 3, 4, 5], 9]
+nested: [[1, [2, 3]], 9]
+nested first: [[[1, 2], 3], 9]
+one nested: [[[1, 2]], 9]
+hash last: [[1, {a: 1}], 9]
+hash alone: [[{a: 1}], 9]
+frozen: [[1, 2], 9]
+shared: [[2, 3, 4, 5, 6, 7], 9]
+shifted: [[3, 4, 5, 6], 9]
+unshifted: [[1, 2, 3, 4], 9]
+subclass: [[1, 2], 9]
+odd: [[1, 2, 3], 9]
+singleton: [[1, 2, 3], 9]
+nil: [nil, 9]
+false: [false, 9]
+5: [5, 9]
+string: ["ab", 9]
+hash: [{a: 1}, 9]
+range: [1..2, 9]
+symbol: [:s, 9]
+false inside: [[false, nil, 3], 9]
+none: [nil, 9]
+none call: [nil, 9]
+two: [[1, 2], 9]
+two call: [[1, 2], 9]
+three: [1, 9]
+three call: [1, 9]
+four call: [1, 9]
+keywords: [[1, 2], 1]
+== |a, b, k: 9| 2 [[:opt, :a], [:opt, :b], [:key, :k]]
+[]: [nil, nil, 9]
+[nil]: [nil, nil, 9]
+[1]: [1, nil, 9]
+[1, 2]: [1, 2, 9]
+[1, 2, 3]: [1, 2, 9]
+five: [1, 2, 9]
+nested: [1, [2, 3], 9]
+nested first: [[1, 2], 3, 9]
+one nested: [[1, 2], nil, 9]
+hash last: [1, {a: 1}, 9]
+hash alone: [{a: 1}, nil, 9]
+frozen: [1, 2, 9]
+shared: [2, 3, 9]
+shifted: [3, 4, 9]
+unshifted: [1, 2, 9]
+subclass: [1, 2, 9]
+odd: [1, 2, 9]
+singleton: [1, 2, 9]
+nil: [nil, nil, 9]
+false: [false, nil, 9]
+5: [5, nil, 9]
+string: ["ab", nil, 9]
+hash: [{a: 1}, nil, 9]
+range: [1..2, nil, 9]
+symbol: [:s, nil, 9]
+false inside: [false, nil, 9]
+none: [nil, nil, 9]
+none call: [nil, nil, 9]
+two: [[1, 2], 3, 9]
+two call: [[1, 2], 3, 9]
+three: [1, [2, 3], 9]
+three call: [1, [2, 3], 9]
+four call: [1, [2, 3], 9]
+keywords: [[1, 2], nil, 1]
+== |a, b, **k| 2 [[:opt, :a], [:opt, :b], [:keyrest, :k]]
+[]: [nil, nil, {}]
+[nil]: [nil, nil, {}]
+[1]: [1, nil, {}]
+[1, 2]: [1, 2, {}]
+[1, 2, 3]: [1, 2, {}]
+five: [1, 2, {}]
+nested: [1, [2, 3], {}]
+nested first: [[1, 2], 3, {}]
+one nested: [[1, 2], nil, {}]
+hash last: [1, {a: 1}, {}]
+hash alone: [{a: 1}, nil, {}]
+frozen: [1, 2, {}]
+shared: [2, 3, {}]
+shifted: [3, 4, {}]
+unshifted: [1, 2, {}]
+subclass: [1, 2, {}]
+odd: [1, 2, {}]
+singleton: [1, 2, {}]
+nil: [nil, nil, {}]
+false: [false, nil, {}]
+5: [5, nil, {}]
+string: ["ab", nil, {}]
+hash: [{a: 1}, nil, {}]
+range: [1..2, nil, {}]
+symbol: [:s, nil, {}]
+false inside: [false, nil, {}]
+none: [nil, nil, {}]
+none call: [nil, nil, {}]
+two: [[1, 2], 3, {}]
+two call: [[1, 2], 3, {}]
+three: [1, [2, 3], {}]
+three call: [1, [2, 3], {}]
+four call: [1, [2, 3], {}]
+keywords: [[1, 2], nil, {k: 1}]
+== |a, b, **nil| 2 [[:opt, :a], [:opt, :b], [:nokey]]
+[]: [nil, nil]
+[nil]: [nil, nil]
+[1]: [1, nil]
+[1, 2]: [1, 2]
+[1, 2, 3]: [1, 2]
+five: [1, 2]
+nested: [1, [2, 3]]
+nested first: [[1, 2], 3]
+one nested: [[1, 2], nil]
+hash last: [1, {a: 1}]
+hash alone: [{a: 1}, nil]
+frozen: [1, 2]
+shared: [2, 3]
+shifted: [3, 4]
+unshifted: [1, 2]
+subclass: [1, 2]
+odd: [1, 2]
+singleton: [1, 2]
+nil: [nil, nil]
+false: [false, nil]
+5: [5, nil]
+string: ["ab", nil]
+hash: [{a: 1}, nil]
+range: [1..2, nil]
+symbol: [:s, nil]
+false inside: [false, nil]
+none: [nil, nil]
+none call: [nil, nil]
+two: [[1, 2], 3]
+two call: [[1, 2], 3]
+three: [1, [2, 3]]
+three call: [1, [2, 3]]
+four call: [1, [2, 3]]
+keywords: "ArgumentError: no keywords accepted"
+== |a, b, &c| 2 [[:opt, :a], [:opt, :b], [:block, :c]]
+[]: [nil, nil, nil]
+[nil]: [nil, nil, nil]
+[1]: [1, nil, nil]
+[1, 2]: [1, 2, nil]
+[1, 2, 3]: [1, 2, nil]
+five: [1, 2, nil]
+nested: [1, [2, 3], nil]
+nested first: [[1, 2], 3, nil]
+one nested: [[1, 2], nil, nil]
+hash last: [1, {a: 1}, nil]
+hash alone: [{a: 1}, nil, nil]
+frozen: [1, 2, nil]
+shared: [2, 3, nil]
+shifted: [3, 4, nil]
+unshifted: [1, 2, nil]
+subclass: [1, 2, nil]
+odd: [1, 2, nil]
+singleton: [1, 2, nil]
+nil: [nil, nil, nil]
+false: [false, nil, nil]
+5: [5, nil, nil]
+string: ["ab", nil, nil]
+hash: [{a: 1}, nil, nil]
+range: [1..2, nil, nil]
+symbol: [:s, nil, nil]
+false inside: [false, nil, nil]
+none: [nil, nil, nil]
+none call: [nil, nil, nil]
+two: [[1, 2], 3, nil]
+two call: [[1, 2], 3, nil]
+three: [1, [2, 3], nil]
+three call: [1, [2, 3], nil]
+four call: [1, [2, 3], nil]
+keywords: [[1, 2], {k: 1}, nil]
+== |_, _| 2 [[:opt, :_], [:opt, :_]]
+[]: nil
+[nil]: nil
+[1]: 1
+[1, 2]: 1
+[1, 2, 3]: 1
+five: 1
+nested: 1
+nested first: [1, 2]
+one nested: [1, 2]
+hash last: 1
+hash alone: {a: 1}
+frozen: 1
+shared: 2
+shifted: 3
+unshifted: 1
+subclass: 1
+odd: 1
+singleton: 1
+nil: nil
+false: false
+5: 5
+string: "ab"
+hash: {a: 1}
+range: 1..2
+symbol: :s
+false inside: false
+none: nil
+none call: nil
+two: [1, 2]
+two call: [1, 2]
+three: 1
+three call: 1
+four call: 1
+keywords: [1, 2]
+== |_, b, _| 3 [[:opt, :_], [:opt, :b], [:opt, :_]]
+[]: [nil, nil]
+[nil]: [nil, nil]
+[1]: [1, nil]
+[1, 2]: [1, 2]
+[1, 2, 3]: [1, 2]
+five: [1, 2]
+nested: [1, [2, 3]]
+nested first: [[1, 2], 3]
+one nested: [[1, 2], nil]
+hash last: [1, {a: 1}]
+hash alone: [{a: 1}, nil]
+frozen: [1, 2]
+shared: [2, 3]
+shifted: [3, 4]
+unshifted: [1, 2]
+subclass: [1, 2]
+odd: [1, 2]
+singleton: [1, 2]
+nil: [nil, nil]
+false: [false, nil]
+5: [5, nil]
+string: ["ab", nil]
+hash: [{a: 1}, nil]
+range: [1..2, nil]
+symbol: [:s, nil]
+false inside: [false, nil]
+none: [nil, nil]
+none call: [nil, nil]
+two: [[1, 2], 3]
+two call: [[1, 2], 3]
+three: [1, [2, 3]]
+three call: [1, [2, 3]]
+four call: [1, [2, 3]]
+keywords: [[1, 2], {k: 1}]
+== |_a, (_a, b)| 2 [[:opt, :_a], [:opt]]
+[]: [nil, nil]
+[nil]: [nil, nil]
+[1]: [nil, nil]
+[1, 2]: [2, nil]
+[1, 2, 3]: [2, nil]
+five: [2, nil]
+nested: [2, 3]
+nested first: [3, nil]
+one nested: [nil, nil]
+hash last: [{a: 1}, nil]
+hash alone: [nil, nil]
+frozen: [2, nil]
+shared: [3, nil]
+shifted: [4, nil]
+unshifted: [2, nil]
+subclass: [2, nil]
+odd: [2, nil]
+singleton: [2, nil]
+nil: [nil, nil]
+false: [nil, nil]
+5: [nil, nil]
+string: [nil, nil]
+hash: [nil, nil]
+range: [nil, nil]
+symbol: [nil, nil]
+false inside: [nil, nil]
+none: [nil, nil]
+none call: [nil, nil]
+two: [3, nil]
+two call: [3, nil]
+three: [2, 3]
+three call: [2, 3]
+four call: [2, 3]
+keywords: [{k: 1}, nil]
+== _1 1 [[:opt, :_1]]
+[]: []
+[nil]: [nil]
+[1]: [1]
+[1, 2]: [1, 2]
+[1, 2, 3]: [1, 2, 3]
+five: [1, 2, 3, 4, 5]
+nested: [1, [2, 3]]
+nested first: [[1, 2], 3]
+one nested: [[1, 2]]
+hash last: [1, {a: 1}]
+hash alone: [{a: 1}]
+frozen: [1, 2]
+shared: [2, 3, 4, 5, 6, 7]
+shifted: [3, 4, 5, 6]
+unshifted: [1, 2, 3, 4]
+subclass: [1, 2]
+odd: [1, 2, 3]
+singleton: [1, 2, 3]
+nil: nil
+false: false
+5: 5
+string: "ab"
+hash: {a: 1}
+range: 1..2
+symbol: :s
+false inside: [false, nil, 3]
+none: nil
+none call: nil
+two: [1, 2]
+two call: [1, 2]
+three: 1
+three call: 1
+four call: 1
+keywords: [1, 2]
+== _1, _2 2 [[:opt, :_1], [:opt, :_2]]
+[]: [nil, nil]
+[nil]: [nil, nil]
+[1]: [1, nil]
+[1, 2]: [1, 2]
+[1, 2, 3]: [1, 2]
+five: [1, 2]
+nested: [1, [2, 3]]
+nested first: [[1, 2], 3]
+one nested: [[1, 2], nil]
+hash last: [1, {a: 1}]
+hash alone: [{a: 1}, nil]
+frozen: [1, 2]
+shared: [2, 3]
+shifted: [3, 4]
+unshifted: [1, 2]
+subclass: [1, 2]
+odd: [1, 2]
+singleton: [1, 2]
+nil: [nil, nil]
+false: [false, nil]
+5: [5, nil]
+string: ["ab", nil]
+hash: [{a: 1}, nil]
+range: [1..2, nil]
+symbol: [:s, nil]
+false inside: [false, nil]
+none: [nil, nil]
+none call: [nil, nil]
+two: [[1, 2], 3]
+two call: [[1, 2], 3]
+three: [1, [2, 3]]
+three call: [1, [2, 3]]
+four call: [1, [2, 3]]
+keywords: [[1, 2], {k: 1}]
+== _3 3 [[:opt, :_1], [:opt, :_2], [:opt, :_3]]
+[]: nil
+[nil]: nil
+[1]: nil
+[1, 2]: nil
+[1, 2, 3]: 3
+five: 3
+nested: nil
+nested first: nil
+one nested: nil
+hash last: nil
+hash alone: nil
+frozen: nil
+shared: 4
+shifted: 5
+unshifted: 3
+subclass: nil
+odd: 3
+singleton: 3
+nil: nil
+false: nil
+5: nil
+string: nil
+hash: nil
+range: nil
+symbol: nil
+false inside: 3
+none: nil
+none call: nil
+two: nil
+two call: nil
+three: 4
+three call: 4
+four call: 4
+keywords: nil
+== it 1 [[:opt]]
+[]: []
+[nil]: [nil]
+[1]: [1]
+[1, 2]: [1, 2]
+[1, 2, 3]: [1, 2, 3]
+five: [1, 2, 3, 4, 5]
+nested: [1, [2, 3]]
+nested first: [[1, 2], 3]
+one nested: [[1, 2]]
+hash last: [1, {a: 1}]
+hash alone: [{a: 1}]
+frozen: [1, 2]
+shared: [2, 3, 4, 5, 6, 7]
+shifted: [3, 4, 5, 6]
+unshifted: [1, 2, 3, 4]
+subclass: [1, 2]
+odd: [1, 2, 3]
+singleton: [1, 2, 3]
+nil: nil
+false: false
+5: 5
+string: "ab"
+hash: {a: 1}
+range: 1..2
+symbol: :s
+false inside: [false, nil, 3]
+none: nil
+none call: nil
+two: [1, 2]
+two call: [1, 2]
+three: 1
+three call: 1
+four call: 1
+keywords: [1, 2]
+== none 0 []
+[]: :none
+[nil]: :none
+[1]: :none
+[1, 2]: :none
+[1, 2, 3]: :none
+five: :none
+nested: :none
+nested first: :none
+one nested: :none
+hash last: :none
+hash alone: :none
+frozen: :none
+shared: :none
+shifted: :none
+unshifted: :none
+subclass: :none
+odd: :none
+singleton: :none
+nil: :none
+false: :none
+5: :none
+string: :none
+hash: :none
+range: :none
+symbol: :none
+false inside: :none
+none: :none
+none call: :none
+two: :none
+two call: :none
+three: :none
+three call: :none
+four call: :none
+keywords: :none
+== lambda |a, b| 2 [[:req, :a], [:req, :b]]
+[]: "wrong number of arguments (given 1, expected 2)"
+[nil]: "wrong number of arguments (given 1, expected 2)"
+[1]: "wrong number of arguments (given 1, expected 2)"
+[1, 2]: "wrong number of arguments (given 1, expected 2)"
+[1, 2, 3]: "wrong number of arguments (given 1, expected 2)"
+five: "wrong number of arguments (given 1, expected 2)"
+nested: "wrong number of arguments (given 1, expected 2)"
+nested first: "wrong number of arguments (given 1, expected 2)"
+one nested: "wrong number of arguments (given 1, expected 2)"
+hash last: "wrong number of arguments (given 1, expected 2)"
+hash alone: "wrong number of arguments (given 1, expected 2)"
+frozen: "wrong number of arguments (given 1, expected 2)"
+shared: "wrong number of arguments (given 1, expected 2)"
+shifted: "wrong number of arguments (given 1, expected 2)"
+unshifted: "wrong number of arguments (given 1, expected 2)"
+subclass: "wrong number of arguments (given 1, expected 2)"
+odd: "wrong number of arguments (given 1, expected 2)"
+singleton: "wrong number of arguments (given 1, expected 2)"
+nil: "wrong number of arguments (given 1, expected 2)"
+false: "wrong number of arguments (given 1, expected 2)"
+5: "wrong number of arguments (given 1, expected 2)"
+string: "wrong number of arguments (given 1, expected 2)"
+hash: "wrong number of arguments (given 1, expected 2)"
+range: "wrong number of arguments (given 1, expected 2)"
+symbol: "wrong number of arguments (given 1, expected 2)"
+false inside: "wrong number of arguments (given 1, expected 2)"
+none: "ArgumentError: wrong number of arguments (given 0, expected 2)"
+none call: "ArgumentError: wrong number of arguments (given 0, expected 2)"
+two: [[1, 2], 3]
+two call: [[1, 2], 3]
+three: "ArgumentError: wrong number of arguments (given 3, expected 2)"
+three call: "ArgumentError: wrong number of arguments (given 3, expected 2)"
+four call: "ArgumentError: wrong number of arguments (given 4, expected 2)"
+keywords: [[1, 2], {k: 1}]
+== lambda |a,| 1 [[:req, :a]]
+[]: []
+[nil]: [nil]
+[1]: [1]
+[1, 2]: [1, 2]
+[1, 2, 3]: [1, 2, 3]
+five: [1, 2, 3, 4, 5]
+nested: [1, [2, 3]]
+nested first: [[1, 2], 3]
+one nested: [[1, 2]]
+hash last: [1, {a: 1}]
+hash alone: [{a: 1}]
+frozen: [1, 2]
+shared: [2, 3, 4, 5, 6, 7]
+shifted: [3, 4, 5, 6]
+unshifted: [1, 2, 3, 4]
+subclass: [1, 2]
+odd: [1, 2, 3]
+singleton: [1, 2, 3]
+nil: nil
+false: false
+5: 5
+string: "ab"
+hash: {a: 1}
+range: 1..2
+symbol: :s
+false inside: [false, nil, 3]
+none: "ArgumentError: wrong number of arguments (given 0, expected 1)"
+none call: "ArgumentError: wrong number of arguments (given 0, expected 1)"
+two: "ArgumentError: wrong number of arguments (given 2, expected 1)"
+two call: "ArgumentError: wrong number of arguments (given 2, expected 1)"
+three: "ArgumentError: wrong number of arguments (given 3, expected 1)"
+three call: "ArgumentError: wrong number of arguments (given 3, expected 1)"
+four call: "ArgumentError: wrong number of arguments (given 4, expected 1)"
+keywords: "ArgumentError: wrong number of arguments (given 2, expected 1)"
+== lambda |a| 1 [[:req, :a]]
+[]: []
+[nil]: [nil]
+[1]: [1]
+[1, 2]: [1, 2]
+[1, 2, 3]: [1, 2, 3]
+five: [1, 2, 3, 4, 5]
+nested: [1, [2, 3]]
+nested first: [[1, 2], 3]
+one nested: [[1, 2]]
+hash last: [1, {a: 1}]
+hash alone: [{a: 1}]
+frozen: [1, 2]
+shared: [2, 3, 4, 5, 6, 7]
+shifted: [3, 4, 5, 6]
+unshifted: [1, 2, 3, 4]
+subclass: [1, 2]
+odd: [1, 2, 3]
+singleton: [1, 2, 3]
+nil: nil
+false: false
+5: 5
+string: "ab"
+hash: {a: 1}
+range: 1..2
+symbol: :s
+false inside: [false, nil, 3]
+none: "ArgumentError: wrong number of arguments (given 0, expected 1)"
+none call: "ArgumentError: wrong number of arguments (given 0, expected 1)"
+two: "ArgumentError: wrong number of arguments (given 2, expected 1)"
+two call: "ArgumentError: wrong number of arguments (given 2, expected 1)"
+three: "ArgumentError: wrong number of arguments (given 3, expected 1)"
+three call: "ArgumentError: wrong number of arguments (given 3, expected 1)"
+four call: "ArgumentError: wrong number of arguments (given 4, expected 1)"
+keywords: "ArgumentError: wrong number of arguments (given 2, expected 1)"
+== lambda |a, b = 8| -2 [[:req, :a], [:opt, :b]]
+[]: [[], 8]
+[nil]: [[nil], 8]
+[1]: [[1], 8]
+[1, 2]: [[1, 2], 8]
+[1, 2, 3]: [[1, 2, 3], 8]
+five: [[1, 2, 3, 4, 5], 8]
+nested: [[1, [2, 3]], 8]
+nested first: [[[1, 2], 3], 8]
+one nested: [[[1, 2]], 8]
+hash last: [[1, {a: 1}], 8]
+hash alone: [[{a: 1}], 8]
+frozen: [[1, 2], 8]
+shared: [[2, 3, 4, 5, 6, 7], 8]
+shifted: [[3, 4, 5, 6], 8]
+unshifted: [[1, 2, 3, 4], 8]
+subclass: [[1, 2], 8]
+odd: [[1, 2, 3], 8]
+singleton: [[1, 2, 3], 8]
+nil: [nil, 8]
+false: [false, 8]
+5: [5, 8]
+string: ["ab", 8]
+hash: [{a: 1}, 8]
+range: [1..2, 8]
+symbol: [:s, 8]
+false inside: [[false, nil, 3], 8]
+none: "ArgumentError: wrong number of arguments (given 0, expected 1..2)"
+none call: "ArgumentError: wrong number of arguments (given 0, expected 1..2)"
+two: [[1, 2], 3]
+two call: [[1, 2], 3]
+three: "ArgumentError: wrong number of arguments (given 3, expected 1..2)"
+three call: "ArgumentError: wrong number of arguments (given 3, expected 1..2)"
+four call: "ArgumentError: wrong number of arguments (given 4, expected 1..2)"
+keywords: [[1, 2], {k: 1}]
+== lambda |a, *b| -2 [[:req, :a], [:rest, :b]]
+[]: [[], []]
+[nil]: [[nil], []]
+[1]: [[1], []]
+[1, 2]: [[1, 2], []]
+[1, 2, 3]: [[1, 2, 3], []]
+five: [[1, 2, 3, 4, 5], []]
+nested: [[1, [2, 3]], []]
+nested first: [[[1, 2], 3], []]
+one nested: [[[1, 2]], []]
+hash last: [[1, {a: 1}], []]
+hash alone: [[{a: 1}], []]
+frozen: [[1, 2], []]
+shared: [[2, 3, 4, 5, 6, 7], []]
+shifted: [[3, 4, 5, 6], []]
+unshifted: [[1, 2, 3, 4], []]
+subclass: [[1, 2], []]
+odd: [[1, 2, 3], []]
+singleton: [[1, 2, 3], []]
+nil: [nil, []]
+false: [false, []]
+5: [5, []]
+string: ["ab", []]
+hash: [{a: 1}, []]
+range: [1..2, []]
+symbol: [:s, []]
+false inside: [[false, nil, 3], []]
+none: "ArgumentError: wrong number of arguments (given 0, expected 1+)"
+none call: "ArgumentError: wrong number of arguments (given 0, expected 1+)"
+two: [[1, 2], [3]]
+two call: [[1, 2], [3]]
+three: [1, [[2, 3], 4]]
+three call: [1, [[2, 3], 4]]
+four call: [1, [[2, 3], 4, 5]]
+keywords: [[1, 2], [{k: 1}]]
+== lambda |(a, b), c| 2 [[:req], [:req, :c]]
+[]: "wrong number of arguments (given 1, expected 2)"
+[nil]: "wrong number of arguments (given 1, expected 2)"
+[1]: "wrong number of arguments (given 1, expected 2)"
+[1, 2]: "wrong number of arguments (given 1, expected 2)"
+[1, 2, 3]: "wrong number of arguments (given 1, expected 2)"
+five: "wrong number of arguments (given 1, expected 2)"
+nested: "wrong number of arguments (given 1, expected 2)"
+nested first: "wrong number of arguments (given 1, expected 2)"
+one nested: "wrong number of arguments (given 1, expected 2)"
+hash last: "wrong number of arguments (given 1, expected 2)"
+hash alone: "wrong number of arguments (given 1, expected 2)"
+frozen: "wrong number of arguments (given 1, expected 2)"
+shared: "wrong number of arguments (given 1, expected 2)"
+shifted: "wrong number of arguments (given 1, expected 2)"
+unshifted: "wrong number of arguments (given 1, expected 2)"
+subclass: "wrong number of arguments (given 1, expected 2)"
+odd: "wrong number of arguments (given 1, expected 2)"
+singleton: "wrong number of arguments (given 1, expected 2)"
+nil: "wrong number of arguments (given 1, expected 2)"
+false: "wrong number of arguments (given 1, expected 2)"
+5: "wrong number of arguments (given 1, expected 2)"
+string: "wrong number of arguments (given 1, expected 2)"
+hash: "wrong number of arguments (given 1, expected 2)"
+range: "wrong number of arguments (given 1, expected 2)"
+symbol: "wrong number of arguments (given 1, expected 2)"
+false inside: "wrong number of arguments (given 1, expected 2)"
+none: "ArgumentError: wrong number of arguments (given 0, expected 2)"
+none call: "ArgumentError: wrong number of arguments (given 0, expected 2)"
+two: [1, 2, 3]
+two call: [1, 2, 3]
+three: "ArgumentError: wrong number of arguments (given 3, expected 2)"
+three call: "ArgumentError: wrong number of arguments (given 3, expected 2)"
+four call: "ArgumentError: wrong number of arguments (given 4, expected 2)"
+keywords: [1, 2, {k: 1}]
+== lambda none 0 []
+[]: "wrong number of arguments (given 1, expected 0)"
+[nil]: "wrong number of arguments (given 1, expected 0)"
+[1]: "wrong number of arguments (given 1, expected 0)"
+[1, 2]: "wrong number of arguments (given 1, expected 0)"
+[1, 2, 3]: "wrong number of arguments (given 1, expected 0)"
+five: "wrong number of arguments (given 1, expected 0)"
+nested: "wrong number of arguments (given 1, expected 0)"
+nested first: "wrong number of arguments (given 1, expected 0)"
+one nested: "wrong number of arguments (given 1, expected 0)"
+hash last: "wrong number of arguments (given 1, expected 0)"
+hash alone: "wrong number of arguments (given 1, expected 0)"
+frozen: "wrong number of arguments (given 1, expected 0)"
+shared: "wrong number of arguments (given 1, expected 0)"
+shifted: "wrong number of arguments (given 1, expected 0)"
+unshifted: "wrong number of arguments (given 1, expected 0)"
+subclass: "wrong number of arguments (given 1, expected 0)"
+odd: "wrong number of arguments (given 1, expected 0)"
+singleton: "wrong number of arguments (given 1, expected 0)"
+nil: "wrong number of arguments (given 1, expected 0)"
+false: "wrong number of arguments (given 1, expected 0)"
+5: "wrong number of arguments (given 1, expected 0)"
+string: "wrong number of arguments (given 1, expected 0)"
+hash: "wrong number of arguments (given 1, expected 0)"
+range: "wrong number of arguments (given 1, expected 0)"
+symbol: "wrong number of arguments (given 1, expected 0)"
+false inside: "wrong number of arguments (given 1, expected 0)"
+none: :none
+none call: :none
+two: "ArgumentError: wrong number of arguments (given 2, expected 0)"
+two call: "ArgumentError: wrong number of arguments (given 2, expected 0)"
+three: "ArgumentError: wrong number of arguments (given 3, expected 0)"
+three call: "ArgumentError: wrong number of arguments (given 3, expected 0)"
+four call: "ArgumentError: wrong number of arguments (given 4, expected 0)"
+keywords: "ArgumentError: wrong number of arguments (given 2, expected 0)"
+== method 2 [[:req, :a], [:req, :b]]
+[]: "wrong number of arguments (given 1, expected 2)"
+[nil]: "wrong number of arguments (given 1, expected 2)"
+[1]: "wrong number of arguments (given 1, expected 2)"
+[1, 2]: "wrong number of arguments (given 1, expected 2)"
+[1, 2, 3]: "wrong number of arguments (given 1, expected 2)"
+five: "wrong number of arguments (given 1, expected 2)"
+nested: "wrong number of arguments (given 1, expected 2)"
+nested first: "wrong number of arguments (given 1, expected 2)"
+one nested: "wrong number of arguments (given 1, expected 2)"
+hash last: "wrong number of arguments (given 1, expected 2)"
+hash alone: "wrong number of arguments (given 1, expected 2)"
+frozen: "wrong number of arguments (given 1, expected 2)"
+shared: "wrong number of arguments (given 1, expected 2)"
+shifted: "wrong number of arguments (given 1, expected 2)"
+unshifted: "wrong number of arguments (given 1, expected 2)"
+subclass: "wrong number of arguments (given 1, expected 2)"
+odd: "wrong number of arguments (given 1, expected 2)"
+singleton: "wrong number of arguments (given 1, expected 2)"
+nil: "wrong number of arguments (given 1, expected 2)"
+false: "wrong number of arguments (given 1, expected 2)"
+5: "wrong number of arguments (given 1, expected 2)"
+string: "wrong number of arguments (given 1, expected 2)"
+hash: "wrong number of arguments (given 1, expected 2)"
+range: "wrong number of arguments (given 1, expected 2)"
+symbol: "wrong number of arguments (given 1, expected 2)"
+false inside: "wrong number of arguments (given 1, expected 2)"
+none: "ArgumentError: wrong number of arguments (given 0, expected 2)"
+none call: "ArgumentError: wrong number of arguments (given 0, expected 2)"
+two: [[1, 2], 3]
+two call: [[1, 2], 3]
+three: "ArgumentError: wrong number of arguments (given 3, expected 2)"
+three call: "ArgumentError: wrong number of arguments (given 3, expected 2)"
+four call: "ArgumentError: wrong number of arguments (given 4, expected 2)"
+keywords: [[1, 2], {k: 1}]
+== nothing of the Array is asked
+loud: [1, 2]
+loud splat: [1, [2]]
+loud call: [1, 2]
+== the values are taken once
+cleared: [1, 2, []]
+[[1, 2], [5, 9]]
+[[3, 4], [5, 9]]
+["ax", "b", ["ax", 0]]
+["ax", 0]
+[0, 1]
+== assignment, closures, binding
+[[2, 2], [4, 4]]
+[[3, 2], [5, 4]]
+7
+[:a, :b]
+2
+3
+1
+10
+[:a, :b, :c]
+== control
+[4, 3]
+[1, 4]
+[[31, 2]]
+[3, 4]
+[2, 1]
+[1, 2, 3]
+ensure 2
+1
+raised: "RuntimeError: 1 2"
+[1, 2, "x"]
+[1, 2]
+[1, 3]
+[4, 2]
+[[5], 2]
+[[1, 2]]
+[1, [2, 3], 9]
+5
+orphan: :return
+== self, super and yield inside
+[[:base, 2, 1]]
+[[3, 4, [4, 3], Derived, true, :zsuper]]
+define_method one: "ArgumentError: wrong number of arguments (given 1, expected 2)"
+define_method: [1, 2]
+define_method rest: [[1, 2], []]
+define_method proc: "ArgumentError: wrong number of arguments (given 1, expected 2)"
+instance_exec: ["s", 1, 2]
+instance_exec two: ["s", [1, 2], 3]
+instance_eval: [[1, 2], 1, 2]
+class_exec: [String, 1, 2]
+class_exec rest: [String, 1, [2]]
+[1, 2]
+tap, then: [[2, 1], [1, 2]]
+== Proc
+[1, 2, 3]
+[1, 2, nil]
+3
+[1, 1, nil]
+false
+[1, 2, nil]
+[1, 2, nil]
+[1, [{k: 2}]]
+[1, [{k: 2}]]
+[:own, [1, 2]]
+[:own, [1, 2]]
+[1, 2]
+[1, 2]
+[1, 2]
+[1, 2]
+[1, 2]
+[1, 2]
+matched
+{2 => 1, 4 => 3}
+== what each method hands over
+[:a, 1]
+[:b, 2]
+[:a, 1]
+[:b, 2]
+[:a, 1]
+[:b, 2]
+{a: 1, b: 2}
+2
+2
+[[1, :a], [2, :b]]
+[[:a, 1], [:b, 2]]
+[:a, :b]
+[[1], [2]]
+[[:a, 1], [:b, 2]]
+[[1, :a], [2, :b]]
+[[:a, 1], [:b, 2]]
+true
+true
+1
+[:b, 2]
+3
+[[:a, 1, 0], [:b, 2, 1]]
+[[[:a, 1], 0], [[:b, 2], 1]]
+[[[:a, 1], 0], [[:b, 2], 1]]
+[1, :a, 2, :b]
+3
+[:a, 1, :b, 2]
+[:b, 2]
+[[:b, 2], [:a, 1]]
+{true => [[:a, 1]], false => [[:b, 2]]}
+[[[:b, 2]], [[:a, 1]]]
+[:a, :b, :b]
+{b: 2}
+{a: 1}
+[:b]
+[[[:a, 1], nil], [[:b, 2], nil]]
+[[[:a, 1], [:b, 2]]]
+[[:a, 1, 1], [:b, 2, 2]]
+[[:a, 1], [:b, 2]]
+{1 => :a, 2 => :b}
+{a: 1}
+[3, 8]
+[[1, 2, 3, 0]]
+[4, 6]
+[[1, 2], [2, 1]]
+[1, 2]
+[[[3, 4], [1, 2]]]
+{"a" => 0, "b" => 1}
+[[1, 2], [1, 2]]
+[[4, 1]]
+[2, 1]
+[4, 3]
+Enumerator::Yielder
+[nil, nil]
+[[2, 1], [4, 3], Enumerator::Yielder, [nil, nil]]
+[1, 2]
+[3, 4]
+[5, 6]
+[7, nil]
+[nil, nil]
+1
+[3, 4]
+[5, 6]
+7
+nil
+[1, [2]]
+[3, [4]]
+[5, [6]]
+[7, []]
+[nil, []]
+:answer
+nil
+[nil, []]
+[2, 4, 6, nil, nil]
+[[1, 2, 0], [3, 4, 1], [5, 6, 2], [7, nil, 3], [nil, nil, 4]]
+[1, 2]
+[[1, 2, 1], [3, 4, 1], [5, 6, 1], [7, nil, 1], [nil, nil, 1]]
+[0, 2, 6]
+[[1, 2], [3, nil]]
+[3, 8]
+[1, nil]
+[2, nil]
+[[:x, 1], [:y, 2]]
+[1, 2]
+[[1, 2], [3, nil]]
+== where it runs
+:247:in 'block in Object#deep'
+:247:in 'Array#each'
+:247:in 'Object#deep'
+:249:in 'block in <main>'
+:249:in '<main>'
+[250, "block in <main>"]
+:252:in 'block in <main>'
+:252:in '<main>'
+too deep: "SystemStackError: stack level too deep"
+too deep call: "SystemStackError: stack level too deep"
+too deep rest: "SystemStackError: stack level too deep"
+[[:line, 264, nil], [:call, 13, :one], [:line, 264, nil], [:return, 13, :one], [:line, 264, nil], [:line, 264, nil], [:call, 13, :one], [:line, 264, nil], [:return, 13, :one]]
+[1, 2]
+[[1, 2], 3]
+[[2, 1], [3, 4]]
+[[1, 2], :end]

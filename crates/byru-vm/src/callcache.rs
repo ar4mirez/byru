@@ -223,13 +223,37 @@ impl Entered {
 pub struct Yielded {
     /// The `Proc`'s body, as its `PROC_BODY` slot holds it.
     pub body: Value,
-    /// Whether a yield from this site to this body binds on the stack:
-    /// what `yield_simple` checks of the body's parameters.
-    pub fits: bool,
+    /// How a yield from this site to this body binds.
+    pub fit: Fit,
     /// The body.
     pub iseq: Entered,
     /// [`CallCaches::base`] for it.
     pub cache_base: u32,
+}
+
+/// How a block's parameters take the positional arguments of a call, as the
+/// body's parameters and the count of the arguments alone decide it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fit {
+    /// The general path binds them, every time.
+    General,
+    /// Each argument is already where its parameter's local goes.
+    InPlace,
+    /// They are written to their parameters' locals, on the stack too.
+    Placed(Places),
+}
+
+/// What [`Fit::Placed`] has to do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Places {
+    /// The one argument, if it is an `Array`, gives way to its elements. Any
+    /// other that may have a `to_ary` is the general path's.
+    pub spread: bool,
+    /// Some parameter's local is not the one of its position:
+    /// `{ |(a, b), c| }` has `c` in slot 2.
+    pub moved: bool,
+    /// A splat collects what is left in an `Array`, which allocates.
+    pub collects: bool,
 }
 
 /// A call whose arguments are bound where they already are, on the operand
