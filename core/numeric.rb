@@ -288,7 +288,7 @@ class Numeric
 end
 
 class Numeric
-  # What `Integer#<=>` falls back on for anything but two numbers the VM
-  # holds unboxed: the method above, under the name the primitive sends.
+  # What `Integer#<=>` and `Float#<=>` fall back on for anything but an
+  # Integer or a Float: the method above, under the name the primitive sends.
   alias __cmp_slow__ <=>
 end

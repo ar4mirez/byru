@@ -45,19 +45,20 @@ wanted, UTF-8 is counted without keeping where each character was.
 
 **The plain case is the primitive's, and the rest is sent on.** `String#[]`
 with Integers, `String#<<` with a String that can be appended as it stands,
-and `Integer#<=>` between two unboxed numbers are answered in the primitive.
+and `Integer#<=>` with an Integer or a Float are answered in the primitive.
 Anything else — a Range, a Regexp, an index that needs `to_int`, two
-encodings to reconcile, a bignum, an object that coerces — is forwarded to
+encodings to reconcile, an object that coerces — is forwarded to
 the Ruby method that was there before, under a private name. The semantics
 stay where they were written; only the common case stops paying for them.
 This is the shape #298 arrived at for `MatchData#[]`.
 
 **A sort of plain things is a primitive.** `Array#__sort_plain__` sorts an
-Array that is all fixnums, or all Strings of class String in one encoding,
-and answers nil for any other, which is the Ruby merge sort's. It is stable,
-as that sort is. It checks first that `Integer#<=>` and `String#<=>` are
-still the primitives: a program that has written its own is asked. `sort_by`
-uses the same primitive on its keys.
+Array that is all numbers, all Strings of class String, all Symbols, or all
+Arrays of those, and answers nil for any other, which is the Ruby merge
+sort's. It is stable, as that sort is. It checks that the `<=>` of every class
+it read is still the primitive: a program that has written its own is asked.
+`sort_by` uses the same primitive on its keys, and `Array#min` and `max` the
+same order (`crates/byru-vm/src/order.rs`).
 
 ## Not done
 
