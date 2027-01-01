@@ -1,0 +1,94 @@
+int: Integer
+big: Integer
+float: Float
+odd_float: Float
+nan: Float
+nil: NilClass
+true: TrueClass
+false: FalseClass
+sym: Symbol
+dsym: Symbol
+str: String
+ary: Array
+hash: Hash
+range: Range
+regexp: 
+proc: Proc
+rational: Rational
+complex: 
+animal: Animal
+duck: Duck
+ahead: Ahead
+bare: Bare
+liar: Liar
+single: Animal
+extended: Animal
+frozen: Animal
+klass: Class
+mod: Module
+sub_module: SubModule
+meta: Class
+struct: 
+oops: Oops
+method: Method
+main: Object
+enum: 
+thread: Thread
+io: IO
+time: Time
+binding: Binding
+-- one receiver at a site, then others
+[true, true, false, false, false, false, true]
+[[true, false, true, true]]
+-- arguments that are no modules
+bad 0: "TypeError: class or module required"
+bad 0: "TypeError: class or module required"
+bad 0 cold: "TypeError: class or module required"
+bad 1: "TypeError: class or module required"
+bad 1: "TypeError: class or module required"
+bad 1 cold: "TypeError: class or module required"
+bad 2: "TypeError: class or module required"
+bad 2: "TypeError: class or module required"
+bad 2 cold: "TypeError: class or module required"
+bad 3: "TypeError: class or module required"
+bad 3: "TypeError: class or module required"
+bad 3 cold: "TypeError: class or module required"
+bad 4: "TypeError: class or module required"
+bad 4: "TypeError: class or module required"
+bad 4 cold: "TypeError: class or module required"
+bad 5: "TypeError: class or module required"
+bad 5: "TypeError: class or module required"
+bad 5 cold: "TypeError: class or module required"
+bare_argument: "TypeError: class or module required"
+none: "ArgumentError: wrong number of arguments (given 0, expected 1)"
+two: "ArgumentError: wrong number of arguments (given 2, expected 1)"
+splat: true
+splat_two: "ArgumentError: wrong number of arguments (given 2, expected 1)"
+keywords: "TypeError: class or module required"
+no_keywords: true
+with_block: true
+block_argument: true
+safe: [true, nil]
+send: [true, false, true, [true, false]]
+unbound: true
+outside: "NoMethodError: undefined method 'instance_of?' for an instance of BasicObject"
+lying_module: [false, false]
+-- a program's own
+[true, false, false]
+[true, [:duck, false], false]
+[[:single, true], true]
+[[:ahead, false], false, false]
+[false, [:refined, false], true, false]
+hidden: "NoMethodError: private method 'instance_of?' called for an instance of Hidden"
+private: "NoMethodError: private method 'instance_of?' called for an instance of Private"
+private_self: true
+without: "NoMethodError: undefined method 'instance_of?' for an instance of Without"
+after: true
+hidden: "NoMethodError: private method 'instance_of?' called for an instance of Hidden"
+private: "NoMethodError: private method 'instance_of?' called for an instance of Private"
+private_self: true
+without: "NoMethodError: undefined method 'instance_of?' for an instance of Without"
+after: true
+aliased: [true, false]
+[true, false, true]
+[[:kernel, true], [:ahead, [:kernel, false]], [:kernel, false], [:kernel, true]]

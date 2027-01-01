@@ -16,8 +16,8 @@
 
 use super::{
     ARRAY_LENGTH, ARRAY_LENGTH_BITS, ARRAY_STORAGE, Error, HeapKind, SLOT_IVARS, array_elements_of,
-    array_get, array_len, array_push, array_set, array_slice_of, dup_value, hash_value, heap_kind,
-    ivar_set, known_class_of, native_mask, new_array,
+    array_get, array_len, array_push, array_set, array_slice_of, class_of, dup_value, hash_value,
+    heap_kind, ivar_set, known_class_of, native_mask, new_array,
 };
 use crate::callcache::NativePlan;
 use crate::class::{
@@ -164,12 +164,58 @@ pub(super) fn small_object_id(key: Value) -> Option<Value> {
     Value::fixnum(id)
 }
 
-fn code_of(scope: &mut HandleScope<'_>, identity: bool, key: Value) -> Option<Value> {
+/// The code `hash` keeps `key` under, when no Ruby has to run to say it: an
+/// object whose `hash` is `Kernel`'s has one too. `None` is the program's to
+/// ask. It allocates, and so can collect, only with leave.
+#[inline(always)]
+fn code_of(
+    scope: &mut HandleScope<'_>,
+    identity: bool,
+    key: Value,
+    may_allocate: bool,
+) -> Option<Value> {
     if identity {
-        small_object_id(key)
-    } else {
-        key_code(scope, key)
+        return small_object_id(key);
     }
+    if let Some(code) = key_code(scope, key) {
+        return Some(code);
+    }
+    object_code(scope, key, may_allocate)
+}
+
+/// `key.hash` for an object whose public `hash` is still `Kernel#hash`, which
+/// goes by identity: a class, a module and most of a program's own objects.
+/// Another object with the same code is left to `eql?` by [`walk`].
+///
+/// Out of line, and marked cold, so that a look-up of a Symbol or a String
+/// keeps the code it had.
+#[cold]
+#[inline(never)]
+fn object_code(scope: &mut HandleScope<'_>, key: Value, may_allocate: bool) -> Option<Value> {
+    let mut nested = scope.nested();
+    let scope = &mut nested;
+    let class = match known_class_of(scope, key) {
+        None if may_allocate => class_of(scope, key)?,
+        known => known?,
+    };
+    let [.., hash] = *crate::shared::symbols::array_calls();
+    let method = match scope.classes().cached_lookup(class, hash) {
+        None if may_allocate => scope.lookup_method(class, hash),
+        cached => cached?,
+    }?;
+    let kernels = method.visibility == Visibility::Public
+        && matches!(
+            scope.definitions().get(method.body),
+            Some(Definition::Native(Native::HashValue))
+        );
+    // By content, were `Array#hash` taken away.
+    if !kernels || heap_kind(scope, key).is_some() {
+        return None;
+    }
+    let mut hasher = crate::shared::hash_seed::hasher();
+    hash_value(scope, key, &mut hasher, 0).ok()?;
+    // The shift `HashValue` uses.
+    Value::fixnum((std::hash::Hasher::finish(&hasher) >> 2) as i64)
 }
 
 /// Where a probe for `code` starts in a table of `mask + 1` slots:
@@ -460,7 +506,7 @@ fn look(
     let mut parts = parts_of(scope, hash)?;
     let code = match given {
         Some(code) => code,
-        None => code_of(scope, parts.identity, key)?,
+        None => code_of(scope, parts.identity, key, may_allocate)?,
     };
     let count = array_slice_of(scope, parts.pairs)?.len();
     if count == 0 {
@@ -576,7 +622,7 @@ fn codes_of(scope: &mut HandleScope<'_>, hash: Value, parts: &Parts) -> Option<V
     let mut codes = Vec::with_capacity(pairs.len());
     for pair in pairs {
         let key = *array_slice_of(&nested, pair)?.first()?;
-        codes.push(code_of(&mut nested.nested(), parts.identity, key)?);
+        codes.push(code_of(&mut nested.nested(), parts.identity, key, true)?);
     }
     let codes = new_array(&mut nested, &codes);
     ivar_set(&mut nested, hash, name(1), codes).ok()

@@ -654,6 +654,9 @@ struct Entry {
     /// which is what the measurement in #199 says routing to the built-in's
     /// class object gets wrong, at a cost of 45 examples.
     repr: Option<Builtin>,
+    /// Whether `allocate` refuses this class: see
+    /// [`Classes::undefine_allocator`].
+    no_allocator: bool,
     /// This module's own class variables, `@@a`. Separate from `constants`
     /// because the lookup rule is different: a constant is found by a lexical
     /// walk and then an ancestor walk, and a class variable only by the
@@ -728,8 +731,8 @@ pub struct Classes {
     /// call site answers without a frame when it can, by body: see
     /// [`Classes::set_shortcuts`].
     shortcuts: Vec<(Value, Native)>,
-    /// See [`Classes::is_a_body`].
-    is_a_body: Option<Value>,
+    /// See [`Classes::class_question`].
+    class_questions: [Option<Value>; 2],
     /// Cleared by every [`Classes::invalidate`], so the guards are re-read only
     /// after something was defined somewhere.
     operators_fresh: bool,
@@ -1218,13 +1221,32 @@ impl Classes {
     /// `Class#initialize` on an uninitialised class: give it `superclass`, and
     /// with it the representation its instances will have.
     pub fn inherit(&mut self, id: ClassId, superclass: ClassId) {
-        let repr = self.entry(superclass).repr;
+        let Entry {
+            repr, no_allocator, ..
+        } = *self.entry(superclass);
         let entry = self.entry_mut(id);
         entry.superclass = Some(superclass);
         entry.repr = repr;
+        entry.no_allocator = no_allocator;
         self.entry_mut(superclass).subclasses.push(id);
         self.invalidate(id);
         self.constants_moved();
+    }
+
+    /// CRuby's `rb_undef_alloc_func`: `allocate` raises for `id` and for every
+    /// class made under it, or copied from one, from here on. Marked on the
+    /// class, so that `allocate` asks one flag and no name a program could
+    /// give to something else. Called as the core library finishes loading,
+    /// before anything inherits from one.
+    pub fn undefine_allocator(&mut self, id: ClassId) {
+        self.entry_mut(id).no_allocator = true;
+    }
+
+    /// Whether [`Classes::undefine_allocator`] was asked for `id` or a class
+    /// it comes from.
+    #[must_use]
+    pub fn has_no_allocator(&self, id: ClassId) -> bool {
+        self.entry(id).no_allocator
     }
 
     /// `Module#dup` and `#clone`'s table half (#28): make `to`, which nothing
@@ -1241,6 +1263,7 @@ impl Classes {
         let source = self.entry(from);
         let superclass = source.superclass;
         let repr = source.repr;
+        let no_allocator = source.no_allocator;
         let own: Vec<ClassId> = source
             .own
             .iter()
@@ -1288,6 +1311,7 @@ impl Classes {
         let target = self.entry_mut(to);
         target.superclass = superclass;
         target.repr = repr;
+        target.no_allocator = no_allocator;
         target.own = own;
         target.origin = origin;
         target.methods = methods;
@@ -2033,15 +2057,19 @@ impl Classes {
     /// The bodies `core/hash.rb`, `core/string.rb` and `core/array.rb` gave the
     /// methods whose plain cases the VM answers where they are called
     /// (`hash.rs`, `string_calls.rs`, `array_calls.rs`), `core/module.rb` gave
-    /// `Module#===` and `core/kernel.rb` `is_a?`, each with what it does. By
-    /// body, so an alias of one is one too, and a method a program defines in
-    /// its place is not. Called once, when the core library has finished
-    /// loading.
+    /// `Module#===` and `core/kernel.rb` `is_a?` and `instance_of?`, each with
+    /// what it does. By body, so an alias of one is one too, and a method a
+    /// program defines in its place is not. Called once, when the core library
+    /// has finished loading.
     pub fn set_shortcuts(&mut self, bodies: Vec<(Value, Native)>) {
-        self.is_a_body = bodies
-            .iter()
-            .find(|(_, native)| matches!(native, Native::IsA))
-            .map(|&(body, _)| body);
+        let body_of = |asked: fn(&Native) -> bool| {
+            let found = bodies.iter().find(|(_, native)| asked(native));
+            found.map(|&(body, _)| body)
+        };
+        self.class_questions = [
+            body_of(|native| matches!(native, Native::IsA)),
+            body_of(|native| matches!(native, Native::InstanceOf)),
+        ];
         self.shortcuts = bodies;
     }
 
@@ -2055,12 +2083,33 @@ impl Classes {
             .map(|&(_, native)| native)
     }
 
-    /// The body [`Classes::set_shortcuts`] was given for `Kernel#is_a?`: what
-    /// a site asks of a receiver its entry is not for.
+    /// [`Native::IsA`] or [`Native::InstanceOf`] when `body` is the one
+    /// [`Classes::set_shortcuts`] was given for it: the two a site answers for
+    /// a receiver its entry is not for.
     #[must_use]
     #[inline]
-    pub fn is_a_body(&self) -> Option<Value> {
-        self.is_a_body
+    pub fn class_question(&self, body: Value) -> Option<Native> {
+        let [is_a, instance_of] = self.class_questions;
+        if is_a == Some(body) {
+            Some(Native::IsA)
+        } else if instance_of == Some(body) {
+            Some(Native::InstanceOf)
+        } else {
+            None
+        }
+    }
+
+    /// The class of an object whose header names `id`, as `Object#class`
+    /// answers it: the first that is no singleton class.
+    #[must_use]
+    #[inline]
+    pub fn without_singletons(&self, mut id: ClassId) -> ClassId {
+        while self.entry(id).is_singleton {
+            id = self
+                .superclass(id)
+                .expect("a singleton class has a superclass");
+        }
+        id
     }
 
     /// The optimised methods a program has changed since the last call, in
@@ -3119,8 +3168,10 @@ impl Classes {
             .get(id.index())
             .copied()
             .or_else(|| superclass.and_then(|s| self.entry(s).repr));
+        let no_allocator = superclass.is_some_and(|s| self.entry(s).no_allocator);
         self.entries.push(Entry {
             repr,
+            no_allocator,
             name: name.map(Box::from),
             temporary: false,
             kind,

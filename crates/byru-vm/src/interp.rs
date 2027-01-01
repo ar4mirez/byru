@@ -6690,7 +6690,7 @@ fn send_bound<const SPLATS: bool>(
             }
             None => {
                 if !SPLATS && argc == 1 && given == 0 {
-                    plan_held_is_a(scope, slot, frame.iseq.symbol_ids()[site.name as usize]);
+                    plan_held_question(scope, slot, frame.iseq.symbol_ids()[site.name as usize]);
                 }
                 return None;
             }
@@ -6971,9 +6971,9 @@ fn send_promoted(
 ) -> Promoted {
     let top = frames.len() - 1;
     // A plan `send_simple` has just made for another class than the
-    // receiver's, and which answers for this one: see [`plan_held_is_a`].
+    // receiver's, and which answers for this one: see [`plan_held_question`].
     let slot = frames[top].cache_base + index;
-    if matches!(scope.call_caches().plan(slot), Plan::Native(plan) if matches!(plan.native, Native::IsA))
+    if matches!(scope.call_caches().plan(slot), Plan::Native(plan) if matches!(plan.native, Native::IsA | Native::InstanceOf))
         && light_send_here(scope, stack, frames, index)
     {
         return Promoted::Answered;
@@ -7107,7 +7107,7 @@ fn has_native_light(native: Native, argc: usize) -> bool {
         Native::Hash(op) => op.has_light(argc),
         Native::StrCall(op) => op.has_light(argc),
         Native::ArrayCall(op) => op.has_light(argc),
-        Native::ModuleCaseEq | Native::IsA => argc == 1,
+        Native::ModuleCaseEq | Native::IsA | Native::InstanceOf => argc == 1,
         Native::KeyHash => argc == 1,
         _ => false,
     }
@@ -7220,7 +7220,9 @@ fn native_light(
         Native::StrCall(op) => string_calls::light(scope, plan, op, receiver, args, may_allocate),
         Native::ArrayCall(op) => array_calls::light(scope, plan, op, receiver, args, may_allocate),
         Native::ModuleCaseEq => light_module_case_eq(scope, receiver, *args.first()?, may_allocate),
-        Native::IsA => light_is_a(scope, plan.class, *args.first()?),
+        Native::IsA | Native::InstanceOf => {
+            light_class_question(scope, plan.native, plan.class, *args.first()?)
+        }
         Native::KeyHash => Some(hash::key_code(scope, *args.first()?).unwrap_or(Value::NIL)),
         _ => None,
     }
@@ -7349,22 +7351,31 @@ fn light_module_case_eq(
 }
 
 /// `core/kernel.rb`'s `Kernel#is_a?`, and `kind_of?`, which is the same
-/// method, for an object of `class` at a call site that found it to be what
-/// the call runs (#131). It declines an argument that is no class or module,
-/// for the method to raise.
+/// method, or `Kernel#instance_of?`, as `asked` says, for an object of `class`
+/// at a call site that found it to be what the call runs (#131). It declines
+/// an argument that is no class or module, for the method to raise.
 #[inline(never)]
-fn light_is_a(scope: &mut HandleScope<'_>, class: ClassId, module: Value) -> Option<Value> {
+fn light_class_question(
+    scope: &mut HandleScope<'_>,
+    asked: Native,
+    class: ClassId,
+    module: Value,
+) -> Option<Value> {
     let module = module_id(scope, module)?;
-    Some(bool_value(scope.classes().reaches(class, module)))
+    let classes = scope.classes();
+    Some(bool_value(match asked {
+        Native::InstanceOf => classes.without_singletons(class) == module,
+        _ => classes.reaches(class, module),
+    }))
 }
 
 /// Make the plan of a site whose entry holds the core library's public `is_a?`
-/// for another class than the receiver's, if it has none yet: the plan answers
-/// for either ([`is_a_of_another`]), and a site whose every receiver is of a
-/// new class would never make one. `name` is what the site calls, with one
-/// plain argument and no block. Cannot collect.
+/// or `instance_of?` for another class than the receiver's, if it has none yet:
+/// the plan answers for either ([`question_of_another`]), and a site whose every
+/// receiver is of a new class would never make one. `name` is what the site
+/// calls, with one plain argument and no block. Cannot collect.
 #[inline]
-fn plan_held_is_a(scope: &mut HandleScope<'_>, slot: u32, name: SymbolId) {
+fn plan_held_question(scope: &mut HandleScope<'_>, slot: u32, name: SymbolId) {
     let caches = scope.call_caches();
     if !matches!(caches.plan(slot), Plan::Unknown) {
         return;
@@ -7372,11 +7383,14 @@ fn plan_held_is_a(scope: &mut HandleScope<'_>, slot: u32, name: SymbolId) {
     let Some((class, serial, method)) = caches.held(slot) else {
         return;
     };
-    if scope.classes().is_a_body() != Some(method.body) || method.visibility != Visibility::Public {
+    let Some(native) = scope.classes().class_question(method.body) else {
+        return;
+    };
+    if method.visibility != Visibility::Public {
         return;
     }
     let plan = Plan::Native(NativePlan {
-        native: Native::IsA,
+        native,
         class,
         class_object: scope.class_object(class),
         serial,
@@ -7386,16 +7400,17 @@ fn plan_held_is_a(scope: &mut HandleScope<'_>, slot: u32, name: SymbolId) {
     scope.call_caches_mut().set_plan(slot, plan);
 }
 
-/// [`light_is_a`] for a receiver of another class than the site's plan was
-/// made for, an immediate included: most sites ask `is_a?` of whatever a
-/// caller passed. Answered when the core library's method, public, is what the
-/// receiver finds by `name`, without the site's entry changing hands; `None`,
-/// with nothing changed, otherwise, and wherever [`native_send`] leaves a call to
-/// `dispatch`. Without leave to allocate it reads only what is remembered,
+/// [`light_class_question`] for a receiver of another class than the site's
+/// plan was made for, an immediate included: most sites ask `is_a?` of whatever
+/// a caller passed. `asked` is the plan's. Answered when the core library's
+/// method, public, is what the receiver finds by `name`, without the site's
+/// entry changing hands; `None`, with nothing changed, otherwise, and wherever
+/// [`native_send`] leaves a call to `dispatch`. Without leave to allocate it reads only what is remembered,
 /// so that it cannot collect.
 #[inline(never)]
-fn is_a_of_another(
+fn question_of_another(
     scope: &mut HandleScope<'_>,
+    asked: Native,
     frame: &Call,
     name: SymbolId,
     receiver: Value,
@@ -7406,7 +7421,6 @@ fn is_a_of_another(
     if scope.has_pending_warning() || classes.has_redefined() || classes.cref_refined(frame.cref) {
         return None;
     }
-    let body = classes.is_a_body()?;
     let class = match known_class_of(scope, receiver) {
         None if may_allocate => class_of(&mut scope.nested(), receiver)?,
         known => known?,
@@ -7415,10 +7429,13 @@ fn is_a_of_another(
         None if may_allocate => scope.lookup_method(class, name),
         cached => cached?,
     }?;
-    if found.body != body || found.visibility != Visibility::Public {
+    let question = scope.classes().class_question(found.body)?;
+    if std::mem::discriminant(&question) != std::mem::discriminant(&asked)
+        || found.visibility != Visibility::Public
+    {
         return None;
     }
-    light_is_a(scope, class, module)
+    light_class_question(scope, asked, class, module)
 }
 
 /// Whether the class object `module` is in the ancestry of `class`; no for a
@@ -7568,6 +7585,7 @@ fn send_declined(
             | Native::ArrayCall(_)
             | Native::ModuleCaseEq
             | Native::IsA
+            | Native::InstanceOf
     ) {
         return None;
     }
@@ -7678,10 +7696,18 @@ fn native_send(
         {
             return Some((at, Value::TRUE));
         }
-        if matches!(plan.native, Native::IsA) {
+        if matches!(plan.native, Native::IsA | Native::InstanceOf) {
             let module = stack[at + 1];
-            return is_a_of_another(scope, frame, plan.name, receiver, module, may_allocate)
-                .map(|answer| (at, answer));
+            return question_of_another(
+                scope,
+                plan.native,
+                frame,
+                plan.name,
+                receiver,
+                module,
+                may_allocate,
+            )
+            .map(|answer| (at, answer));
         }
         return None;
     }
@@ -8789,6 +8815,52 @@ fn expand_splats(
     Ok(out.into_iter().map(|handle| scope.get(handle)).collect())
 }
 
+/// What a site's plan would answer for `call`, a method of the core library
+/// found for a receiver of `class`, at the call that fills the site's entry,
+/// before which it has no plan (#131): most of what a program does as it
+/// loads is done once, where it is written. Of a Hash's look-ups and stores
+/// and the questions about a class, which need nothing of the site.
+///
+/// `None`, with nothing changed that the program could see, under the
+/// conditions [`native_send`] declines by, when a `TracePoint` is enabled,
+/// and when the light form declines: the method's frame is then pushed.
+fn first_answer(
+    scope: &mut HandleScope<'_>,
+    call: &Pending,
+    class: ClassId,
+    method: Method,
+) -> Option<Value> {
+    let native = scope.classes().shortcut(method.body)?;
+    if !matches!(
+        native,
+        Native::Hash(_) | Native::ModuleCaseEq | Native::IsA | Native::InstanceOf
+    ) || !has_native_light(native, call.args.len())
+        || !call.keywords.is_empty()
+        || call.block != Value::NIL
+        || scope.trace_events() != 0
+        || scope.has_pending_warning()
+        || scope.classes().has_redefined()
+    {
+        return None;
+    }
+    let plan = NativePlan {
+        native,
+        class,
+        class_object: scope.class_object(class),
+        serial: scope.classes().serial(class),
+        name: call.name,
+        argc: u16::try_from(call.args.len()).ok()?,
+    };
+    // Off the stack by now, and the light form may allocate.
+    let mut nested = scope.nested();
+    nested.root(call.receiver);
+    for &arg in &call.args {
+        nested.root(arg);
+    }
+    let (receiver, block) = (call.receiver, Value::NIL);
+    native_light(&mut nested, &plan, 0, receiver, &call.args, block, true)
+}
+
 /// Push a frame for the call, or compute it outright when it is a primitive.
 fn dispatch<'h>(
     scope: &mut HandleScope<'h>,
@@ -8815,6 +8887,8 @@ fn dispatch<'h>(
             let class = class_of(scope, call.receiver).ok_or_else(|| no_class(call.receiver))?;
             // See `Owner::place`.
             let mut place = NonZero::<u16>::MIN;
+            // Whether the site had no entry for the receiver's class.
+            let mut first = false;
             let found = match call.target {
                 Target::At { owner, body, cref } => Some(Method {
                     owner,
@@ -8863,6 +8937,7 @@ fn dispatch<'h>(
                                 None => {
                                     let found = scope.lookup_method(class, call.name);
                                     if let Some(method) = found {
+                                        first = true;
                                         scope.call_caches_mut().fill(slot, class, serial, method);
                                     }
                                     found
@@ -8918,6 +8993,10 @@ fn dispatch<'h>(
                 let exception =
                     visibility_error(scope, call.receiver, call.name, refused, &call.args);
                 return Ok(Some(Unwind::Exception(exception)));
+            }
+            if first && let Some(answer) = first_answer(scope, &call, class, method) {
+                stack.push(answer);
+                return Ok(None);
             }
             match scope.definitions().get(method.body).cloned() {
                 Some(Definition::Iseq(iseq)) => {
@@ -11907,11 +11986,22 @@ pub fn watch_optimised(scope: &mut HandleScope<'_>) {
         .map(|method| (method.body, Native::ModuleCaseEq))
         .into_iter()
         .collect();
-    let of_kernel = scope
-        .lookup_method(object, crate::shared::symbols::intern("is_a?"))
-        .map(|method| (method.body, Native::IsA))
+    let of_kernel = [("is_a?", Native::IsA), ("instance_of?", Native::InstanceOf)]
         .into_iter()
+        .filter_map(|(name, asked)| {
+            let method = scope.lookup_method(object, crate::shared::symbols::intern(name))?;
+            Some((method.body, asked))
+        })
         .collect();
+    // The classes whose instances only the VM and the core library make.
+    for name in ["Binding", "Method", "UnboundMethod"] {
+        let name = crate::shared::symbols::intern(name);
+        if let Some(class) = scope.const_get_here(object, name)
+            && let Some(class) = class_id_of(scope, class)
+        {
+            scope.classes_mut().undefine_allocator(class);
+        }
+    }
     scope
         .classes_mut()
         .set_shortcuts([shortcuts, of_string, of_array, of_module, of_kernel].concat());
@@ -15055,9 +15145,11 @@ fn allocate_instance(scope: &mut HandleScope<'_>, id: ClassId) -> Result<Value, 
             let handle = alloc_hash_object(scope, Some(class));
             let object = scope.get(handle);
             let pairs = new_array(scope, &[]);
-            ivar_set(scope, object, symbol("@__pairs__"), pairs)?;
-            ivar_set(scope, object, symbol("@__default__"), Value::NIL)?;
-            ivar_set(scope, object, symbol("@__default_is_proc__"), Value::FALSE)?;
+            let [named_pairs, _, _, _, default, default_is_proc] =
+                *crate::shared::symbols::hash_ivars();
+            ivar_set(scope, object, named_pairs, pairs)?;
+            ivar_set(scope, object, default, Value::NIL)?;
+            ivar_set(scope, object, default_is_proc, Value::FALSE)?;
             Ok(object)
         }
         // CRuby undefines `Proc`'s allocator: a `Proc` is only ever a block,
@@ -16321,16 +16413,23 @@ fn native_call<'h>(
                     format!("wrong number of arguments (given {given}, expected 0)"),
                 ));
             }
-            // A `Binding` is only ever a frame's: CRuby undefines its allocator,
-            // not the method, which a list of its methods still names.
-            let binding = binding_class(scope).and_then(|class| class_id_of(scope, class));
-            if binding.is_some_and(|binding| scope.classes().reaches(id, binding)) {
+            // A `Binding` is only ever a frame's, and a `Method` a lookup's: CRuby
+            // undefines their allocators, not the method, which a list of their
+            // methods still names.
+            if scope.classes().has_no_allocator(id) {
                 let name = inspect(scope, call.receiver);
                 return Err(Error::raise(
                     "TypeError",
                     format!("allocator undefined for {name}"),
                 ));
             }
+            let value = allocate_instance(scope, id)?;
+            stack.push(value);
+            Ok(None)
+        }
+
+        Native::BareInstance => {
+            let id = class_id_of(scope, call.receiver).ok_or_else(|| no_class(call.receiver))?;
             let value = allocate_instance(scope, id)?;
             stack.push(value);
             Ok(None)
@@ -18480,12 +18579,14 @@ fn native_call<'h>(
         }
 
         // No method is one: a call site's plan is all that names it.
-        Native::StrCall(_) | Native::ArrayCall(_) | Native::ModuleCaseEq | Native::IsA => {
-            Err(Error::NoDispatch {
-                op: "a call site's own answer",
-                operands: "a call that did not come from one",
-            })
-        }
+        Native::StrCall(_)
+        | Native::ArrayCall(_)
+        | Native::ModuleCaseEq
+        | Native::IsA
+        | Native::InstanceOf => Err(Error::NoDispatch {
+            op: "a call site's own answer",
+            operands: "a call that did not come from one",
+        }),
         Native::Hash(op) => {
             let answer = hash::call(scope, op, call.receiver, &call.args)?;
             stack.push(answer);
@@ -20334,6 +20435,7 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
         (Builtin::String, &["+"], Native::StringConcat),
         (Builtin::String, &["*"], Native::StringRepeat),
         (Builtin::Class, &["allocate"], Native::Allocate),
+        (Builtin::Class, &["__bare_instance__"], Native::BareInstance),
         (Builtin::Kernel, &["__dup__"], Native::Dup),
         (Builtin::Kernel, &["freeze"], Native::Freeze),
         (Builtin::Kernel, &["frozen?", "__frozen__"], Native::FrozenP),

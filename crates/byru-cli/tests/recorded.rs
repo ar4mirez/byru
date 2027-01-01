@@ -380,6 +380,37 @@ fn a_module_match_keeps_what_it_holds() {
     prints_what_ruby_does_compiled("module_case_eq_gc");
 }
 
+/// `Hash#[]=` and the look-ups beside it for every kind of key, at a call that
+/// runs once and at one that runs again, with a program's own methods in the
+/// way.
+#[test]
+fn hash_store() {
+    prints_what_ruby_does("hash_store");
+    prints_what_ruby_does_compiled("hash_store");
+}
+
+/// The same with a collection at every allocation.
+#[test]
+fn hash_store_gc() {
+    prints_what_ruby_does("hash_store_gc");
+    prints_what_ruby_does_compiled("hash_store_gc");
+}
+
+/// `allocate` of every kind of class, and of those that have no allocator.
+#[test]
+fn allocate() {
+    prints_what_ruby_does("allocate");
+    prints_what_ruby_does_compiled("allocate");
+}
+
+/// `instance_of?` for every kind of object and module, and with a program's
+/// own method in the way.
+#[test]
+fn instance_of() {
+    prints_what_ruby_does("instance_of");
+    prints_what_ruby_does_compiled("instance_of");
+}
+
 /// `is_a?` and `kind_of?` for every kind of object and module, and with a
 /// method of the program's own by each way there is to give one, before and
 /// after each site has run (#131).

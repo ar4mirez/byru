@@ -1,0 +1,123 @@
+-- kinds of key
+Hash 29 [[1, 0], [1, 25], [1, 2], [1, 3], [1, 4], [1, 5], [1, 6], [1, 8], [1, 9], [1, 10], [1, 11], [1, 12], [1, 13], [1, 14], [1, 15], [1, 16], [1, 17], [1, 18], [1, 19], [1, 20], [1, 21], [1, 22], [1, 23], [1, 24], [1, 26], [1, 27], [1, 28], [1, 29], [1, 30]]
+[true, true, true, true, true, true, true, true, true, true, true, true, false, false, false, false, false, false, false, true, true, true, true, false, true, true, false, false, false]
+[true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false, true, true, true]
+Sub 29 [[1, 0], [1, 25], [1, 2], [1, 3], [1, 4], [1, 5], [1, 6], [1, 8], [1, 9], [1, 10], [1, 11], [1, 12], [1, 13], [1, 14], [1, 15], [1, 16], [1, 17], [1, 18], [1, 19], [1, 20], [1, 21], [1, 22], [1, 23], [1, 24], [1, 26], [1, 27], [1, 28], [1, 29], [1, 30]]
+[true, true, true, true, true, true, true, true, true, true, true, true, false, false, false, false, false, false, false, true, true, true, true, false, true, true, false, false, false]
+[true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false, true, true, true]
+Hash 31 [[1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [1, 6], [1, 7], [1, 8], [1, 9], [1, 10], [1, 11], [1, 12], [1, 13], [1, 14], [1, 15], [1, 16], [1, 17], [1, 18], [1, 19], [1, 20], [1, 21], [1, 22], [1, 23], [1, 24], [1, 25], [1, 26], [1, 27], [1, 28], [1, 29], [1, 30]]
+[true, false, true, true, true, true, true, true, true, true, true, true, true, false, false, false, false, false, false, false, true, true, true, true, false, false, false, false, false, false, false]
+[true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true]
+{own1 => 2, own2 => 3}
+-- a String key
+[{"key" => 1}, 1, nil, true, false]
+["single", true, [], String, #<Encoding:UTF-8>]
+["marked", true, [], String, #<Encoding:UTF-8>]
+[true, false, Text]
+[7, [0, 1, 2, 4, 5, 6, 8], ["UTF-8", "ASCII-8BIT", "ISO-8859-1", "UTF-8", "UTF-16LE", "UTF-8", "UTF-8"]]
+-- cold sites
+{a: 7, "b" => 8, 3 => 3, String => 4, plain => 5, own1 => 6}
+[9, 9, 9, 9, 9, 9]
+{a: 2, b: 6, c: 1, String => 2, d: 0}
+-- growth
+[:to_s, 300, 300, ["k0", 1], ["k299", 300], 45150]
+[:to_sym, 300, 300, [:k0, 1], [:k299, 300], 45150]
+[:to_i, 300, 300, [0, 1], [299, 300], 45150]
+[40, true, true]
+{b: 5, c: 3, a: 4}
+{String => 1}
+{String => 2}
+-- refusals
+frozen 0 :a: "FrozenError: can't modify frozen Hash: {}"
+frozen 0 :new: "FrozenError: can't modify frozen Hash: {}"
+frozen 0 String: "FrozenError: can't modify frozen Hash: {}"
+frozen 0 Mod: "FrozenError: can't modify frozen Hash: {}"
+frozen 0 "s": "FrozenError: can't modify frozen Hash: {}"
+frozen 0 "t": "FrozenError: can't modify frozen Hash: {}"
+frozen 0 own1: "FrozenError: can't modify frozen Hash: {}"
+frozen 0 plain: "FrozenError: can't modify frozen Hash: {}"
+frozen store: "FrozenError: can't modify frozen Hash: {}"
+frozen cold: "FrozenError: can't modify frozen Hash: {}"
+frozen 5 :a: "FrozenError: can't modify frozen Hash: {a: 1, String => 2, \"s\" => 3, own1 => 4, plain => 5}"
+frozen 5 :new: "FrozenError: can't modify frozen Hash: {a: 1, String => 2, \"s\" => 3, own1 => 4, plain => 5}"
+frozen 5 String: "FrozenError: can't modify frozen Hash: {a: 1, String => 2, \"s\" => 3, own1 => 4, plain => 5}"
+frozen 5 Mod: "FrozenError: can't modify frozen Hash: {a: 1, String => 2, \"s\" => 3, own1 => 4, plain => 5}"
+frozen 5 "s": "FrozenError: can't modify frozen Hash: {a: 1, String => 2, \"s\" => 3, own1 => 4, plain => 5}"
+frozen 5 "t": "FrozenError: can't modify frozen Hash: {a: 1, String => 2, \"s\" => 3, own1 => 4, plain => 5}"
+frozen 5 own1: "FrozenError: can't modify frozen Hash: {a: 1, String => 2, \"s\" => 3, own1 => 4, plain => 5}"
+frozen 5 plain: "FrozenError: can't modify frozen Hash: {a: 1, String => 2, \"s\" => 3, own1 => 4, plain => 5}"
+frozen store: "FrozenError: can't modify frozen Hash: {a: 1, String => 2, \"s\" => 3, own1 => 4, plain => 5}"
+frozen cold: "FrozenError: can't modify frozen Hash: {a: 1, String => 2, \"s\" => 3, own1 => 4, plain => 5}"
+frozen sub: "FrozenError: can't modify frozen Sub: {}"
+shareable: "FrozenError: can't modify frozen Hash: {a: 1}"
+[0, 0, 0, 0, 0]
+while walked :new: "RuntimeError: can't add a new key into hash during iteration"
+while walked, cold: "RuntimeError: can't add a new key into hash during iteration"
+while walked Mod: "RuntimeError: can't add a new key into hash during iteration"
+while walked, cold: "RuntimeError: can't add a new key into hash during iteration"
+while walked "t": "RuntimeError: can't add a new key into hash during iteration"
+while walked, cold: "RuntimeError: can't add a new key into hash during iteration"
+while walked own9: "RuntimeError: can't add a new key into hash during iteration"
+while walked, cold: "RuntimeError: can't add a new key into hash during iteration"
+while walked plain: "RuntimeError: can't add a new key into hash during iteration"
+while walked, cold: "RuntimeError: can't add a new key into hash during iteration"
+while walked 1: "RuntimeError: can't add a new key into hash during iteration"
+while walked, cold: "RuntimeError: can't add a new key into hash during iteration"
+5
+6
+none: "ArgumentError: wrong number of arguments (given 0, expected 2)"
+one: "ArgumentError: wrong number of arguments (given 1, expected 2)"
+three: "ArgumentError: wrong number of arguments (given 3, expected 2)"
+store_one: "ArgumentError: wrong number of arguments (given 1, expected 2)"
+splat: {1 => 2}
+splat_one: "ArgumentError: wrong number of arguments (given 1, expected 2)"
+index_splat: {1 => 2}
+index_two: "ArgumentError: wrong number of arguments (given 3, expected 2)"
+with_block: [2, {1 => 2}]
+block_argument: [2, {1 => 2}]
+braces: {1 => {a: 2}}
+safe: nil
+{}
+-- a key's own methods
+[3, ["hash 1", "hash 1", "1 eql? 1", "hash 2", "2 eql? 1", "hash 1", "1 eql? 1"]]
+raising_hash: "RuntimeError: no hash"
+raising_eql: "RuntimeError: no eql?"
+throwing: :thrown
+storing: [5, :hash]
+[22, ["hash 1", "hash 1", "1 eql? 1", "hash 2", "2 eql? 1", "hash 1", "1 eql? 1"]]
+raising_hash: "RuntimeError: no hash"
+raising_eql: "RuntimeError: no eql?"
+throwing: :thrown
+storing: [24, :hash]
+[2, 1, {[1, 2] => 2}]
+-- defaults that store
+["aa", "bb", "StringString", "11", {a: "aa", "b" => "bb", String => "StringString", 1 => "11"}]
+[[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19], 20]
+-- a program's own methods
+[Counting, [[:a, [1]], [String, [2]], [:b, 3], ["s", [4]]]]
+[Storing, [[:a, 1], [String, 2], ["b", 3], ["s", 4]]]
+[Hashing, [[:a, 1], [String, 2], [:b, 3], ["s", 4]]]
+{String => "before 1", Mod => 2}
+{String => [:single, 1], Mod => 2}
+{String => [:refined, 1], Mod => 2}
+{String => [:refined, 1], Mod => 2}
+[1, 1, 1]
+[1, [:hash, :hash, :hash, :hash, :eql?]]
+[3, [:single]]
+[4, [:of_class]]
+[6, [:prepended, :prepended]]
+bare: "NoMethodError: undefined method 'hash' for an instance of Bare"
+bare_hash: [1, [2]]
+big_code: 1
+undefined: "NoMethodError: undefined method 'hash' for an instance of Unhashed"
+-- others
+["1", "2", "2"]
+env: "TypeError: no implicit conversion of Symbol into String"
+[1, Mod]
+[33, 29]
+[804, [String, String, String, String]]
+[0, 1, 2, {String => 2}]
+-- reopened
+{a: 1, 1 => 1, "s" => 1, String => 1, 1.5 => 1}
+[6, [:module, :module, :module, :module]]
+[7, [:kernel, :kernel]]

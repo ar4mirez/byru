@@ -12,10 +12,15 @@
 # lexical scope its constants resolve in. The definition is what `call` runs,
 # so a method redefined after it was captured still runs the body it was.
 class Method
+  # Only a lookup makes one, as in CRuby, which undefines the allocator too.
+  class << self
+    undef_method :new
+  end
+
   # `klass` is the class `inspect` shows it was looked up from, when that is
   # not the receiver's: `super_method` finds it in the owner.
   def self.__make__(receiver, name, found, klass = nil)
-    method = allocate
+    method = __bare_instance__
     method.__setup__(receiver, name, found, klass)
     method
   end
@@ -209,10 +214,14 @@ class Method
 end
 
 class UnboundMethod
+  class << self
+    undef_method :new
+  end
+
   # `from` is the module the lookup started at, whose ancestry
   # `super_method` walks: the owner's own may not hold what `super` reaches.
   def self.__make__(name, found, from = found[0])
-    method = allocate
+    method = __bare_instance__
     method.__setup__(name, found, from)
     method
   end
