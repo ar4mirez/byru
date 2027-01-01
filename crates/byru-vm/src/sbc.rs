@@ -477,6 +477,15 @@ impl<T: Wire> Wire for Vec<T> {
     }
 }
 
+impl Wire for crate::bytecode::Bodies {
+    fn put(&self, w: &mut Writer) {
+        self.0.put(w);
+    }
+    fn get(r: &mut Reader<'_>) -> Option<Self> {
+        Wire::get(r).map(crate::bytecode::Bodies)
+    }
+}
+
 impl<T: Wire> Wire for Option<T> {
     fn put(&self, w: &mut Writer) {
         match self {
@@ -938,7 +947,7 @@ mod tests {
             ],
             symbols: vec!["puts".into(), "Foo".into()],
             max_stack: 4,
-            children: vec![Arc::new(block)],
+            children: crate::bytecode::Bodies(vec![Arc::new(block)]),
             call_sites: vec![CallSite {
                 name: 0,
                 argc: 2,
@@ -1010,7 +1019,7 @@ mod tests {
                 Literal::SourceFile((*b"app/a.rb").into()),
                 Literal::Str((*b"app/a.rb").into(), crate::strings::UTF_8),
             ],
-            children: vec![Arc::new(child)],
+            children: crate::bytecode::Bodies(vec![Arc::new(child)]),
             path: Some("app/a.rb".into()),
             ..Iseq::default()
         };
@@ -1120,7 +1129,7 @@ mod tests {
         let mut deep = Iseq::default();
         for _ in 0..MAX_DEPTH {
             deep = Iseq {
-                children: vec![Arc::new(deep)],
+                children: crate::bytecode::Bodies(vec![Arc::new(deep)]),
                 ..Iseq::default()
             };
         }

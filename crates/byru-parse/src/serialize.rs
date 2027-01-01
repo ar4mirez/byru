@@ -221,12 +221,26 @@ pub fn dump(dump: Dump, source: &[u8], options: &[u8]) -> Result<Vec<u8>, Malfor
         Dump::Comments => pm_serialize_parse_comments,
     };
     let ((), bytes) = with_buffer(|buffer| {
-        // SAFETY: `buffer` is Prism's own, live for the call. The source
-        // pointer is valid for its length, and the options are null or a
-        // blob whose every length `options_ptr` checked.
-        unsafe { run(buffer, source.as_ptr(), source.len(), options) }
+        on_stack(source, || {
+            // SAFETY: `buffer` is Prism's own, live for the call. The source
+            // pointer is valid for its length, and the options are null or a
+            // blob whose every length `options_ptr` checked.
+            unsafe { run(buffer, source.as_ptr(), source.len(), options) }
+        })
     });
     Ok(bytes)
+}
+
+/// Run `call`, one into Prism's C that parses `source`, writes out its tree
+/// and frees it, on the native stack that can take: each goes down the tree
+/// and none of them can ask for more.
+fn on_stack<T>(source: &[u8], call: impl FnOnce() -> T) -> T {
+    // This Prism counts patterns and parameter lists too. The most a node
+    // takes to write or to free is measured as `crate::PRISM_LEVEL` is.
+    let node_bytes = if cfg!(debug_assertions) { 2560 } else { 512 };
+    let bytes = (source.len().min(crate::PRISM_DEPTH) * crate::PRISM_LEVEL)
+        .max(crate::deepest_tree(source) * node_bytes);
+    byru_ast::stack::with(bytes, call)
 }
 
 /// Run `write` on a buffer of Prism's, and copy out what it wrote.
@@ -264,17 +278,19 @@ pub fn errors(
 ) -> Result<Option<Errors>, MalformedOptions> {
     let options = options_ptr(options)?;
     let (level, text) = with_buffer(|buffer| {
-        // SAFETY: as in `dump`, and `format` is one of the three values
-        // `pm_errors_format_type_t` has.
-        unsafe {
-            pm_serialize_parse_errors_format(
-                buffer,
-                source.as_ptr(),
-                source.len(),
-                options,
-                format as u32,
-            )
-        }
+        on_stack(source, || {
+            // SAFETY: as in `dump`, and `format` is one of the three values
+            // `pm_errors_format_type_t` has.
+            unsafe {
+                pm_serialize_parse_errors_format(
+                    buffer,
+                    source.as_ptr(),
+                    source.len(),
+                    options,
+                    format as u32,
+                )
+            }
+        })
     });
     Ok((level >= 0).then_some(Errors { level, text }))
 }
@@ -286,9 +302,11 @@ pub fn errors(
 /// [`MalformedOptions`] when `options` is not a blob Prism can read.
 pub fn success(source: &[u8], options: &[u8]) -> Result<bool, MalformedOptions> {
     let options = options_ptr(options)?;
-    // SAFETY: `source` is valid for its length for the call, and `options`
-    // is null or a blob whose every length `options_ptr` checked.
-    Ok(unsafe { pm_serialize_parse_success_p(source.as_ptr(), source.len(), options) })
+    Ok(on_stack(source, || {
+        // SAFETY: `source` is valid for its length for the call, and `options`
+        // is null or a blob whose every length `options_ptr` checked.
+        unsafe { pm_serialize_parse_success_p(source.as_ptr(), source.len(), options) }
+    }))
 }
 
 /// Prism's answer for `string` in the encoding named `encoding`, by the

@@ -1583,7 +1583,8 @@ fn ruby_command(words: &[String], raw: &[Vec<u8>], setup: bool) -> ExitCode {
     }
     if args.syntax_only {
         let parsed = byru_parse::parse_file(&name, &source);
-        if parsed.is_ok() {
+        // Nesting too deep to compile is not a syntax error.
+        if parsed.is_ok() || parsed.is_too_deep() {
             println!("Syntax OK");
             return ExitCode::SUCCESS;
         }
@@ -1849,7 +1850,12 @@ fn run_program(
         {
             loop_around(&mut parsed.program, template);
         }
-        if !report_syntax_errors(path, &source, &parsed) {
+        if parsed.is_too_deep() {
+            outcome = Err(byru_vm::Error::Raise {
+                class: "SystemStackError",
+                message: byru_parse::TOO_DEEP.into(),
+            });
+        } else if !report_syntax_errors(path, &source, &parsed) {
             syntax_error = true;
         } else {
             let iseq = match byru_vm::compile::program_with(
@@ -1983,10 +1989,11 @@ fn run_program(
 /// Put a program's statements in the `-n`/`-p` loop `template` holds, its
 /// `BEGIN`s first and outside it, where they run once.
 fn loop_around(program: &mut byru_ast::Program, template: &str) {
-    let parsed = byru_parse::parse_file("<loop>", template.as_bytes());
-    let Some(mut looped) = parsed.program.body.into_iter().next() else {
+    let mut parsed = byru_parse::parse_file("<loop>", template.as_bytes());
+    if parsed.program.body.is_empty() {
         return;
-    };
+    }
+    let mut looped = parsed.program.body.swap_remove(0);
     let body = std::mem::take(&mut program.body);
     let (begins, rest): (Vec<_>, Vec<_>) = body.into_iter().partition(|expr| {
         matches!(&expr.kind, byru_ast::ExprKind::Exec(exec) if exec.kind == byru_ast::ExecKind::Pre)
@@ -2006,6 +2013,7 @@ fn loop_around(program: &mut byru_ast::Program, template: &str) {
     }
     program.body = begins;
     program.body.push(looped);
+    program.depth += parsed.program.depth;
 }
 
 /// Where a script's data starts: just past its `__END__` line, the newline
@@ -2030,6 +2038,14 @@ fn data_offset(source: &[u8]) -> Option<usize> {
 fn report_syntax_errors(path: &Path, source: &[u8], parsed: &byru_parse::Parsed) -> bool {
     if parsed.is_ok() {
         return true;
+    }
+    if parsed.is_too_deep() {
+        eprintln!(
+            "{}: {} (SystemStackError)",
+            path.display(),
+            byru_parse::TOO_DEEP
+        );
+        return false;
     }
     let color = use_color();
     if let Some(first) = parsed.errors.first() {
@@ -2147,11 +2163,24 @@ fn parse_one(path: &Path, format: Format) -> ExitCode {
     // The tree is printed even when the parse failed: Prism recovers, and the
     // half-tree is usually what the reader came to look at.
     let mut stdout = std::io::stdout().lock();
-    let rendered = match format {
-        Format::Tree => tree::render(&parsed.program, color),
-        Format::Debug => format!("{:#?}\n", parsed.program),
+    // Every line is indented by its depth, so what is printed grows with the
+    // square of the deepest.
+    let deepest = match format {
+        Format::Tree => 5_000,
+        Format::Debug => 1_000,
     };
-    let _ = stdout.write_all(rendered.as_bytes());
+    if parsed.program.depth > deepest {
+        eprintln!(
+            "byru: `{}` nests more than {deepest} levels deep, too deep to print",
+            path.display()
+        );
+    } else {
+        let rendered = parsed.program.walk(32 << 10, || match format {
+            Format::Tree => tree::render(&parsed.program, color),
+            Format::Debug => format!("{:#?}\n", parsed.program),
+        });
+        let _ = stdout.write_all(rendered.as_bytes());
+    }
 
     if parsed.is_ok() {
         ExitCode::SUCCESS

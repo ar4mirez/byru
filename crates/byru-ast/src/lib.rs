@@ -40,6 +40,7 @@
 #![forbid(unsafe_code)]
 
 pub mod prism_map;
+pub mod stack;
 
 /// Which anonymous parameters a scope around an `eval` string declares, so
 /// the string may pass them on (#38): `def m(*) = eval("f(*)")`.
@@ -168,7 +169,7 @@ impl std::fmt::Debug for SourceMap {
 }
 
 /// A whole parsed file.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(PartialEq)]
 pub struct Program {
     pub span: Span,
     /// The file this came from and its line table. Shared, because every
@@ -177,6 +178,73 @@ pub struct Program {
     /// Local variables the parser assigned to the top-level scope, in slot order.
     pub locals: Vec<Name>,
     pub body: Vec<Expr>,
+    /// How deeply `body` nests, at the most: see [`stack::MAX_DEPTH`].
+    pub depth: u32,
+}
+
+impl Program {
+    /// A tree of its own, for an expression a pass makes: `make`'s, which
+    /// copies from one `depth` levels deep and adds one or two.
+    pub fn of(make: impl FnOnce() -> Expr, depth: u32) -> Program {
+        let depth = depth.saturating_add(2);
+        let body = vec![stack::with(depth as usize * DERIVED_LEVEL, make)];
+        Program {
+            span: body[0].span,
+            source: std::sync::Arc::new(SourceMap::empty()),
+            locals: Vec::new(),
+            body,
+            depth,
+        }
+    }
+
+    /// Run `walk`, which goes all the way down the tree and cannot ask for
+    /// stack on its way as [`stack::deeper`] does, with `bytes` of it for each
+    /// level.
+    pub fn walk<R>(&self, bytes: usize, walk: impl FnOnce() -> R) -> R {
+        stack::with(self.depth as usize * bytes, walk)
+    }
+}
+
+/// The native stack a derived `Drop` or `Clone` takes for a level of the tree,
+/// several times over: some 200 bytes optimised and 900 not. The
+/// `a_deep_tree_is_dropped` test holds it to that.
+const DERIVED_LEVEL: usize = if cfg!(debug_assertions) { 4096 } else { 1024 };
+
+impl Drop for Program {
+    fn drop(&mut self) {
+        // The field's own destructor runs after this one, on the stack there
+        // is, so a deep tree has to be gone by then.
+        if self.depth as usize * DERIVED_LEVEL > 256 << 10 {
+            let body = std::mem::take(&mut self.body);
+            self.walk(DERIVED_LEVEL, || drop(body));
+        }
+    }
+}
+
+impl Clone for Program {
+    fn clone(&self) -> Self {
+        Program {
+            span: self.span,
+            source: std::sync::Arc::clone(&self.source),
+            locals: self.locals.clone(),
+            body: self.walk(DERIVED_LEVEL, || self.body.clone()),
+            depth: self.depth,
+        }
+    }
+}
+
+// Without `depth`, which says nothing the tree does not.
+impl std::fmt::Debug for Program {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.walk(16 << 10, || {
+            f.debug_struct("Program")
+                .field("span", &self.span)
+                .field("source", &self.source)
+                .field("locals", &self.locals)
+                .field("body", &self.body)
+                .finish()
+        })
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1151,6 +1219,7 @@ mod tests {
             source: std::sync::Arc::new(SourceMap::empty()),
             locals: vec![],
             body: vec![e(ExprKind::Def(Box::new(def)))],
+            depth: 4,
         };
 
         let ExprKind::Def(def) = &program.body[0].kind else {
@@ -1161,6 +1230,82 @@ mod tests {
         assert!(matches!(def.params, Params::Explicit(_)));
         // Debug is what `byru parse` prints in issue #3.
         assert!(format!("{program:?}").contains("greet"));
+    }
+
+    /// Freed, copied and printed on whatever thread, by [`Program`] and not
+    /// by whoever has one. Each shape puts different types between two levels.
+    #[test]
+    fn a_deep_tree_is_dropped() {
+        fn call(receiver: Option<Expr>, block: Option<BlockArg>) -> Expr {
+            e(ExprKind::Call(Box::new(Call {
+                receiver,
+                name: n("then"),
+                name_span: sp(),
+                args: vec![],
+                block,
+                flags: CallFlags::default(),
+            })))
+        }
+        let shapes: [fn(Expr) -> Expr; 5] = [
+            |inner| e(ExprKind::Array(vec![inner])),
+            |inner| call(Some(inner), None),
+            |inner| {
+                call(
+                    None,
+                    Some(BlockArg::Block(Box::new(Block {
+                        params: Params::None,
+                        body: vec![inner],
+                        locals: vec![],
+                    }))),
+                )
+            },
+            |inner| {
+                e(ExprKind::Str(Box::new(StrLit {
+                    parts: vec![StrPart::Interp(vec![inner])],
+                    encoding: ForcedEncoding::None,
+                    frozen: None,
+                })))
+            },
+            |inner| {
+                e(ExprKind::Assign(Box::new(Assign {
+                    target: Target::new(
+                        sp(),
+                        TargetKind::Index(Box::new(IndexTarget {
+                            receiver: inner,
+                            args: vec![],
+                            block: None,
+                        })),
+                    ),
+                    op: AssignOp::Assign,
+                    value: e(ExprKind::Nil),
+                })))
+            },
+        ];
+        let depth = if cfg!(miri) { 20 } else { 20_000 };
+        let work = move || {
+            for shape in shapes {
+                let mut tree = e(ExprKind::Nil);
+                for _ in 0..depth {
+                    tree = shape(tree);
+                }
+                let program = Program {
+                    span: sp(),
+                    source: std::sync::Arc::new(SourceMap::empty()),
+                    locals: vec![],
+                    body: vec![tree],
+                    depth,
+                };
+                let copy = program.clone();
+                assert_eq!(copy.depth, depth);
+                assert!(format!("{copy:?}").len() > depth as usize);
+            }
+        };
+        std::thread::Builder::new()
+            .stack_size(2 << 20)
+            .spawn(work)
+            .unwrap()
+            .join()
+            .unwrap();
     }
 
     #[test]

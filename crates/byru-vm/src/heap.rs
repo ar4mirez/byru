@@ -422,6 +422,9 @@ pub struct ParsedSource {
 pub enum ParseFailure {
     /// A `SyntaxError`, with its message.
     Syntax(String),
+    /// The source nests too deeply to compile: a `SystemStackError`, with its
+    /// message.
+    TooDeep(&'static str),
     /// The parser has no lowering for something in the string yet.
     Unsupported,
 }

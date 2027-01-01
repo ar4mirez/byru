@@ -478,3 +478,55 @@ fn a_string_reads_as_an_integer() {
     prints_what_ruby_does("string_to_integer");
     prints_what_ruby_does_compiled("string_to_integer");
 }
+
+/// Source and patterns nested as deeply as CRuby takes them, and deeper, in a
+/// thread, a fiber and a Ractor as on the main thread. Run off the end of a
+/// stack, each of these would end the process instead.
+#[test]
+fn deeply_nested_source_runs_or_raises() {
+    prints_what_ruby_does("nested_source");
+}
+
+#[test]
+fn deeply_nested_source_runs_or_raises_compiled() {
+    prints_what_ruby_does_compiled("nested_source");
+}
+
+/// The same through `require`, `load` and each `eval`, and nothing is kept of
+/// one that failed.
+#[test]
+fn every_way_in_refuses_source_nested_too_deeply() {
+    prints_what_ruby_does("nested_source_entries");
+}
+
+/// A file or a `-e` that is too deep for the compiler ends the run as an
+/// exception nothing rescued does, and `-c` does not compile.
+#[test]
+fn a_program_nested_too_deeply_ends_with_an_error() {
+    let run = |arguments: &[&str]| {
+        let output = Command::new(env!("CARGO_BIN_EXE_byru"))
+            .current_dir(env!("CARGO_TARGET_TMPDIR"))
+            .args(arguments)
+            .output()
+            .expect("byru runs");
+        (
+            output.status.code(),
+            String::from_utf8_lossy(&output.stdout).into_owned(),
+            String::from_utf8_lossy(&output.stderr).into_owned(),
+        )
+    };
+    let chain = format!("1{}", ".to_i".repeat(210_000));
+    let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join("nested_chain.rb");
+    std::fs::write(&path, &chain).expect("the file is written");
+    let (status, _, errors) = run(&["nested_chain.rb"]);
+    assert_eq!(status, Some(1), "{errors}");
+    let expected = "nested_chain.rb: stack level too deep (SystemStackError)\n";
+    assert_eq!(errors, expected);
+    let (status, output, _) = run(&["-c", "nested_chain.rb"]);
+    assert_eq!((status, &*output), (Some(0), "Syntax OK\n"));
+
+    let brackets = format!("{}{}", "[".repeat(10_100), "]".repeat(10_100));
+    let (status, _, errors) = run(&["-e", &brackets]);
+    assert_eq!(status, Some(1));
+    assert!(errors.contains("nesting too deep"), "{errors}");
+}

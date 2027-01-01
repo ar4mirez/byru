@@ -28,7 +28,7 @@
 mod lower;
 pub mod serialize;
 
-use byru_ast::{Program, Span};
+use byru_ast::{Program, Span, stack};
 
 /// Whose fault a [`Diagnostic`] is.
 ///
@@ -41,7 +41,14 @@ pub enum Origin {
     Syntax,
     /// The source is fine and Byru could not lower it.
     Lowering,
+    /// The source is fine but nests more deeply than Byru compiles: a
+    /// `SystemStackError`, and only when it is compiled, as CRuby's compiler
+    /// raises one. `ruby -c` says "Syntax OK" of such a file.
+    Depth,
 }
+
+/// What the `SystemStackError` of [`Origin::Depth`] says.
+pub const TOO_DEEP: &str = "stack level too deep";
 
 /// Something the parser or the lowering has to say, aimed at a source span.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -78,6 +85,15 @@ impl Parsed {
     /// invalid Ruby. A corpus sweep fails on these and only these.
     pub fn lowering_bugs(&self) -> impl Iterator<Item = &Diagnostic> {
         self.errors.iter().filter(|d| d.origin == Origin::Lowering)
+    }
+
+    /// Whether the source nests more deeply than Byru compiles, and has no
+    /// error that would be reported before that.
+    #[must_use]
+    pub fn is_too_deep(&self) -> bool {
+        self.errors
+            .first()
+            .is_some_and(|d| d.origin == Origin::Depth)
     }
 
     /// Errors that mean the source is not valid Ruby.
@@ -160,41 +176,44 @@ pub fn parse_eval(
 struct RegexpLiterals {
     errors: Vec<Diagnostic>,
     warnings: Vec<Diagnostic>,
-    /// Where each literal it compiled starts.
-    checked: std::collections::HashSet<u32>,
 }
 
-/// The two literal-regexp nodes carry the same flags on unrelated types.
-macro_rules! regexp_literal_flags {
+/// The flags and source of a regexp literal the parser compiles: `None` for
+/// one it leaves the run-time compile to judge. The two literal-regexp nodes
+/// carry the same flags on unrelated types.
+macro_rules! regexp_literal {
     ($n:expr) => {{
-        let n = $n;
+        let n = &$n;
         // A pattern in another encoding, or BINARY, reads its source
-        // differently, and the run-time compile is left to judge it.
+        // differently.
         let checked = !(n.is_euc_jp()
             || n.is_windows_31j()
             || n.is_ascii_8bit()
             || n.is_forced_binary_encoding());
-        checked.then(|| byru_regex::Flags {
+        let flags = byru_regex::Flags {
             icase: n.is_ignore_case(),
             extended: n.is_extended(),
             dotall: n.is_multi_line(),
             range: byru_regex::CharRange::default(),
-        })
+        };
+        std::str::from_utf8(n.unescaped())
+            .ok()
+            .filter(|_| checked)
+            .map(|source| (flags, source))
     }};
 }
+pub(crate) use regexp_literal;
 
 impl RegexpLiterals {
     fn check(
         &mut self,
         location: &ruby_prism::Location<'_>,
-        source: &[u8],
-        flags: Option<byru_regex::Flags>,
+        literal: Option<(byru_regex::Flags, &str)>,
     ) {
-        let (Some(flags), Ok(source)) = (flags, std::str::from_utf8(source)) else {
+        let Some((flags, source)) = literal else {
             return;
         };
         let span = lower::span_of(location);
-        self.checked.insert(span.start);
         match byru_regex::check(source, flags, byru_regex::Encoding::Utf8) {
             Ok(found) => self
                 .warnings
@@ -219,23 +238,16 @@ impl RegexpLiterals {
 
 impl<'pr> ruby_prism::Visit<'pr> for RegexpLiterals {
     fn visit_regular_expression_node(&mut self, node: &ruby_prism::RegularExpressionNode<'pr>) {
-        self.check(
-            &node.location(),
-            node.unescaped(),
-            regexp_literal_flags!(node),
-        );
+        self.check(&node.location(), regexp_literal!(node));
     }
 
     fn visit_match_last_line_node(&mut self, node: &ruby_prism::MatchLastLineNode<'pr>) {
-        self.check(
-            &node.location(),
-            node.unescaped(),
-            regexp_literal_flags!(node),
-        );
+        self.check(&node.location(), regexp_literal!(node));
     }
 }
 
 /// What an `eval` string is parsed inside of, which Prism is not told.
+#[derive(Default)]
 struct EvalScopes<'a> {
     /// The string runs inside a method, so a `yield` at its top level is
     /// valid.
@@ -453,9 +465,114 @@ impl<'pr> ruby_prism::Visit<'pr> for OpenYields {
     }
 }
 
-fn parse_at(path: &str, source: &[u8], first_line: i64, scopes: &EvalScopes<'_>) -> Parsed {
-    let result = ruby_prism::parse(source);
+/// The native stack a level of nesting takes in Prism's C, which cannot ask
+/// for more as it goes: the most measured for any shape on x86-64 is 736 bytes
+/// optimised and 2,096 not, half as much again for other compilers and
+/// machines.
+const PRISM_LEVEL: usize = if cfg!(debug_assertions) { 3200 } else { 1152 };
 
+/// `PRISM_DEPTH_MAXIMUM`: how many expressions deep Prism parses before it
+/// answers with "nesting too deep".
+const PRISM_DEPTH: usize = 10_000;
+
+/// The native stack parsing `source` can take, however it nests, or `None`
+/// when that is more than there is to ask the system for.
+///
+/// Prism counts expressions inside one another, and each has a byte of the
+/// source of its own at the least. It does not count a pattern inside a
+/// pattern, nor a parameter list inside a parameter list, but each of those
+/// opens with a bracket.
+fn parsing_stack(source: &[u8]) -> Option<usize> {
+    /// Past this many brackets the ones that close are counted too.
+    const MANY: usize = 500_000;
+
+    let is_open = |b: u8| matches!(b, b'(' | b'[' | b'{');
+    // In runs a byte can count, which the compiler turns into vectors: this
+    // reads every source there is.
+    let opened = |run: &[u8]| run.iter().map(|&b| u8::from(is_open(b))).sum::<u8>();
+    let mut open: usize = source.chunks(255).map(|run| usize::from(opened(run))).sum();
+    if open > MANY {
+        // ponytail: brackets in strings and comments count here, so a file of
+        // that many levels of pattern with an odd one in each could still be
+        // too deep. The upgrade is a Prism that counts patterns.
+        let (mut depth, mut deepest) = (0usize, 0usize);
+        for &b in source {
+            if is_open(b) {
+                depth += 1;
+                deepest = deepest.max(depth);
+            } else if matches!(b, b')' | b']' | b'}') {
+                depth = depth.saturating_sub(1);
+            }
+        }
+        if deepest > 2 * MANY {
+            return None;
+        }
+        open = deepest.max(MANY);
+    }
+    Some((source.len().min(PRISM_DEPTH) + open) * PRISM_LEVEL)
+}
+
+/// The most nodes there can be one inside another in Prism's tree of
+/// `source`. What Prism counts is at most [`PRISM_DEPTH`] of them, each a few
+/// nodes; what it reads in a loop, such as `a.b.c`, has two bytes of the
+/// source to a node at the least.
+///
+/// ponytail: no more than four million, a GiB of stack, so eight megabytes of
+/// nothing but `.a.a.a` can still be too much to free. The upgrade is a Prism
+/// that frees its tree without going down it.
+pub(crate) fn deepest_tree(source: &[u8]) -> usize {
+    (source.len() * 2)
+        .min(source.len() / 2 + PRISM_DEPTH * NODES_A_LEVEL)
+        .min(4 << 20)
+}
+
+/// The most of Prism's nodes between two levels of [`lower`]'s: a parameter's
+/// default is in its call's block's parameter list's list's parameter.
+const NODES_A_LEVEL: usize = 6;
+
+fn parse_at(path: &str, source: &[u8], first_line: i64, scopes: &EvalScopes<'_>) -> Parsed {
+    let Some(bytes) = parsing_stack(source) else {
+        return too_deep_to_read(path, source, first_line);
+    };
+    let result = stack::with(bytes, || ruby_prism::parse(source));
+    let (parsed, too_deep) = read(&result, path, source, first_line, scopes);
+    // Prism frees its tree one node inside another. How deep that is was
+    // counted on the way down it, unless that stopped short.
+    let nodes = if too_deep {
+        deepest_tree(source)
+    } else {
+        parsed.program.depth as usize * NODES_A_LEVEL
+    };
+    let node_bytes = if cfg!(debug_assertions) { 2560 } else { 256 };
+    stack::with(nodes * node_bytes, || drop(result));
+    parsed
+}
+
+/// The answer for a source with a million brackets open at once, which is not
+/// worth reading to find what else is the matter with it.
+fn too_deep_to_read(path: &str, source: &[u8], first_line: i64) -> Parsed {
+    let mut parsed = parse_at(path, b"", first_line, &EvalScopes::default());
+    parsed.program.span = Span::new(0, source.len() as u32);
+    parsed.errors.push(too_deep_at(parsed.program.span));
+    parsed
+}
+
+fn too_deep_at(span: Span) -> Diagnostic {
+    Diagnostic {
+        span,
+        message: TOO_DEEP.to_owned(),
+        origin: Origin::Depth,
+    }
+}
+
+/// What Prism's `result` says, and whether it nests too deeply to lower.
+fn read(
+    result: &ruby_prism::ParseResult<'_>,
+    path: &str,
+    source: &[u8],
+    first_line: i64,
+    scopes: &EvalScopes<'_>,
+) -> (Parsed, bool) {
     let to_diagnostic = |d: ruby_prism::Diagnostic<'_>| Diagnostic {
         span: lower::span_of(&d.location()),
         message: d.message().to_owned(),
@@ -480,52 +597,73 @@ fn parse_at(path: &str, source: &[u8], first_line: i64, scopes: &EvalScopes<'_>)
             .retain(|d| d.span.start < start || !d.message.starts_with("possibly useless use of "));
     }
 
-    if scopes.yield_allowed && errors.iter().any(|d| d.message == "Invalid yield") {
-        let mut open = OpenYields::default();
-        ruby_prism::Visit::visit_program_node(&mut open, &root);
-        errors.retain(|d| d.message != "Invalid yield" || !open.starts.contains(&d.span.start));
-    }
-    if !scopes.forwarding.is_empty()
-        && errors
-            .iter()
-            .any(|d| ANONYMOUS.iter().any(|a| d.message == a.missing))
-    {
-        let mut nesting = ForwardingNesting::default();
-        ruby_prism::Visit::visit_program_node(&mut nesting, &root);
-        errors.retain_mut(|d| scopes.recheck_forwarding(&nesting, d));
-    }
-
-    // CRuby compiles a regexp literal as it parses it: a pattern that is not
-    // valid Ruby is a `SyntaxError` before anything runs, and what Onigmo
-    // warns about one is said once, here, however often it is evaluated.
     let utf8_source = magic_encoding(source).is_none_or(|name| name.eq_ignore_ascii_case("utf-8"));
-    let mut literals = RegexpLiterals::default();
-    if errors.is_empty() && utf8_source {
-        ruby_prism::Visit::visit_program_node(&mut literals, &root);
-        errors.append(&mut literals.errors);
-        warnings.append(&mut literals.warnings);
-    }
-
-    let (program, lowering_errors) = lower::program(
+    let lower::Lowered {
+        mut program,
+        errors: lowering_errors,
+        too_deep,
+        regexps,
+    } = lower::program(
         &root,
         lower::SourceOrigin {
             path,
             line_starts: &line_starts(source),
             first_line,
-            checked_regexps: &literals.checked,
+            checks_regexps: utf8_source,
         },
     );
-    errors.extend(lowering_errors);
-    let mut program = program;
     if let Some(map) = std::sync::Arc::get_mut(&mut program.source) {
         map.encoding = magic_encoding(source).map(String::into_boxed_str);
     }
 
-    Parsed {
-        program,
-        errors,
-        warnings,
+    // These go down Prism's tree by its own `Visit`, which cannot ask for
+    // stack, so they wait until its depth is known.
+    let visit_bytes = if cfg!(debug_assertions) { 4096 } else { 768 };
+    program.walk(NODES_A_LEVEL * visit_bytes, || {
+        if scopes.yield_allowed && errors.iter().any(|d| d.message == "Invalid yield") {
+            let mut open = OpenYields::default();
+            if !too_deep {
+                ruby_prism::Visit::visit_program_node(&mut open, &root);
+            }
+            errors.retain(|d| {
+                d.message != "Invalid yield" || !(too_deep || open.starts.contains(&d.span.start))
+            });
+        }
+        if !scopes.forwarding.is_empty()
+            && errors
+                .iter()
+                .any(|d| ANONYMOUS.iter().any(|a| d.message == a.missing))
+        {
+            let mut nesting = ForwardingNesting::default();
+            if !too_deep {
+                ruby_prism::Visit::visit_program_node(&mut nesting, &root);
+            }
+            errors.retain_mut(|d| scopes.recheck_forwarding(&nesting, d));
+        }
+
+        // CRuby compiles a regexp literal as it parses it: a pattern that is not
+        // valid Ruby is a `SyntaxError` before anything runs, and what Onigmo
+        // warns about one is said once, here, however often it is evaluated.
+        if errors.is_empty() && utf8_source && regexps && !too_deep {
+            let mut literals = RegexpLiterals::default();
+            ruby_prism::Visit::visit_program_node(&mut literals, &root);
+            errors.append(&mut literals.errors);
+            warnings.append(&mut literals.warnings);
+        }
+    });
+
+    errors.extend(lowering_errors);
+    if too_deep {
+        errors.push(too_deep_at(program.span));
     }
+    (
+        Parsed {
+            program,
+            errors,
+            warnings,
+        },
+        too_deep,
+    )
 }
 
 /// The file's source encoding from its magic comment, CRuby's rule: only the

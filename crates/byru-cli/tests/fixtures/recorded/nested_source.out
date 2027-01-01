@@ -1,0 +1,87 @@
+[] Array
+{} Hash
+** Hash
+() Integer
+! TrueClass
++ () Integer
++ Integer
+&& Integer
+.a Integer
+&.a Integer
+.a {} Integer
+[0] Integer
+a() Integer
+a(&) NilClass
+:: Class
+a {} Integer
+-> Proc
+def Symbol
+def = Symbol
+class Integer
+class << Integer
+if Integer
+if () Integer
+elsif NilClass
+a if Integer
+?: Integer
+while NilClass
+for Array
+case Integer
+case in Integer
+begin Integer
+ensure Integer
+rescue Integer
+a rescue Integer
+interpolation String
+command Integer
+regexp Regexp
+in [] Integer
+in {} Integer
+in A() Integer
+in | Integer
+a, b = Integer
+|(a)| Proc
+a = Integer
+a[0] += Integer
+[*] Array
+default Proc
+return Integer
+yield Integer
+defined? String
+defined?(.a) String
+constant Array
+[] SyntaxError: nesting too deep
+() SyntaxError: nesting too deep
+a {} SyntaxError: nesting too deep
+in [] SyntaxError: nesting too deep
++ SystemStackError: stack level too deep
+literal SyntaxError: parse depth limit over
+() true
+() RegexpError: parse depth limit over
+(?:) true
+(?:) RegexpError: parse depth limit over
+(?>) true
+(?>) RegexpError: parse depth limit over
+(?=) true
+(?=) RegexpError: parse depth limit over
+(?<!) true
+(?<!) RegexpError: parse depth limit over
+(?:|) true
+(?:|) RegexpError: parse depth limit over
+(?:)* true
+(?:)* RegexpError: parse depth limit over
+(?:)+? true
+(?:)+? RegexpError: parse depth limit over
+(?:){2}{2} false
+(?:){2}{2} RegexpError: parse depth limit over
+[] true
+[] RegexpError: parse depth limit over
+[^] true
+[^] RegexpError: parse depth limit over
+5
+ab
+a
+b
+Thread: true
+Fiber: true
+Ractor: true

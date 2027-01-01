@@ -965,6 +965,62 @@ impl CatchEntry {
     }
 }
 
+/// The bodies written directly inside one, each with its own inside it.
+///
+/// They nest as deeply as the source did, and whichever thread lets go of the
+/// outermost one last frees them all, on whatever native stack it has left:
+/// so they are freed one after another and not each from inside the one
+/// around it.
+#[derive(Clone, PartialEq, Default)]
+pub struct Bodies(pub Vec<Arc<Iseq>>);
+
+/// The list alone, as `byru run --dump-bytecode` prints it.
+impl std::fmt::Debug for Bodies {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        byru_ast::stack::deep(|| self.0.fmt(f))
+    }
+}
+
+impl std::ops::Deref for Bodies {
+    type Target = Vec<Arc<Iseq>>;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl std::ops::DerefMut for Bodies {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.0
+    }
+}
+
+impl<'a> IntoIterator for &'a Bodies {
+    type Item = &'a Arc<Iseq>;
+    type IntoIter = std::slice::Iter<'a, Arc<Iseq>>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.iter()
+    }
+}
+
+impl<'a> IntoIterator for &'a mut Bodies {
+    type Item = &'a mut Arc<Iseq>;
+    type IntoIter = std::slice::IterMut<'a, Arc<Iseq>>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.iter_mut()
+    }
+}
+
+impl Drop for Bodies {
+    fn drop(&mut self) {
+        while let Some(mut body) = self.0.pop() {
+            // Not when something else still holds it, which then frees it.
+            if let Some(body) = Arc::get_mut(&mut body) {
+                self.0.append(&mut body.children.0);
+            }
+        }
+    }
+}
+
 /// One compiled unit: a script, and later a method or a block body.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Iseq {
@@ -986,7 +1042,7 @@ pub struct Iseq {
     ///
     /// Held inline rather than in a registry so an `Iseq` stays one
     /// self-contained, position-independent unit that phase 3 can cache whole.
-    pub children: Vec<Arc<Iseq>>,
+    pub children: Bodies,
     pub call_sites: Vec<CallSite>,
     /// `(symbol index, child index)` for each [`Insn::DefineMethod`] and
     /// [`Insn::DefineSingleton`].

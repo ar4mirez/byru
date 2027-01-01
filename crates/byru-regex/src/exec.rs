@@ -92,6 +92,24 @@ enum Inst {
         /// Whether anything in the loop captures.
         captures: bool,
     },
+    /// Start the count of a loop that counts, in a mark of its own, whose `sp`
+    /// is the count.
+    Count(usize),
+    /// The top of a loop that counts: round again, on to `exit`, or a choice
+    /// of the two, by how many times it has been round.
+    Times {
+        slot: u32,
+        min: u32,
+        /// `u32::MAX` for no end.
+        max: u32,
+        greedy: bool,
+        exit: u32,
+    },
+    /// The bottom of one: once more round, and back to `head`.
+    Again {
+        slot: usize,
+        head: usize,
+    },
     /// End of a sub-program.
     Accept,
     Match,
@@ -187,6 +205,9 @@ enum One {
 /// A class as a program holds it.
 struct ClassInst {
     class: Class,
+    /// The native stack a walk down it takes, nought when it nests too little
+    /// to matter: a match runs on whatever stack its caller has left.
+    stack: usize,
     /// The one character it folds as under `/i`, if any.
     only: Option<char>,
     /// Which ASCII characters it holds, bit `c` for `c`, when that is the
@@ -203,8 +224,33 @@ struct ClassInst {
     ranges: Option<Vec<(char, char)>>,
 }
 
+/// How many classes there are one inside another in `class`.
+fn class_depth(class: &Class) -> usize {
+    let is_nested = |item: &ClassItem| matches!(item, ClassItem::Nested(_));
+    if class.intersect.is_empty() && !class.items.iter().any(is_nested) {
+        return 1;
+    }
+    let nested = class.items.iter().filter_map(|item| match item {
+        ClassItem::Nested(inner) => Some(&**inner),
+        _ => None,
+    });
+    let depths = nested.chain(&class.intersect).map(class_depth);
+    1 + depths.max().unwrap_or(0)
+}
+
+impl Drop for ClassInst {
+    fn drop(&mut self) {
+        if self.stack > 0 {
+            let items = std::mem::take(&mut self.class.items);
+            let intersect = std::mem::take(&mut self.class.intersect);
+            crate::on_stack(self.stack, || drop((items, intersect)));
+        }
+    }
+}
+
 impl ClassInst {
     fn new(class: &Class) -> ClassInst {
+        let depth = class_depth(class);
         let ascii = (!folds_case(class)).then(|| {
             (0u8..0x80)
                 .filter(|&b| class_matches(class, char::from(b), Encoding::Utf8))
@@ -212,12 +258,14 @@ impl ClassInst {
         });
         ClassInst {
             class: class.clone(),
+            stack: if depth > 16 { depth * crate::LEVEL } else { 0 },
             only: folds_as_literal(class),
             ascii,
             ranges: ascii.and_then(|_| char_set(class)),
         }
     }
 
+    #[inline]
     fn holds(&self, c: char, enc: Encoding) -> bool {
         match self.ascii {
             Some(table) if c.is_ascii() => table >> u32::from(c) & 1 == 1,
@@ -226,9 +274,17 @@ impl ClassInst {
                     let after = ranges.partition_point(|&(low, _)| low <= c);
                     after > 0 && c <= ranges[after - 1].1
                 }
+                None if self.stack > 0 => self.holds_deep(c, enc),
                 None => class_holds(&self.class, self.only, c, enc),
             },
         }
+    }
+
+    /// [`Self::holds`] for a class nested deeply enough to need a stack.
+    #[cold]
+    #[inline(never)]
+    fn holds_deep(&self, c: char, enc: Encoding) -> bool {
+        crate::on_stack(self.stack, || class_holds(&self.class, self.only, c, enc))
     }
 }
 
@@ -264,10 +320,15 @@ pub struct Match {
     pub caps: Vec<Option<(usize, usize)>>,
 }
 
-/// A pattern that expands past this many instructions is refused rather than
-/// compiled. `a{1,100000}` is legal Ruby and would otherwise turn into a
-/// program larger than the program that wrote it.
+/// The instructions a pattern may take with its repeats written out in full,
+/// which is the fastest to match: `(?:ab){3}` as `ababab`. One that takes more
+/// is compiled again with its repeats as loops that count, which take no more
+/// than the pattern is long. `(?:a{100}){100}{100}` is legal Ruby and would
+/// otherwise turn into a program larger than the program that wrote it.
 const MAX_PROGRAM: usize = 100_000;
+
+/// The instructions a pattern may take at all.
+const MAX_COUNTED: usize = 1 << 24;
 
 /// The steps a match may take when its caller sets no limit of its own.
 /// Backtracking is exponential on patterns built to make it so, and a caller
@@ -300,6 +361,16 @@ const MEMO_AFTER: usize = 8;
 const MEMO_ALL: u64 = 16;
 
 pub fn compile(ast: &Ast, groups: usize) -> Result<Program, Error> {
+    match compile_as(ast, groups, false)? {
+        Some(program) => Ok(program),
+        None => compile_as(ast, groups, true)?
+            .ok_or_else(|| Error::Syntax("pattern is too large".into())),
+    }
+}
+
+/// [`compile`], with repeats written out in full or `counted`: `None` when
+/// that is too large.
+fn compile_as(ast: &Ast, groups: usize, counted: bool) -> Result<Option<Program>, Error> {
     let mut bodies = HashMap::new();
     collect_called(ast, &mut bodies);
     let mut called: Vec<usize> = Vec::new();
@@ -315,6 +386,7 @@ pub fn compile(ast: &Ast, groups: usize) -> Result<Program, Error> {
         calls: Vec::new(),
         history: !called.is_empty(),
         behind: 0,
+        counted,
     };
     if called.contains(&0) {
         // `\g<0>` calls the whole pattern, so the whole pattern is a
@@ -322,7 +394,9 @@ pub fn compile(ast: &Ast, groups: usize) -> Result<Program, Error> {
         c.call(0);
     } else {
         c.emit(Inst::Save(0));
-        c.node(ast)?;
+        if c.node(ast).is_err() {
+            return Ok(None);
+        }
         c.emit(Inst::Save(1));
     }
     c.emit(Inst::Match);
@@ -330,9 +404,12 @@ pub fn compile(ast: &Ast, groups: usize) -> Result<Program, Error> {
     for &group in &called {
         starts.insert(group, c.here());
         c.emit(Inst::Save(group * 2));
-        match group {
-            0 => c.node(ast)?,
-            _ => c.node(bodies.get(&group).copied().unwrap_or(&Ast::Empty))?,
+        let body = match group {
+            0 => ast,
+            _ => bodies.get(&group).copied().unwrap_or(&Ast::Empty),
+        };
+        if c.node(body).is_err() {
+            return Ok(None);
         }
         c.emit(Inst::SaveRec(group));
         c.emit(Inst::Return);
@@ -343,14 +420,14 @@ pub fn compile(ast: &Ast, groups: usize) -> Result<Program, Error> {
         };
     }
     let points = number(&mut c.insts);
-    Ok(Program {
+    Ok(Some(Program {
         insts: c.insts,
         classes: c.classes,
         groups,
         marks: c.marks,
         history: c.history,
         points,
-    })
+    }))
 }
 
 /// Give every instruction a [`Memo`] has bits for its place in one, and answer
@@ -372,6 +449,8 @@ fn number(insts: &mut [Inst]) -> Option<usize> {
             | Inst::LevelBackref { .. }
             | Inst::Call { .. }
             | Inst::IfMatched { .. }
+            // Nor is what follows a loop that counts, by these two alone.
+            | Inst::Times { .. }
             | Inst::Absent { .. } => return None,
             _ => continue,
         };
@@ -686,6 +765,8 @@ struct Compiler<'a> {
     /// How many look-behinds the node being compiled sits in. Onigmo expands
     /// no string inside one.
     behind: usize,
+    /// Whether a repeat is a loop that counts rather than written out.
+    counted: bool,
 }
 
 impl Compiler<'_> {
@@ -705,7 +786,12 @@ impl Compiler<'_> {
     }
 
     fn too_large(&self) -> Result<(), Error> {
-        if self.insts.len() > MAX_PROGRAM {
+        let most = if self.counted {
+            MAX_COUNTED
+        } else {
+            MAX_PROGRAM
+        };
+        if self.insts.len() > most {
             return Err(Error::Syntax("pattern is too large".into()));
         }
         Ok(())
@@ -1101,6 +1187,9 @@ impl Compiler<'_> {
         max: Option<u32>,
         greedy: bool,
     ) -> Result<(), Error> {
+        if self.counted && (min > 1 || min == 1 && max != Some(1) || max.is_some_and(|m| m > 1)) {
+            return self.times(body, min, max, greedy);
+        }
         // The mandatory part is written out in full.
         for _ in 0..min {
             body(self)?;
@@ -1133,6 +1222,49 @@ impl Compiler<'_> {
         }
     }
 
+    /// `x{min,max}`, as a loop that counts.
+    fn times(
+        &mut self,
+        body: &mut dyn FnMut(&mut Self) -> Result<(), Error>,
+        min: u32,
+        max: Option<u32>,
+        greedy: bool,
+    ) -> Result<(), Error> {
+        let slot = self.marks;
+        self.marks += 2;
+        self.emit(Inst::Count(slot));
+        let head = self.emit(Inst::Jump(0));
+        self.emit(Inst::Mark(slot + 1));
+        body(self)?;
+        let captures = max.is_none() && self.captured_since(head);
+        let progress = self.emit(Inst::Jump(0));
+        self.emit(Inst::Again { slot, head });
+        let exit = self.here();
+        self.insts[head] = Inst::Times {
+            slot: slot as u32,
+            min,
+            max: max.unwrap_or(u32::MAX),
+            greedy,
+            exit: exit as u32,
+        };
+        // An iteration that moved nothing stops the loop short of its count
+        // too: the ones left would do the same again.
+        self.insts[progress] = Inst::Progress {
+            slot: slot + 1,
+            exit,
+            captures,
+        };
+        Ok(())
+    }
+
+    /// Whether anything written after `start` captures.
+    fn captured_since(&self, start: usize) -> bool {
+        self.calls.iter().any(|&(at, _)| at > start)
+            || self.insts[start..]
+                .iter()
+                .any(|inst| matches!(inst, Inst::Save(_) | Inst::Keep))
+    }
+
     /// `x*`, as a loop rather than as unrolled copies.
     fn star(
         &mut self,
@@ -1147,10 +1279,7 @@ impl Compiler<'_> {
         let body_start = self.here();
         self.emit(Inst::Mark(slot));
         body(self)?;
-        let captures = self.calls.iter().any(|&(at, _)| at > body_start)
-            || self.insts[body_start..]
-                .iter()
-                .any(|inst| matches!(inst, Inst::Save(_) | Inst::Keep));
+        let captures = self.captured_since(body_start);
         let progress = self.emit(Inst::Jump(0));
         self.emit(Inst::Jump(head));
         let end = self.here();
@@ -1836,6 +1965,39 @@ impl<'a> Machine<'a> {
                         }
                         pc += 1;
                     }
+                    Inst::Count(slot) => {
+                        self.count(*slot, 0, &saves);
+                        pc += 1;
+                    }
+                    Inst::Again { slot, head } => {
+                        let times = self.marks[*slot].as_ref().map_or(0, |count| count.sp);
+                        self.count(*slot, times + 1, &saves);
+                        pc = *head;
+                    }
+                    Inst::Times {
+                        slot,
+                        min,
+                        max,
+                        greedy,
+                        exit,
+                    } => {
+                        let count = self.marks[*slot as usize].as_ref();
+                        let times = count.map_or(0, |count| count.sp);
+                        let exit = *exit as usize;
+                        pc = if times < *min as usize {
+                            pc + 1
+                        } else if *max != u32::MAX && times >= *max as usize {
+                            exit
+                        } else {
+                            let (prefer, alt) = if *greedy {
+                                (pc + 1, exit)
+                            } else {
+                                (exit, pc + 1)
+                            };
+                            self.push(alt, 0, sp, &saves, &frames, Retry::Once);
+                            prefer
+                        };
+                    }
                     Inst::Progress {
                         slot,
                         exit,
@@ -2113,6 +2275,17 @@ impl<'a> Machine<'a> {
     /// Where the sub-program under way starts on the stack.
     fn base(&self) -> usize {
         self.subs.last().map_or(0, |sub| sub.base)
+    }
+
+    /// Keep `count` in a loop's mark, undone like any other on coming back.
+    fn count(&mut self, slot: usize, count: usize, saves: &Saves) {
+        let mark = Mark {
+            sp: count,
+            saves: Rc::clone(saves),
+            depth: 0,
+        };
+        let old = self.marks[slot].replace(mark);
+        self.trail.push((slot, old));
     }
 
     #[inline]

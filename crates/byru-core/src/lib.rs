@@ -498,6 +498,9 @@ fn parse_eval(
             error.message
         )));
     }
+    if parsed.is_too_deep() {
+        return Err(ParseFailure::TooDeep(byru_parse::TOO_DEEP));
+    }
     if parsed.lowering_bugs().next().is_some() {
         return Err(ParseFailure::Unsupported);
     }

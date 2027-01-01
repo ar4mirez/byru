@@ -1,0 +1,32 @@
+chain eval: SystemStackError stack level too deep true
+chain Binding#eval: SystemStackError stack level too deep true
+chain instance_eval: SystemStackError stack level too deep true
+chain class_eval: SystemStackError stack level too deep true
+chain require: SystemStackError stack level too deep true
+chain require again: SystemStackError stack level too deep true
+chain load: SystemStackError stack level too deep true
+chain after: 3
+brackets eval: SyntaxError nesting too deep false
+brackets Binding#eval: SyntaxError nesting too deep false
+brackets instance_eval: SyntaxError nesting too deep false
+brackets class_eval: SyntaxError nesting too deep false
+brackets require: SyntaxError nesting too deep false
+brackets require again: SyntaxError nesting too deep false
+brackets load: SyntaxError nesting too deep false
+brackets after: 3
+pattern eval: SyntaxError parse depth limit over false
+pattern Binding#eval: SyntaxError parse depth limit over false
+pattern instance_eval: SyntaxError parse depth limit over false
+pattern class_eval: SyntaxError parse depth limit over false
+pattern require: SyntaxError parse depth limit over false
+pattern require again: SyntaxError parse depth limit over false
+pattern load: SyntaxError parse depth limit over false
+pattern after: 3
+Regexp.new: RegexpError parse depth limit over false
+match?: RegexpError parse depth limit over false
+interpolated: RegexpError parse depth limit over false
+Regexp.union: true
+Prism.dump: false
+Prism.parse_success?: false
+a syntax error: SyntaxError  false
+kept: true
