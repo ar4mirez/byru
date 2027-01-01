@@ -29,6 +29,7 @@ mod lower;
 pub mod serialize;
 
 use byru_ast::{Program, Span, stack};
+use ruby_prism::Visit as _;
 
 /// Whose fault a [`Diagnostic`] is.
 ///
@@ -533,7 +534,7 @@ fn closing(open: u8) -> u8 {
 /// theirs, or a `->`, whose `do` body can have brackets Prism skips.
 ///
 /// ponytail: a wide source with such a thing in each of its brackets, as
-/// `f(a / b)` has, counts one for each. The upgrade is a Prism that counts
+/// `f(/b/)` has, counts one for each. The upgrade is a Prism that counts
 /// patterns.
 fn open_at_once(source: &[u8]) -> usize {
     // What closes each open bracket, and how many of them stay open.
@@ -574,6 +575,7 @@ fn open_at_once(source: &[u8]) -> usize {
                 heredoc = false;
                 staying = open.len();
             }
+            b'/' | b'%' | b'?' if is_operator(source, at - 1) => {}
             b')' | b']' | b'}' | b'/' | b'%' | b'?' | b'`' | b'$' | b'\\' => staying = open.len(),
             b'>' if before == b'-' => staying = open.len(),
             b'=' if before == b'\n' => staying = open.len(),
@@ -611,18 +613,221 @@ fn aside(rest: &[u8], end: u8) -> Option<usize> {
     None
 }
 
-/// The most nodes there can be one inside another in Prism's tree of
-/// `source`. What Prism counts is at most [`PRISM_DEPTH`] of them, each a few
-/// nodes; what it reads in a loop, such as `a.b.c`, has two bytes of the
-/// source to a node at the least.
+/// No fewer than the nodes there can be one inside another in Prism's tree of
+/// `source`. Of what nests, Prism counts at most [`PRISM_DEPTH`], each a few
+/// nodes, and not a pattern in its brackets, which is two at the most. The
+/// rest is what it reads in a loop: see [`linked`].
 ///
 /// ponytail: no more than four million, a GiB of stack, so eight megabytes of
 /// nothing but `.a.a.a` can still be too much to free. The upgrade is a Prism
 /// that frees its tree without going down it.
 pub(crate) fn deepest_tree(source: &[u8]) -> usize {
-    (source.len() * 2)
-        .min(source.len() / 2 + PRISM_DEPTH * NODES_A_LEVEL)
+    /// What is shorter is not worth reading.
+    const SHORT: usize = 32 << 10;
+
+    let most = source.len() * 2;
+    if source.len() <= SHORT {
+        return most;
+    }
+    most.min(PRISM_DEPTH * NODES_A_LEVEL + 2 * open_at_once(source) + linked(source))
         .min(4 << 20)
+}
+
+/// What [`linked`] has counted between two brackets.
+#[derive(Default)]
+struct Linked {
+    /// The bracket that closes this.
+    closer: u8,
+    /// The most in any expression that has ended.
+    ended: usize,
+    /// The links of the expression that has not, and the most in any bracket
+    /// of it.
+    links: usize,
+    inside: usize,
+    /// An `end` or a `}` is in it, so its links may go round what has commas
+    /// and statements outside brackets: `a.b 1, 2 { 3 }.c` does.
+    after_end: bool,
+}
+
+impl Linked {
+    fn most(&self) -> usize {
+        self.ended.max(self.links + self.inside)
+    }
+
+    fn end_expression(&mut self) {
+        *self = Linked {
+            closer: self.closer,
+            ended: self.most(),
+            ..Linked::default()
+        };
+    }
+}
+
+/// No fewer than the nodes that what Prism reads in a loop, such as `a.b.c`,
+/// puts one inside another.
+///
+/// Such a node goes round what is to the left of its operator, back to where
+/// the expression starts: a comma or the end of a statement is not inside it
+/// unless a bracket, an `end` or a block is. So only the longest expression counts, and
+/// with it the longest in its brackets. The links that do go round a comma or
+/// a statement all count: the keywords, and what follows an `end` or a `}`.
+///
+/// That takes knowing what is code. From the first byte that leaves it in
+/// doubt, every link there is counts.
+fn linked(source: &[u8]) -> usize {
+    let (mut open, mut here) = (Vec::new(), Linked::default());
+    let mut all = 0;
+    let mut sure = true;
+    // The last byte of code that is not a space, and whether a line ended
+    // after it.
+    let (mut last, mut new_line) = (b';', false);
+    let mut at = 0;
+    while let Some(&b) = source.get(at) {
+        let start = at;
+        let before = start.checked_sub(1).map_or(b'\n', |i| source[i]);
+        at += 1;
+        if b.is_ascii_whitespace() {
+            new_line |= b == b'\n';
+            continue;
+        }
+        if sure && b == b'#' {
+            at += source[at..].iter().take_while(|&&b| b != b'\n').count();
+            continue;
+        }
+        // An operator at the end of a line, or one of these at the start of
+        // the next, goes on with the expression.
+        if std::mem::take(&mut new_line)
+            && sure
+            && (is_word(last) || b")]}\"'?!".contains(&last))
+            && !matches!(b, b'.' | b'&' | b'|')
+        {
+            here.end_expression();
+        }
+        last = b;
+        if is_word(b) && !b.is_ascii_digit() {
+            at += source[at..].iter().take_while(|&&b| is_word(b)).count();
+            let word = &source[start..at];
+            last = source[at - 1];
+            // `1if` is two words.
+            let is = |keyword: &&[u8]| {
+                word == *keyword || before.is_ascii_digit() && word.ends_with(keyword)
+            };
+            if LINKING.iter().any(is) {
+                all += 2;
+            }
+            here.after_end |= is(&&b"end"[..]);
+            continue;
+        }
+        if b.is_ascii_digit() {
+            continue;
+        }
+        sure = sure
+            && match b {
+                b'/' | b'%' | b'?' => is_operator(source, start),
+                b'"' | b'\'' => match string_end(&source[at..], b) {
+                    Some(length) => {
+                        at += length;
+                        true
+                    }
+                    None => false,
+                },
+                b')' | b']' | b'}' => here.closer == b && before.is_ascii(),
+                b'[' | b'{' | b'|' | b'^' => before.is_ascii(),
+                b'`' | b'\\' => false,
+                b'$' => source.get(at).is_some_and(|&b| is_word(b)),
+                // A heredoc.
+                b'<' if before == b'<' => source
+                    .get(at)
+                    .is_some_and(|&b| b.is_ascii_whitespace() || b.is_ascii_digit() || b == b'='),
+                b'=' => before != b'\n',
+                _ => true,
+            };
+        if !sure {
+            all += open
+                .drain(..)
+                .map(|outer: Linked| outer.most())
+                .sum::<usize>();
+            all += std::mem::take(&mut here).most();
+        }
+        match b {
+            b',' | b';' if sure => here.end_expression(),
+            b'(' | b'[' | b'{' => {
+                let link = usize::from(b == b'[');
+                if !sure || here.after_end {
+                    all += link;
+                } else {
+                    here.links += link;
+                }
+                if sure {
+                    let inner = Linked {
+                        closer: closing(b),
+                        ..Linked::default()
+                    };
+                    open.push(std::mem::replace(&mut here, inner));
+                }
+            }
+            b')' | b']' | b'}' if sure => {
+                let inside = here.most();
+                here = open.pop().unwrap_or_default();
+                here.inside = here.inside.max(inside);
+                here.after_end |= b == b'}';
+            }
+            b',' | b';' | b')' | b']' | b'}' | b'"' | b'\'' | b'#' | b'@' | b'$' | b'\\' => {}
+            _ if !sure || here.after_end => all += 1,
+            _ => here.links += 1,
+        }
+    }
+    all + here.most() + open.iter().map(Linked::most).sum::<usize>()
+}
+
+/// The keywords Prism puts round all there is before them, or has the next
+/// one of inside the last. Each is two nodes at the most.
+const LINKING: [&[u8]; 9] = [
+    b"and", b"or", b"if", b"unless", b"while", b"until", b"in", b"rescue", b"elsif",
+];
+
+/// The other keywords an expression can start after, or a name that is an
+/// operator.
+const STARTING: [&[u8]; 17] = [
+    b"alias", b"begin", b"break", b"case", b"class", b"def", b"defined", b"do", b"else", b"ensure",
+    b"module", b"next", b"not", b"return", b"then", b"undef", b"when",
+];
+
+fn is_word(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || b == b'_' || !b.is_ascii()
+}
+
+/// Whether the `/`, `%` or `?` at `at` is an operator or the end of a name,
+/// and cannot start a literal.
+fn is_operator(source: &[u8], at: usize) -> bool {
+    let before = source[..at].trim_ascii_end();
+    let adjacent = before.len() == at;
+    let spaced = source.get(at + 1).is_none_or(u8::is_ascii_whitespace);
+    let ends_word = before.last().is_some_and(|&b| is_word(b));
+    if source[at] == b'?' {
+        return spaced || adjacent && ends_word;
+    }
+    // A keyword is no longer than these.
+    let word = &before[before.len().saturating_sub(8)..];
+    let word = word.rsplit(|&b| !is_word(b)).next().unwrap_or_default();
+    (adjacent || spaced)
+        && (before.ends_with(b"]")
+            || ends_word && !LINKING.iter().chain(&STARTING).any(|k| word.ends_with(k)))
+}
+
+/// How long a string is, to its `end`, when it has no code in it.
+fn string_end(rest: &[u8], end: u8) -> Option<usize> {
+    let mut at = 0;
+    loop {
+        match *rest.get(at)? {
+            b if b == end => return Some(at + 1),
+            b'\\' if at > 0 && !rest[at - 1].is_ascii() => return None,
+            b'\\' => at += 1,
+            b'#' if end == b'"' && rest.get(at + 1) == Some(&b'{') => return None,
+            _ => {}
+        }
+        at += 1;
+    }
 }
 
 /// The most of Prism's nodes between two levels of [`lower`]'s: a parameter's
@@ -717,48 +922,48 @@ fn read(
     }
 
     // These go down Prism's tree by its own `Visit`, which cannot ask for
-    // stack, so they wait until its depth is known. After an error, which
-    // only the scopes of an `eval` have it visited for, that is not counted.
-    let visit_bytes = if cfg!(debug_assertions) { 4096 } else { 768 };
+    // stack, so they wait until its depth is known. After an error, parts of
+    // the tree are not in what was counted.
     let counted = errors.is_empty() && lowering_errors.is_empty();
-    let in_eval = scopes.yield_allowed || !scopes.forwarding.is_empty();
-    let nodes = if counted || too_deep || !in_eval {
-        program.depth as usize * NODES_A_LEVEL
-    } else {
-        deepest_tree(source)
+    let on_stack = |visit: &mut dyn FnMut()| {
+        let visit_bytes = if cfg!(debug_assertions) { 4096 } else { 768 };
+        let nodes = if counted {
+            program.depth as usize * NODES_A_LEVEL
+        } else {
+            deepest_tree(source)
+        };
+        stack::with(nodes * visit_bytes, visit);
     };
-    stack::with(nodes * visit_bytes, || {
-        if scopes.yield_allowed && errors.iter().any(|d| d.message == "Invalid yield") {
-            let mut open = OpenYields::default();
-            if !too_deep {
-                ruby_prism::Visit::visit_program_node(&mut open, &root);
-            }
-            errors.retain(|d| {
-                d.message != "Invalid yield" || !(too_deep || open.starts.contains(&d.span.start))
-            });
+    if scopes.yield_allowed && errors.iter().any(|d| d.message == "Invalid yield") {
+        let mut open = OpenYields::default();
+        if !too_deep {
+            on_stack(&mut || open.visit_program_node(&root));
         }
-        if !scopes.forwarding.is_empty()
-            && errors
-                .iter()
-                .any(|d| ANONYMOUS.iter().any(|a| d.message == a.missing))
-        {
-            let mut nesting = ForwardingNesting::default();
-            if !too_deep {
-                ruby_prism::Visit::visit_program_node(&mut nesting, &root);
-            }
-            errors.retain_mut(|d| scopes.recheck_forwarding(&nesting, d));
+        errors.retain(|d| {
+            d.message != "Invalid yield" || !(too_deep || open.starts.contains(&d.span.start))
+        });
+    }
+    if !scopes.forwarding.is_empty()
+        && errors
+            .iter()
+            .any(|d| ANONYMOUS.iter().any(|a| d.message == a.missing))
+    {
+        let mut nesting = ForwardingNesting::default();
+        if !too_deep {
+            on_stack(&mut || nesting.visit_program_node(&root));
         }
+        errors.retain_mut(|d| scopes.recheck_forwarding(&nesting, d));
+    }
 
-        // CRuby compiles a regexp literal as it parses it: a pattern that is not
-        // valid Ruby is a `SyntaxError` before anything runs, and what Onigmo
-        // warns about one is said once, here, however often it is evaluated.
-        if errors.is_empty() && utf8_source && regexps && !too_deep {
-            let mut literals = RegexpLiterals::default();
-            ruby_prism::Visit::visit_program_node(&mut literals, &root);
-            errors.append(&mut literals.errors);
-            warnings.append(&mut literals.warnings);
-        }
-    });
+    // CRuby compiles a regexp literal as it parses it: a pattern that is not
+    // valid Ruby is a `SyntaxError` before anything runs, and what Onigmo
+    // warns about one is said once, here, however often it is evaluated.
+    if errors.is_empty() && utf8_source && regexps && !too_deep {
+        let mut literals = RegexpLiterals::default();
+        on_stack(&mut || literals.visit_program_node(&root));
+        errors.append(&mut literals.errors);
+        warnings.append(&mut literals.warnings);
+    }
 
     errors.extend(lowering_errors);
     if too_deep {
@@ -896,10 +1101,144 @@ mod tests {
             "[1, 2, {a: (3)}],\n",
             "[\"a (b)\", 'c]', {\"k\" => \"it's\"}], # x)\n",
             "%w[a b], [1, [2]],\n",
+            "(a / b), (c ? d : e),\n",
         ] {
             let source = format!("x = [{}]", element.repeat(150_000));
             let bytes = parsing_stack(source.as_bytes()).expect("a stack");
             assert!(bytes < 2 * PRISM_DEPTH * PRISM_LEVEL, "{element}: {bytes}");
+        }
+    }
+
+    /// How many of Prism's nodes are one inside another.
+    fn depth(source: &str) -> usize {
+        #[derive(Default)]
+        struct Depth(usize, usize);
+        impl<'pr> ruby_prism::Visit<'pr> for Depth {
+            fn visit_branch_node_enter(&mut self, _: ruby_prism::Node<'pr>) {
+                self.0 += 1;
+                self.1 = self.1.max(self.0);
+            }
+            fn visit_branch_node_leave(&mut self) {
+                self.0 -= 1;
+            }
+            fn visit_rescue_node(&mut self, node: &ruby_prism::RescueNode<'pr>) {
+                self.0 += 1;
+                self.1 = self.1.max(self.0);
+                ruby_prism::visit_rescue_node(self, node);
+                self.0 -= 1;
+            }
+        }
+        stack::with(256 << 20, || {
+            let result = ruby_prism::parse(source.as_bytes());
+            let mut depth = Depth::default();
+            depth.visit(&result.node());
+            depth.1
+        })
+    }
+
+    /// Prism's own tree is what the count is held to, for each way it links
+    /// one node to the last, with what could pass for the end of it between.
+    #[test]
+    fn a_link_that_goes_round_the_last_is_counted() {
+        const TIMES: usize = 400;
+        for (start, link, end) in [
+            ("1", ".a", ""),
+            ("1", "&.a(1, 2)", ""),
+            ("1", "\n  .a # b, c", "\n"),
+            ("1", "\n  # b, c\n\n  .a", "\n"),
+            ("A", "::A", ""),
+            ("a", "[0, 1]", ""),
+            ("a", " [0]", ""),
+            ("1", " + 1", ""),
+            ("1", " +\n1", ""),
+            ("1", " + # a, b\n1", ""),
+            ("1", " / 2", ""),
+            ("1", "/2", ""),
+            ("a", " % b", ""),
+            ("a", " && b", ""),
+            ("a", "\n || b", ""),
+            ("1", " << 2", ""),
+            ("a", " << b", ""),
+            ("a", " <<b", ""),
+            ("'a'", " + 'b,\n;'", ""),
+            ("'a'", " + \"b, \\\", \"", ""),
+            ("a", " + \"#{b, c}\"", ""),
+            ("a", " + %q(b, c)", ""),
+            ("a", " + ?,", ""),
+            ("a", " + $,", ""),
+            ("a", " + /,/", ""),
+            ("a", " + `a, b`", ""),
+            ("a", " + \\\n b", ""),
+            ("a", " + <<A\nb, c\nd\nA\n.b", ""),
+            ("a", " if b", ""),
+            ("a", " if 1", ""),
+            ("1", "if 1", ""),
+            ("f a, b", " while c", ""),
+            ("a", " rescue b", ""),
+            ("a", " and b", ""),
+            ("a", " or\nb", ""),
+            ("begin; 1\n", "rescue A, B\n1\n", "end"),
+            ("if a\n1\n", "elsif b\n1, 2\n", "end"),
+            ("case 1; in a", "|1", " then 1 end"),
+            ("f do; 1, 2; end", ".a(1)", ""),
+            ("f do\n1\nend", "\n.a {\n1\n}", ""),
+            ("->(a, b) { 1; 2 }", ".a", ""),
+            ("-> a, b { 1; 2 }", ".a", ""),
+            ("a.a 1, 2 { 3 }", ".a 1, 2 { 3 }", ""),
+            ("a \u{e9}", ".\u{e9}", ""),
+        ] {
+            for trailing in ["", "\n1 +"] {
+                let source = format!("{start}{}{end}{trailing}", link.repeat(TIMES));
+                let (real, counted) = (depth(&source), linked(source.as_bytes()));
+                assert!(real <= counted + 60, "{start}{link}: {real} {counted}");
+            }
+        }
+        // A few links at each of many levels, which are Prism's to count.
+        for (open, close) in [
+            ("(1, ", ").a.a.a.a.a.a.a.a.a.a"),
+            ("(", ")\n.a.a.a.a.a.a.a.a.a.a"),
+            ("[1, 2, ", "][0][0][0][0][0][0][0]"),
+            ("begin\n", "\nend.a.a.a.a.a.a.a.a.a.a\n"),
+            ("if a\n1\nelse\n", "\nend.a.a.a.a.a.a.a.a.a.a\n"),
+            ("f(1) { |a, b|\n", "\n}.a.a.a.a.a.a.a.a.a.a\n"),
+            ("->a=(", "), b { 1 }.a.a.a.a.a.a.a.a.a.a\n"),
+            ("\"#{", "}\".a.a.a.a.a.a.a.a.a.a"),
+        ] {
+            let source = open.repeat(200) + "1" + &close.repeat(200);
+            let (real, counted) = (depth(&source), linked(source.as_bytes()));
+            let levels = 200 * NODES_A_LEVEL;
+            assert!(real <= counted + levels, "{open}{close}: {real} {counted}");
+        }
+    }
+
+    /// Both for freeing the tree and for writing it out, and the source that
+    /// has an error at its end.
+    #[test]
+    fn a_source_that_does_not_nest_has_a_shallow_tree() {
+        for element in [
+            "1, ",
+            "1.5, -2,\n",
+            "[1, 2], ",
+            "{\"a, b\" => 'c', d: [1, nil]},\n",
+            "a.b(1, c: 2)[0], # d.e\n",
+            "(a / b), (c ? d : e), f.nil?,\n",
+        ] {
+            let source = format!("x = [{}1]", element.repeat(1_000_000 / element.len()));
+            for source in [format!("{source}\n1 +"), source] {
+                let nodes = deepest_tree(source.as_bytes());
+                assert!(
+                    nodes < 2 * PRISM_DEPTH * NODES_A_LEVEL,
+                    "{element}: {nodes}"
+                );
+            }
+        }
+        for statement in ["a.b(1)\n", "x = y + 1; z << 2\n", "@a = b.c { |d| d.e }\n"] {
+            let source = statement.repeat(100_000) + "1 +";
+            let nodes = deepest_tree(source.as_bytes());
+            assert!(
+                nodes < 2 * PRISM_DEPTH * NODES_A_LEVEL,
+                "{statement}: {nodes}"
+            );
         }
     }
 }

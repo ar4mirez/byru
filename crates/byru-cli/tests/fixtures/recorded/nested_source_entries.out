@@ -29,4 +29,13 @@ Regexp.union: true
 Prism.dump: false
 Prism.parse_success?: false
 a syntax error: SyntaxError  false
+calls: SyntaxError
+calls Prism.dump: false
+calls Prism.parse_success?: [true, false]
+operators: SyntaxError
+operators Prism.dump: false
+operators Prism.parse_success?: [true, false]
+rescues: SyntaxError
+rescues Prism.dump: false
+rescues Prism.parse_success?: [true, false]
 kept: true

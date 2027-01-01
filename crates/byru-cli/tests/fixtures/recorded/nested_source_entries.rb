@@ -38,6 +38,24 @@ try("Prism.dump") { Prism.dump(BRACKETS).empty? }
 try("Prism.parse_success?") { Prism.parse_success?(BRACKETS) }
 try("a syntax error") { eval("1 +") }
 
+# A tree as deep as its source is long, with an error after it, is still to be
+# freed, and looked through for what a method may have in it.
+def in_method(source) = eval(source)
+{
+  calls: "1" + ".a" * 200_000,
+  operators: "1" + " + 1" * 200_000,
+  rescues: "begin; 1\n" + "rescue A\n" * 100_000 + "end",
+}.each do |name, source|
+  broken = "yield\n#{source}\n1 +"
+  begin
+    in_method(broken)
+  rescue SyntaxError
+    puts "#{name}: SyntaxError"
+  end
+  try("#{name} Prism.dump") { Prism.dump(broken).empty? }
+  try("#{name} Prism.parse_success?") { [Prism.parse_success?(source), Prism.parse_success?(broken)] }
+end
+
 # A lock held, or anything kept, would show here.
 def resident = GC.start && nil || File.read("/proc/self/status")[/VmRSS:\s+(\d+)/, 1].to_i
 again = lambda do |times|
