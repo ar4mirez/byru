@@ -11157,6 +11157,20 @@ fn dispatch_shown<'h>(
     Ok(unwind)
 }
 
+/// What a backtrace calls [`Native::Inject`] sent to `receiver` as `called`:
+/// `reduce` for that and its aliases, and `inject` for anything else.
+fn inject_name(scope: &mut HandleScope<'_>, receiver: Value, called: SymbolId) -> SymbolId {
+    let defined = class_of(scope, receiver)
+        .and_then(|class| scope.lookup_method(class, called))
+        .map_or(called, |method| method.origin_or(called).name);
+    let reduce = crate::shared::symbols::intern("reduce");
+    if defined == reduce {
+        reduce
+    } else {
+        crate::shared::symbols::intern("inject")
+    }
+}
+
 /// One line of a backtrace: the file, the line, and what was running there.
 #[derive(Clone)]
 struct BacktraceLine {
@@ -11309,7 +11323,6 @@ fn frame_label(scope: &mut HandleScope<'_>, frame: &Call) -> String {
         "__min_slow__" if is_internal(&frame.iseq) => "min",
         "__max_slow__" if is_internal(&frame.iseq) => "max",
         "__sum_slow__" if is_internal(&frame.iseq) => "sum",
-        "__inject_slow__" | "__fold_rest__" if is_internal(&frame.iseq) => "inject",
         written => written,
     };
     let base = match frame.owner {
@@ -18322,6 +18335,7 @@ fn native_call<'h>(
                 ),
                 None => ("__inject_slow__", call.args),
             };
+            let shown = Shown::As("Enumerable", inject_name(scope, call.receiver, call.name));
             let forwarded = Pending {
                 cache: None,
                 name: crate::shared::symbols::intern(name),
@@ -18331,7 +18345,7 @@ fn native_call<'h>(
                 defined_as: None,
                 ..call
             };
-            dispatch(scope, stack, frames, forwarded, proc_class, ids)
+            dispatch_shown(scope, stack, frames, forwarded, proc_class, ids, shown)
         }
         Native::StringAppend(rest) => {
             let other = first_arg(&call);

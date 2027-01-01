@@ -155,3 +155,44 @@ def single.each = yield(7)
   try("reduce(1, :+)") { list.reduce(1, :+) }
   try("inject {}") { list.inject { |a, b| a * b } }
 end
+
+puts "what a backtrace calls them"
+def folds(labels) = labels.grep(/inject|reduce/)
+class Asking
+  def +(other)
+    puts "  caller: #{folds(caller_locations.map(&:label)).inspect}"
+    self
+  end
+end
+class Listed
+  include Enumerable
+  def initialize(*items) = @items = items
+  def each = @items.each { |x| yield x }
+end
+module Enumerable
+  alias folded inject
+  alias reduced reduce
+end
+class Above < Array
+  def reduce(*) = super
+end
+[[1, nil], Listed.new(1, nil), [1, nil].each_entry, Above[1, nil]].each do |from|
+  asking = from.is_a?(Listed) ? Listed.new(Asking.new, 1) : from.is_a?(Above) ? Above[Asking.new, 1] : [Asking.new, 1]
+  [:inject, :reduce, :folded, :reduced].each do |name|
+    puts "#{from.class}##{name}"
+    [[:+], ["+"], [1, :+], [1, "+"], [1, :nothing], [], [3], [1, 2, 3]].each do |given|
+      from.public_send(name, *given)
+    rescue => e
+      puts "  #{given.inspect}: #{e.class} #{folds(e.backtrace_locations.map(&:label)).inspect}"
+    end
+    begin
+      from.public_send(name) { raise "in a block" }
+    rescue => e
+      puts "  {}: #{folds(e.backtrace_locations.map(&:label)).inspect}"
+    end
+    asking.public_send(name, :+)
+    asking.public_send(name, "+")
+  end
+end
+list = []
+p list.method(:inject) == list.method(:reduce)
