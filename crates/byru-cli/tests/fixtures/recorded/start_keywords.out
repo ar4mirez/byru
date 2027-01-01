@@ -1,0 +1,1064 @@
+resume(k: 2) |k:|: 2
+transfer(k: 2) |k:|: 2
+resume(k: 2) |k: 1|: 2
+transfer(k: 2) |k: 1|: 2
+resume(k: 2) |a, k: 1|: [nil, 2]
+transfer(k: 2) |a, k: 1|: [nil, 2]
+resume(k: 2) |**o|: {k: 2}
+transfer(k: 2) |**o|: {k: 2}
+resume(k: 2) |a, **o|: [nil, {k: 2}]
+transfer(k: 2) |a, **o|: [nil, {k: 2}]
+resume(k: 2) |**nil|: ArgumentError: no keywords accepted
+transfer(k: 2) |**nil|: ArgumentError: no keywords accepted
+resume(k: 2) |*a|: [{k: 2}]
+transfer(k: 2) |*a|: [{k: 2}]
+resume(k: 2) |a|: {k: 2}
+transfer(k: 2) |a|: {k: 2}
+resume(k: 2) |a, b|: [{k: 2}, nil]
+transfer(k: 2) |a, b|: [{k: 2}, nil]
+resume(k: 2) |*a, **o|: [[], {k: 2}]
+transfer(k: 2) |*a, **o|: [[], {k: 2}]
+resume(k: 2) ||: :ran
+transfer(k: 2) ||: :ran
+resume(k: 2) ->(a, k: 1): ArgumentError: wrong number of arguments (given 0, expected 1)
+transfer(k: 2) ->(a, k: 1): ArgumentError: wrong number of arguments (given 0, expected 1)
+resume(k: 2) ->(k: 1): 2
+transfer(k: 2) ->(k: 1): 2
+resume(k: 2) ->(**o): {k: 2}
+transfer(k: 2) ->(**o): {k: 2}
+resume(k: 2) :itself: {k: 2}
+transfer(k: 2) :itself: {k: 2}
+resume(k: 2) ->(*a): [{k: 2}]
+transfer(k: 2) ->(*a): [{k: 2}]
+resume(k: 2) ->(a): {k: 2}
+transfer(k: 2) ->(a): {k: 2}
+resume(k: 2) optional: [:none, 2]
+transfer(k: 2) optional: [:none, 2]
+resume(k: 2) rest: [{k: 2}]
+transfer(k: 2) rest: [{k: 2}]
+resume(k: 2) both: [[], {k: 2}]
+transfer(k: 2) both: [[], {k: 2}]
+Thread.new(k: 2) |k:|: 2
+Thread.start(k: 2) |k:|: 2
+Thread.fork(k: 2) |k:|: 2
+a subclass(k: 2) |k:|: 2
+a subclass's start(k: 2) |k:|: 2
+super(k: 2) |k:|: 2
+Thread.new(k: 2) |k: 1|: 2
+Thread.start(k: 2) |k: 1|: 2
+Thread.fork(k: 2) |k: 1|: 2
+a subclass(k: 2) |k: 1|: 2
+a subclass's start(k: 2) |k: 1|: 2
+super(k: 2) |k: 1|: 2
+Thread.new(k: 2) |a, k: 1|: [nil, 2]
+Thread.start(k: 2) |a, k: 1|: [nil, 2]
+Thread.fork(k: 2) |a, k: 1|: [nil, 2]
+a subclass(k: 2) |a, k: 1|: [nil, 2]
+a subclass's start(k: 2) |a, k: 1|: [nil, 2]
+super(k: 2) |a, k: 1|: [nil, 2]
+Thread.new(k: 2) |**o|: {k: 2}
+Thread.start(k: 2) |**o|: {k: 2}
+Thread.fork(k: 2) |**o|: {k: 2}
+a subclass(k: 2) |**o|: {k: 2}
+a subclass's start(k: 2) |**o|: {k: 2}
+super(k: 2) |**o|: {k: 2}
+Thread.new(k: 2) |a, **o|: [nil, {k: 2}]
+Thread.start(k: 2) |a, **o|: [nil, {k: 2}]
+Thread.fork(k: 2) |a, **o|: [nil, {k: 2}]
+a subclass(k: 2) |a, **o|: [nil, {k: 2}]
+a subclass's start(k: 2) |a, **o|: [nil, {k: 2}]
+super(k: 2) |a, **o|: [nil, {k: 2}]
+Thread.new(k: 2) |**nil|: ArgumentError: no keywords accepted
+Thread.start(k: 2) |**nil|: ArgumentError: no keywords accepted
+Thread.fork(k: 2) |**nil|: ArgumentError: no keywords accepted
+a subclass(k: 2) |**nil|: ArgumentError: no keywords accepted
+a subclass's start(k: 2) |**nil|: ArgumentError: no keywords accepted
+super(k: 2) |**nil|: ArgumentError: no keywords accepted
+Thread.new(k: 2) |*a|: [{k: 2}]
+Thread.start(k: 2) |*a|: [{k: 2}]
+Thread.fork(k: 2) |*a|: [{k: 2}]
+a subclass(k: 2) |*a|: [{k: 2}]
+a subclass's start(k: 2) |*a|: [{k: 2}]
+super(k: 2) |*a|: [{k: 2}]
+Thread.new(k: 2) |a|: {k: 2}
+Thread.start(k: 2) |a|: {k: 2}
+Thread.fork(k: 2) |a|: {k: 2}
+a subclass(k: 2) |a|: {k: 2}
+a subclass's start(k: 2) |a|: {k: 2}
+super(k: 2) |a|: {k: 2}
+Thread.new(k: 2) |a, b|: [{k: 2}, nil]
+Thread.start(k: 2) |a, b|: [{k: 2}, nil]
+Thread.fork(k: 2) |a, b|: [{k: 2}, nil]
+a subclass(k: 2) |a, b|: [{k: 2}, nil]
+a subclass's start(k: 2) |a, b|: [{k: 2}, nil]
+super(k: 2) |a, b|: [{k: 2}, nil]
+Thread.new(k: 2) |*a, **o|: [[], {k: 2}]
+Thread.start(k: 2) |*a, **o|: [[], {k: 2}]
+Thread.fork(k: 2) |*a, **o|: [[], {k: 2}]
+a subclass(k: 2) |*a, **o|: [[], {k: 2}]
+a subclass's start(k: 2) |*a, **o|: [[], {k: 2}]
+super(k: 2) |*a, **o|: [[], {k: 2}]
+Thread.new(k: 2) ||: :ran
+Thread.start(k: 2) ||: :ran
+Thread.fork(k: 2) ||: :ran
+a subclass(k: 2) ||: :ran
+a subclass's start(k: 2) ||: :ran
+super(k: 2) ||: :ran
+Thread.new(k: 2) ->(a, k: 1): ArgumentError: wrong number of arguments (given 0, expected 1)
+Thread.start(k: 2) ->(a, k: 1): ArgumentError: wrong number of arguments (given 0, expected 1)
+Thread.fork(k: 2) ->(a, k: 1): ArgumentError: wrong number of arguments (given 0, expected 1)
+a subclass(k: 2) ->(a, k: 1): ArgumentError: wrong number of arguments (given 0, expected 1)
+a subclass's start(k: 2) ->(a, k: 1): ArgumentError: wrong number of arguments (given 0, expected 1)
+super(k: 2) ->(a, k: 1): ArgumentError: wrong number of arguments (given 0, expected 1)
+Thread.new(k: 2) ->(k: 1): 2
+Thread.start(k: 2) ->(k: 1): 2
+Thread.fork(k: 2) ->(k: 1): 2
+a subclass(k: 2) ->(k: 1): 2
+a subclass's start(k: 2) ->(k: 1): 2
+super(k: 2) ->(k: 1): 2
+Thread.new(k: 2) ->(**o): {k: 2}
+Thread.start(k: 2) ->(**o): {k: 2}
+Thread.fork(k: 2) ->(**o): {k: 2}
+a subclass(k: 2) ->(**o): {k: 2}
+a subclass's start(k: 2) ->(**o): {k: 2}
+super(k: 2) ->(**o): {k: 2}
+Thread.new(k: 2) :itself: {k: 2}
+Thread.start(k: 2) :itself: {k: 2}
+Thread.fork(k: 2) :itself: {k: 2}
+a subclass(k: 2) :itself: {k: 2}
+a subclass's start(k: 2) :itself: {k: 2}
+super(k: 2) :itself: {k: 2}
+Thread.new(k: 2) ->(*a): [{k: 2}]
+Thread.start(k: 2) ->(*a): [{k: 2}]
+Thread.fork(k: 2) ->(*a): [{k: 2}]
+a subclass(k: 2) ->(*a): [{k: 2}]
+a subclass's start(k: 2) ->(*a): [{k: 2}]
+super(k: 2) ->(*a): [{k: 2}]
+Thread.new(k: 2) ->(a): {k: 2}
+Thread.start(k: 2) ->(a): {k: 2}
+Thread.fork(k: 2) ->(a): {k: 2}
+a subclass(k: 2) ->(a): {k: 2}
+a subclass's start(k: 2) ->(a): {k: 2}
+super(k: 2) ->(a): {k: 2}
+Thread.new(k: 2) optional: [:none, 2]
+Thread.start(k: 2) optional: [:none, 2]
+Thread.fork(k: 2) optional: [:none, 2]
+a subclass(k: 2) optional: [:none, 2]
+a subclass's start(k: 2) optional: [:none, 2]
+super(k: 2) optional: [:none, 2]
+Thread.new(k: 2) rest: [{k: 2}]
+Thread.start(k: 2) rest: [{k: 2}]
+Thread.fork(k: 2) rest: [{k: 2}]
+a subclass(k: 2) rest: [{k: 2}]
+a subclass's start(k: 2) rest: [{k: 2}]
+super(k: 2) rest: [{k: 2}]
+Thread.new(k: 2) both: [[], {k: 2}]
+Thread.start(k: 2) both: [[], {k: 2}]
+Thread.fork(k: 2) both: [[], {k: 2}]
+a subclass(k: 2) both: [[], {k: 2}]
+a subclass's start(k: 2) both: [[], {k: 2}]
+super(k: 2) both: [[], {k: 2}]
+resume(z: 2) |k:|: ArgumentError: missing keyword: :k
+transfer(z: 2) |k:|: ArgumentError: missing keyword: :k
+resume(z: 2) |k: 1|: ArgumentError: unknown keyword: :z
+transfer(z: 2) |k: 1|: ArgumentError: unknown keyword: :z
+resume(z: 2) |a, k: 1|: ArgumentError: unknown keyword: :z
+transfer(z: 2) |a, k: 1|: ArgumentError: unknown keyword: :z
+resume(z: 2) |**o|: {z: 2}
+transfer(z: 2) |**o|: {z: 2}
+resume(z: 2) |a, **o|: [nil, {z: 2}]
+transfer(z: 2) |a, **o|: [nil, {z: 2}]
+resume(z: 2) |**nil|: ArgumentError: no keywords accepted
+transfer(z: 2) |**nil|: ArgumentError: no keywords accepted
+resume(z: 2) |*a|: [{z: 2}]
+transfer(z: 2) |*a|: [{z: 2}]
+resume(z: 2) |a|: {z: 2}
+transfer(z: 2) |a|: {z: 2}
+resume(z: 2) |a, b|: [{z: 2}, nil]
+transfer(z: 2) |a, b|: [{z: 2}, nil]
+resume(z: 2) |*a, **o|: [[], {z: 2}]
+transfer(z: 2) |*a, **o|: [[], {z: 2}]
+resume(z: 2) ||: :ran
+transfer(z: 2) ||: :ran
+resume(z: 2) ->(a, k: 1): ArgumentError: wrong number of arguments (given 0, expected 1)
+transfer(z: 2) ->(a, k: 1): ArgumentError: wrong number of arguments (given 0, expected 1)
+resume(z: 2) ->(k: 1): ArgumentError: unknown keyword: :z
+transfer(z: 2) ->(k: 1): ArgumentError: unknown keyword: :z
+resume(z: 2) ->(**o): {z: 2}
+transfer(z: 2) ->(**o): {z: 2}
+resume(z: 2) :itself: {z: 2}
+transfer(z: 2) :itself: {z: 2}
+resume(z: 2) ->(*a): [{z: 2}]
+transfer(z: 2) ->(*a): [{z: 2}]
+resume(z: 2) ->(a): {z: 2}
+transfer(z: 2) ->(a): {z: 2}
+resume(z: 2) optional: ArgumentError: unknown keyword: :z
+transfer(z: 2) optional: ArgumentError: unknown keyword: :z
+resume(z: 2) rest: [{z: 2}]
+transfer(z: 2) rest: [{z: 2}]
+resume(z: 2) both: [[], {z: 2}]
+transfer(z: 2) both: [[], {z: 2}]
+Thread.new(z: 2) |k:|: ArgumentError: missing keyword: :k
+Thread.start(z: 2) |k:|: ArgumentError: missing keyword: :k
+Thread.fork(z: 2) |k:|: ArgumentError: missing keyword: :k
+a subclass(z: 2) |k:|: ArgumentError: missing keyword: :k
+a subclass's start(z: 2) |k:|: ArgumentError: missing keyword: :k
+super(z: 2) |k:|: ArgumentError: missing keyword: :k
+Thread.new(z: 2) |k: 1|: ArgumentError: unknown keyword: :z
+Thread.start(z: 2) |k: 1|: ArgumentError: unknown keyword: :z
+Thread.fork(z: 2) |k: 1|: ArgumentError: unknown keyword: :z
+a subclass(z: 2) |k: 1|: ArgumentError: unknown keyword: :z
+a subclass's start(z: 2) |k: 1|: ArgumentError: unknown keyword: :z
+super(z: 2) |k: 1|: ArgumentError: unknown keyword: :z
+Thread.new(z: 2) |a, k: 1|: ArgumentError: unknown keyword: :z
+Thread.start(z: 2) |a, k: 1|: ArgumentError: unknown keyword: :z
+Thread.fork(z: 2) |a, k: 1|: ArgumentError: unknown keyword: :z
+a subclass(z: 2) |a, k: 1|: ArgumentError: unknown keyword: :z
+a subclass's start(z: 2) |a, k: 1|: ArgumentError: unknown keyword: :z
+super(z: 2) |a, k: 1|: ArgumentError: unknown keyword: :z
+Thread.new(z: 2) |**o|: {z: 2}
+Thread.start(z: 2) |**o|: {z: 2}
+Thread.fork(z: 2) |**o|: {z: 2}
+a subclass(z: 2) |**o|: {z: 2}
+a subclass's start(z: 2) |**o|: {z: 2}
+super(z: 2) |**o|: {z: 2}
+Thread.new(z: 2) |a, **o|: [nil, {z: 2}]
+Thread.start(z: 2) |a, **o|: [nil, {z: 2}]
+Thread.fork(z: 2) |a, **o|: [nil, {z: 2}]
+a subclass(z: 2) |a, **o|: [nil, {z: 2}]
+a subclass's start(z: 2) |a, **o|: [nil, {z: 2}]
+super(z: 2) |a, **o|: [nil, {z: 2}]
+Thread.new(z: 2) |**nil|: ArgumentError: no keywords accepted
+Thread.start(z: 2) |**nil|: ArgumentError: no keywords accepted
+Thread.fork(z: 2) |**nil|: ArgumentError: no keywords accepted
+a subclass(z: 2) |**nil|: ArgumentError: no keywords accepted
+a subclass's start(z: 2) |**nil|: ArgumentError: no keywords accepted
+super(z: 2) |**nil|: ArgumentError: no keywords accepted
+Thread.new(z: 2) |*a|: [{z: 2}]
+Thread.start(z: 2) |*a|: [{z: 2}]
+Thread.fork(z: 2) |*a|: [{z: 2}]
+a subclass(z: 2) |*a|: [{z: 2}]
+a subclass's start(z: 2) |*a|: [{z: 2}]
+super(z: 2) |*a|: [{z: 2}]
+Thread.new(z: 2) |a|: {z: 2}
+Thread.start(z: 2) |a|: {z: 2}
+Thread.fork(z: 2) |a|: {z: 2}
+a subclass(z: 2) |a|: {z: 2}
+a subclass's start(z: 2) |a|: {z: 2}
+super(z: 2) |a|: {z: 2}
+Thread.new(z: 2) |a, b|: [{z: 2}, nil]
+Thread.start(z: 2) |a, b|: [{z: 2}, nil]
+Thread.fork(z: 2) |a, b|: [{z: 2}, nil]
+a subclass(z: 2) |a, b|: [{z: 2}, nil]
+a subclass's start(z: 2) |a, b|: [{z: 2}, nil]
+super(z: 2) |a, b|: [{z: 2}, nil]
+Thread.new(z: 2) |*a, **o|: [[], {z: 2}]
+Thread.start(z: 2) |*a, **o|: [[], {z: 2}]
+Thread.fork(z: 2) |*a, **o|: [[], {z: 2}]
+a subclass(z: 2) |*a, **o|: [[], {z: 2}]
+a subclass's start(z: 2) |*a, **o|: [[], {z: 2}]
+super(z: 2) |*a, **o|: [[], {z: 2}]
+Thread.new(z: 2) ||: :ran
+Thread.start(z: 2) ||: :ran
+Thread.fork(z: 2) ||: :ran
+a subclass(z: 2) ||: :ran
+a subclass's start(z: 2) ||: :ran
+super(z: 2) ||: :ran
+Thread.new(z: 2) ->(a, k: 1): ArgumentError: wrong number of arguments (given 0, expected 1)
+Thread.start(z: 2) ->(a, k: 1): ArgumentError: wrong number of arguments (given 0, expected 1)
+Thread.fork(z: 2) ->(a, k: 1): ArgumentError: wrong number of arguments (given 0, expected 1)
+a subclass(z: 2) ->(a, k: 1): ArgumentError: wrong number of arguments (given 0, expected 1)
+a subclass's start(z: 2) ->(a, k: 1): ArgumentError: wrong number of arguments (given 0, expected 1)
+super(z: 2) ->(a, k: 1): ArgumentError: wrong number of arguments (given 0, expected 1)
+Thread.new(z: 2) ->(k: 1): ArgumentError: unknown keyword: :z
+Thread.start(z: 2) ->(k: 1): ArgumentError: unknown keyword: :z
+Thread.fork(z: 2) ->(k: 1): ArgumentError: unknown keyword: :z
+a subclass(z: 2) ->(k: 1): ArgumentError: unknown keyword: :z
+a subclass's start(z: 2) ->(k: 1): ArgumentError: unknown keyword: :z
+super(z: 2) ->(k: 1): ArgumentError: unknown keyword: :z
+Thread.new(z: 2) ->(**o): {z: 2}
+Thread.start(z: 2) ->(**o): {z: 2}
+Thread.fork(z: 2) ->(**o): {z: 2}
+a subclass(z: 2) ->(**o): {z: 2}
+a subclass's start(z: 2) ->(**o): {z: 2}
+super(z: 2) ->(**o): {z: 2}
+Thread.new(z: 2) :itself: {z: 2}
+Thread.start(z: 2) :itself: {z: 2}
+Thread.fork(z: 2) :itself: {z: 2}
+a subclass(z: 2) :itself: {z: 2}
+a subclass's start(z: 2) :itself: {z: 2}
+super(z: 2) :itself: {z: 2}
+Thread.new(z: 2) ->(*a): [{z: 2}]
+Thread.start(z: 2) ->(*a): [{z: 2}]
+Thread.fork(z: 2) ->(*a): [{z: 2}]
+a subclass(z: 2) ->(*a): [{z: 2}]
+a subclass's start(z: 2) ->(*a): [{z: 2}]
+super(z: 2) ->(*a): [{z: 2}]
+Thread.new(z: 2) ->(a): {z: 2}
+Thread.start(z: 2) ->(a): {z: 2}
+Thread.fork(z: 2) ->(a): {z: 2}
+a subclass(z: 2) ->(a): {z: 2}
+a subclass's start(z: 2) ->(a): {z: 2}
+super(z: 2) ->(a): {z: 2}
+Thread.new(z: 2) optional: ArgumentError: unknown keyword: :z
+Thread.start(z: 2) optional: ArgumentError: unknown keyword: :z
+Thread.fork(z: 2) optional: ArgumentError: unknown keyword: :z
+a subclass(z: 2) optional: ArgumentError: unknown keyword: :z
+a subclass's start(z: 2) optional: ArgumentError: unknown keyword: :z
+super(z: 2) optional: ArgumentError: unknown keyword: :z
+Thread.new(z: 2) rest: [{z: 2}]
+Thread.start(z: 2) rest: [{z: 2}]
+Thread.fork(z: 2) rest: [{z: 2}]
+a subclass(z: 2) rest: [{z: 2}]
+a subclass's start(z: 2) rest: [{z: 2}]
+super(z: 2) rest: [{z: 2}]
+Thread.new(z: 2) both: [[], {z: 2}]
+Thread.start(z: 2) both: [[], {z: 2}]
+Thread.fork(z: 2) both: [[], {z: 2}]
+a subclass(z: 2) both: [[], {z: 2}]
+a subclass's start(z: 2) both: [[], {z: 2}]
+super(z: 2) both: [[], {z: 2}]
+resume(1, k: 2, z: 3) |k:|: ArgumentError: unknown keyword: :z
+transfer(1, k: 2, z: 3) |k:|: ArgumentError: unknown keyword: :z
+resume(1, k: 2, z: 3) |k: 1|: ArgumentError: unknown keyword: :z
+transfer(1, k: 2, z: 3) |k: 1|: ArgumentError: unknown keyword: :z
+resume(1, k: 2, z: 3) |a, k: 1|: ArgumentError: unknown keyword: :z
+transfer(1, k: 2, z: 3) |a, k: 1|: ArgumentError: unknown keyword: :z
+resume(1, k: 2, z: 3) |**o|: {k: 2, z: 3}
+transfer(1, k: 2, z: 3) |**o|: {k: 2, z: 3}
+resume(1, k: 2, z: 3) |a, **o|: [1, {k: 2, z: 3}]
+transfer(1, k: 2, z: 3) |a, **o|: [1, {k: 2, z: 3}]
+resume(1, k: 2, z: 3) |**nil|: ArgumentError: no keywords accepted
+transfer(1, k: 2, z: 3) |**nil|: ArgumentError: no keywords accepted
+resume(1, k: 2, z: 3) |*a|: [1, {k: 2, z: 3}]
+transfer(1, k: 2, z: 3) |*a|: [1, {k: 2, z: 3}]
+resume(1, k: 2, z: 3) |a|: 1
+transfer(1, k: 2, z: 3) |a|: 1
+resume(1, k: 2, z: 3) |a, b|: [1, {k: 2, z: 3}]
+transfer(1, k: 2, z: 3) |a, b|: [1, {k: 2, z: 3}]
+resume(1, k: 2, z: 3) |*a, **o|: [[1], {k: 2, z: 3}]
+transfer(1, k: 2, z: 3) |*a, **o|: [[1], {k: 2, z: 3}]
+resume(1, k: 2, z: 3) ||: :ran
+transfer(1, k: 2, z: 3) ||: :ran
+resume(1, k: 2, z: 3) ->(a, k: 1): ArgumentError: unknown keyword: :z
+transfer(1, k: 2, z: 3) ->(a, k: 1): ArgumentError: unknown keyword: :z
+resume(1, k: 2, z: 3) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+transfer(1, k: 2, z: 3) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+resume(1, k: 2, z: 3) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+transfer(1, k: 2, z: 3) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+resume(1, k: 2, z: 3) :itself: ArgumentError: wrong number of arguments (given 1, expected 0)
+transfer(1, k: 2, z: 3) :itself: ArgumentError: wrong number of arguments (given 1, expected 0)
+resume(1, k: 2, z: 3) ->(*a): [1, {k: 2, z: 3}]
+transfer(1, k: 2, z: 3) ->(*a): [1, {k: 2, z: 3}]
+resume(1, k: 2, z: 3) ->(a): ArgumentError: wrong number of arguments (given 2, expected 1)
+transfer(1, k: 2, z: 3) ->(a): ArgumentError: wrong number of arguments (given 2, expected 1)
+resume(1, k: 2, z: 3) optional: ArgumentError: unknown keyword: :z
+transfer(1, k: 2, z: 3) optional: ArgumentError: unknown keyword: :z
+resume(1, k: 2, z: 3) rest: [1, {k: 2, z: 3}]
+transfer(1, k: 2, z: 3) rest: [1, {k: 2, z: 3}]
+resume(1, k: 2, z: 3) both: [[1], {k: 2, z: 3}]
+transfer(1, k: 2, z: 3) both: [[1], {k: 2, z: 3}]
+Thread.new(1, k: 2, z: 3) |k:|: ArgumentError: unknown keyword: :z
+Thread.start(1, k: 2, z: 3) |k:|: ArgumentError: unknown keyword: :z
+Thread.fork(1, k: 2, z: 3) |k:|: ArgumentError: unknown keyword: :z
+a subclass(1, k: 2, z: 3) |k:|: ArgumentError: unknown keyword: :z
+a subclass's start(1, k: 2, z: 3) |k:|: ArgumentError: unknown keyword: :z
+super(1, k: 2, z: 3) |k:|: ArgumentError: unknown keyword: :z
+Thread.new(1, k: 2, z: 3) |k: 1|: ArgumentError: unknown keyword: :z
+Thread.start(1, k: 2, z: 3) |k: 1|: ArgumentError: unknown keyword: :z
+Thread.fork(1, k: 2, z: 3) |k: 1|: ArgumentError: unknown keyword: :z
+a subclass(1, k: 2, z: 3) |k: 1|: ArgumentError: unknown keyword: :z
+a subclass's start(1, k: 2, z: 3) |k: 1|: ArgumentError: unknown keyword: :z
+super(1, k: 2, z: 3) |k: 1|: ArgumentError: unknown keyword: :z
+Thread.new(1, k: 2, z: 3) |a, k: 1|: ArgumentError: unknown keyword: :z
+Thread.start(1, k: 2, z: 3) |a, k: 1|: ArgumentError: unknown keyword: :z
+Thread.fork(1, k: 2, z: 3) |a, k: 1|: ArgumentError: unknown keyword: :z
+a subclass(1, k: 2, z: 3) |a, k: 1|: ArgumentError: unknown keyword: :z
+a subclass's start(1, k: 2, z: 3) |a, k: 1|: ArgumentError: unknown keyword: :z
+super(1, k: 2, z: 3) |a, k: 1|: ArgumentError: unknown keyword: :z
+Thread.new(1, k: 2, z: 3) |**o|: {k: 2, z: 3}
+Thread.start(1, k: 2, z: 3) |**o|: {k: 2, z: 3}
+Thread.fork(1, k: 2, z: 3) |**o|: {k: 2, z: 3}
+a subclass(1, k: 2, z: 3) |**o|: {k: 2, z: 3}
+a subclass's start(1, k: 2, z: 3) |**o|: {k: 2, z: 3}
+super(1, k: 2, z: 3) |**o|: {k: 2, z: 3}
+Thread.new(1, k: 2, z: 3) |a, **o|: [1, {k: 2, z: 3}]
+Thread.start(1, k: 2, z: 3) |a, **o|: [1, {k: 2, z: 3}]
+Thread.fork(1, k: 2, z: 3) |a, **o|: [1, {k: 2, z: 3}]
+a subclass(1, k: 2, z: 3) |a, **o|: [1, {k: 2, z: 3}]
+a subclass's start(1, k: 2, z: 3) |a, **o|: [1, {k: 2, z: 3}]
+super(1, k: 2, z: 3) |a, **o|: [1, {k: 2, z: 3}]
+Thread.new(1, k: 2, z: 3) |**nil|: ArgumentError: no keywords accepted
+Thread.start(1, k: 2, z: 3) |**nil|: ArgumentError: no keywords accepted
+Thread.fork(1, k: 2, z: 3) |**nil|: ArgumentError: no keywords accepted
+a subclass(1, k: 2, z: 3) |**nil|: ArgumentError: no keywords accepted
+a subclass's start(1, k: 2, z: 3) |**nil|: ArgumentError: no keywords accepted
+super(1, k: 2, z: 3) |**nil|: ArgumentError: no keywords accepted
+Thread.new(1, k: 2, z: 3) |*a|: [1, {k: 2, z: 3}]
+Thread.start(1, k: 2, z: 3) |*a|: [1, {k: 2, z: 3}]
+Thread.fork(1, k: 2, z: 3) |*a|: [1, {k: 2, z: 3}]
+a subclass(1, k: 2, z: 3) |*a|: [1, {k: 2, z: 3}]
+a subclass's start(1, k: 2, z: 3) |*a|: [1, {k: 2, z: 3}]
+super(1, k: 2, z: 3) |*a|: [1, {k: 2, z: 3}]
+Thread.new(1, k: 2, z: 3) |a|: 1
+Thread.start(1, k: 2, z: 3) |a|: 1
+Thread.fork(1, k: 2, z: 3) |a|: 1
+a subclass(1, k: 2, z: 3) |a|: 1
+a subclass's start(1, k: 2, z: 3) |a|: 1
+super(1, k: 2, z: 3) |a|: 1
+Thread.new(1, k: 2, z: 3) |a, b|: [1, {k: 2, z: 3}]
+Thread.start(1, k: 2, z: 3) |a, b|: [1, {k: 2, z: 3}]
+Thread.fork(1, k: 2, z: 3) |a, b|: [1, {k: 2, z: 3}]
+a subclass(1, k: 2, z: 3) |a, b|: [1, {k: 2, z: 3}]
+a subclass's start(1, k: 2, z: 3) |a, b|: [1, {k: 2, z: 3}]
+super(1, k: 2, z: 3) |a, b|: [1, {k: 2, z: 3}]
+Thread.new(1, k: 2, z: 3) |*a, **o|: [[1], {k: 2, z: 3}]
+Thread.start(1, k: 2, z: 3) |*a, **o|: [[1], {k: 2, z: 3}]
+Thread.fork(1, k: 2, z: 3) |*a, **o|: [[1], {k: 2, z: 3}]
+a subclass(1, k: 2, z: 3) |*a, **o|: [[1], {k: 2, z: 3}]
+a subclass's start(1, k: 2, z: 3) |*a, **o|: [[1], {k: 2, z: 3}]
+super(1, k: 2, z: 3) |*a, **o|: [[1], {k: 2, z: 3}]
+Thread.new(1, k: 2, z: 3) ||: :ran
+Thread.start(1, k: 2, z: 3) ||: :ran
+Thread.fork(1, k: 2, z: 3) ||: :ran
+a subclass(1, k: 2, z: 3) ||: :ran
+a subclass's start(1, k: 2, z: 3) ||: :ran
+super(1, k: 2, z: 3) ||: :ran
+Thread.new(1, k: 2, z: 3) ->(a, k: 1): ArgumentError: unknown keyword: :z
+Thread.start(1, k: 2, z: 3) ->(a, k: 1): ArgumentError: unknown keyword: :z
+Thread.fork(1, k: 2, z: 3) ->(a, k: 1): ArgumentError: unknown keyword: :z
+a subclass(1, k: 2, z: 3) ->(a, k: 1): ArgumentError: unknown keyword: :z
+a subclass's start(1, k: 2, z: 3) ->(a, k: 1): ArgumentError: unknown keyword: :z
+super(1, k: 2, z: 3) ->(a, k: 1): ArgumentError: unknown keyword: :z
+Thread.new(1, k: 2, z: 3) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.start(1, k: 2, z: 3) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.fork(1, k: 2, z: 3) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+a subclass(1, k: 2, z: 3) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+a subclass's start(1, k: 2, z: 3) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+super(1, k: 2, z: 3) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.new(1, k: 2, z: 3) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.start(1, k: 2, z: 3) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.fork(1, k: 2, z: 3) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+a subclass(1, k: 2, z: 3) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+a subclass's start(1, k: 2, z: 3) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+super(1, k: 2, z: 3) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.new(1, k: 2, z: 3) :itself: ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.start(1, k: 2, z: 3) :itself: ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.fork(1, k: 2, z: 3) :itself: ArgumentError: wrong number of arguments (given 1, expected 0)
+a subclass(1, k: 2, z: 3) :itself: ArgumentError: wrong number of arguments (given 1, expected 0)
+a subclass's start(1, k: 2, z: 3) :itself: ArgumentError: wrong number of arguments (given 1, expected 0)
+super(1, k: 2, z: 3) :itself: ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.new(1, k: 2, z: 3) ->(*a): [1, {k: 2, z: 3}]
+Thread.start(1, k: 2, z: 3) ->(*a): [1, {k: 2, z: 3}]
+Thread.fork(1, k: 2, z: 3) ->(*a): [1, {k: 2, z: 3}]
+a subclass(1, k: 2, z: 3) ->(*a): [1, {k: 2, z: 3}]
+a subclass's start(1, k: 2, z: 3) ->(*a): [1, {k: 2, z: 3}]
+super(1, k: 2, z: 3) ->(*a): [1, {k: 2, z: 3}]
+Thread.new(1, k: 2, z: 3) ->(a): ArgumentError: wrong number of arguments (given 2, expected 1)
+Thread.start(1, k: 2, z: 3) ->(a): ArgumentError: wrong number of arguments (given 2, expected 1)
+Thread.fork(1, k: 2, z: 3) ->(a): ArgumentError: wrong number of arguments (given 2, expected 1)
+a subclass(1, k: 2, z: 3) ->(a): ArgumentError: wrong number of arguments (given 2, expected 1)
+a subclass's start(1, k: 2, z: 3) ->(a): ArgumentError: wrong number of arguments (given 2, expected 1)
+super(1, k: 2, z: 3) ->(a): ArgumentError: wrong number of arguments (given 2, expected 1)
+Thread.new(1, k: 2, z: 3) optional: ArgumentError: unknown keyword: :z
+Thread.start(1, k: 2, z: 3) optional: ArgumentError: unknown keyword: :z
+Thread.fork(1, k: 2, z: 3) optional: ArgumentError: unknown keyword: :z
+a subclass(1, k: 2, z: 3) optional: ArgumentError: unknown keyword: :z
+a subclass's start(1, k: 2, z: 3) optional: ArgumentError: unknown keyword: :z
+super(1, k: 2, z: 3) optional: ArgumentError: unknown keyword: :z
+Thread.new(1, k: 2, z: 3) rest: [1, {k: 2, z: 3}]
+Thread.start(1, k: 2, z: 3) rest: [1, {k: 2, z: 3}]
+Thread.fork(1, k: 2, z: 3) rest: [1, {k: 2, z: 3}]
+a subclass(1, k: 2, z: 3) rest: [1, {k: 2, z: 3}]
+a subclass's start(1, k: 2, z: 3) rest: [1, {k: 2, z: 3}]
+super(1, k: 2, z: 3) rest: [1, {k: 2, z: 3}]
+Thread.new(1, k: 2, z: 3) both: [[1], {k: 2, z: 3}]
+Thread.start(1, k: 2, z: 3) both: [[1], {k: 2, z: 3}]
+Thread.fork(1, k: 2, z: 3) both: [[1], {k: 2, z: 3}]
+a subclass(1, k: 2, z: 3) both: [[1], {k: 2, z: 3}]
+a subclass's start(1, k: 2, z: 3) both: [[1], {k: 2, z: 3}]
+super(1, k: 2, z: 3) both: [[1], {k: 2, z: 3}]
+resume({k: 2}) |k:|: ArgumentError: missing keyword: :k
+transfer({k: 2}) |k:|: ArgumentError: missing keyword: :k
+resume({k: 2}) |k: 1|: 1
+transfer({k: 2}) |k: 1|: 1
+resume({k: 2}) |a, k: 1|: [{k: 2}, 1]
+transfer({k: 2}) |a, k: 1|: [{k: 2}, 1]
+resume({k: 2}) |**o|: {}
+transfer({k: 2}) |**o|: {}
+resume({k: 2}) |a, **o|: [{k: 2}, {}]
+transfer({k: 2}) |a, **o|: [{k: 2}, {}]
+resume({k: 2}) |**nil|: :ran
+transfer({k: 2}) |**nil|: :ran
+resume({k: 2}) |*a|: [{k: 2}]
+transfer({k: 2}) |*a|: [{k: 2}]
+resume({k: 2}) |a|: {k: 2}
+transfer({k: 2}) |a|: {k: 2}
+resume({k: 2}) |a, b|: [{k: 2}, nil]
+transfer({k: 2}) |a, b|: [{k: 2}, nil]
+resume({k: 2}) |*a, **o|: [[{k: 2}], {}]
+transfer({k: 2}) |*a, **o|: [[{k: 2}], {}]
+resume({k: 2}) ||: :ran
+transfer({k: 2}) ||: :ran
+resume({k: 2}) ->(a, k: 1): [{k: 2}, 1]
+transfer({k: 2}) ->(a, k: 1): [{k: 2}, 1]
+resume({k: 2}) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+transfer({k: 2}) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+resume({k: 2}) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+transfer({k: 2}) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+resume({k: 2}) :itself: {k: 2}
+transfer({k: 2}) :itself: {k: 2}
+resume({k: 2}) ->(*a): [{k: 2}]
+transfer({k: 2}) ->(*a): [{k: 2}]
+resume({k: 2}) ->(a): {k: 2}
+transfer({k: 2}) ->(a): {k: 2}
+resume({k: 2}) optional: [{k: 2}, 1]
+transfer({k: 2}) optional: [{k: 2}, 1]
+resume({k: 2}) rest: [{k: 2}]
+transfer({k: 2}) rest: [{k: 2}]
+resume({k: 2}) both: [[{k: 2}], {}]
+transfer({k: 2}) both: [[{k: 2}], {}]
+Thread.new({k: 2}) |k:|: ArgumentError: missing keyword: :k
+Thread.start({k: 2}) |k:|: ArgumentError: missing keyword: :k
+Thread.fork({k: 2}) |k:|: ArgumentError: missing keyword: :k
+a subclass({k: 2}) |k:|: ArgumentError: missing keyword: :k
+a subclass's start({k: 2}) |k:|: ArgumentError: missing keyword: :k
+super({k: 2}) |k:|: ArgumentError: missing keyword: :k
+Thread.new({k: 2}) |k: 1|: 1
+Thread.start({k: 2}) |k: 1|: 1
+Thread.fork({k: 2}) |k: 1|: 1
+a subclass({k: 2}) |k: 1|: 1
+a subclass's start({k: 2}) |k: 1|: 1
+super({k: 2}) |k: 1|: 1
+Thread.new({k: 2}) |a, k: 1|: [{k: 2}, 1]
+Thread.start({k: 2}) |a, k: 1|: [{k: 2}, 1]
+Thread.fork({k: 2}) |a, k: 1|: [{k: 2}, 1]
+a subclass({k: 2}) |a, k: 1|: [{k: 2}, 1]
+a subclass's start({k: 2}) |a, k: 1|: [{k: 2}, 1]
+super({k: 2}) |a, k: 1|: [{k: 2}, 1]
+Thread.new({k: 2}) |**o|: {}
+Thread.start({k: 2}) |**o|: {}
+Thread.fork({k: 2}) |**o|: {}
+a subclass({k: 2}) |**o|: {}
+a subclass's start({k: 2}) |**o|: {}
+super({k: 2}) |**o|: {}
+Thread.new({k: 2}) |a, **o|: [{k: 2}, {}]
+Thread.start({k: 2}) |a, **o|: [{k: 2}, {}]
+Thread.fork({k: 2}) |a, **o|: [{k: 2}, {}]
+a subclass({k: 2}) |a, **o|: [{k: 2}, {}]
+a subclass's start({k: 2}) |a, **o|: [{k: 2}, {}]
+super({k: 2}) |a, **o|: [{k: 2}, {}]
+Thread.new({k: 2}) |**nil|: :ran
+Thread.start({k: 2}) |**nil|: :ran
+Thread.fork({k: 2}) |**nil|: :ran
+a subclass({k: 2}) |**nil|: :ran
+a subclass's start({k: 2}) |**nil|: :ran
+super({k: 2}) |**nil|: :ran
+Thread.new({k: 2}) |*a|: [{k: 2}]
+Thread.start({k: 2}) |*a|: [{k: 2}]
+Thread.fork({k: 2}) |*a|: [{k: 2}]
+a subclass({k: 2}) |*a|: [{k: 2}]
+a subclass's start({k: 2}) |*a|: [{k: 2}]
+super({k: 2}) |*a|: [{k: 2}]
+Thread.new({k: 2}) |a|: {k: 2}
+Thread.start({k: 2}) |a|: {k: 2}
+Thread.fork({k: 2}) |a|: {k: 2}
+a subclass({k: 2}) |a|: {k: 2}
+a subclass's start({k: 2}) |a|: {k: 2}
+super({k: 2}) |a|: {k: 2}
+Thread.new({k: 2}) |a, b|: [{k: 2}, nil]
+Thread.start({k: 2}) |a, b|: [{k: 2}, nil]
+Thread.fork({k: 2}) |a, b|: [{k: 2}, nil]
+a subclass({k: 2}) |a, b|: [{k: 2}, nil]
+a subclass's start({k: 2}) |a, b|: [{k: 2}, nil]
+super({k: 2}) |a, b|: [{k: 2}, nil]
+Thread.new({k: 2}) |*a, **o|: [[{k: 2}], {}]
+Thread.start({k: 2}) |*a, **o|: [[{k: 2}], {}]
+Thread.fork({k: 2}) |*a, **o|: [[{k: 2}], {}]
+a subclass({k: 2}) |*a, **o|: [[{k: 2}], {}]
+a subclass's start({k: 2}) |*a, **o|: [[{k: 2}], {}]
+super({k: 2}) |*a, **o|: [[{k: 2}], {}]
+Thread.new({k: 2}) ||: :ran
+Thread.start({k: 2}) ||: :ran
+Thread.fork({k: 2}) ||: :ran
+a subclass({k: 2}) ||: :ran
+a subclass's start({k: 2}) ||: :ran
+super({k: 2}) ||: :ran
+Thread.new({k: 2}) ->(a, k: 1): [{k: 2}, 1]
+Thread.start({k: 2}) ->(a, k: 1): [{k: 2}, 1]
+Thread.fork({k: 2}) ->(a, k: 1): [{k: 2}, 1]
+a subclass({k: 2}) ->(a, k: 1): [{k: 2}, 1]
+a subclass's start({k: 2}) ->(a, k: 1): [{k: 2}, 1]
+super({k: 2}) ->(a, k: 1): [{k: 2}, 1]
+Thread.new({k: 2}) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.start({k: 2}) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.fork({k: 2}) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+a subclass({k: 2}) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+a subclass's start({k: 2}) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+super({k: 2}) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.new({k: 2}) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.start({k: 2}) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.fork({k: 2}) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+a subclass({k: 2}) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+a subclass's start({k: 2}) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+super({k: 2}) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.new({k: 2}) :itself: {k: 2}
+Thread.start({k: 2}) :itself: {k: 2}
+Thread.fork({k: 2}) :itself: {k: 2}
+a subclass({k: 2}) :itself: {k: 2}
+a subclass's start({k: 2}) :itself: {k: 2}
+super({k: 2}) :itself: {k: 2}
+Thread.new({k: 2}) ->(*a): [{k: 2}]
+Thread.start({k: 2}) ->(*a): [{k: 2}]
+Thread.fork({k: 2}) ->(*a): [{k: 2}]
+a subclass({k: 2}) ->(*a): [{k: 2}]
+a subclass's start({k: 2}) ->(*a): [{k: 2}]
+super({k: 2}) ->(*a): [{k: 2}]
+Thread.new({k: 2}) ->(a): {k: 2}
+Thread.start({k: 2}) ->(a): {k: 2}
+Thread.fork({k: 2}) ->(a): {k: 2}
+a subclass({k: 2}) ->(a): {k: 2}
+a subclass's start({k: 2}) ->(a): {k: 2}
+super({k: 2}) ->(a): {k: 2}
+Thread.new({k: 2}) optional: [{k: 2}, 1]
+Thread.start({k: 2}) optional: [{k: 2}, 1]
+Thread.fork({k: 2}) optional: [{k: 2}, 1]
+a subclass({k: 2}) optional: [{k: 2}, 1]
+a subclass's start({k: 2}) optional: [{k: 2}, 1]
+super({k: 2}) optional: [{k: 2}, 1]
+Thread.new({k: 2}) rest: [{k: 2}]
+Thread.start({k: 2}) rest: [{k: 2}]
+Thread.fork({k: 2}) rest: [{k: 2}]
+a subclass({k: 2}) rest: [{k: 2}]
+a subclass's start({k: 2}) rest: [{k: 2}]
+super({k: 2}) rest: [{k: 2}]
+Thread.new({k: 2}) both: [[{k: 2}], {}]
+Thread.start({k: 2}) both: [[{k: 2}], {}]
+Thread.fork({k: 2}) both: [[{k: 2}], {}]
+a subclass({k: 2}) both: [[{k: 2}], {}]
+a subclass's start({k: 2}) both: [[{k: 2}], {}]
+super({k: 2}) both: [[{k: 2}], {}]
+resume({k: 2}, k: 3) |k:|: 3
+transfer({k: 2}, k: 3) |k:|: 3
+resume({k: 2}, k: 3) |k: 1|: 3
+transfer({k: 2}, k: 3) |k: 1|: 3
+resume({k: 2}, k: 3) |a, k: 1|: [{k: 2}, 3]
+transfer({k: 2}, k: 3) |a, k: 1|: [{k: 2}, 3]
+resume({k: 2}, k: 3) |**o|: {k: 3}
+transfer({k: 2}, k: 3) |**o|: {k: 3}
+resume({k: 2}, k: 3) |a, **o|: [{k: 2}, {k: 3}]
+transfer({k: 2}, k: 3) |a, **o|: [{k: 2}, {k: 3}]
+resume({k: 2}, k: 3) |**nil|: ArgumentError: no keywords accepted
+transfer({k: 2}, k: 3) |**nil|: ArgumentError: no keywords accepted
+resume({k: 2}, k: 3) |*a|: [{k: 2}, {k: 3}]
+transfer({k: 2}, k: 3) |*a|: [{k: 2}, {k: 3}]
+resume({k: 2}, k: 3) |a|: {k: 2}
+transfer({k: 2}, k: 3) |a|: {k: 2}
+resume({k: 2}, k: 3) |a, b|: [{k: 2}, {k: 3}]
+transfer({k: 2}, k: 3) |a, b|: [{k: 2}, {k: 3}]
+resume({k: 2}, k: 3) |*a, **o|: [[{k: 2}], {k: 3}]
+transfer({k: 2}, k: 3) |*a, **o|: [[{k: 2}], {k: 3}]
+resume({k: 2}, k: 3) ||: :ran
+transfer({k: 2}, k: 3) ||: :ran
+resume({k: 2}, k: 3) ->(a, k: 1): [{k: 2}, 3]
+transfer({k: 2}, k: 3) ->(a, k: 1): [{k: 2}, 3]
+resume({k: 2}, k: 3) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+transfer({k: 2}, k: 3) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+resume({k: 2}, k: 3) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+transfer({k: 2}, k: 3) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+resume({k: 2}, k: 3) :itself: ArgumentError: wrong number of arguments (given 1, expected 0)
+transfer({k: 2}, k: 3) :itself: ArgumentError: wrong number of arguments (given 1, expected 0)
+resume({k: 2}, k: 3) ->(*a): [{k: 2}, {k: 3}]
+transfer({k: 2}, k: 3) ->(*a): [{k: 2}, {k: 3}]
+resume({k: 2}, k: 3) ->(a): ArgumentError: wrong number of arguments (given 2, expected 1)
+transfer({k: 2}, k: 3) ->(a): ArgumentError: wrong number of arguments (given 2, expected 1)
+resume({k: 2}, k: 3) optional: [{k: 2}, 3]
+transfer({k: 2}, k: 3) optional: [{k: 2}, 3]
+resume({k: 2}, k: 3) rest: [{k: 2}, {k: 3}]
+transfer({k: 2}, k: 3) rest: [{k: 2}, {k: 3}]
+resume({k: 2}, k: 3) both: [[{k: 2}], {k: 3}]
+transfer({k: 2}, k: 3) both: [[{k: 2}], {k: 3}]
+Thread.new({k: 2}, k: 3) |k:|: 3
+Thread.start({k: 2}, k: 3) |k:|: 3
+Thread.fork({k: 2}, k: 3) |k:|: 3
+a subclass({k: 2}, k: 3) |k:|: 3
+a subclass's start({k: 2}, k: 3) |k:|: 3
+super({k: 2}, k: 3) |k:|: 3
+Thread.new({k: 2}, k: 3) |k: 1|: 3
+Thread.start({k: 2}, k: 3) |k: 1|: 3
+Thread.fork({k: 2}, k: 3) |k: 1|: 3
+a subclass({k: 2}, k: 3) |k: 1|: 3
+a subclass's start({k: 2}, k: 3) |k: 1|: 3
+super({k: 2}, k: 3) |k: 1|: 3
+Thread.new({k: 2}, k: 3) |a, k: 1|: [{k: 2}, 3]
+Thread.start({k: 2}, k: 3) |a, k: 1|: [{k: 2}, 3]
+Thread.fork({k: 2}, k: 3) |a, k: 1|: [{k: 2}, 3]
+a subclass({k: 2}, k: 3) |a, k: 1|: [{k: 2}, 3]
+a subclass's start({k: 2}, k: 3) |a, k: 1|: [{k: 2}, 3]
+super({k: 2}, k: 3) |a, k: 1|: [{k: 2}, 3]
+Thread.new({k: 2}, k: 3) |**o|: {k: 3}
+Thread.start({k: 2}, k: 3) |**o|: {k: 3}
+Thread.fork({k: 2}, k: 3) |**o|: {k: 3}
+a subclass({k: 2}, k: 3) |**o|: {k: 3}
+a subclass's start({k: 2}, k: 3) |**o|: {k: 3}
+super({k: 2}, k: 3) |**o|: {k: 3}
+Thread.new({k: 2}, k: 3) |a, **o|: [{k: 2}, {k: 3}]
+Thread.start({k: 2}, k: 3) |a, **o|: [{k: 2}, {k: 3}]
+Thread.fork({k: 2}, k: 3) |a, **o|: [{k: 2}, {k: 3}]
+a subclass({k: 2}, k: 3) |a, **o|: [{k: 2}, {k: 3}]
+a subclass's start({k: 2}, k: 3) |a, **o|: [{k: 2}, {k: 3}]
+super({k: 2}, k: 3) |a, **o|: [{k: 2}, {k: 3}]
+Thread.new({k: 2}, k: 3) |**nil|: ArgumentError: no keywords accepted
+Thread.start({k: 2}, k: 3) |**nil|: ArgumentError: no keywords accepted
+Thread.fork({k: 2}, k: 3) |**nil|: ArgumentError: no keywords accepted
+a subclass({k: 2}, k: 3) |**nil|: ArgumentError: no keywords accepted
+a subclass's start({k: 2}, k: 3) |**nil|: ArgumentError: no keywords accepted
+super({k: 2}, k: 3) |**nil|: ArgumentError: no keywords accepted
+Thread.new({k: 2}, k: 3) |*a|: [{k: 2}, {k: 3}]
+Thread.start({k: 2}, k: 3) |*a|: [{k: 2}, {k: 3}]
+Thread.fork({k: 2}, k: 3) |*a|: [{k: 2}, {k: 3}]
+a subclass({k: 2}, k: 3) |*a|: [{k: 2}, {k: 3}]
+a subclass's start({k: 2}, k: 3) |*a|: [{k: 2}, {k: 3}]
+super({k: 2}, k: 3) |*a|: [{k: 2}, {k: 3}]
+Thread.new({k: 2}, k: 3) |a|: {k: 2}
+Thread.start({k: 2}, k: 3) |a|: {k: 2}
+Thread.fork({k: 2}, k: 3) |a|: {k: 2}
+a subclass({k: 2}, k: 3) |a|: {k: 2}
+a subclass's start({k: 2}, k: 3) |a|: {k: 2}
+super({k: 2}, k: 3) |a|: {k: 2}
+Thread.new({k: 2}, k: 3) |a, b|: [{k: 2}, {k: 3}]
+Thread.start({k: 2}, k: 3) |a, b|: [{k: 2}, {k: 3}]
+Thread.fork({k: 2}, k: 3) |a, b|: [{k: 2}, {k: 3}]
+a subclass({k: 2}, k: 3) |a, b|: [{k: 2}, {k: 3}]
+a subclass's start({k: 2}, k: 3) |a, b|: [{k: 2}, {k: 3}]
+super({k: 2}, k: 3) |a, b|: [{k: 2}, {k: 3}]
+Thread.new({k: 2}, k: 3) |*a, **o|: [[{k: 2}], {k: 3}]
+Thread.start({k: 2}, k: 3) |*a, **o|: [[{k: 2}], {k: 3}]
+Thread.fork({k: 2}, k: 3) |*a, **o|: [[{k: 2}], {k: 3}]
+a subclass({k: 2}, k: 3) |*a, **o|: [[{k: 2}], {k: 3}]
+a subclass's start({k: 2}, k: 3) |*a, **o|: [[{k: 2}], {k: 3}]
+super({k: 2}, k: 3) |*a, **o|: [[{k: 2}], {k: 3}]
+Thread.new({k: 2}, k: 3) ||: :ran
+Thread.start({k: 2}, k: 3) ||: :ran
+Thread.fork({k: 2}, k: 3) ||: :ran
+a subclass({k: 2}, k: 3) ||: :ran
+a subclass's start({k: 2}, k: 3) ||: :ran
+super({k: 2}, k: 3) ||: :ran
+Thread.new({k: 2}, k: 3) ->(a, k: 1): [{k: 2}, 3]
+Thread.start({k: 2}, k: 3) ->(a, k: 1): [{k: 2}, 3]
+Thread.fork({k: 2}, k: 3) ->(a, k: 1): [{k: 2}, 3]
+a subclass({k: 2}, k: 3) ->(a, k: 1): [{k: 2}, 3]
+a subclass's start({k: 2}, k: 3) ->(a, k: 1): [{k: 2}, 3]
+super({k: 2}, k: 3) ->(a, k: 1): [{k: 2}, 3]
+Thread.new({k: 2}, k: 3) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.start({k: 2}, k: 3) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.fork({k: 2}, k: 3) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+a subclass({k: 2}, k: 3) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+a subclass's start({k: 2}, k: 3) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+super({k: 2}, k: 3) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.new({k: 2}, k: 3) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.start({k: 2}, k: 3) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.fork({k: 2}, k: 3) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+a subclass({k: 2}, k: 3) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+a subclass's start({k: 2}, k: 3) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+super({k: 2}, k: 3) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.new({k: 2}, k: 3) :itself: ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.start({k: 2}, k: 3) :itself: ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.fork({k: 2}, k: 3) :itself: ArgumentError: wrong number of arguments (given 1, expected 0)
+a subclass({k: 2}, k: 3) :itself: ArgumentError: wrong number of arguments (given 1, expected 0)
+a subclass's start({k: 2}, k: 3) :itself: ArgumentError: wrong number of arguments (given 1, expected 0)
+super({k: 2}, k: 3) :itself: ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.new({k: 2}, k: 3) ->(*a): [{k: 2}, {k: 3}]
+Thread.start({k: 2}, k: 3) ->(*a): [{k: 2}, {k: 3}]
+Thread.fork({k: 2}, k: 3) ->(*a): [{k: 2}, {k: 3}]
+a subclass({k: 2}, k: 3) ->(*a): [{k: 2}, {k: 3}]
+a subclass's start({k: 2}, k: 3) ->(*a): [{k: 2}, {k: 3}]
+super({k: 2}, k: 3) ->(*a): [{k: 2}, {k: 3}]
+Thread.new({k: 2}, k: 3) ->(a): ArgumentError: wrong number of arguments (given 2, expected 1)
+Thread.start({k: 2}, k: 3) ->(a): ArgumentError: wrong number of arguments (given 2, expected 1)
+Thread.fork({k: 2}, k: 3) ->(a): ArgumentError: wrong number of arguments (given 2, expected 1)
+a subclass({k: 2}, k: 3) ->(a): ArgumentError: wrong number of arguments (given 2, expected 1)
+a subclass's start({k: 2}, k: 3) ->(a): ArgumentError: wrong number of arguments (given 2, expected 1)
+super({k: 2}, k: 3) ->(a): ArgumentError: wrong number of arguments (given 2, expected 1)
+Thread.new({k: 2}, k: 3) optional: [{k: 2}, 3]
+Thread.start({k: 2}, k: 3) optional: [{k: 2}, 3]
+Thread.fork({k: 2}, k: 3) optional: [{k: 2}, 3]
+a subclass({k: 2}, k: 3) optional: [{k: 2}, 3]
+a subclass's start({k: 2}, k: 3) optional: [{k: 2}, 3]
+super({k: 2}, k: 3) optional: [{k: 2}, 3]
+Thread.new({k: 2}, k: 3) rest: [{k: 2}, {k: 3}]
+Thread.start({k: 2}, k: 3) rest: [{k: 2}, {k: 3}]
+Thread.fork({k: 2}, k: 3) rest: [{k: 2}, {k: 3}]
+a subclass({k: 2}, k: 3) rest: [{k: 2}, {k: 3}]
+a subclass's start({k: 2}, k: 3) rest: [{k: 2}, {k: 3}]
+super({k: 2}, k: 3) rest: [{k: 2}, {k: 3}]
+Thread.new({k: 2}, k: 3) both: [[{k: 2}], {k: 3}]
+Thread.start({k: 2}, k: 3) both: [[{k: 2}], {k: 3}]
+Thread.fork({k: 2}, k: 3) both: [[{k: 2}], {k: 3}]
+a subclass({k: 2}, k: 3) both: [[{k: 2}], {k: 3}]
+a subclass's start({k: 2}, k: 3) both: [[{k: 2}], {k: 3}]
+super({k: 2}, k: 3) both: [[{k: 2}], {k: 3}]
+resume(1, **{}) |k:|: ArgumentError: missing keyword: :k
+transfer(1, **{}) |k:|: ArgumentError: missing keyword: :k
+resume(1, **{}) |k: 1|: 1
+transfer(1, **{}) |k: 1|: 1
+resume(1, **{}) |a, k: 1|: [1, 1]
+transfer(1, **{}) |a, k: 1|: [1, 1]
+resume(1, **{}) |**o|: {}
+transfer(1, **{}) |**o|: {}
+resume(1, **{}) |a, **o|: [1, {}]
+transfer(1, **{}) |a, **o|: [1, {}]
+resume(1, **{}) |**nil|: :ran
+transfer(1, **{}) |**nil|: :ran
+resume(1, **{}) |*a|: [1]
+transfer(1, **{}) |*a|: [1]
+resume(1, **{}) |a|: 1
+transfer(1, **{}) |a|: 1
+resume(1, **{}) |a, b|: [1, nil]
+transfer(1, **{}) |a, b|: [1, nil]
+resume(1, **{}) |*a, **o|: [[1], {}]
+transfer(1, **{}) |*a, **o|: [[1], {}]
+resume(1, **{}) ||: :ran
+transfer(1, **{}) ||: :ran
+resume(1, **{}) ->(a, k: 1): [1, 1]
+transfer(1, **{}) ->(a, k: 1): [1, 1]
+resume(1, **{}) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+transfer(1, **{}) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+resume(1, **{}) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+transfer(1, **{}) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+resume(1, **{}) :itself: 1
+transfer(1, **{}) :itself: 1
+resume(1, **{}) ->(*a): [1]
+transfer(1, **{}) ->(*a): [1]
+resume(1, **{}) ->(a): 1
+transfer(1, **{}) ->(a): 1
+resume(1, **{}) optional: [1, 1]
+transfer(1, **{}) optional: [1, 1]
+resume(1, **{}) rest: [1]
+transfer(1, **{}) rest: [1]
+resume(1, **{}) both: [[1], {}]
+transfer(1, **{}) both: [[1], {}]
+Thread.new(1, **{}) |k:|: ArgumentError: missing keyword: :k
+Thread.start(1, **{}) |k:|: ArgumentError: missing keyword: :k
+Thread.fork(1, **{}) |k:|: ArgumentError: missing keyword: :k
+a subclass(1, **{}) |k:|: ArgumentError: missing keyword: :k
+a subclass's start(1, **{}) |k:|: ArgumentError: missing keyword: :k
+super(1, **{}) |k:|: ArgumentError: missing keyword: :k
+Thread.new(1, **{}) |k: 1|: 1
+Thread.start(1, **{}) |k: 1|: 1
+Thread.fork(1, **{}) |k: 1|: 1
+a subclass(1, **{}) |k: 1|: 1
+a subclass's start(1, **{}) |k: 1|: 1
+super(1, **{}) |k: 1|: 1
+Thread.new(1, **{}) |a, k: 1|: [1, 1]
+Thread.start(1, **{}) |a, k: 1|: [1, 1]
+Thread.fork(1, **{}) |a, k: 1|: [1, 1]
+a subclass(1, **{}) |a, k: 1|: [1, 1]
+a subclass's start(1, **{}) |a, k: 1|: [1, 1]
+super(1, **{}) |a, k: 1|: [1, 1]
+Thread.new(1, **{}) |**o|: {}
+Thread.start(1, **{}) |**o|: {}
+Thread.fork(1, **{}) |**o|: {}
+a subclass(1, **{}) |**o|: {}
+a subclass's start(1, **{}) |**o|: {}
+super(1, **{}) |**o|: {}
+Thread.new(1, **{}) |a, **o|: [1, {}]
+Thread.start(1, **{}) |a, **o|: [1, {}]
+Thread.fork(1, **{}) |a, **o|: [1, {}]
+a subclass(1, **{}) |a, **o|: [1, {}]
+a subclass's start(1, **{}) |a, **o|: [1, {}]
+super(1, **{}) |a, **o|: [1, {}]
+Thread.new(1, **{}) |**nil|: :ran
+Thread.start(1, **{}) |**nil|: :ran
+Thread.fork(1, **{}) |**nil|: :ran
+a subclass(1, **{}) |**nil|: :ran
+a subclass's start(1, **{}) |**nil|: :ran
+super(1, **{}) |**nil|: :ran
+Thread.new(1, **{}) |*a|: [1]
+Thread.start(1, **{}) |*a|: [1]
+Thread.fork(1, **{}) |*a|: [1]
+a subclass(1, **{}) |*a|: [1]
+a subclass's start(1, **{}) |*a|: [1]
+super(1, **{}) |*a|: [1]
+Thread.new(1, **{}) |a|: 1
+Thread.start(1, **{}) |a|: 1
+Thread.fork(1, **{}) |a|: 1
+a subclass(1, **{}) |a|: 1
+a subclass's start(1, **{}) |a|: 1
+super(1, **{}) |a|: 1
+Thread.new(1, **{}) |a, b|: [1, nil]
+Thread.start(1, **{}) |a, b|: [1, nil]
+Thread.fork(1, **{}) |a, b|: [1, nil]
+a subclass(1, **{}) |a, b|: [1, nil]
+a subclass's start(1, **{}) |a, b|: [1, nil]
+super(1, **{}) |a, b|: [1, nil]
+Thread.new(1, **{}) |*a, **o|: [[1], {}]
+Thread.start(1, **{}) |*a, **o|: [[1], {}]
+Thread.fork(1, **{}) |*a, **o|: [[1], {}]
+a subclass(1, **{}) |*a, **o|: [[1], {}]
+a subclass's start(1, **{}) |*a, **o|: [[1], {}]
+super(1, **{}) |*a, **o|: [[1], {}]
+Thread.new(1, **{}) ||: :ran
+Thread.start(1, **{}) ||: :ran
+Thread.fork(1, **{}) ||: :ran
+a subclass(1, **{}) ||: :ran
+a subclass's start(1, **{}) ||: :ran
+super(1, **{}) ||: :ran
+Thread.new(1, **{}) ->(a, k: 1): [1, 1]
+Thread.start(1, **{}) ->(a, k: 1): [1, 1]
+Thread.fork(1, **{}) ->(a, k: 1): [1, 1]
+a subclass(1, **{}) ->(a, k: 1): [1, 1]
+a subclass's start(1, **{}) ->(a, k: 1): [1, 1]
+super(1, **{}) ->(a, k: 1): [1, 1]
+Thread.new(1, **{}) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.start(1, **{}) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.fork(1, **{}) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+a subclass(1, **{}) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+a subclass's start(1, **{}) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+super(1, **{}) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.new(1, **{}) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.start(1, **{}) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.fork(1, **{}) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+a subclass(1, **{}) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+a subclass's start(1, **{}) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+super(1, **{}) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+Thread.new(1, **{}) :itself: 1
+Thread.start(1, **{}) :itself: 1
+Thread.fork(1, **{}) :itself: 1
+a subclass(1, **{}) :itself: 1
+a subclass's start(1, **{}) :itself: 1
+super(1, **{}) :itself: 1
+Thread.new(1, **{}) ->(*a): [1]
+Thread.start(1, **{}) ->(*a): [1]
+Thread.fork(1, **{}) ->(*a): [1]
+a subclass(1, **{}) ->(*a): [1]
+a subclass's start(1, **{}) ->(*a): [1]
+super(1, **{}) ->(*a): [1]
+Thread.new(1, **{}) ->(a): 1
+Thread.start(1, **{}) ->(a): 1
+Thread.fork(1, **{}) ->(a): 1
+a subclass(1, **{}) ->(a): 1
+a subclass's start(1, **{}) ->(a): 1
+super(1, **{}) ->(a): 1
+Thread.new(1, **{}) optional: [1, 1]
+Thread.start(1, **{}) optional: [1, 1]
+Thread.fork(1, **{}) optional: [1, 1]
+a subclass(1, **{}) optional: [1, 1]
+a subclass's start(1, **{}) optional: [1, 1]
+super(1, **{}) optional: [1, 1]
+Thread.new(1, **{}) rest: [1]
+Thread.start(1, **{}) rest: [1]
+Thread.fork(1, **{}) rest: [1]
+a subclass(1, **{}) rest: [1]
+a subclass's start(1, **{}) rest: [1]
+super(1, **{}) rest: [1]
+Thread.new(1, **{}) both: [[1], {}]
+Thread.start(1, **{}) both: [[1], {}]
+Thread.fork(1, **{}) both: [[1], {}]
+a subclass(1, **{}) both: [[1], {}]
+a subclass's start(1, **{}) both: [[1], {}]
+super(1, **{}) both: [[1], {}]
+resume(a flagged Hash) |k:|: ArgumentError: missing keyword: :k
+transfer(a flagged Hash) |k:|: ArgumentError: missing keyword: :k
+resume(a flagged Hash) |k: 1|: 1
+transfer(a flagged Hash) |k: 1|: 1
+resume(a flagged Hash) |a, k: 1|: [{k: 2}, 1]
+transfer(a flagged Hash) |a, k: 1|: [{k: 2}, 1]
+resume(a flagged Hash) |**o|: {}
+transfer(a flagged Hash) |**o|: {}
+resume(a flagged Hash) |a, **o|: [{k: 2}, {}]
+transfer(a flagged Hash) |a, **o|: [{k: 2}, {}]
+resume(a flagged Hash) |**nil|: :ran
+transfer(a flagged Hash) |**nil|: :ran
+resume(a flagged Hash) |*a|: [{k: 2}]
+transfer(a flagged Hash) |*a|: [{k: 2}]
+resume(a flagged Hash) |a|: {k: 2}
+transfer(a flagged Hash) |a|: {k: 2}
+resume(a flagged Hash) |a, b|: [{k: 2}, nil]
+transfer(a flagged Hash) |a, b|: [{k: 2}, nil]
+resume(a flagged Hash) |*a, **o|: [[{k: 2}], {}]
+transfer(a flagged Hash) |*a, **o|: [[{k: 2}], {}]
+resume(a flagged Hash) ||: :ran
+transfer(a flagged Hash) ||: :ran
+resume(a flagged Hash) ->(a, k: 1): [{k: 2}, 1]
+transfer(a flagged Hash) ->(a, k: 1): [{k: 2}, 1]
+resume(a flagged Hash) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+transfer(a flagged Hash) ->(k: 1): ArgumentError: wrong number of arguments (given 1, expected 0)
+resume(a flagged Hash) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+transfer(a flagged Hash) ->(**o): ArgumentError: wrong number of arguments (given 1, expected 0)
+resume(a flagged Hash) :itself: {k: 2}
+transfer(a flagged Hash) :itself: {k: 2}
+resume(a flagged Hash) ->(*a): [{k: 2}]
+transfer(a flagged Hash) ->(*a): [{k: 2}]
+resume(a flagged Hash) ->(a): {k: 2}
+transfer(a flagged Hash) ->(a): {k: 2}
+resume(a flagged Hash) optional: [{k: 2}, 1]
+transfer(a flagged Hash) optional: [{k: 2}, 1]
+resume(a flagged Hash) rest: [{k: 2}]
+transfer(a flagged Hash) rest: [{k: 2}]
+resume(a flagged Hash) both: [[{k: 2}], {}]
+transfer(a flagged Hash) both: [[{k: 2}], {}]
+resume(*[a flagged Hash]) |k:|: 2
+transfer(*[a flagged Hash]) |k:|: 2
+resume(*[a flagged Hash]) |k: 1|: 2
+transfer(*[a flagged Hash]) |k: 1|: 2
+resume(*[a flagged Hash]) |a, k: 1|: [nil, 2]
+transfer(*[a flagged Hash]) |a, k: 1|: [nil, 2]
+resume(*[a flagged Hash]) |**o|: {k: 2}
+transfer(*[a flagged Hash]) |**o|: {k: 2}
+resume(*[a flagged Hash]) |a, **o|: [nil, {k: 2}]
+transfer(*[a flagged Hash]) |a, **o|: [nil, {k: 2}]
+resume(*[a flagged Hash]) |**nil|: ArgumentError: no keywords accepted
+transfer(*[a flagged Hash]) |**nil|: ArgumentError: no keywords accepted
+resume(*[a flagged Hash]) |*a|: [{k: 2}]
+transfer(*[a flagged Hash]) |*a|: [{k: 2}]
+resume(*[a flagged Hash]) |a|: {k: 2}
+transfer(*[a flagged Hash]) |a|: {k: 2}
+resume(*[a flagged Hash]) |a, b|: [{k: 2}, nil]
+transfer(*[a flagged Hash]) |a, b|: [{k: 2}, nil]
+resume(*[a flagged Hash]) |*a, **o|: [[], {k: 2}]
+transfer(*[a flagged Hash]) |*a, **o|: [[], {k: 2}]
+resume(*[a flagged Hash]) ||: :ran
+transfer(*[a flagged Hash]) ||: :ran
+resume(*[a flagged Hash]) ->(a, k: 1): ArgumentError: wrong number of arguments (given 0, expected 1)
+transfer(*[a flagged Hash]) ->(a, k: 1): ArgumentError: wrong number of arguments (given 0, expected 1)
+resume(*[a flagged Hash]) ->(k: 1): 2
+transfer(*[a flagged Hash]) ->(k: 1): 2
+resume(*[a flagged Hash]) ->(**o): {k: 2}
+transfer(*[a flagged Hash]) ->(**o): {k: 2}
+resume(*[a flagged Hash]) :itself: {k: 2}
+transfer(*[a flagged Hash]) :itself: {k: 2}
+resume(*[a flagged Hash]) ->(*a): [{k: 2}]
+transfer(*[a flagged Hash]) ->(*a): [{k: 2}]
+resume(*[a flagged Hash]) ->(a): {k: 2}
+transfer(*[a flagged Hash]) ->(a): {k: 2}
+resume(*[a flagged Hash]) optional: [:none, 2]
+transfer(*[a flagged Hash]) optional: [:none, 2]
+resume(*[a flagged Hash]) rest: [{k: 2}]
+transfer(*[a flagged Hash]) rest: [{k: 2}]
+resume(*[a flagged Hash]) both: [[], {k: 2}]
+transfer(*[a flagged Hash]) both: [[], {k: 2}]
+Thread.new(a flagged Hash): [[{k: 2}], 1]
+Thread.start(a flagged Hash): [[{k: 2}], 1]
+Thread.new(*[a flagged Hash]): [[], 2]
+a String key: [[], {"s" => 1}]
+a thread's String key: [[], {"s" => 1}]
+an implicit super: 7
+an implicit super's default: 5
+started, k: 2: [{k: 2}, [[{k: 2}], {}]]
+started, 1, k: 2: [[1, {k: 2}], [[[1, {k: 2}]], {}]]
+started, **{}: nil
+started, a flagged Hash: [{k: 2}, [[], {k: 2}]]
+started, transferred to: [[{k: 2}], {}]
+the root, transferred to: [[{k: 2}], {}]
+Fiber.yield(k: 2): [[{k: 2}], {}]
+a rest parameter's Hash: [[{k: 2}], {}]
+a thread's rest parameter's Hash: [[{k: 2}], {}]
+the caller's Hash: {k: 2}
+a ruby2_keywords block: [[[], {k: 2}], [[], {k: 2}]]
+a ruby2_keywords method: [1, 2]
+its Array is an Array: [[[1, {k: 2}]], {}]
+Yielder#yield(1, k: 2): [1, 2]
+Yielder#yield(k: 2): {k: 2}
+Yielder#yield(k: 2) |*a|: [[{k: 2}], {}]
+Yielder#yield(k: 2), next: [[{k: 2}], {}]

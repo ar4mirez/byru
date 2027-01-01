@@ -1002,16 +1002,24 @@ fn leave_fiber(
     let (context, resumer) = match back {
         Some(back) => back,
         // A transferred fiber that ends goes back to the root — and when the
-        // root is part-way through resuming a fiber that then transferred
-        // away, to that fiber: measured, `a = Fiber.new { b.transfer }`
-        // resumed from the root has `b`'s last value come back in `a`.
+        // root is part-way through resuming a fiber, and that one another,
+        // to the last of them, which transferred away: measured,
+        // `a = Fiber.new { b.transfer }` resumed from the root has `b`'s last
+        // value come back in `a`.
         _ => {
-            let resumed_by_root = fibers.entries.iter().position(|e| {
-                matches!(e.state, FiberState::Suspended(_))
-                    && e.transferred
-                    && matches!(e.resumer, Some((_, None)))
+            let mut innermost = None;
+            while let Some(next) = fibers
+                .entries
+                .iter()
+                .position(|e| matches!(e.resumer, Some((_, by)) if by == innermost))
+            {
+                innermost = Some(next);
+            }
+            let transferred_away = innermost.filter(|&id| {
+                let entry = &fibers.entries[id];
+                matches!(entry.state, FiberState::Suspended(_)) && entry.transferred
             });
-            match resumed_by_root {
+            match transferred_away {
                 Some(owner) => {
                     let FiberState::Suspended(context) =
                         std::mem::replace(&mut fibers.entries[owner].state, FiberState::Resumed)
@@ -2428,10 +2436,37 @@ fn fiber_args(scope: &mut HandleScope<'_>, call: &Pending, index: usize) -> Vec<
         .unwrap_or_default()
 }
 
+/// The keywords of a `resume` or a `transfer`, taken off the end of `args`:
+/// `core/fiber.rb` marks both `ruby2_keywords`, and [`bind`] then flags the
+/// Array it gathered them in too, so an explicit Hash is never taken for them.
+fn fiber_keywords(
+    scope: &mut HandleScope<'_>,
+    call: &Pending,
+    args: &mut Vec<Value>,
+) -> Vec<(Value, Value)> {
+    if !call.args.get(1).is_some_and(|&a| is_flagged(scope, a)) {
+        return Vec::new();
+    }
+    args.pop()
+        .and_then(|hash| hash_pairs(scope, hash))
+        .unwrap_or_default()
+}
+
+/// What entering a fiber came to.
+enum Switched {
+    /// It was not started: its block's frame is on top.
+    Started,
+    /// It was suspended, and waits for what its `Fiber.yield` answers.
+    Resumed,
+    /// Its block could not take its arguments: the fiber is over, and this
+    /// goes on where it gave control back to.
+    Failed(Unwind),
+}
+
 /// Hand the loop fiber `id`'s vectors, keeping the current ones as its
-/// resumer's. A fiber not yet started gets its block's frame, with `args` as
-/// the block's arguments; a suspended one gets its own vectors back and `then`
-/// decides what its `Fiber.yield` answers.
+/// resumer's. A fiber not yet started gets its block's frame, with `args` and
+/// `keywords` as the block's arguments; a suspended one gets its own vectors
+/// back, and the caller decides what its `Fiber.yield` answers.
 #[allow(clippy::too_many_arguments)]
 fn fiber_enter(
     scope: &mut HandleScope<'_>,
@@ -2440,9 +2475,10 @@ fn fiber_enter(
     call: &Pending,
     id: usize,
     args: Vec<Value>,
+    keywords: Vec<(Value, Value)>,
     transfer: bool,
     ids: &mut u64,
-) -> Result<bool, Error> {
+) -> Result<Switched, Error> {
     let saved = Context::park(scope, stack, frames);
     let fibers = scope.fibers_mut();
     let previous = fibers.current;
@@ -2475,7 +2511,7 @@ fn fiber_enter(
                 name: call.name,
                 receiver: block,
                 args,
-                keywords: Vec::new(),
+                keywords,
                 block: Value::NIL,
                 block_is_literal: false,
                 cref: call.cref,
@@ -2486,15 +2522,62 @@ fn fiber_enter(
                 owner: None,
                 defined_as: None,
             };
-            push_proc_frame(scope, stack, frames, &inner, block, ids)?;
-            Ok(true)
+            match push_proc_frame(scope, stack, frames, &inner, block, ids) {
+                Ok(()) => Ok(Switched::Started),
+                Err(Error::Raise { class, message }) => {
+                    fiber_start_failed(scope, stack, frames, block, class, &message)
+                }
+                // A refusal: `refuse` leaves the fiber.
+                Err(other) => Err(other),
+            }
         }
         FiberState::Suspended(context) => {
             context.run(scope, stack, frames);
             adopt_roots(scope, stack, frames);
-            Ok(false)
+            Ok(Switched::Resumed)
         }
         _ => unreachable!("callers check the state before entering"),
+    }
+}
+
+/// A fiber whose block could not be given its arguments, which is raised with
+/// no frame on the fiber to search for a handler: the fiber ends here, as one
+/// whose last frame an exception left does, and the exception goes on where
+/// that gives control back to. Its backtrace is the block's own line, which is
+/// all of the fiber there was, as in CRuby.
+#[cold]
+fn fiber_start_failed(
+    scope: &mut HandleScope<'_>,
+    stack: &mut Stack,
+    frames: &mut Vec<Call>,
+    block: Value,
+    class: &'static str,
+    message: &str,
+) -> Result<Switched, Error> {
+    let exception = exception_new(scope, class, message);
+    let exception = scope.root(exception);
+    if let Some((iseq, ..)) = proc_parts(scope, block)
+        && let Some(path) = iseq.path.clone()
+        && iseq.first_line > 0
+        && !path.starts_with("<internal:")
+    {
+        let backtrace = Backtrace {
+            distinct: vec![BacktraceLine {
+                path,
+                line: iseq.first_line,
+                // With no class before a method's name, as CRuby has it here.
+                label: body_label(&iseq, iseq.name.to_string()),
+            }],
+            lines: vec![0],
+        };
+        let locations = backtrace_triples(scope, &backtrace);
+        let object = scope.get(exception);
+        ivar_set(scope, object, symbol(EXC_LOCATIONS), locations)?;
+    }
+    let unwind = Unwind::Exception(scope.get(exception));
+    match leave_fiber(scope, stack, frames, FiberExit::Unwind(unwind)) {
+        Ok(next) => Ok(Switched::Failed(next.unwrap_or(unwind))),
+        Err(()) => Err(escaped(scope, unwind)),
     }
 }
 
@@ -2716,9 +2799,20 @@ fn fiber_native(
 
         FiberOp::Resume | FiberOp::Transfer => {
             let object = call.args.first().copied().unwrap_or(Value::NIL);
-            let args = fiber_args(scope, call, 1);
+            let mut args = fiber_args(scope, call, 1);
+            let mut keywords = fiber_keywords(scope, call, &mut args);
             let transfer = op == FiberOp::Transfer;
-            let Some(id) = fiber_index(scope, object)? else {
+            let id = fiber_index(scope, object)?;
+            // Only a block takes keywords: anywhere else they are a Hash.
+            if !keywords.is_empty()
+                && !id.is_some_and(|id| {
+                    matches!(scope.fibers().entries[id].state, FiberState::Created)
+                })
+            {
+                args.push(hash_of_pairs(scope, &keywords)?);
+                keywords.clear();
+            }
+            let Some(id) = id else {
                 // The root: resuming it is always an error; transferring to it
                 // goes back to it, which is how a transferred fiber returns.
                 if !transfer {
@@ -2783,12 +2877,25 @@ fn fiber_native(
                     "can't allocate fiber stack: Cannot allocate memory",
                 ));
             }
-            let started = fiber_enter(scope, stack, frames, call, id, args.clone(), transfer, ids)?;
-            if !started {
-                let value = fiber_pack(scope, &args);
-                stack.push(value);
+            match fiber_enter(
+                scope,
+                stack,
+                frames,
+                call,
+                id,
+                args.clone(),
+                keywords,
+                transfer,
+                ids,
+            )? {
+                Switched::Started => Ok(None),
+                Switched::Resumed => {
+                    let value = fiber_pack(scope, &args);
+                    stack.push(value);
+                    Ok(None)
+                }
+                Switched::Failed(unwind) => Ok(Some(unwind)),
             }
-            Ok(None)
         }
 
         FiberOp::Yield => {
@@ -2895,6 +3002,7 @@ fn fiber_native(
                 frames,
                 call,
                 target,
+                Vec::new(),
                 Vec::new(),
                 transfer,
                 ids,
@@ -8357,6 +8465,16 @@ fn symbol_proc_read(scope: &mut HandleScope<'_>, block: Value) -> Option<SymbolP
     })
 }
 
+/// A symbol's `Proc` given keywords and nothing else sends its name to the Hash
+/// they make: `:itself.to_proc.call(k: 1)` is `{k: 1}`.
+fn keywords_as_receiver(scope: &mut HandleScope<'_>, call: &mut Pending) -> Result<(), Error> {
+    if call.args.is_empty() && !call.keywords.is_empty() {
+        call.args.push(hash_of_pairs(scope, &call.keywords)?);
+        call.keywords.clear();
+    }
+    Ok(())
+}
+
 /// Call a symbol's `Proc`, `block`, with what `call` passes it: the public send
 /// it stands for, made with no frame of its own, as CRuby's `vm_call_symbol`
 /// makes it.
@@ -8371,6 +8489,7 @@ fn send_symbol<'h>(
     proc_class: Handle<'h>,
     ids: &mut u64,
 ) -> Result<Option<Unwind>, Error> {
+    keywords_as_receiver(scope, &mut call)?;
     let Some(&receiver) = call.args.first() else {
         let exception = exception_new(scope, "ArgumentError", "no receiver given");
         return Ok(Some(Unwind::Exception(exception)));
@@ -9308,6 +9427,11 @@ fn pop_call<'h>(
 
 /// Whether `value` is a `Hash` `ruby2_keywords` marked (#200).
 fn is_keywords_hash(scope: &mut HandleScope<'_>, value: Value) -> bool {
+    is_flagged(scope, value) && heap_kind(scope, value) != Some(HeapKind::Array)
+}
+
+/// Whether `value` is such a `Hash`, or the Array [`bind`] gathered one in.
+fn is_flagged(scope: &mut HandleScope<'_>, value: Value) -> bool {
     if value.is_immediate() {
         return false;
     }
@@ -10148,6 +10272,13 @@ impl Locals<'_> {
             Locals::Stack(slots) => slots[slot] = value,
         }
     }
+
+    fn get(&self, scope: &HandleScope<'_>, slot: usize) -> Value {
+        match self {
+            Locals::Env(env) => scope.slot_of(*env, ENV_HEADER + slot),
+            Locals::Stack(slots) => slots[slot],
+        }
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -10303,7 +10434,9 @@ fn frame_env(scope: &mut HandleScope<'_>, stack: &Stack, frame: &mut Call) -> Va
 ///
 /// `ruby2_keywords` is a body `Module#ruby2_keywords` or `Proc#ruby2_keywords`
 /// marked: the Hash its caller's keywords become is flagged, so that splatting
-/// it out again passes them as keywords (#200).
+/// it out again passes them as keywords (#200), and the Array that gathers it
+/// is too, which tells it from a flagged Hash the caller wrote: see
+/// [`fiber_keywords`].
 ///
 /// Answers the argument when it has to be asked for `to_ary` first, with
 /// nothing bound: see [`Spread`].
@@ -10358,6 +10491,11 @@ fn bind(
         check_arity(spec, args.len())?;
     }
     bind_arguments(scope, env, spec, symbols, &args, keywords, call.block)?;
+    if ruby2_keywords && let Some(slot) = spec.rest {
+        let gathered = env.get(scope, slot as usize);
+        let handle = scope.root(gathered);
+        scope.mark_keywords(handle);
+    }
     Ok(None)
 }
 
@@ -10986,7 +11124,12 @@ fn frame_label(scope: &mut HandleScope<'_>, frame: &Call) -> String {
         Some(owner) => qualified_method_name(scope, owner.class, written),
         None => written.to_owned(),
     };
-    match frame.iseq.block_level {
+    body_label(&frame.iseq, base)
+}
+
+/// The label of a body written in `base`.
+fn body_label(iseq: &Iseq, base: String) -> String {
+    match iseq.block_level {
         0 => base,
         1 => format!("block in {base}"),
         levels => format!("block ({levels} levels) in {base}"),
@@ -16132,6 +16275,8 @@ fn native_call<'h>(
             Ok(None)
         }
         Native::SendTo => {
+            let mut call = call;
+            keywords_as_receiver(scope, &mut call)?;
             let mut args = call.args.clone();
             if args.is_empty() {
                 return Err(Error::raise("ArgumentError", "no receiver given"));

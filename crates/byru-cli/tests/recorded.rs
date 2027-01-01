@@ -73,6 +73,31 @@ fn a_block_takes_an_array_apart_beside_other_threads() {
     prints_what_ruby_does_compiled("block_spread_threads");
 }
 
+/// A Fiber whose block cannot be given its arguments raises where it was
+/// resumed or transferred to, and is over; a fiber, a thread and a Ractor go on.
+#[test]
+fn a_fiber_that_cannot_start_raises_in_its_resumer() {
+    for name in ["fiber_start_errors", "fiber_start_errors_ractor"] {
+        prints_what_ruby_does(name);
+        prints_what_ruby_does_compiled(name);
+    }
+}
+
+/// The keywords a Fiber or a Thread is started with reach its block as
+/// keywords, by every way of starting one and for every parameter list.
+#[test]
+fn a_fiber_and_a_thread_start_with_their_keywords() {
+    prints_what_ruby_does("start_keywords");
+    prints_what_ruby_does_compiled("start_keywords");
+}
+
+/// The same while every allocation collects.
+#[test]
+fn a_start_holds_its_arguments() {
+    prints_what_ruby_does("start_keywords_gc");
+    prints_what_ruby_does_compiled("start_keywords_gc");
+}
+
 /// `&:name` and `Symbol#to_proc`: what they call through every way into a
 /// block, and what a program can see of the `Proc`.
 #[test]

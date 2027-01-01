@@ -18,12 +18,14 @@ class Fiber
     __fiber_new__(self, block)
   end
 
-  def resume(*args)
+  # `ruby2_keywords`, rather than `**keywords`, so that a call without any
+  # makes no Hash for them: the primitive gives the block the keywords.
+  ruby2_keywords def resume(*args)
     __check_thread__
     __fiber_resume__(self, args)
   end
 
-  def transfer(*args)
+  ruby2_keywords def transfer(*args)
     __check_thread__
     __fiber_transfer__(self, args)
   end

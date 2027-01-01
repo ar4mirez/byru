@@ -909,7 +909,7 @@ class Enumerator
     # unlike `<<`, which chains. Measured: `Enumerator.new { |y| p y.yield(1) }
     # .each { :z }` prints `:z`, and it is how `feed` reaches the producer.
     # (There is no `Yielder#call` in CRuby.)
-    def yield(*values)
+    ruby2_keywords def yield(*values)
       @block.call(*values)
     end
 

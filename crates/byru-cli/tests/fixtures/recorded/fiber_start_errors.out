@@ -1,0 +1,29 @@
+too few: ArgumentError: wrong number of arguments (given 0, expected 1) ["fiber_start_errors.rb:4:in 'block in <main>'"] cause=nil
+too many: ArgumentError: wrong number of arguments (given 2, expected 1) ["fiber_start_errors.rb:4:in 'block in <main>'"] cause=nil
+in a method: ArgumentError: missing keyword: :b ["fiber_start_errors.rb:27:in 'block in made'"] cause=nil
+a missing keyword: ArgumentError: missing keyword: :k ["fiber_start_errors.rb:33:in 'block (2 levels) in <main>'"] cause=nil
+a proc's missing keyword: ArgumentError: missing keyword: :k ["fiber_start_errors.rb:34:in 'block (2 levels) in <main>'"] cause=nil
+an unknown keyword: ArgumentError: unknown keyword: :z ["fiber_start_errors.rb:35:in 'block (2 levels) in <main>'"] cause=nil
+keywords refused: [ArgumentError, "no keywords accepted"]
+transfer: ArgumentError: wrong number of arguments (given 0, expected 1) ["fiber_start_errors.rb:4:in 'block in <main>'"] cause=nil
+blocking: ArgumentError: wrong number of arguments (given 0, expected 1) ["fiber_start_errors.rb:4:in 'block in <main>'"] cause=nil
+a method: [ArgumentError, "wrong number of arguments (given 1, expected 2)"]
+right: 1
+the cause: ArgumentError: wrong number of arguments (given 0, expected 1) ["fiber_start_errors.rb:4:in 'block in <main>'"] cause=#<RuntimeError: first>
+$! after: "first"
+ensure and rescue: [:ensure, :rescue]
+its state: [true, false, [FiberError, "attempt to resume a terminated fiber"], [FiberError, "attempt to resume a terminated fiber"], true]
+its state after transfer: [false, [FiberError, "attempt to resume a terminated fiber"]]
+the current fiber: true
+in a fiber: [ArgumentError, "wrong number of arguments (given 0, expected 1)"]
+out of two: ArgumentError: wrong number of arguments (given 0, expected 1) ["fiber_start_errors.rb:4:in 'block in <main>'"] cause=nil
+the outer goes on: [1, 2, false]
+transferred to in a resumed fiber: [ArgumentError, "wrong number of arguments (given 0, expected 1)"]
+transferred to in a transferred fiber: ArgumentError: wrong number of arguments (given 0, expected 1) ["fiber_start_errors.rb:4:in 'block in <main>'"] cause=nil
+transferred to two fibers deep: [ArgumentError, "wrong number of arguments (given 0, expected 1)"]
+a right one two fibers deep: [7]
+then another: 3
+in a thread: [ArgumentError, "wrong number of arguments (given 0, expected 1)"]
+out of a thread: ArgumentError: wrong number of arguments (given 0, expected 1) ["fiber_start_errors.rb:4:in 'block in <main>'"] cause=nil
+out of an external enumerator: [ArgumentError, "wrong number of arguments (given 0, expected 1)"]
+many: 500
