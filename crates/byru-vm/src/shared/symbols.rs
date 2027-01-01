@@ -169,6 +169,14 @@ pub fn initialize() -> SymbolId {
     *ID.get_or_init(|| intern("initialize"))
 }
 
+/// `to_proc`, memoised as [`class_id_ivar`] is: every `&:name` looks it up
+/// (#131).
+#[must_use]
+pub fn to_proc() -> SymbolId {
+    static ID: OnceLock<SymbolId> = OnceLock::new();
+    *ID.get_or_init(|| intern("to_proc"))
+}
+
 /// The instance variables every exception is made with: its message and its
 /// backtrace.
 pub const EXCEPTION_IVARS: [&str; 2] = ["@__message__", "@__backtrace__"];

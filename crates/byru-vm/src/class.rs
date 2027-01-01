@@ -716,6 +716,8 @@ pub struct Classes {
     class_questions: [Option<Value>; 2],
     /// See [`Classes::set_core_initialize`].
     core_initialize: [Option<Value>; 2],
+    /// See [`Classes::set_symbol_proc`].
+    symbol_proc: [Option<Value>; 2],
     /// Cleared by every [`Classes::invalidate`], so the guards are re-read only
     /// after something was defined somewhere.
     operators_fresh: bool,
@@ -2103,6 +2105,27 @@ impl Classes {
         }
     }
 
+    /// The bodies the core library gave `Symbol#__call__`, which is the body of
+    /// every `Proc` made of a symbol, and `Symbol#to_proc`, in that order.
+    /// Called when [`Classes::set_shortcuts`] is.
+    pub fn set_symbol_proc(&mut self, bodies: [Option<Value>; 2]) {
+        self.symbol_proc = bodies;
+    }
+
+    /// The body of a `Proc` made of a symbol: see [`Classes::set_symbol_proc`].
+    #[must_use]
+    #[inline]
+    pub fn symbol_proc_body(&self) -> Option<Value> {
+        self.symbol_proc[0]
+    }
+
+    /// The core library's `Symbol#to_proc`: see [`Classes::set_symbol_proc`].
+    #[must_use]
+    #[inline]
+    pub fn symbol_to_proc(&self) -> Option<Value> {
+        self.symbol_proc[1]
+    }
+
     /// [`Native::IsA`] or [`Native::InstanceOf`] when `body` is the one
     /// [`Classes::set_shortcuts`] was given for it: the two a site answers for
     /// a receiver its entry is not for.
@@ -2710,9 +2733,7 @@ impl Classes {
     }
 
     /// A copy of `cref`'s node with `from`'s refinements in place of its own:
-    /// the scope a `Proc` the core library makes on a program's behalf runs in,
-    /// so `Symbol#to_proc` sends as the code that asked for it would, and the
-    /// one a method `Refinement#import_methods` copies runs in (#352).
+    /// the scope a method `Refinement#import_methods` copies runs in (#352).
     pub fn with_refinements_of(&mut self, cref: CrefId, from: CrefId) -> CrefId {
         let refinements = self.cref(from).refinements;
         if self.cref(cref).refinements == refinements {

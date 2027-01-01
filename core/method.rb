@@ -394,20 +394,14 @@ end
 class Symbol
   # `map(&:name)`. A lambda that sends the symbol to its first argument, as a
   # public call: `:puts.to_proc.call(1)` is a NoMethodError.
-  def to_proc
-    name = self
-    made = lambda do |*args, **keywords, &block|
-      raise ArgumentError, "no receiver given" if args.empty?
-      receiver = args[0]
-      rest = args.__take__(1, args.size - 1)
-      # A public send made here, not one asked of the receiver: a
-      # BasicObject has no `public_send` (#837).
-      __public_send_to__(receiver, name, *rest, **keywords, &block)
-    end
-    # It sends through the refinements active where it was asked for (#352).
-    __refined_by_caller__(made)
-    Proc.__stands_for__(made, -2, [[:req], [:rest]], nil, "(&#{inspect})")
-  end
+  # It sends through the refinements active where it was asked for (#352).
+  def to_proc = __to_proc__
+
+  # That lambda's body, where the VM does not make the call it stands for
+  # itself: a block, whose frame a backtrace leaves out. The send is made here,
+  # not asked of the receiver: a BasicObject has no `public_send` (#837).
+  define_method(:__call__) { |*args, **keywords, &block| __send_to__(*args, **keywords, &block) }
+  private :__call__, :__to_proc__, :__send_to__
 end
 
 class Proc
@@ -422,7 +416,7 @@ class Proc
   end
 
   # A proc the core library builds around another callable — `curry`, `>>`,
-  # `Method#to_proc`, `Symbol#to_proc` — is a C function's proc in CRuby. It
+  # `Method#to_proc` — is a C function's proc in CRuby. It
   # reports what it stands for rather than the Ruby block it is here: an
   # arity, a parameter list, a location, a label for `inspect`, and the
   # Method it calls, if it calls one, which is the only one with a binding.
@@ -431,11 +425,19 @@ class Proc
     made
   end
 
+  # What `__stands_for__` was told of this proc, or the same of a symbol's,
+  # which the VM makes; nil for a Ruby block.
+  def __callable__
+    return @__callable__ unless @__callable__.nil?
+    name = __proc_symbol__(self)
+    name.nil? ? nil : [-2, [[:req], [:rest]], nil, "(&#{name.inspect})", nil]
+  end
+
   alias __arity__ arity
-  private :__arity__
+  private :__arity__, :__callable__
 
   def arity
-    callable = @__callable__
+    callable = __callable__
     callable.nil? ? __arity__ : callable[0]
   end
 
@@ -443,7 +445,7 @@ class Proc
   # is not given; `lambda:` says which rule to report by. A destructured
   # parameter has no name of its own.
   def parameters(lambda: nil)
-    callable = @__callable__
+    callable = __callable__
     return callable[1].map { |pair| pair.dup } unless callable.nil?
     list = __proc_parameters__(self)
     strict = lambda.nil? ? lambda? : lambda
@@ -452,13 +454,13 @@ class Proc
   end
 
   def source_location
-    callable = @__callable__
+    callable = __callable__
     location = callable.nil? ? __proc_location__(self) : callable[2]
     location.nil? ? nil : location.dup
   end
 
   def binding
-    callable = @__callable__
+    callable = __callable__
     return __proc_binding__(self) if callable.nil?
     method = callable[4]
     raise ArgumentError, "Can't create Binding from C level Proc" if method.nil?
@@ -479,7 +481,7 @@ class Proc
   # (#200).
   def ruby2_keywords
     raise FrozenError.new("can't modify frozen Proc: " + inspect, receiver: self) if frozen?
-    callable = @__callable__
+    callable = __callable__
     unless callable.nil?
       reason = callable[4].nil? ? "proc not defined in Ruby" : "proc created from method"
       __warning__("Skipping set of ruby2_keywords flag for proc (#{reason})")
@@ -507,17 +509,17 @@ class Proc
     "#{what} accepts keywords or post arguments or #{what} does not accept argument splat"
   end
 
-  # Equal procs are one body in one environment, so where it was written
-  # and which rule it calls by agree whenever `==` does.
+  # Equal procs are one body in one environment, so where it was written,
+  # which rule it calls by and the symbol it sends agree whenever `==` does.
   def hash
-    [source_location, lambda?].hash
+    [source_location, lambda?, __proc_symbol__(self)].hash
   end
 
   # The address, where the block was written, and `(lambda)` for a lambda —
   # BINARY, as `Kernel#to_s` is. Measured.
   def to_s
     text = "#<Proc:0x" + __address__
-    callable = @__callable__
+    callable = __callable__
     if callable.nil?
       location = __proc_location__(self)
       text = text + " " + location[0] + ":" + location[1].to_s unless location.nil?

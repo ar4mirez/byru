@@ -498,6 +498,10 @@ pub struct Heap {
     /// source: an entry is two integers and a `Method`, whose body is a
     /// fixnum definition id the collector never traces.
     call_caches: crate::callcache::CallCaches,
+    /// For each symbol a `Proc` was made of (`:name.to_proc`), its call sites
+    /// in `call_caches`, and the `Proc` itself in the main Ractor, which
+    /// answers the same one each time. A root source.
+    symbol_procs: HashMap<SymbolId, (u32, Option<Value>), crate::value::BuildSymbolHasher>,
     /// Which class each recently asked-about class object is, two entries to
     /// a set picked by its address (see [`class_ids_set`]): `class_of`
     /// otherwise reads the class's `@__id__` through
@@ -1074,6 +1078,7 @@ impl Heap {
             class_lock: crate::vm::Holder::default(),
             shapes: Shapes::new(),
             call_caches: crate::callcache::CallCaches::new(),
+            symbol_procs: HashMap::default(),
             class_ids: [(0, 0); CLASS_IDS],
             regexps: crate::regexp::Regexps::new(),
             fibers: crate::interp::FiberTable::default(),
@@ -1699,6 +1704,9 @@ impl Heap {
         // answers one object, so that object outlives every handle to it.
         let (regexps, mark_stack) = (&self.regexps, &mut self.mark_stack);
         regexps.each_root(|value| Heap::shade(mark_stack, value));
+        for made in self.symbol_procs.values().filter_map(|&(_, made)| made) {
+            Heap::shade(mark_stack, made);
+        }
         // Sixth: the `Proc`s `define_method` turned into method bodies.
         if self.owns_vm {
             // SAFETY: as the class table's walk above.
@@ -2957,6 +2965,17 @@ impl<'h> HandleScope<'h> {
 
     pub fn call_caches_mut(&mut self) -> &mut crate::callcache::CallCaches {
         self.heap.call_caches_mut()
+    }
+
+    /// What [`HandleScope::hold_symbol_proc`] kept for `name`.
+    pub(crate) fn symbol_proc_held(&self, name: SymbolId) -> Option<(u32, Option<Value>)> {
+        self.heap.symbol_procs.get(&name).copied()
+    }
+
+    /// Keep the call sites of the `Proc`s made of `name`, and the one every
+    /// later `to_proc` of it answers, if they share one.
+    pub(crate) fn hold_symbol_proc(&mut self, name: SymbolId, sites: u32, made: Option<Value>) {
+        self.heap.symbol_procs.insert(name, (sites, made));
     }
 
     /// The definition `body` names, when it is Ruby code, entered in the

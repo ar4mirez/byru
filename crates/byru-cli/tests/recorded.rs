@@ -51,6 +51,29 @@ fn prints_what_ruby_does_with(name: &str, environment: &[(&str, &str)]) {
     );
 }
 
+/// `&:name` and `Symbol#to_proc`: what they call through every way into a
+/// block, and what a program can see of the `Proc`.
+#[test]
+fn a_symbol_as_a_block_makes_the_call_it_names() {
+    prints_what_ruby_does("symbol_to_proc");
+    prints_what_ruby_does_compiled("symbol_to_proc");
+}
+
+/// The same at one place while the method, its visibility, the receivers, the
+/// refinements and `Symbol#to_proc` itself change.
+#[test]
+fn a_symbol_as_a_block_follows_what_changes() {
+    prints_what_ruby_does("symbol_to_proc_changes");
+    prints_what_ruby_does_compiled("symbol_to_proc_changes");
+}
+
+/// The same with a collection at every allocation.
+#[test]
+fn a_symbol_as_a_block_survives_gc_stress() {
+    prints_what_ruby_does("symbol_to_proc_gc");
+    prints_what_ruby_does_compiled("symbol_to_proc_gc");
+}
+
 /// A block with several parameters given one object: which lists spread it, and
 /// what the object is asked, through every way into a block.
 #[test]

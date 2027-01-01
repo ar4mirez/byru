@@ -1144,6 +1144,15 @@ fn new(scope: &mut HandleScope<'_>, call: &Pending) -> Result<u32, Error> {
     let Some((iseq, ..)) = proc_parts(scope, block) else {
         return Err(Error::raise("ArgumentError", "must be called with a block"));
     };
+    // ponytail: refused, where CRuby's Ractor sends the symbol to the first
+    // argument: the block runs with the Ractor for its `self`, which is where
+    // the symbol is kept. Hand the symbol over beside the body to run it.
+    if super::symbol_proc_of(scope, block).is_some() {
+        return Err(Error::raise(
+            "ArgumentError",
+            "can not isolate a Proc because it accesses outer variables (name).",
+        ));
+    }
     if let Some(message) = Outer::of(&iseq).refusal("isolate a Proc", true) {
         return Err(Error::raise("ArgumentError", message));
     }

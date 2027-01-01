@@ -463,6 +463,24 @@ impl CallCaches {
         // of its own for `more`.
         let run =
             (iseq.call_sites.len() + iseq.ivar_sites as usize + iseq.const_sites as usize).max(1);
+        let base = self.reserve(run);
+        self.internal[base as usize] = iseq
+            .path
+            .as_deref()
+            .is_some_and(|path| path.starts_with("<internal:"));
+        self.bases.insert(key, base);
+        self.iseqs.push(Arc::clone(iseq));
+        self.recent[recent] = (key, base);
+        (base, entered)
+    }
+
+    /// The first of `run` slots nothing has used: an `Iseq`'s, or those of a
+    /// call no `Iseq` writes, as a symbol's `Proc` makes.
+    ///
+    /// # Panics
+    ///
+    /// As [`CallCaches::base`].
+    pub fn reserve(&mut self, run: usize) -> u32 {
         // The run's end fits too, so every base is below `u32::MAX`, which
         // the call loop takes for no body at all.
         let end = u32::try_from(self.entries.len() + run).expect("a heap under 2^32 call sites");
@@ -474,14 +492,7 @@ impl CallCaches {
         self.consts.resize(self.entries.len(), None);
         self.more.resize(self.entries.len(), false);
         self.internal.resize(self.entries.len(), false);
-        self.internal[base as usize] = iseq
-            .path
-            .as_deref()
-            .is_some_and(|path| path.starts_with("<internal:"));
-        self.bases.insert(key, base);
-        self.iseqs.push(Arc::clone(iseq));
-        self.recent[recent] = (key, base);
-        (base, entered)
+        base
     }
 
     /// [`CallCaches::enter`] for [`Iseq::spread`].

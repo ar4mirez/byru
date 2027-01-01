@@ -3655,6 +3655,14 @@ fn run<'h>(
                             reload!();
                             continue;
                         }
+                        match yield_symbol(scope, &mut stack, &mut frames, index, &mut ids, true) {
+                            Yielding::No => {}
+                            Yielding::Answered => continue,
+                            Yielding::Pushed(_) => {
+                                reload!();
+                                continue;
+                            }
+                        }
                     }
                     // A frame leaving the ordinary way, with a frame below it to
                     // answer: the closure's own arm, less the fiber and `raise`
@@ -4425,7 +4433,12 @@ fn run<'h>(
 
                     Insn::BlockToProc => {
                         let value = *stack.last().expect("a block argument to convert");
-                        if value != Value::NIL && proc_body(scope, value).is_none() {
+                        if let Some(name) = value.as_symbol()
+                            && let Some(made) = block_symbol_proc(scope, name, frames[top].cref)
+                        {
+                            stack.pop();
+                            stack.push(made);
+                        } else if value != Value::NIL && proc_body(scope, value).is_none() {
                             stack.pop();
                             let name = crate::shared::symbols::intern("to_proc");
                             let cref = frames[top].cref;
@@ -6277,6 +6290,10 @@ pub(crate) const PROC_HOME: usize = 6;
 /// which is not known until the call happens, so `dispatch` writes it — once.
 /// A `Proc` handed on with `&blk` keeps the first call's frame, which is Ruby:
 /// `def a(&b) = c(&b)` with `a { break 1 }` ends `a`, not `c`.
+///
+/// A symbol's `Proc`, which has no `break`, keeps its call sites here: see
+/// [`SymbolProc::sites`]. As a frame does, they belong to one heap, and a copy
+/// made for another Ractor has 0.
 pub(crate) const PROC_BREAK: usize = 7;
 /// The method the block was *written* in, as the frame it was made in had
 /// it — its owner's [`ClassId`] index and its name's [`SymbolId`], or `nil`
@@ -7921,6 +7938,325 @@ fn yield_simple(
     Some(receiver)
 }
 
+/// A `Proc` that sends a symbol to its first argument, `&:name` or what
+/// `Symbol#to_proc` answers, as [`symbol_proc_of`] reads it.
+#[derive(Clone, Copy)]
+struct SymbolProc {
+    /// The symbol: the `Proc`'s `self`.
+    name: SymbolId,
+    /// The scope whose refinements it sends through.
+    cref: CrefId,
+    /// Its run of [`SYMBOL_SITES`] slots of this heap's call caches, by how
+    /// many arguments follow the receiver, or `None` in a copy another
+    /// Ractor's heap took, which has none of its own.
+    sites: Option<u32>,
+}
+
+/// How many call-cache slots a symbol's `Proc`s share: for no argument after
+/// the receiver, as `map(&:name)` passes, and for one, as `inject(&:+)` does.
+const SYMBOL_SITES: usize = 2;
+
+/// The `Proc` that sends `name` to its first argument, through the refinements
+/// active in `cref`. The main Ractor has one for each symbol, as CRuby does,
+/// where no refinement is active. `None` before the core library is loaded.
+///
+/// Its body is `Symbol#__call__` with the symbol for its `self`, which runs
+/// only where a frame is needed, as a thread's first, `define_method`'s,
+/// `instance_exec`'s or `Class.new`'s. Everywhere else [`send_symbol`] and
+/// [`yield_symbol`] make the call it stands for.
+///
+/// ponytail: a symbol's `Proc` and call sites live as long as the heap, as the
+/// symbol does. Sweep the ones nothing else holds when symbols are collected.
+fn symbol_proc(scope: &mut HandleScope<'_>, name: SymbolId, cref: CrefId) -> Option<Value> {
+    let refined = scope.classes().cref_refined(cref);
+    let shared = !refined && scope.is_main_ractor();
+    let held = scope.symbol_proc_held(name);
+    if shared && let Some((_, Some(made))) = held {
+        return Some(made);
+    }
+    let body = scope.classes().symbol_proc_body()?;
+    let sites = match held {
+        Some((sites, _)) => sites,
+        None => scope.call_caches_mut().reserve(SYMBOL_SITES),
+    };
+    let zero = Value::fixnum(0).expect("zero is a fixnum");
+    let mut nested = scope.nested();
+    let class = nested.class_object(Builtin::Proc.id());
+    let class = nested.root(class);
+    let handle = nested.alloc(Some(class), Payload::Slots, PROC_SLOTS);
+    for (slot, value) in [
+        (PROC_BODY, body),
+        (PROC_ENV, Value::NIL),
+        (PROC_SELF, Value::symbol(name)),
+        (PROC_LAMBDA, Value::TRUE),
+        (PROC_BLOCK, Value::NIL),
+        (
+            PROC_CREF,
+            cref_value(if refined { cref } else { CrefId::ROOT }),
+        ),
+        (PROC_HOME, zero),
+        (
+            PROC_BREAK,
+            Value::fixnum(i64::from(sites) + 1).expect("a slot is a fixnum"),
+        ),
+        (PROC_OWNER, Value::NIL),
+        (PROC_DEFINED_AS, Value::NIL),
+    ] {
+        nested.set_slot(handle, slot, value);
+    }
+    let made = nested.get(handle);
+    drop(nested);
+    if shared || held.is_none() {
+        scope.hold_symbol_proc(name, sites, shared.then_some(made));
+    }
+    Some(made)
+}
+
+/// [`symbol_proc`] for `&:name` written in `cref`, when `to_proc` there is still
+/// the core library's. Any other is asked, as another object's is.
+fn block_symbol_proc(scope: &mut HandleScope<'_>, name: SymbolId, cref: CrefId) -> Option<Value> {
+    let to_proc = crate::shared::symbols::to_proc();
+    let method = scope.lookup_method_in(Builtin::Symbol.id(), to_proc, cref)?;
+    (scope.classes().symbol_to_proc() == Some(method.body))
+        .then(|| symbol_proc(scope, name, cref))?
+}
+
+/// What `block` sends, when it is a symbol's `Proc`. Cannot collect.
+///
+/// Every call of a block asks, so the two reads that turn any other away are
+/// in line.
+#[inline(always)]
+fn symbol_proc_of(scope: &mut HandleScope<'_>, block: Value) -> Option<SymbolProc> {
+    if scope.layout_of(block)? != (Payload::Slots, PROC_SLOTS)
+        || Some(scope.slot_of(block, PROC_BODY)) != scope.classes().symbol_proc_body()
+    {
+        return None;
+    }
+    symbol_proc_read(scope, block)
+}
+
+/// The rest of [`symbol_proc_of`], for an object with the slots of one.
+#[inline(never)]
+fn symbol_proc_read(scope: &mut HandleScope<'_>, block: Value) -> Option<SymbolProc> {
+    proc_body(&mut scope.nested(), block)?;
+    // The block of `Ractor.new` is the same body with the Ractor for its `self`.
+    let name = scope.slot_of(block, PROC_SELF).as_symbol()?;
+    let sites = scope.slot_of(block, PROC_BREAK).as_fixnum();
+    Some(SymbolProc {
+        name,
+        cref: cref_from(scope.slot_of(block, PROC_CREF)),
+        sites: sites.and_then(|sites| u32::try_from(sites.checked_sub(1)?).ok()),
+    })
+}
+
+/// Call a symbol's `Proc`, `block`, with what `call` passes it: the public send
+/// it stands for, made with no frame of its own, as CRuby's `vm_call_symbol`
+/// makes it.
+#[expect(clippy::too_many_arguments, reason = "what a call has in hand")]
+fn send_symbol<'h>(
+    scope: &mut HandleScope<'h>,
+    stack: &mut Stack,
+    frames: &mut Vec<Call>,
+    mut call: Pending,
+    block: Value,
+    sends: SymbolProc,
+    proc_class: Handle<'h>,
+    ids: &mut u64,
+) -> Result<Option<Unwind>, Error> {
+    let Some(&receiver) = call.args.first() else {
+        let exception = exception_new(scope, "ArgumentError", "no receiver given");
+        return Ok(Some(Unwind::Exception(exception)));
+    };
+    // `:call.to_proc.call(:call.to_proc, ...)` would otherwise take a native
+    // frame for every argument, which no limit counts.
+    if symbol_proc_of(scope, receiver).is_some() {
+        let running = BlockStack::Running(stack);
+        push_proc_frame_as(scope, running, frames, &call, block, ids, ProcRole::Block)?;
+        return Ok(None);
+    }
+    call.args.remove(0);
+    let argc = call.args.len();
+    let sent = Pending {
+        // None for a call that passes a block: an entry says the program wrote
+        // the call, which `unused_block_warning` asks.
+        cache: sends
+            .sites
+            .filter(|_| argc < SYMBOL_SITES && call.block == Value::NIL)
+            .map(|sites| sites + argc as u32),
+        name: sends.name,
+        receiver,
+        cref: sends.cref,
+        implicit_self: false,
+        variable_call: false,
+        public_only: true,
+        target: Target::Method,
+        owner: None,
+        defined_as: None,
+        ..call
+    };
+    dispatch(scope, stack, frames, sent, proc_class, ids)
+}
+
+/// What [`yield_symbol`] did with a yield.
+enum Yielding {
+    /// Nothing: the general path takes it.
+    No,
+    /// A primitive's light form answered it on the stack.
+    Answered,
+    /// It pushed the method's frame, whose receiver this is.
+    Pushed(Value),
+}
+
+/// `Insn::Yield` to a symbol's `Proc`, once [`yield_simple`] declined it: the
+/// send the `Proc` stands for, whose receiver and arguments are where a
+/// [`send_simple`]'s are, made by the plan the symbol's own call site keeps.
+/// [`Yielding::No`], with nothing changed, for what that plan does not answer.
+///
+/// With `may_allocate` false it cannot collect, and with it true the stack must
+/// be rooted, as for [`native_send`].
+#[inline(never)]
+fn yield_symbol(
+    scope: &mut HandleScope<'_>,
+    stack: &mut Stack,
+    frames: &mut Vec<Call>,
+    index: u32,
+    ids: &mut u64,
+    may_allocate: bool,
+) -> Yielding {
+    let frame = &frames[frames.len() - 1];
+    let Some(sends) = symbol_proc_of(scope, frame.block) else {
+        return Yielding::No;
+    };
+    let site = &frame.iseq.call_sites[index as usize];
+    let pushed = usize::from(site.argc);
+    let (Some(sites), 1..=SYMBOL_SITES) = (sends.sites, pushed) else {
+        return Yielding::No;
+    };
+    if site.block != BlockRef::None
+        || !site.splats.is_empty()
+        || !site.keywords.is_empty()
+        || site.kwsplat
+        || scope.trace_events() != 0
+        || scope.has_pending_warning()
+        || scope.classes().has_redefined()
+        || scope.classes().cref_refined(sends.cref)
+    {
+        return Yielding::No;
+    }
+    let argc = pushed - 1;
+    let slot = sites + argc as u32;
+    let at = stack.len() - pushed;
+    let receiver = stack[at];
+    let holds = |scope: &HandleScope<'_>, class, class_object, serial| {
+        scope.class_object_of(receiver) == Some(class_object)
+            && scope.classes().serial(class) == serial
+    };
+    let planned = match scope.call_caches().plan(slot) {
+        Plan::Direct(plan) => holds(scope, plan.class, plan.class_object, plan.serial),
+        Plan::Native(plan) => holds(scope, plan.class, plan.class_object, plan.serial),
+        _ => false,
+    };
+    if !planned && !plan_symbol(scope, slot, sends.name, argc, receiver) {
+        return Yielding::No;
+    }
+    match scope.call_caches().plan(slot) {
+        Plan::Direct(plan) => {
+            let Some(room) = room_for_frame(frames) else {
+                return Yielding::No;
+            };
+            push_direct(room, scope, stack, frames, plan, at, argc, receiver, ids);
+            Yielding::Pushed(receiver)
+        }
+        &Plan::Native(plan) => {
+            let args = &stack[at + 1..];
+            let nil = Value::NIL;
+            match native_light(scope, &plan, slot, receiver, args, nil, may_allocate) {
+                Some(value) => {
+                    stack.truncate(at);
+                    stack.push(value);
+                    Yielding::Answered
+                }
+                None => Yielding::No,
+            }
+        }
+        _ => Yielding::No,
+    }
+}
+
+/// Have the plan for `receiver`'s class in front at a symbol's call site `slot`,
+/// made from the entry [`send_symbol`]'s call left there if it has none yet.
+/// Answers whether it binds the call. Cannot collect.
+#[inline(never)]
+fn plan_symbol(
+    scope: &mut HandleScope<'_>,
+    slot: u32,
+    name: SymbolId,
+    argc: usize,
+    receiver: Value,
+) -> bool {
+    let Some(class) = known_class_of(scope, receiver) else {
+        return false;
+    };
+    let serial = scope.classes().serial(class);
+    if scope.call_caches().get(slot, class, serial).is_none() {
+        scope.call_caches_mut().promote(slot, class, serial);
+    }
+    let Some(method) = scope.call_caches().get(slot, class, serial) else {
+        return false;
+    };
+    if matches!(scope.call_caches().plan(slot), Plan::Unknown) {
+        let class_object = scope.class_object(class);
+        let shortcut = scope.classes().shortcut(method.body);
+        // `sub` leaves a match for its caller's `$~`, which is `dispatch`'s.
+        let light = |native: &Native| {
+            has_native_light(*native, argc)
+                && !matches!(native, Native::StrCall(StrCall::Sub { .. }))
+        };
+        let native = |native| {
+            Plan::Native(NativePlan {
+                native,
+                class,
+                class_object,
+                serial,
+                name,
+                argc: argc as u16,
+            })
+        };
+        let plan = match (scope.definitions().get(method.body), shortcut) {
+            _ if method.visibility != Visibility::Public => Plan::General,
+            (_, Some(known)) if light(&known) => native(known),
+            (Some(Definition::Iseq(iseq)), _) => {
+                let iseq = Arc::clone(iseq);
+                let site = CallSite {
+                    name: 0,
+                    argc: argc as u16,
+                    splats: Vec::new(),
+                    keywords: Vec::new(),
+                    block: BlockRef::None,
+                    implicit_self: false,
+                    variable_call: false,
+                    kwsplat: false,
+                };
+                let planned = Planned {
+                    class,
+                    class_object,
+                    serial,
+                    method,
+                };
+                let caches = scope.call_caches_mut();
+                direct_plan(caches, &site, argc, &[name], &iseq, planned)
+            }
+            (Some(&Definition::Native(known)), _) if light(&known) => native(known),
+            _ => Plan::General,
+        };
+        scope.call_caches_mut().set_plan(slot, plan);
+    }
+    matches!(
+        scope.call_caches().plan(slot),
+        Plan::Direct(_) | Plan::Native(_)
+    )
+}
+
 /// How many frames a stack holds before the next call raises
 /// `SystemStackError`: each thread and each fiber has a stack of its own.
 ///
@@ -8872,6 +9208,9 @@ fn dispatch<'h>(
 ) -> Result<Option<Unwind>, Error> {
     match call.target {
         Target::Block(block) => {
+            if let Some(sends) = symbol_proc_of(scope, block) {
+                return send_symbol(scope, stack, frames, call, block, sends, proc_class, ids);
+            }
             push_proc_frame_as(
                 scope,
                 BlockStack::Running(stack),
@@ -9210,7 +9549,10 @@ fn set_break_target(scope: &mut HandleScope<'_>, block: Value, frame: u64) {
         return;
     }
     let handle = scope.root(block);
-    if scope.slot(handle, PROC_BREAK) != Value::fixnum(0).expect("zero is a fixnum") {
+    // A symbol's has no `break`, and keeps its call sites there.
+    if scope.slot(handle, PROC_BREAK) != Value::fixnum(0).expect("zero is a fixnum")
+        || symbol_proc_of(scope, block).is_some()
+    {
         return;
     }
     let value = Value::fixnum(frame as i64).expect("a frame id fits in a fixnum");
@@ -9284,6 +9626,8 @@ fn push_proc_frame_as(
     };
     let receiver = match role {
         ProcRole::Block => captured_self,
+        // The symbol it sends, whatever it is run as.
+        _ if symbol_proc_of(scope, block).is_some() => captured_self,
         ProcRole::Method => call.receiver,
         ProcRole::Eval { receiver, .. } => receiver,
     };
@@ -11518,11 +11862,13 @@ fn anonymous_module<'h>(
         owner: None,
         defined_as: None,
     };
+    let sends_symbol = symbol_proc_of(scope, block).is_some();
     push_proc_frame(scope, stack, frames, &inner, block, ids)?;
-    let cref = scope.classes_mut().push_eval_cref(inner.cref, id);
     let last = frames.len() - 1;
-    frames[last].receiver = object;
-    frames[last].cref = cref;
+    if !sends_symbol {
+        frames[last].receiver = object;
+        frames[last].cref = scope.classes_mut().push_eval_cref(inner.cref, id);
+    }
     frames[last].keeps_receiver = true;
     // `Class.new { ... }` runs its block as a *class body*, so it starts public
     // however visible the scope that wrote the literal was — a top-level block
@@ -12007,6 +12353,16 @@ pub fn watch_optimised(scope: &mut HandleScope<'_>) {
         method.map(|method| method.body)
     });
     scope.classes_mut().set_core_initialize(core);
+    let symbol = ["__call__", "to_proc"].map(|name| {
+        let name = crate::shared::symbols::intern(name);
+        let body = scope.classes().own_method(Builtin::Symbol.id(), name)?.body;
+        match scope.definitions().get(body) {
+            // `define_method`'s: what its block runs.
+            Some(&Definition::Proc(block, _)) => Some(scope.slot_of(block, PROC_BODY)),
+            _ => Some(body),
+        }
+    });
+    scope.classes_mut().set_symbol_proc(symbol);
     // The classes whose instances only the VM and the core library make.
     for name in ["Binding", "Method", "UnboundMethod"] {
         let name = crate::shared::symbols::intern(name);
@@ -15438,6 +15794,10 @@ fn native_call<'h>(
         // Two that push a frame rather than returning a value, which is why
         // `Native` is an enum the loop matches and not a function pointer.
         Native::Call => {
+            if let Some(sends) = symbol_proc_of(scope, call.receiver) {
+                let block = call.receiver;
+                return send_symbol(scope, stack, frames, call, block, sends, proc_class, ids);
+            }
             push_proc_frame(scope, stack, frames, &call, call.receiver, ids)?;
             Ok(None)
         }
@@ -15446,7 +15806,7 @@ fn native_call<'h>(
             if args.is_empty() {
                 return Err(Error::raise("ArgumentError", "no receiver given"));
             }
-            let receiver = args.remove(0);
+            let receiver = std::mem::replace(&mut args[0], call.receiver);
             let call = Pending {
                 receiver,
                 args,
@@ -15590,9 +15950,13 @@ fn native_call<'h>(
                 match (proc_body(scope, call.receiver), proc_body(scope, other)) {
                     (Some(a), Some(b)) if same_class && a == b => {
                         let (this, that) = (scope.root(call.receiver), scope.root(other));
+                        let same = |slot| scope.slot(this, slot) == scope.slot(that, slot);
                         [PROC_ENV, PROC_SELF, PROC_LAMBDA, PROC_BLOCK]
                             .into_iter()
-                            .all(|slot| scope.slot(this, slot) == scope.slot(that, slot))
+                            .all(same)
+                            // Two of one symbol may send through different
+                            // refinements.
+                            && (scope.classes().symbol_proc_body() != Some(a) || same(PROC_CREF))
                     }
                     _ => false,
                 }
@@ -18447,18 +18811,24 @@ fn native_call<'h>(
             stack.push(value);
             Ok(None)
         }
-        Native::RefinedByCaller => {
-            let made = call.args.first().copied().unwrap_or(Value::NIL);
-            if let Some(program) = program_cref(frames)
-                && scope.classes().cref_refined(program)
-                && proc_body(scope, made).is_some()
-            {
-                let handle = scope.root(made);
-                let cref = cref_from(scope.slot(handle, PROC_CREF));
-                let cref = scope.classes_mut().with_refinements_of(cref, program);
-                scope.set_slot(handle, PROC_CREF, cref_value(cref));
-            }
+        Native::SymbolToProc => {
+            let cref = program_cref(frames).unwrap_or(CrefId::ROOT);
+            let made = call
+                .receiver
+                .as_symbol()
+                .and_then(|name| symbol_proc(scope, name, cref))
+                .ok_or(Error::NoDispatch {
+                    op: "__to_proc__",
+                    operands: "a receiver that is not a Symbol",
+                })?;
             stack.push(made);
+            Ok(None)
+        }
+
+        Native::ProcSymbol => {
+            let block = call.args.first().copied().unwrap_or(Value::NIL);
+            let sends = symbol_proc_of(scope, block);
+            stack.push(sends.map_or(Value::NIL, |sends| Value::symbol(sends.name)));
             Ok(None)
         }
 
@@ -22109,11 +22479,8 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
             &["__main_using__"],
             Native::Using { main: true },
         ),
-        (
-            Builtin::Kernel,
-            &["__refined_by_caller__"],
-            Native::RefinedByCaller,
-        ),
+        (Builtin::Symbol, &["__to_proc__"], Native::SymbolToProc),
+        (Builtin::Kernel, &["__proc_symbol__"], Native::ProcSymbol),
         // `main`'s `public` and `private`, aliased onto its singleton by
         // `core/object.rb` so a bare one reaches the top-level frame.
         (
@@ -22345,7 +22712,7 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
             &["__raise_no_method__"],
             Native::RaiseNoMethod,
         ),
-        (Builtin::Kernel, &["__public_send_to__"], Native::SendTo),
+        (Builtin::Symbol, &["__send_to__"], Native::SendTo),
         // `__send__` is BasicObject's, where a blank slate still has it.
         (
             Builtin::BasicObject,
@@ -23925,7 +24292,9 @@ fn run_calls(
         } else {
             calls_loop::<false>(scope, stack, frames, &mut state, calls.ids)
         };
-        if !switched {
+        if !switched
+            && !(state.declined && calls_symbol(scope, stack, frames, &mut state, calls.ids))
+        {
             break;
         }
     }
@@ -23935,6 +24304,53 @@ fn run_calls(
         declined: state.declined,
         left: state.left,
     }
+}
+
+/// The `yield` [`calls_loop`] has just declined, when it is to a symbol's
+/// `Proc` and [`yield_symbol`] makes its call: the loop then goes on after it,
+/// or in the frame it pushed. Answers whether it did.
+///
+/// Here rather than in the loop, whose code every `map { |x| x.succ }` runs and
+/// an arm for it would change: a few instructions at each yield (#131).
+#[inline(never)]
+fn calls_symbol(
+    scope: &mut HandleScope<'_>,
+    stack: &mut Stack,
+    frames: &mut Vec<Call>,
+    state: &mut CallsState,
+    ids: &mut u64,
+) -> bool {
+    let top = frames.len() - 1;
+    let Insn::Yield(index) = frames[top].iseq.insns[state.at] else {
+        return false;
+    };
+    match yield_symbol(scope, stack, frames, index, ids, false) {
+        Yielding::No => return false,
+        Yielding::Answered => state.at += 1,
+        // What `calls_loop` does for a frame it pushed.
+        Yielding::Pushed(receiver) => {
+            if !receiver.is_immediate() && receiver != frames[top].receiver {
+                scope.root(receiver);
+            }
+            frames[top].pc = state.at + 1;
+            state.at = 0;
+            if state.jit
+                && let Some((pc, done)) = jit_enter(
+                    scope,
+                    stack,
+                    &frames[top + 1],
+                    state.room.saturating_sub(state.ran + 1),
+                )
+            {
+                state.at = pc;
+                state.ran += done;
+            }
+        }
+    }
+    state.ran += 1;
+    state.declined = false;
+    state.stretch_first = true;
+    true
 }
 
 /// What [`run_calls`]'s loops share: where the running frame is, what has

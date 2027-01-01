@@ -66,7 +66,7 @@ pub enum Native {
     Send {
         public_only: bool,
     },
-    /// `Kernel#__public_send_to__(receiver, name, *args)`: `public_send` to
+    /// `Symbol#__send_to__(receiver, *args)`: `public_send` of the symbol to
     /// `receiver` without sending `public_send` itself, which a
     /// `BasicObject` does not have — `Symbol#to_proc`'s call, as CRuby's
     /// `rb_sym_proc_call` makes it. Pushes a frame when the target is Ruby.
@@ -551,11 +551,12 @@ pub enum Native {
     /// `Module.used_refinements` (#710): the refinements active where the
     /// program called it, each once.
     UsedRefinements,
-    /// `Proc.__refined_by_caller__(proc)` (#352): give a `Proc` the core
-    /// library made on a program's behalf the refinements active where the
-    /// program asked for it — `Symbol#to_proc`'s, which sends as the code that
-    /// wrote `&:name` would.
-    RefinedByCaller,
+    /// `Symbol#__to_proc__`: the `Proc` that sends the symbol to its first
+    /// argument, through the refinements active where the program asked for it
+    /// (#352), as the code that wrote `&:name` would.
+    SymbolToProc,
+    /// `__proc_symbol__(proc)`: the symbol such a `Proc` sends, or nil.
+    ProcSymbol,
     /// `binding`, string `eval` and a `Binding`'s locals (#38).
     Binding(BindingOp),
     /// What `core/trace_point.rb` is written over (#127). See `interp.rs`,

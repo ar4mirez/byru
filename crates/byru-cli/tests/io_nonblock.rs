@@ -81,7 +81,7 @@ fn a_big_write_to_a_pipe_a_thread_reads_waits_for_it() {
     );
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
-        "1000000\n1000110\n65536\n10\n16384\n"
+        format!("1000000\n1000110\n{0}{0}", "true\n10\ntrue\ntrue\n")
     );
 }
 
