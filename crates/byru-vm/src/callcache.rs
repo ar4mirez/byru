@@ -218,8 +218,8 @@ impl Entered {
 /// A yield site resolves no method, so its entry is never filled and nothing
 /// forgets this; what it knows follows from the body alone — a definition
 /// id, which names one `Iseq` for the life of the heap — and the site, so
-/// the body is its whole guard. A site that yields to another body works it
-/// out again.
+/// the body is its whole guard, with [`Yielded::argc`] at a site that splats.
+/// A site that yields to another body works it out again.
 #[derive(Debug)]
 pub struct Yielded {
     /// The `Proc`'s body, as its `PROC_BODY` slot holds it.

@@ -24971,8 +24971,9 @@ fn run_calls(
 
 /// The call [`calls_loop`] has just declined, when it is a `yield` to a
 /// symbol's `Proc` whose call [`yield_symbol`] makes, or to a block with a splat
-/// ([`yield_collecting`]), or a `Proc#call` ([`call_proc`]): the loop then goes
-/// on after it, or in the frame it pushed. Answers whether the loop does.
+/// or of a splat (both [`yield_collecting`]), or a `Proc#call` ([`call_proc`]):
+/// the loop then goes on after it, or in the frame it pushed. Answers whether
+/// the loop does.
 ///
 /// Here rather than in the loop, whose code every `map { |x| x.succ }` runs and
 /// an arm for it would change: a few instructions at each yield (#131).
