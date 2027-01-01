@@ -430,11 +430,21 @@ module Enumerable
 
   # `Array#sum`'s, over the values: the Kahan-Babuska compensation for
   # Floats lives there, and Ruby applies it to any Enumerable. Measured.
+  #
+  # A Range of Integers is not walked: CRuby's `int_range_sum` computes the
+  # answer from the ends, and not even a subclass's own `each` is asked.
   def sum(initial = 0)
     values = []
     if block_given?
       each { |*a| values << yield(__pack__(a)) }
     else
+      if Range === self && Integer === initial
+        from, to, exclude = __values__
+        if Integer === from && Integer === to
+          to = to - 1 if exclude
+          return to < from ? initial : initial + (to - from + 1) * (to + from) / 2
+        end
+      end
       each { |*a| values << __pack__(a) }
     end
     values.sum(initial)

@@ -1,0 +1,211 @@
+each - 0
+each excl - 0
+each big - 0
+each across - 1
+each endless - 0
+reverse_each - 0
+reverse_each big - 0
+to_a - 0
+sum - 0
+sum big - 0
+count - 0
+include? - 0
+cover? - 0
+=== - 0
+map - 0
+float end - 0
+inject - 0
+each * 0
+each excl * 0
+each big * 0
+each across * 0
+each endless * 0
+reverse_each * 0
+reverse_each big * 0
+to_a * 0
+sum * 0
+sum big * 0
+count * 0
+include? * 0
+cover? * 0
+=== * 0
+map * 0
+float end * 0
+inject * 0
+each / 0
+each excl / 0
+each big / 0
+each across / 0
+each endless / 0
+reverse_each / 0
+reverse_each big / 0
+to_a / 0
+sum / 0
+sum big / 0
+count / 0
+include? / 0
+cover? / 0
+=== / 0
+map / 0
+float end / 0
+inject / 0
+each < 0
+each excl < 0
+each big < 0
+each across < 0
+each endless < 0
+reverse_each < 0
+reverse_each big < 0
+to_a < 0
+sum < 0
+sum big < 0
+count < 0
+include? < 0
+cover? < 0
+=== < 0
+map < 0
+float end < 0
+inject < 0
+each <= 0
+each excl <= 0
+each big <= 0
+each across <= 0
+each endless <= 0
+reverse_each <= 0
+reverse_each big <= 0
+to_a <= 0
+sum <= 0
+sum big <= 0
+count <= 0
+include? <= 0
+cover? <= 0
+=== <= 0
+map <= 0
+float end <= 0
+inject <= 0
+each >= 0
+each excl >= 0
+each big >= 0
+each across >= 0
+each endless >= 0
+reverse_each >= 0
+reverse_each big >= 0
+to_a >= 0
+sum >= 0
+sum big >= 0
+count >= 0
+include? >= 0
+cover? >= 0
+=== >= 0
+map >= 0
+float end >= 0
+inject >= 0
+each == 0
+each excl == 0
+each big == 0
+each across == 0
+each endless == 0
+reverse_each == 0
+reverse_each big == 0
+to_a == 0
+sum == 0
+sum big == 0
+count == 0
+include? == 0
+cover? == 0
+=== == 0
+map == 0
+float end == 0
+inject == 0
+each <=> 0
+each excl <=> 0
+each big <=> 0
+each across <=> 1
+each endless <=> 0
+reverse_each <=> 0
+reverse_each big <=> 0
+to_a <=> 0
+sum <=> 0
+sum big <=> 0
+count <=> 0
+include? <=> 2
+cover? <=> 2
+=== <=> 2
+map <=> 0
+float end <=> 5
+inject <=> 0
+each succ 0
+each excl succ 0
+each big succ 0
+each across succ 0
+each endless succ 0
+reverse_each succ 0
+reverse_each big succ 0
+to_a succ 0
+sum succ 0
+sum big succ 0
+count succ 0
+include? succ 0
+cover? succ 0
+=== succ 0
+map succ 0
+float end succ 3
+inject succ 0
+each coerce 0
+each excl coerce 0
+each big coerce 0
+each across coerce 0
+each endless coerce 0
+reverse_each coerce 0
+reverse_each big coerce 0
+to_a coerce 0
+sum coerce 0
+sum big coerce 0
+count coerce 0
+include? coerce 0
+cover? coerce 0
+=== coerce 0
+map coerce 0
+float end coerce 0
+inject coerce 0
+each size 0
+each excl size 0
+each big size 0
+each across size 0
+each endless size 0
+reverse_each size 0
+reverse_each big size 0
+to_a size 0
+sum size 0
+sum big size 0
+count size 0
+include? size 0
+cover? size 0
+=== size 0
+map size 0
+float end size 0
+inject size 0
+each + 0
+each excl + 0
+each big + 0
+each across + 1
+each endless + 0
+reverse_each + 0
+reverse_each big + 0
+to_a + 0
+sum + 0
+sum big + 0
+count + 0
+include? + 0
+cover? + 0
+=== + 0
+map + 0
+float end + 0
+inject + 2
+[10, 20, 30]
+6
+[10, 20, 30]
+60
+[10, 20, 30]
+[10, 20]
+60

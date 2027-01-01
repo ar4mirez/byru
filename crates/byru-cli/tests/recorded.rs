@@ -73,6 +73,26 @@ fn a_block_takes_an_array_apart_beside_other_threads() {
     prints_what_ruby_does_compiled("block_spread_threads");
 }
 
+/// A Range of Integers is counted, not walked by `succ`: what its methods
+/// answer over Integers of any size and every other kind of end, how a walk
+/// ends, and which methods of a program's own are asked.
+#[test]
+fn a_range_of_integers_is_counted() {
+    for name in ["range_integers", "range_integers_heard"] {
+        prints_what_ruby_does(name);
+        prints_what_ruby_does_compiled(name);
+    }
+}
+
+/// The same while every allocation collects, and in Ractors.
+#[test]
+fn a_range_of_integers_is_counted_under_gc_and_in_ractors() {
+    for name in ["range_integers_gc", "range_integers_ractor"] {
+        prints_what_ruby_does(name);
+        prints_what_ruby_does_compiled(name);
+    }
+}
+
 /// In a string `eval`, the names a block's parameter list declares are the
 /// block's own, and any other assignment is still the caller's variable.
 #[test]
