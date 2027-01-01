@@ -1,10 +1,10 @@
-//! A `Hash`'s look-up and store (#131).
+//! A `Hash`'s look-up and store, and the passes over all its pairs (#131).
 //!
 //! `core/hash.rb` says what a Hash is: `@__pairs__`, the ordered truth, with
 //! each key's code in `@__hashes__` and the index from code to position in
-//! `@__table__`. This is the walk over those three, and the methods of that
-//! file that a call site answers without a frame when the whole answer is
-//! here ([`light`]).
+//! `@__table__`. This is the walk over those three, the copies, comparisons and
+//! filters that go over every pair ([`whole`]), and the methods that a call
+//! site answers without a frame when the whole answer is here ([`light`]).
 //!
 //! Nothing in here calls Ruby. A key is compared here when it is the very
 //! object stored, when the hash compares by identity, or when it is a String,

@@ -14,13 +14,14 @@
 # that size.
 #
 # The walk over the three, and storing a pair, are `hash.rs` in `byru-vm`
-# (#131), which also answers a call of `[]`, `[]=`, `key?`, `fetch` or
-# `__index__` where it stands, without running the method here, when the whole
-# answer is in the VM: a key it hashes itself or whose `hash` is `Kernel`'s, no
-# block, no `default` of the program's, nothing frozen. It calls no Ruby. A key
-# with a `hash` of its own is this file's: that is taken here, and `__find__`
-# asks a key's `eql?` about each pair the walk stops at. The two have to agree,
-# so what changes in one of those methods changes there too.
+# (#131), which also answers a call of `[]`, `[]=`, `key?`, `fetch`,
+# `__index__`, `keys`, `values`, `to_a`, `merge`, `dup` or `clone` where it
+# stands, without running the method here, when the whole answer is in the VM:
+# a key it hashes itself or whose `hash` is `Kernel`'s, no block, no `default`
+# of the program's, no frozen Hash to store in. It calls no Ruby. A key with a
+# `hash` of its own is this file's: that is taken here, and `__find__` asks a
+# key's `eql?` about each pair the walk stops at. The two have to agree, so what
+# changes in one of those methods changes there too.
 #
 # So are the passes over all the pairs: a copy (`__fill__`, `__copied__`), the
 # keys, the values or the pairs (`__column__`), both lists to filter and the
@@ -28,8 +29,9 @@
 # Hash taken in (`__take_in__`) or compared (`__same__`), and some of them left
 # out (`__drop__`). A copy keeps the codes and the table, as CRuby's does, so a
 # key's `hash` is not asked again and one that changed since it was stored is
-# not found in the copy either. Each goes over some thousands of pairs at most,
-# and the loops here go on from there, so that other threads run meanwhile.
+# not found in the copy either. Each but `__drop__`, which makes no pair and
+# asks no key, goes over some thousands of pairs at most, and the loops here go
+# on from there, so that other threads run meanwhile.
 # `__take_in__` and `__same__` stop at a pair whose key or value has a method of
 # its own to ask, which is asked here, and go on after it.
 #
