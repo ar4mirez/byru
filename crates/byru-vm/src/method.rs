@@ -229,6 +229,18 @@ pub enum Native {
     /// `__sum_run__(array, at)` on the same: the elements added for as far as
     /// `fold.rs` can, and the index of the first that is left.
     SumRun,
+    /// `Array#__pack__(format, buffer)`, which `pack.rs` answers, or which goes
+    /// on in Ruby where it has to convert an element (`__pack_rest__`), the
+    /// format or the buffer (`__pack_asked__`).
+    Pack,
+    /// `Array#__pack_on__(saved, value)`: a `__pack__` Ruby has converted an
+    /// element for, taken further: nil at its end, or what was saved of it
+    /// with the next element to convert.
+    PackOn,
+    /// `String#__unpack__(format, offset, mode)`, of every value for a mode of
+    /// 0, the first for 1, and for 2 those before an error and whether there
+    /// was one.
+    Unpack,
     /// `Enumerable#inject` and `#reduce`: of an Array and an operator's name,
     /// folded by `fold.rs` for as far as it can and then by
     /// `Array#__fold_rest__`; `Enumerable#__inject_slow__`'s otherwise.
@@ -1460,14 +1472,9 @@ pub enum StrOp {
     /// downcase. Unicode for a UTF-8 string, ASCII for the encodings CRuby
     /// cases no other letter in.
     CaseMap,
-    /// `()` → never answers: `pack`/`unpack`'s `p` and `P` read and write
-    /// raw pointers, which a Byru program has no way to hold.
-    NeedsPointers,
     /// `Float#__bits__(width)` → the IEEE 754 bits of the receiver at 32 or
-    /// 64 bits, as an Integer: what `pack` writes for `e`, `g`, `d` and kin.
+    /// 64 bits, as an Integer.
     FloatBits,
-    /// `Integer#__float_from_bits__(width)` → the Float those bits are, at 32 or 64.
-    FloatFromBits,
     /// `(source, destination, start)` → one transcoding step from byte
     /// `start`: `[output, stop, error_bytes, readagain_bytes, next,
     /// codepoint]`, stop being `:done`, `:invalid`, `:incomplete` or

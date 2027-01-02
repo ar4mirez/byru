@@ -1,0 +1,664 @@
+[] "C2" => ArgumentError: too few arguments
+  with a buffer => ArgumentError: too few arguments
+"q"
+[] "C3" => ArgumentError: too few arguments
+  with a buffer => ArgumentError: too few arguments
+"q"
+[] "C*?" => ArgumentError: unknown pack directive '?' in 'C*?'
+  with a buffer => ArgumentError: unknown pack directive '?' in 'C*?'
+"q"
+[] "C?" => ArgumentError: too few arguments
+  with a buffer => ArgumentError: too few arguments
+"q"
+[] "?C" => ArgumentError: unknown pack directive '?' in '?C'
+  with a buffer => ArgumentError: unknown pack directive '?' in '?C'
+"q"
+[] "C<" => ArgumentError: '<' allowed only after types sSiIlLqQjJ
+  with a buffer => ArgumentError: '<' allowed only after types sSiIlLqQjJ
+"q"
+[] "C2<" => ArgumentError: too few arguments
+  with a buffer => ArgumentError: too few arguments
+"q"
+[] "CCn_" => ArgumentError: too few arguments
+  with a buffer => ArgumentError: too few arguments
+"q"
+[] "C s<>" => ArgumentError: too few arguments
+  with a buffer => ArgumentError: too few arguments
+"q"
+[] "Cs<<" => ArgumentError: too few arguments
+  with a buffer => ArgumentError: too few arguments
+"q"
+[] "C9223372036854775808" => RangeError: pack length too big
+  with a buffer => RangeError: pack length too big
+"q"
+[] "?9223372036854775808" => RangeError: pack length too big
+  with a buffer => RangeError: pack length too big
+"q"
+[] "C%" => ArgumentError: too few arguments
+  with a buffer => ArgumentError: too few arguments
+"q"
+[] "CU" => ArgumentError: too few arguments
+  with a buffer => ArgumentError: too few arguments
+"q"
+[] "CX3" => ArgumentError: too few arguments
+  with a buffer => ArgumentError: too few arguments
+"q"
+[] "x2X4" => ArgumentError: X outside of string
+  with a buffer => ArgumentError: X outside of string
+"q\u0000\u0000"
+[] "C@3a" => ArgumentError: too few arguments
+  with a buffer => ArgumentError: too few arguments
+"q"
+[] "é" => ArgumentError: unknown pack directive '\xc3' in 'é'
+  with a buffer => ArgumentError: unknown pack directive '\xc3' in 'é'
+"q"
+[] "C\xFF" => ArgumentError: too few arguments
+  with a buffer => ArgumentError: too few arguments
+"q"
+[] "\u0001" => ArgumentError: unknown pack directive '\x01' in '\u0001'
+  with a buffer => ArgumentError: unknown pack directive '\x01' in '\u0001'
+"q"
+[] "C\u0000?" => ArgumentError: too few arguments
+  with a buffer => ArgumentError: too few arguments
+"q"
+[] "C?\"\\\#{}\t" => ArgumentError: too few arguments
+  with a buffer => ArgumentError: too few arguments
+"q"
+[] "-" => ArgumentError: unknown pack directive '-' in '-'
+  with a buffer => ArgumentError: unknown pack directive '-' in '-'
+"q"
+[] "C-1" => ArgumentError: too few arguments
+  with a buffer => ArgumentError: too few arguments
+"q"
+[] "CC*C" => ArgumentError: too few arguments
+  with a buffer => ArgumentError: too few arguments
+"q"
+[1] "C2" => ArgumentError: too few arguments
+  with a buffer => ArgumentError: too few arguments
+"q\u0001"
+[1] "C3" => ArgumentError: too few arguments
+  with a buffer => ArgumentError: too few arguments
+"q\u0001"
+[1] "C*?" => ArgumentError: unknown pack directive '?' in 'C*?'
+  with a buffer => ArgumentError: unknown pack directive '?' in 'C*?'
+"q\u0001"
+[1] "C?" => ArgumentError: unknown pack directive '?' in 'C?'
+  with a buffer => ArgumentError: unknown pack directive '?' in 'C?'
+"q\u0001"
+[1] "?C" => ArgumentError: unknown pack directive '?' in '?C'
+  with a buffer => ArgumentError: unknown pack directive '?' in '?C'
+"q"
+[1] "C<" => ArgumentError: '<' allowed only after types sSiIlLqQjJ
+  with a buffer => ArgumentError: '<' allowed only after types sSiIlLqQjJ
+"q"
+[1] "C2<" => ArgumentError: too few arguments
+  with a buffer => ArgumentError: too few arguments
+"q\u0001"
+[1] "CCn_" => ArgumentError: too few arguments
+  with a buffer => ArgumentError: too few arguments
+"q\u0001"
+[1] "C s<>" => RangeError: Can't use both '<' and '>'
+  with a buffer => RangeError: Can't use both '<' and '>'
+"q\u0001"
+[1] "Cs<<" => RangeError: Can't use both '<' and '>'
+  with a buffer => RangeError: Can't use both '<' and '>'
+"q\u0001"
+[1] "C9223372036854775808" => RangeError: pack length too big
+  with a buffer => RangeError: pack length too big
+"q"
+[1] "?9223372036854775808" => RangeError: pack length too big
+  with a buffer => RangeError: pack length too big
+"q"
+[1] "C%" => ArgumentError: % is not supported
+  with a buffer => ArgumentError: % is not supported
+"q\u0001"
+[1] "CU" => ArgumentError: too few arguments
+  with a buffer => ArgumentError: too few arguments
+"q\u0001"
+[1] "CX3" => ArgumentError: X outside of string
+  with a buffer => ArgumentError: X outside of string
+"q\u0001"
+[1] "x2X4" => ArgumentError: X outside of string
+  with a buffer => ArgumentError: X outside of string
+"q\u0000\u0000"
+[1] "C@3a" => ArgumentError: too few arguments
+  with a buffer => ArgumentError: too few arguments
+"q\u0001\u0000"
+[1] "é" => ArgumentError: unknown pack directive '\xc3' in 'é'
+  with a buffer => ArgumentError: unknown pack directive '\xc3' in 'é'
+"q"
+[1] "C\xFF" => ArgumentError: unknown pack directive '\xff' in 'C\xFF'
+  with a buffer => ArgumentError: unknown pack directive '\xff' in 'C\xFF'
+"q\u0001"
+[1] "\u0001" => ArgumentError: unknown pack directive '\x01' in '\u0001'
+  with a buffer => ArgumentError: unknown pack directive '\x01' in '\u0001'
+"q"
+[1] "C\u0000?" => ArgumentError: unknown pack directive '\x00' in 'C\0?'
+  with a buffer => ArgumentError: unknown pack directive '\x00' in 'C\0?'
+"q\u0001"
+[1] "C?\"\\\#{}\t" => ArgumentError: unknown pack directive '?' in 'C?"\#{}\t'
+  with a buffer => ArgumentError: unknown pack directive '?' in 'C?"\#{}\t'
+"q\u0001"
+[1] "-" => ArgumentError: unknown pack directive '-' in '-'
+  with a buffer => ArgumentError: unknown pack directive '-' in '-'
+"q"
+[1] "C-1" => ArgumentError: unknown pack directive '-' in 'C-1'
+  with a buffer => ArgumentError: unknown pack directive '-' in 'C-1'
+"q\u0001"
+[1] "CC*C" => ArgumentError: too few arguments
+  with a buffer => ArgumentError: too few arguments
+"q\u0001"
+[1, nil] "C2" => TypeError: no implicit conversion of nil into Integer
+  with a buffer => TypeError: no implicit conversion of nil into Integer
+"q\u0001"
+[1, nil] "C3" => TypeError: no implicit conversion of nil into Integer
+  with a buffer => TypeError: no implicit conversion of nil into Integer
+"q\u0001"
+[1, nil] "C*?" => TypeError: no implicit conversion of nil into Integer
+  with a buffer => TypeError: no implicit conversion of nil into Integer
+"q\u0001"
+[1, nil] "C?" => ArgumentError: unknown pack directive '?' in 'C?'
+  with a buffer => ArgumentError: unknown pack directive '?' in 'C?'
+"q\u0001"
+[1, nil] "?C" => ArgumentError: unknown pack directive '?' in '?C'
+  with a buffer => ArgumentError: unknown pack directive '?' in '?C'
+"q"
+[1, nil] "C<" => ArgumentError: '<' allowed only after types sSiIlLqQjJ
+  with a buffer => ArgumentError: '<' allowed only after types sSiIlLqQjJ
+"q"
+[1, nil] "C2<" => TypeError: no implicit conversion of nil into Integer
+  with a buffer => TypeError: no implicit conversion of nil into Integer
+"q\u0001"
+[1, nil] "CCn_" => TypeError: no implicit conversion of nil into Integer
+  with a buffer => TypeError: no implicit conversion of nil into Integer
+"q\u0001"
+[1, nil] "C s<>" => RangeError: Can't use both '<' and '>'
+  with a buffer => RangeError: Can't use both '<' and '>'
+"q\u0001"
+[1, nil] "Cs<<" => RangeError: Can't use both '<' and '>'
+  with a buffer => RangeError: Can't use both '<' and '>'
+"q\u0001"
+[1, nil] "C9223372036854775808" => RangeError: pack length too big
+  with a buffer => RangeError: pack length too big
+"q"
+[1, nil] "?9223372036854775808" => RangeError: pack length too big
+  with a buffer => RangeError: pack length too big
+"q"
+[1, nil] "C%" => ArgumentError: % is not supported
+  with a buffer => ArgumentError: % is not supported
+"q\u0001"
+[1, nil] "CU" => TypeError: no implicit conversion of nil into Integer
+  with a buffer => TypeError: no implicit conversion of nil into Integer
+"q\u0001"
+[1, nil] "CX3" => ArgumentError: X outside of string
+  with a buffer => ArgumentError: X outside of string
+"q\u0001"
+[1, nil] "x2X4" => ArgumentError: X outside of string
+  with a buffer => ArgumentError: X outside of string
+"q\u0000\u0000"
+[1, nil] "C@3a" => "\x01\x00\x00\x00"
+  with a buffer => "q\u0001\u0000\u0000"
+"q\u0001\u0000\u0000"
+[1, nil] "é" => ArgumentError: unknown pack directive '\xc3' in 'é'
+  with a buffer => ArgumentError: unknown pack directive '\xc3' in 'é'
+"q"
+[1, nil] "C\xFF" => ArgumentError: unknown pack directive '\xff' in 'C\xFF'
+  with a buffer => ArgumentError: unknown pack directive '\xff' in 'C\xFF'
+"q\u0001"
+[1, nil] "\u0001" => ArgumentError: unknown pack directive '\x01' in '\u0001'
+  with a buffer => ArgumentError: unknown pack directive '\x01' in '\u0001'
+"q"
+[1, nil] "C\u0000?" => ArgumentError: unknown pack directive '\x00' in 'C\0?'
+  with a buffer => ArgumentError: unknown pack directive '\x00' in 'C\0?'
+"q\u0001"
+[1, nil] "C?\"\\\#{}\t" => ArgumentError: unknown pack directive '?' in 'C?"\#{}\t'
+  with a buffer => ArgumentError: unknown pack directive '?' in 'C?"\#{}\t'
+"q\u0001"
+[1, nil] "-" => ArgumentError: unknown pack directive '-' in '-'
+  with a buffer => ArgumentError: unknown pack directive '-' in '-'
+"q"
+[1, nil] "C-1" => ArgumentError: unknown pack directive '-' in 'C-1'
+  with a buffer => ArgumentError: unknown pack directive '-' in 'C-1'
+"q\u0001"
+[1, nil] "CC*C" => TypeError: no implicit conversion of nil into Integer
+  with a buffer => TypeError: no implicit conversion of nil into Integer
+"q\u0001"
+[1, 2, "a"] "C2" => "\x01\x02"
+  with a buffer => "q\u0001\u0002"
+"q\u0001\u0002"
+[1, 2, "a"] "C3" => TypeError: no implicit conversion of String into Integer
+  with a buffer => TypeError: no implicit conversion of String into Integer
+"q\u0001\u0002"
+[1, 2, "a"] "C*?" => TypeError: no implicit conversion of String into Integer
+  with a buffer => TypeError: no implicit conversion of String into Integer
+"q\u0001\u0002"
+[1, 2, "a"] "C?" => ArgumentError: unknown pack directive '?' in 'C?'
+  with a buffer => ArgumentError: unknown pack directive '?' in 'C?'
+"q\u0001"
+[1, 2, "a"] "?C" => ArgumentError: unknown pack directive '?' in '?C'
+  with a buffer => ArgumentError: unknown pack directive '?' in '?C'
+"q"
+[1, 2, "a"] "C<" => ArgumentError: '<' allowed only after types sSiIlLqQjJ
+  with a buffer => ArgumentError: '<' allowed only after types sSiIlLqQjJ
+"q"
+[1, 2, "a"] "C2<" => ArgumentError: unknown pack directive '<' in 'C2<'
+  with a buffer => ArgumentError: unknown pack directive '<' in 'C2<'
+"q\u0001\u0002"
+[1, 2, "a"] "CCn_" => ArgumentError: '_' allowed only after types sSiIlLqQjJ
+  with a buffer => ArgumentError: '_' allowed only after types sSiIlLqQjJ
+"q\u0001\u0002"
+[1, 2, "a"] "C s<>" => RangeError: Can't use both '<' and '>'
+  with a buffer => RangeError: Can't use both '<' and '>'
+"q\u0001"
+[1, 2, "a"] "Cs<<" => RangeError: Can't use both '<' and '>'
+  with a buffer => RangeError: Can't use both '<' and '>'
+"q\u0001"
+[1, 2, "a"] "C9223372036854775808" => RangeError: pack length too big
+  with a buffer => RangeError: pack length too big
+"q"
+[1, 2, "a"] "?9223372036854775808" => RangeError: pack length too big
+  with a buffer => RangeError: pack length too big
+"q"
+[1, 2, "a"] "C%" => ArgumentError: % is not supported
+  with a buffer => ArgumentError: % is not supported
+"q\u0001"
+[1, 2, "a"] "CU" => "\x01\x02"
+  with a buffer => "q\u0001\u0002"
+"q\u0001\u0002"
+[1, 2, "a"] "CX3" => ArgumentError: X outside of string
+  with a buffer => ArgumentError: X outside of string
+"q\u0001"
+[1, 2, "a"] "x2X4" => ArgumentError: X outside of string
+  with a buffer => ArgumentError: X outside of string
+"q\u0000\u0000"
+[1, 2, "a"] "C@3a" => TypeError: no implicit conversion of Integer into String
+  with a buffer => TypeError: no implicit conversion of Integer into String
+"q\u0001\u0000"
+[1, 2, "a"] "é" => ArgumentError: unknown pack directive '\xc3' in 'é'
+  with a buffer => ArgumentError: unknown pack directive '\xc3' in 'é'
+"q"
+[1, 2, "a"] "C\xFF" => ArgumentError: unknown pack directive '\xff' in 'C\xFF'
+  with a buffer => ArgumentError: unknown pack directive '\xff' in 'C\xFF'
+"q\u0001"
+[1, 2, "a"] "\u0001" => ArgumentError: unknown pack directive '\x01' in '\u0001'
+  with a buffer => ArgumentError: unknown pack directive '\x01' in '\u0001'
+"q"
+[1, 2, "a"] "C\u0000?" => ArgumentError: unknown pack directive '\x00' in 'C\0?'
+  with a buffer => ArgumentError: unknown pack directive '\x00' in 'C\0?'
+"q\u0001"
+[1, 2, "a"] "C?\"\\\#{}\t" => ArgumentError: unknown pack directive '?' in 'C?"\#{}\t'
+  with a buffer => ArgumentError: unknown pack directive '?' in 'C?"\#{}\t'
+"q\u0001"
+[1, 2, "a"] "-" => ArgumentError: unknown pack directive '-' in '-'
+  with a buffer => ArgumentError: unknown pack directive '-' in '-'
+"q"
+[1, 2, "a"] "C-1" => ArgumentError: unknown pack directive '-' in 'C-1'
+  with a buffer => ArgumentError: unknown pack directive '-' in 'C-1'
+"q\u0001"
+[1, 2, "a"] "CC*C" => TypeError: no implicit conversion of String into Integer
+  with a buffer => TypeError: no implicit conversion of String into Integer
+"q\u0001\u0002"
+nil C => TypeError: no implicit conversion of nil into Integer
+nil q => TypeError: no implicit conversion of nil into Integer
+nil U => TypeError: no implicit conversion of nil into Integer
+nil w => TypeError: no implicit conversion of nil into Integer
+nil d => TypeError: can't convert nil into Float
+nil f => TypeError: can't convert nil into Float
+nil g => TypeError: can't convert nil into Float
+"a" C => TypeError: no implicit conversion of String into Integer
+"a" q => TypeError: no implicit conversion of String into Integer
+"a" U => TypeError: no implicit conversion of String into Integer
+"a" w => TypeError: no implicit conversion of String into Integer
+"a" d => TypeError: can't convert String into Float
+"a" f => TypeError: can't convert String into Float
+"a" g => TypeError: can't convert String into Float
+:a C => TypeError: no implicit conversion of Symbol into Integer
+:a q => TypeError: no implicit conversion of Symbol into Integer
+:a U => TypeError: no implicit conversion of Symbol into Integer
+:a w => TypeError: no implicit conversion of Symbol into Integer
+:a d => TypeError: can't convert Symbol into Float
+:a f => TypeError: can't convert Symbol into Float
+:a g => TypeError: can't convert Symbol into Float
+true C => TypeError: no implicit conversion of true into Integer
+true q => TypeError: no implicit conversion of true into Integer
+true U => TypeError: no implicit conversion of true into Integer
+true w => TypeError: no implicit conversion of true into Integer
+true d => TypeError: can't convert true into Float
+true f => TypeError: can't convert true into Float
+true g => TypeError: can't convert true into Float
+false C => TypeError: no implicit conversion of false into Integer
+false q => TypeError: no implicit conversion of false into Integer
+false U => TypeError: no implicit conversion of false into Integer
+false w => TypeError: no implicit conversion of false into Integer
+false d => TypeError: can't convert false into Float
+false f => TypeError: can't convert false into Float
+false g => TypeError: can't convert false into Float
+[1] C => TypeError: no implicit conversion of Array into Integer
+[1] q => TypeError: no implicit conversion of Array into Integer
+[1] U => TypeError: no implicit conversion of Array into Integer
+[1] w => TypeError: no implicit conversion of Array into Integer
+[1] d => TypeError: can't convert Array into Float
+[1] f => TypeError: can't convert Array into Float
+[1] g => TypeError: can't convert Array into Float
+Object C => TypeError: no implicit conversion of Class into Integer
+Object q => TypeError: no implicit conversion of Class into Integer
+Object U => TypeError: no implicit conversion of Class into Integer
+Object w => TypeError: no implicit conversion of Class into Integer
+Object d => TypeError: can't convert Class into Float
+Object f => TypeError: can't convert Class into Float
+Object g => TypeError: can't convert Class into Float
+1 a => TypeError: no implicit conversion of Integer into String
+1 A => TypeError: no implicit conversion of Integer into String
+1 Z3 => TypeError: no implicit conversion of Integer into String
+1 B => TypeError: no implicit conversion of Integer into String
+1 b* => TypeError: no implicit conversion of Integer into String
+1 H => TypeError: no implicit conversion of Integer into String
+1 h => TypeError: no implicit conversion of Integer into String
+1 m => TypeError: no implicit conversion of Integer into String
+1 u => TypeError: no implicit conversion of Integer into String
+1 m0 => TypeError: no implicit conversion of Integer into String
+:a a => TypeError: no implicit conversion of Symbol into String
+:a A => TypeError: no implicit conversion of Symbol into String
+:a Z3 => TypeError: no implicit conversion of Symbol into String
+:a B => TypeError: no implicit conversion of Symbol into String
+:a b* => TypeError: no implicit conversion of Symbol into String
+:a H => TypeError: no implicit conversion of Symbol into String
+:a h => TypeError: no implicit conversion of Symbol into String
+:a m => TypeError: no implicit conversion of Symbol into String
+:a u => TypeError: no implicit conversion of Symbol into String
+:a m0 => TypeError: no implicit conversion of Symbol into String
+true a => TypeError: no implicit conversion of true into String
+true A => TypeError: no implicit conversion of true into String
+true Z3 => TypeError: no implicit conversion of true into String
+true B => TypeError: no implicit conversion of true into String
+true b* => TypeError: no implicit conversion of true into String
+true H => TypeError: no implicit conversion of true into String
+true h => TypeError: no implicit conversion of true into String
+true m => TypeError: no implicit conversion of true into String
+true u => TypeError: no implicit conversion of true into String
+true m0 => TypeError: no implicit conversion of true into String
+[1] a => TypeError: no implicit conversion of Array into String
+[1] A => TypeError: no implicit conversion of Array into String
+[1] Z3 => TypeError: no implicit conversion of Array into String
+[1] B => TypeError: no implicit conversion of Array into String
+[1] b* => TypeError: no implicit conversion of Array into String
+[1] H => TypeError: no implicit conversion of Array into String
+[1] h => TypeError: no implicit conversion of Array into String
+[1] m => TypeError: no implicit conversion of Array into String
+[1] u => TypeError: no implicit conversion of Array into String
+[1] m0 => TypeError: no implicit conversion of Array into String
+1.5 a => TypeError: no implicit conversion of Float into String
+1.5 A => TypeError: no implicit conversion of Float into String
+1.5 Z3 => TypeError: no implicit conversion of Float into String
+1.5 B => TypeError: no implicit conversion of Float into String
+1.5 b* => TypeError: no implicit conversion of Float into String
+1.5 H => TypeError: no implicit conversion of Float into String
+1.5 h => TypeError: no implicit conversion of Float into String
+1.5 m => TypeError: no implicit conversion of Float into String
+1.5 u => TypeError: no implicit conversion of Float into String
+1.5 m0 => TypeError: no implicit conversion of Float into String
+Object a => TypeError: no implicit conversion of Class into String
+Object A => TypeError: no implicit conversion of Class into String
+Object Z3 => TypeError: no implicit conversion of Class into String
+Object B => TypeError: no implicit conversion of Class into String
+Object b* => TypeError: no implicit conversion of Class into String
+Object H => TypeError: no implicit conversion of Class into String
+Object h => TypeError: no implicit conversion of Class into String
+Object m => TypeError: no implicit conversion of Class into String
+Object u => TypeError: no implicit conversion of Class into String
+Object m0 => TypeError: no implicit conversion of Class into String
+nil a => "\x00"
+nil A => " "
+nil Z3 => "\x00\x00\x00"
+nil B => "\x00"
+nil b* => ""
+nil H => "\x00"
+nil h => "\x00"
+nil m => TypeError: no implicit conversion of nil into String
+nil u => TypeError: no implicit conversion of nil into String
+nil m0 => TypeError: no implicit conversion of nil into String
+Real :self d => TypeError: can't convert Real to Float (Real#to_f gives Real)
+Real :self E => TypeError: can't convert Real to Float (Real#to_f gives Real)
+Real :self G => TypeError: can't convert Real to Float (Real#to_f gives Real)
+Real :self d2 => TypeError: can't convert Real to Float (Real#to_f gives Real)
+  with a buffer => TypeError: can't convert Real to Float (Real#to_f gives Real)
+"q@\u0000\u0000\u0000"
+Real "1" d => TypeError: can't convert Real to Float (Real#to_f gives String)
+Real "1" E => TypeError: can't convert Real to Float (Real#to_f gives String)
+Real "1" G => TypeError: can't convert Real to Float (Real#to_f gives String)
+Real "1" d2 => TypeError: can't convert Real to Float (Real#to_f gives String)
+  with a buffer => TypeError: can't convert Real to Float (Real#to_f gives String)
+"q@\u0000\u0000\u0000"
+Real 1 d => TypeError: can't convert Real to Float (Real#to_f gives Integer)
+Real 1 E => TypeError: can't convert Real to Float (Real#to_f gives Integer)
+Real 1 G => TypeError: can't convert Real to Float (Real#to_f gives Integer)
+Real 1 d2 => TypeError: can't convert Real to Float (Real#to_f gives Integer)
+  with a buffer => TypeError: can't convert Real to Float (Real#to_f gives Integer)
+"q@\u0000\u0000\u0000"
+Real 1180591620717411303424 d => TypeError: can't convert Real to Float (Real#to_f gives Integer)
+Real 1180591620717411303424 E => TypeError: can't convert Real to Float (Real#to_f gives Integer)
+Real 1180591620717411303424 G => TypeError: can't convert Real to Float (Real#to_f gives Integer)
+Real 1180591620717411303424 d2 => TypeError: can't convert Real to Float (Real#to_f gives Integer)
+  with a buffer => TypeError: can't convert Real to Float (Real#to_f gives Integer)
+"q@\u0000\u0000\u0000"
+Real nil d => TypeError: can't convert Real to Float (Real#to_f gives NilClass)
+Real nil E => TypeError: can't convert Real to Float (Real#to_f gives NilClass)
+Real nil G => TypeError: can't convert Real to Float (Real#to_f gives NilClass)
+Real nil d2 => TypeError: can't convert Real to Float (Real#to_f gives NilClass)
+  with a buffer => TypeError: can't convert Real to Float (Real#to_f gives NilClass)
+"q@\u0000\u0000\u0000"
+Real 1.5 d => "\x00\x00\x00\x00\x00\x00\xF8?"
+Real 1.5 E => "\x00\x00\x00\x00\x00\x00\xF8?"
+Real 1.5 G => "?\xF8\x00\x00\x00\x00\x00\x00"
+Real 1.5 d2 => "\x00\x00\x00\x00\x00\x00\xF8?\x00\x00\x00\x00\x00\x00\x00@"
+  with a buffer => "q@\u0000\u0000\u0000?\xC0\u0000\u0000"
+"q@\u0000\u0000\u0000?\xC0\u0000\u0000"
+Hidden :self d => TypeError: can't convert Hidden to Float (Hidden#to_f gives Hidden)
+Hidden :self E => TypeError: can't convert Hidden to Float (Hidden#to_f gives Hidden)
+Hidden :self G => TypeError: can't convert Hidden to Float (Hidden#to_f gives Hidden)
+Hidden :self d2 => TypeError: can't convert Hidden to Float (Hidden#to_f gives Hidden)
+  with a buffer => TypeError: can't convert Hidden to Float (Hidden#to_f gives Hidden)
+"q@\u0000\u0000\u0000"
+Hidden "1" d => TypeError: can't convert Hidden to Float (Hidden#to_f gives String)
+Hidden "1" E => TypeError: can't convert Hidden to Float (Hidden#to_f gives String)
+Hidden "1" G => TypeError: can't convert Hidden to Float (Hidden#to_f gives String)
+Hidden "1" d2 => TypeError: can't convert Hidden to Float (Hidden#to_f gives String)
+  with a buffer => TypeError: can't convert Hidden to Float (Hidden#to_f gives String)
+"q@\u0000\u0000\u0000"
+Hidden 1 d => TypeError: can't convert Hidden to Float (Hidden#to_f gives Integer)
+Hidden 1 E => TypeError: can't convert Hidden to Float (Hidden#to_f gives Integer)
+Hidden 1 G => TypeError: can't convert Hidden to Float (Hidden#to_f gives Integer)
+Hidden 1 d2 => TypeError: can't convert Hidden to Float (Hidden#to_f gives Integer)
+  with a buffer => TypeError: can't convert Hidden to Float (Hidden#to_f gives Integer)
+"q@\u0000\u0000\u0000"
+Hidden 1180591620717411303424 d => TypeError: can't convert Hidden to Float (Hidden#to_f gives Integer)
+Hidden 1180591620717411303424 E => TypeError: can't convert Hidden to Float (Hidden#to_f gives Integer)
+Hidden 1180591620717411303424 G => TypeError: can't convert Hidden to Float (Hidden#to_f gives Integer)
+Hidden 1180591620717411303424 d2 => TypeError: can't convert Hidden to Float (Hidden#to_f gives Integer)
+  with a buffer => TypeError: can't convert Hidden to Float (Hidden#to_f gives Integer)
+"q@\u0000\u0000\u0000"
+Hidden nil d => TypeError: can't convert Hidden to Float (Hidden#to_f gives NilClass)
+Hidden nil E => TypeError: can't convert Hidden to Float (Hidden#to_f gives NilClass)
+Hidden nil G => TypeError: can't convert Hidden to Float (Hidden#to_f gives NilClass)
+Hidden nil d2 => TypeError: can't convert Hidden to Float (Hidden#to_f gives NilClass)
+  with a buffer => TypeError: can't convert Hidden to Float (Hidden#to_f gives NilClass)
+"q@\u0000\u0000\u0000"
+Hidden 1.5 d => "\x00\x00\x00\x00\x00\x00\xF8?"
+Hidden 1.5 E => "\x00\x00\x00\x00\x00\x00\xF8?"
+Hidden 1.5 G => "?\xF8\x00\x00\x00\x00\x00\x00"
+Hidden 1.5 d2 => "\x00\x00\x00\x00\x00\x00\xF8?\x00\x00\x00\x00\x00\x00\x00@"
+  with a buffer => "q@\u0000\u0000\u0000?\xC0\u0000\u0000"
+"q@\u0000\u0000\u0000?\xC0\u0000\u0000"
+float d => TypeError: can't convert Open into Float
+float E => TypeError: can't convert Open into Float
+float G => TypeError: can't convert Open into Float
+float f => TypeError: can't convert Open into Float
+float e => TypeError: can't convert Open into Float
+float g => TypeError: can't convert Open into Float
+float d => TypeError: can't convert Closed into Float
+float E => TypeError: can't convert Closed into Float
+float G => TypeError: can't convert Closed into Float
+float f => TypeError: can't convert Closed into Float
+float e => TypeError: can't convert Closed into Float
+float g => TypeError: can't convert Closed into Float
+float d => TypeError: can't convert Time into Float
+float E => TypeError: can't convert Time into Float
+float G => TypeError: can't convert Time into Float
+float f => TypeError: can't convert Time into Float
+float e => TypeError: can't convert Time into Float
+float g => TypeError: can't convert Time into Float
+float d => TypeError: can't convert Text into Float
+float E => TypeError: can't convert Text into Float
+float G => TypeError: can't convert Text into Float
+float f => TypeError: can't convert Text into Float
+float e => TypeError: can't convert Text into Float
+float g => TypeError: can't convert Text into Float
+float d => TypeError: can't convert BasicObject into Float
+float E => TypeError: can't convert BasicObject into Float
+float G => TypeError: can't convert BasicObject into Float
+float f => TypeError: can't convert BasicObject into Float
+float e => TypeError: can't convert BasicObject into Float
+float g => TypeError: can't convert BasicObject into Float
+float d => "\x00\x00\x00\x00\x00\x00PD"
+float E => "\x00\x00\x00\x00\x00\x00PD"
+float G => "DP\x00\x00\x00\x00\x00\x00"
+float f => "\x00\x00\x80b"
+float e => "\x00\x00\x80b"
+float g => "b\x80\x00\x00"
+float d => "\x00\x00\x00\x00\x00\x00\xF8?"
+float E => "\x00\x00\x00\x00\x00\x00\xF8?"
+float G => "?\xF8\x00\x00\x00\x00\x00\x00"
+float f => "\x00\x00\xC0?"
+float e => "\x00\x00\xC0?"
+float g => "?\xC0\x00\x00"
+float d => RangeError: can't convert 1+2i into Float
+float E => RangeError: can't convert 1+2i into Float
+float G => RangeError: can't convert 1+2i into Float
+float f => RangeError: can't convert 1+2i into Float
+float e => RangeError: can't convert 1+2i into Float
+float g => RangeError: can't convert 1+2i into Float
+NaN C => FloatDomainError: NaN
+NaN Q => FloatDomainError: NaN
+NaN U => FloatDomainError: NaN
+NaN w => FloatDomainError: NaN
+Infinity C => FloatDomainError: Infinity
+Infinity Q => FloatDomainError: Infinity
+Infinity U => FloatDomainError: Infinity
+Infinity w => FloatDomainError: Infinity
+-Infinity C => FloatDomainError: -Infinity
+-Infinity Q => FloatDomainError: -Infinity
+-Infinity U => FloatDomainError: -Infinity
+-Infinity w => FloatDomainError: -Infinity
+unpack "C2?" => ArgumentError: unknown unpack directive '?' in 'C2?'
+unpack1 "C2?" => 97
+unpack block "C2?" => ArgumentError: unknown unpack directive '?' in 'C2?'
+[97, 98]
+unpack "?" => ArgumentError: unknown unpack directive '?' in '?'
+unpack1 "?" => ArgumentError: unknown unpack directive '?' in '?'
+unpack block "?" => ArgumentError: unknown unpack directive '?' in '?'
+[]
+unpack "C<" => ArgumentError: '<' allowed only after types sSiIlLqQjJ
+unpack1 "C<" => ArgumentError: '<' allowed only after types sSiIlLqQjJ
+unpack block "C<" => ArgumentError: '<' allowed only after types sSiIlLqQjJ
+[]
+unpack "s<>" => RangeError: Can't use both '<' and '>'
+unpack1 "s<>" => RangeError: Can't use both '<' and '>'
+unpack block "s<>" => RangeError: Can't use both '<' and '>'
+[]
+unpack "C9223372036854775808" => RangeError: pack length too big
+unpack1 "C9223372036854775808" => RangeError: pack length too big
+unpack block "C9223372036854775808" => RangeError: pack length too big
+[]
+unpack "C%" => ArgumentError: % is not supported
+unpack1 "C%" => 97
+unpack block "C%" => ArgumentError: % is not supported
+[97]
+unpack "x9" => ArgumentError: x outside of string
+unpack1 "x9" => ArgumentError: x outside of string
+unpack block "x9" => ArgumentError: x outside of string
+[]
+unpack "X" => ArgumentError: X outside of string
+unpack1 "X" => ArgumentError: X outside of string
+unpack block "X" => ArgumentError: X outside of string
+[]
+unpack "@9" => ArgumentError: @ outside of string
+unpack1 "@9" => ArgumentError: @ outside of string
+unpack block "@9" => ArgumentError: @ outside of string
+[]
+unpack "CX2" => ArgumentError: X outside of string
+unpack1 "CX2" => 97
+unpack block "CX2" => ArgumentError: X outside of string
+[97]
+unpack "aé" => ArgumentError: unknown unpack directive '\xc3' in 'aé'
+unpack1 "aé" => "a"
+unpack block "aé" => ArgumentError: unknown unpack directive '\xc3' in 'aé'
+["a"]
+unpack "\xFF" => ArgumentError: unknown unpack directive '\xff' in '\xFF'
+unpack1 "\xFF" => ArgumentError: unknown unpack directive '\xff' in '\xFF'
+unpack block "\xFF" => ArgumentError: unknown unpack directive '\xff' in '\xFF'
+[]
+unpack "-" => ArgumentError: unknown unpack directive '-' in '-'
+unpack1 "-" => ArgumentError: unknown unpack directive '-' in '-'
+unpack block "-" => ArgumentError: unknown unpack directive '-' in '-'
+[]
+unpack "C\u0000?" => ArgumentError: unknown unpack directive '\x00' in 'C\0?'
+unpack1 "C\u0000?" => 97
+unpack block "C\u0000?" => ArgumentError: unknown unpack directive '\x00' in 'C\0?'
+[97]
+format nil => TypeError: no implicit conversion of nil into String
+format nil with a buffer => TypeError: no implicit conversion of nil into String
+unpack format nil => TypeError: no implicit conversion of nil into String
+unpack format nil offset => TypeError: no implicit conversion of nil into String
+unpack format nil nil => TypeError: no implicit conversion from nil to integer
+unpack1 format nil offset => TypeError: no implicit conversion of nil into String
+format 1 => TypeError: no implicit conversion of Integer into String
+format 1 with a buffer => TypeError: no implicit conversion of Integer into String
+unpack format 1 => TypeError: no implicit conversion of Integer into String
+unpack format 1 offset => TypeError: no implicit conversion of Integer into String
+unpack format 1 nil => TypeError: no implicit conversion from nil to integer
+unpack1 format 1 offset => TypeError: no implicit conversion of Integer into String
+format :C => TypeError: no implicit conversion of Symbol into String
+format :C with a buffer => TypeError: no implicit conversion of Symbol into String
+unpack format :C => TypeError: no implicit conversion of Symbol into String
+unpack format :C offset => TypeError: no implicit conversion of Symbol into String
+unpack format :C nil => TypeError: no implicit conversion from nil to integer
+unpack1 format :C offset => TypeError: no implicit conversion of Symbol into String
+format "C" => Encoding::CompatibilityError: ASCII incompatible encoding: UTF-16LE
+format "C" with a buffer => Encoding::CompatibilityError: ASCII incompatible encoding: UTF-16LE
+unpack format "C" => Encoding::CompatibilityError: ASCII incompatible encoding: UTF-16LE
+unpack format "C" offset => Encoding::CompatibilityError: ASCII incompatible encoding: UTF-16LE
+unpack format "C" nil => TypeError: no implicit conversion from nil to integer
+unpack1 format "C" offset => Encoding::CompatibilityError: ASCII incompatible encoding: UTF-16LE
+format "C" => Encoding::CompatibilityError: ASCII incompatible encoding: UTF-16LE
+format "C" with a buffer => Encoding::CompatibilityError: ASCII incompatible encoding: UTF-16LE
+unpack format "C" => Encoding::CompatibilityError: ASCII incompatible encoding: UTF-16LE
+unpack format "C" offset => Encoding::CompatibilityError: ASCII incompatible encoding: UTF-16LE
+unpack format "C" nil => TypeError: no implicit conversion from nil to integer
+unpack1 format "C" offset => Encoding::CompatibilityError: ASCII incompatible encoding: UTF-16LE
+buffer 1 => TypeError: buffer must be String, not Integer
+buffer :a => TypeError: buffer must be String, not Symbol
+buffer [] => TypeError: buffer must be String, not Array
+buffer Object => TypeError: buffer must be String, not Class
+frozen => FrozenError: can't modify frozen String: "a"
+frozen and nothing to do => FrozenError: can't modify frozen String: "a"
+frozen and wrong => FrozenError: can't modify frozen String: "a"
+nil => "\x01"
+no format => ArgumentError: wrong number of arguments (given 0, expected 1)
+two formats => ArgumentError: wrong number of arguments (given 2, expected 1)
+keyword => ArgumentError: unknown keyword: :offset
+unpack keyword => ArgumentError: unknown keyword: :buffer
+huge a => ArgumentError: string size too big
+huge x => ArgumentError: string size too big
+huge @ => ArgumentError: string size too big
+huge C => ArgumentError: too few arguments
+huge m => "YQ==\n"
+huge u => "!80``\n"
+huge M => "a=\n"
+huge unpack a => ["abc", ""]
+huge unpack C => IndexError: index 9223372036854775806 too big
+huge unpack x => ArgumentError: x outside of string
+huge unpack1 C => 97
+97
+98
+99
+huge unpack block => nil

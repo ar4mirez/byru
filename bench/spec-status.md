@@ -130,5 +130,5 @@ Guards are answered for the platform the run is on. CI generates this file on Li
 | `library/zlib` | 42 | 148 | 148 | 0 | 0 | 0 | 100% |
 | `optional/capi` | 47 | 0 | 0 | 0 | 0 | 0 | — |
 | `optional/thread_safety` | 1 | 5 | 4 | 0 | 0 | 1 | 80% |
-| `security` | 13 | 34 | 33 | 0 | 1 | 0 | 97% |
-| **total** | 3841 | 33013 | 31469 | 0 | 1445 | 99 | 95% |
+| `security` | 13 | 34 | 34 | 0 | 0 | 0 | 100% |
+| **total** | 3841 | 33013 | 31470 | 0 | 1444 | 99 | 95% |
