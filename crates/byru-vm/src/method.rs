@@ -206,13 +206,19 @@ pub enum Native {
     /// `Array#__sort_plain__`: the array sorted, by itself or by an Array of
     /// keys, when `order.rs` knows the order of them all and none of their
     /// classes has had its `<=>` replaced; nil otherwise, and the Ruby sort
-    /// takes over.
+    /// takes over. `Array#__sort_on__` goes on with one that stopped because
+    /// something waits for the thread.
     SortPlain,
+    /// `Array#__sort_more__(state)`, for that.
+    SortOn,
     /// `Array#min` with no block and no count but a small Integer, under the
     /// same conditions; `Array#__min_slow__`'s otherwise, in Ruby.
     ArrayMin,
     /// `Array#max`, as [`Native::ArrayMin`]; `Array#__max_slow__`'s otherwise.
     ArrayMax,
+    /// `Array#__extreme_more__(most, state)`, for `Array#__extreme_on__`, which
+    /// goes on with either that stopped.
+    ExtremeOn,
     /// `Array#sum` of Integers and Floats with no block, which `fold.rs` adds
     /// up; `Array#__sum_slow__`'s otherwise, in Ruby.
     ArraySum,

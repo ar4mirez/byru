@@ -1654,6 +1654,54 @@ pub(super) fn held_since(scope: &mut HandleScope<'_>) -> Instant {
         .get_or_insert_with(Instant::now)
 }
 
+/// How long a primitive that can stop part-way and go on later keeps others
+/// waiting first: CRuby's time slice.
+const TURN: Duration = Duration::from_millis(100);
+
+/// Whether a primitive that can stop part-way and go on later should, for
+/// `Thread.__turn__`: a signal waits for this thread to handle it, or another
+/// thread could run and has been kept from it for a [`TURN`], `since` when this
+/// one has run ([`running_since`]). A kill or a raise is left by another thread,
+/// so none can come while this one has the heap.
+pub(super) fn wanted(scope: &HandleScope<'_>, since: Instant) -> bool {
+    let threads = &scope.fibers().threads;
+    let signal = signal_waits(scope);
+    if signal && threads.current == threads.main {
+        return true;
+    }
+    if alone(scope) || since.elapsed() < TURN {
+        return false;
+    }
+    let now = Instant::now();
+    let mut polled = Vec::new();
+    for (index, entry) in threads.entries.iter().enumerate() {
+        match &entry.state {
+            ThreadState::Ready { .. } => return true,
+            ThreadState::Blocked { deadline, fds, .. } => {
+                if deadline.is_some_and(|due| due <= now) || signal && index == threads.main {
+                    return true;
+                }
+                polled.extend(fds.iter().map(|&(fd, events)| libc::pollfd {
+                    fd,
+                    events,
+                    revents: 0,
+                }));
+            }
+            _ => {}
+        }
+    }
+    let back = |lock: &Arc<Lock>| !lock.held().back.is_empty();
+    threads.lock.as_ref().is_some_and(back)
+        || (!polled.is_empty() && crate::socket::poll(&mut polled, 0).is_ok_and(|ready| ready > 0))
+}
+
+/// [`held_since`] as far as it is known: now, for a thread that has met no turn
+/// check yet.
+pub(super) fn running_since(scope: &HandleScope<'_>) -> Instant {
+    let started = scope.fibers().threads.slice_started;
+    started.unwrap_or_else(Instant::now)
+}
+
 /// Whether a kill, a raise or a refusal waits for the running thread.
 fn interrupt_waits(threads: &ThreadTable) -> bool {
     !threads.entries[threads.current].pending.is_empty()

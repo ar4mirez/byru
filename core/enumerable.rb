@@ -589,6 +589,10 @@ module Enumerable
     # Keys a primitive can sort: it orders the items by them.
     plain = items.__sort_plain__(keys)
     return plain unless plain.nil?
+    __merge_keyed__(keys, items)
+  end
+
+  def __merge_keyed__(keys, items)
     keyed = []
     index = 0
     while index < items.size

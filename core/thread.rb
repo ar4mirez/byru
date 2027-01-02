@@ -363,6 +363,15 @@ class Thread
     nil
   end
 
+  # For a primitive that stopped part-way because something waits for this
+  # thread: a signal's handler runs, and then other threads have their turn,
+  # one of which may leave a kill or a raise, which runs here.
+  def self.__turn__
+    __check_ints__
+    __thread_pass__
+    nil
+  end
+
   # What CRuby's `RUBY_VM_CHECK_INTS_BLOCKING` does after a blocking region,
   # for a call made outside the lock that came back cut short (EINTR), or was
   # not made because something waited for this thread: `__check_ints__`, and an

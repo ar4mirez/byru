@@ -809,3 +809,25 @@ fn a_program_nested_too_deeply_ends_with_an_error() {
     assert_eq!(status, Some(1));
     assert!(errors.contains("nesting too deep"), "{errors}");
 }
+
+/// Strings by what sorting them looks at: what they begin with alike, where
+/// they end, and the encodings of those whose bytes are equal.
+#[test]
+fn strings_sort_by_their_bytes() {
+    prints_what_ruby_does("known_order_texts");
+    prints_what_ruby_does_compiled("known_order_texts");
+}
+
+/// A long sort met by a raise, a signal, a `Timeout` and a kill while it runs,
+/// and what is left of it and of its Array.
+#[cfg(unix)]
+#[test]
+fn a_long_sort_is_interrupted() {
+    prints_what_ruby_does("interrupted_sorts");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_long_sort_is_interrupted_compiled() {
+    prints_what_ruby_does_compiled("interrupted_sorts");
+}
