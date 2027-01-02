@@ -20603,7 +20603,7 @@ fn native_call<'h>(
             let value = match op {
                 IvarOp::Names => {
                     // `@__name__` is the core library's own state — a class's
-                    // table id, a Hash's pairs — which CRuby keeps where Ruby
+                    // table id, a Hash's default — which CRuby keeps where Ruby
                     // cannot see it. `{}.instance_variables` is `[]` there, so
                     // it is here: the spelling is the marker.
                     let names: Vec<Value> = ivar_names(scope, call.receiver)
