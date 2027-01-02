@@ -159,11 +159,45 @@ class Random
 
   Base.include(Formatter)
 
+  # Bytes from the operating system, all of them asked for at this call
+  # (`byru-vm/src/urandom.rs`). A long request stops where something waits for
+  # the thread, and goes on from there.
   def self.urandom(size)
-    size = Integer.__index__(size)
-    raise ArgumentError, "negative string size (or size too big)" if size < 0
-    return "".b if size == 0
-    File.open("/dev/urandom", "rb") { |f| f.read(size) }
+    size = __urandom_size__(size) unless Integer === size && size >= 0 && size < 4611686018427387904
+    bytes = __urandom__(size)
+    if nil.equal?(bytes)
+      # No memory, unless a collection finds some, which CRuby tries too.
+      GC.start
+      bytes = __urandom__(size)
+      raise NoMemoryError, "failed to allocate memory" if nil.equal?(bytes)
+    end
+    while Array === bytes
+      Thread.__turn__
+      bytes = __urandom__(size, bytes.__aref__(0))
+    end
+    bytes
+  end
+
+  # CRuby's `NUM2ULONG`, and then `rb_str_new` of that as a signed length.
+  def self.__urandom_size__(size)
+    if Float === size
+      unless size >= -9223372036854775808.0 && size < 18446744073709551616.0
+        raise RangeError, "float #{format("%-.10g", size)} out of range of integer"
+      end
+      size = size.to_i
+    else
+      size = Integer.__to_int__(size)
+      if size > 18446744073709551615 || size < -18446744073709551615
+        raise RangeError, "bignum too big to convert into 'unsigned long'"
+      end
+      raise RangeError, "bignum out of range of unsigned long" if size < -9223372036854775808
+    end
+    if size < 0 || size > 9223372036854775807
+      raise ArgumentError, "negative string size (or size too big)"
+    end
+    raise NoMemoryError, "too large allocation size" if size == 9223372036854775807
+    raise NoMemoryError, "failed to allocate memory" if size >= 4611686018427387904
+    size
   end
 
   # Four 32-bit words from the operating system, as CRuby's `make_seed_value`.

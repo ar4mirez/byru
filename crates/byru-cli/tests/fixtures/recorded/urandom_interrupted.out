@@ -1,0 +1,20 @@
+-- raise
+[IOError, "enough"]
+true
+-- kill
+true
+false
+true
+true
+-- timeout
+Timeout::Error
+true
+-- a handler that returns
+true
+true
+true
+[24]
+-- a handler that raises
+RuntimeError
+"from the handler"
+16

@@ -75,6 +75,39 @@ pub fn init<'h>(scope: &mut HandleScope<'h>, string: Handle<'h>, bytes: &[u8], e
     scope.set_slot(string, OFFSET, fixnum(0));
 }
 
+/// Make a freshly allocated `String` object (of `SLOTS` slots) an empty one
+/// with room for `capacity` bytes, for [`room_mut`] and [`set_bytesize`] to
+/// fill.
+pub fn init_empty<'h>(
+    scope: &mut HandleScope<'h>,
+    string: Handle<'h>,
+    capacity: u32,
+    encoding: u8,
+) {
+    let buffer = scope.alloc(None, Payload::Bytes, capacity);
+    let buffer = scope.get(buffer);
+    scope.set_slot(string, BUFFER, buffer);
+    scope.set_slot(string, BYTESIZE, fixnum(0));
+    scope.set_slot(string, ENCODING, fixnum(usize::from(encoding)));
+    scope.set_slot(string, OFFSET, fixnum(0));
+}
+
+/// The whole of `string`'s own buffer, its live bytes first and the room after
+/// them.
+pub fn room_mut<'s, 'h>(scope: &'s mut HandleScope<'h>, string: Handle<'h>) -> &'s mut [u8] {
+    let buffer = own(scope, string);
+    scope.bytes_mut(buffer)
+}
+
+/// Make the first `len` bytes of `string`'s own buffer its live ones.
+pub fn set_bytesize<'h>(scope: &mut HandleScope<'h>, string: Handle<'h>, len: usize) {
+    assert!(
+        len <= room_mut(scope, string).len(),
+        "past the String's room"
+    );
+    scope.set_slot(string, BYTESIZE, fixnum(len));
+}
+
 /// Fill a freshly allocated `String` object (of `SLOTS` slots) with `len` of
 /// `source`'s live bytes from `start`, in `encoding`: `byteslice`, and every
 /// slice made from byte offsets (#619).

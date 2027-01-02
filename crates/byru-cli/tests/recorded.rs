@@ -867,3 +867,27 @@ fn packing_holds_under_gc_and_in_ractors() {
         prints_what_ruby_does_compiled(name);
     }
 }
+
+/// `Random.urandom`: what it answers for each size and refuses for each
+/// argument, and what is true of any bytes it gives.
+#[test]
+fn random_bytes_come_from_the_system() {
+    for name in ["urandom", "urandom_gc"] {
+        prints_what_ruby_does(name);
+        prints_what_ruby_does_compiled(name);
+    }
+}
+
+/// No two of them the same in threads, forked children and Ractors.
+#[test]
+fn random_bytes_differ_apart() {
+    prints_what_ruby_does("urandom_apart");
+    prints_what_ruby_does_compiled("urandom_apart");
+}
+
+/// A long request met by a raise, a signal, a `Timeout` and a kill.
+#[test]
+fn a_long_request_for_random_bytes_is_interrupted() {
+    prints_what_ruby_does("urandom_interrupted");
+    prints_what_ruby_does_compiled("urandom_interrupted");
+}

@@ -32,8 +32,8 @@ generator belongs to the heap, and there is no process-global one.
 `genrand_res53` and the inclusive-range real, `limited_rand` and
 `limited_big_rand` for an Integer below a limit, `rand_int` and
 `rand_range` with CRuby's errors (EDOM for an open or NaN range,
-`invalid argument` otherwise), `bytes`, `urandom` and `new_seed` from
-`/dev/urandom`, and the private `state`, `left` and `marshal_dump`/`load`
+`invalid argument` otherwise), `bytes`, `urandom` and `new_seed` from the
+operating system (`byru-vm/src/urandom.rs`), and the private `state`, `left` and `marshal_dump`/`load`
 in CRuby's shape. `Kernel#rand` takes the absolute value of a negative
 limit, as CRuby does. Sequences were checked against ruby 4.0.6 for seeds
 of one, two and many words, Integer, Float and range limits, and `bytes`.
