@@ -28,18 +28,7 @@ module Pack
   end
 
   def self.float_arg(value)
-    case value
-    when Float then value
-    when nil then raise TypeError, "can't convert nil into Float"
-    when String then raise TypeError, "can't convert String into Float"
-    else
-      float = Kernel.__check_funcall__(value, :to_f) do
-        raise TypeError, "can't convert #{value.class} into Float"
-      end
-      return float if Float === float
-      klass = Kernel.__class_of__(value)
-      raise TypeError, "can't convert #{klass} to Float (#{klass}#to_f gives #{Kernel.__class_of__(float)})"
-    end
+    Integer === value ? Kernel.__to_float__(value) : Math.__float__(value)
   end
 
   # CRuby's `unknown_directive`, which shows a letter as itself or its byte, and

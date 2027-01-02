@@ -19,8 +19,8 @@ end
 [[], [1], [1, nil], [1, 2, "a"]].each do |values|
   ["C2", "C3", "C*?", "C?", "?C", "C<", "C2<", "CCn_", "C s<>", "Cs<<", "C9223372036854775808", "?9223372036854775808", "C%", "CU", "CX3", "x2X4", "C@3a", "\u00e9", "C\xff", "\x01", "C\0?", "C?\"\\\#{}\t", "-", "C-1", "CC*C"].each { pack(values, _1) }
 end
-[nil, "a", :a, true, [1], Object].each do |value|
-  %w[C q U w d f g].each { |format| try("#{value.inspect} #{format}") { [value].pack(format) } unless format =~ /[dfg]/ && value == true }
+[nil, "a", :a, true, false, [1], Object].each do |value|
+  %w[C q U w d f g].each { |format| try("#{value.inspect} #{format}") { [value].pack(format) } }
 end
 [1, :a, true, [1], 1.5, Object, nil].each do |value|
   %w[a A Z3 B b* H h m u m0].each { |format| try("#{value.inspect} #{format}") { [value].pack(format) } }
@@ -40,6 +40,15 @@ end
     try("  with a buffer") { [2, kind.new(answer)].pack("g*", buffer: buffer) }
     p buffer
   end
+end
+class Open
+  def to_f = 1.5
+end
+class Closed
+  private def to_f = 1.5
+end
+[Open.new, Closed.new, Time.at(1), Class.new(String) { def self.to_s = "Text" }.new("1"), BasicObject.new, 2**70, 3r/2, Complex(1, 2)].each do |value|
+  %w[d E G f e g].each { |format| try("float #{format}") { [value].pack(format) } }
 end
 [Float::NAN, Float::INFINITY, -Float::INFINITY].each { |value| %w[C Q U w].each { |format| try("#{value} #{format}") { [value].pack(format) } } }
 
