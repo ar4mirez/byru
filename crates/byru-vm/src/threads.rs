@@ -1660,8 +1660,9 @@ const TURN: Duration = Duration::from_millis(100);
 
 /// Whether a primitive that can stop part-way and go on later should, for
 /// `Thread.__turn__`: a signal waits for this thread to handle it, or another
-/// thread could run and has been kept from it for a [`TURN`], `since` when this
-/// one has run ([`running_since`]). A kill or a raise is left by another thread,
+/// thread could run, or a signal could end the main thread's wait or call, and
+/// has been kept from it for a [`TURN`], `since` when this one has run
+/// ([`running_since`]). A kill or a raise is left by another thread,
 /// so none can come while this one has the heap.
 pub(super) fn wanted(scope: &HandleScope<'_>, since: Instant) -> bool {
     let threads = &scope.fibers().threads;
@@ -1672,13 +1673,16 @@ pub(super) fn wanted(scope: &HandleScope<'_>, since: Instant) -> bool {
     if alone(scope) || since.elapsed() < TURN {
         return false;
     }
+    if signal && (main_blocked(scope) || is_unblockable(scope, threads.main)) {
+        return true;
+    }
     let now = Instant::now();
     let mut polled = Vec::new();
-    for (index, entry) in threads.entries.iter().enumerate() {
+    for entry in &threads.entries {
         match &entry.state {
             ThreadState::Ready { .. } => return true,
             ThreadState::Blocked { deadline, fds, .. } => {
-                if deadline.is_some_and(|due| due <= now) || signal && index == threads.main {
+                if deadline.is_some_and(|due| due <= now) {
                     return true;
                 }
                 polled.extend(fds.iter().map(|&(fd, events)| libc::pollfd {

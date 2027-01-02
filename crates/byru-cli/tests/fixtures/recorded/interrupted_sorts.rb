@@ -2,6 +2,7 @@
 # asks each element's `<=>`, and leave a program what CRuby does. Nothing here
 # depends on how fast the machine is: a sort that was over too soon is made
 # again of twice as many.
+require "tempfile"
 require "timeout"
 
 class Stop < StandardError; end
@@ -149,6 +150,34 @@ puts until_met(KINDS[:arrays], 3_000) { |list|
 trap(:USR1, "IGNORE")
 Process.kill(:KILL, sender)
 Process.wait(sender)
+
+# The handler of a main thread that waits for a lock on a file, which a signal
+# does not end by itself, runs while another thread sorts.
+print "signal, main in flock: "
+Tempfile.create("sorts") do |holder|
+  waiter = File.open(holder.path)
+  puts until_met(KINDS[:arrays]) { |list|
+    holder.flock(File::LOCK_EX)
+    main = Thread.current
+    met = false
+    thread = nil
+    trap(:USR1) { met ||= sorting?(thread.backtrace || []) if thread }
+    thread = Thread.new do
+      Thread.pass until main.stop?
+      once = spawn("/bin/sh", "-c", "sleep 0.05; kill -USR1 #{Process.pid}")
+      sorted = list.sort
+      holder.flock(File::LOCK_UN)
+      Process.wait(once)
+      in_order?(sorted)
+    end
+    locked = waiter.flock(File::LOCK_EX)
+    waiter.flock(File::LOCK_UN)
+    right = thread.value
+    "before the end, in order #{right}, locked #{locked}" if met
+  }
+  waiter.close
+end
+trap(:USR1, "IGNORE")
 
 print "timeout: "
 puts until_met(KINDS[:arrays], 3_000) { |list|
