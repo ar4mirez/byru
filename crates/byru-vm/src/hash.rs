@@ -1215,7 +1215,7 @@ impl HashOp {
 }
 
 /// The methods of `core/hash.rb` whose plain cases a call site answers.
-pub(super) const SHORTCUTS: [(&str, HashOp); 11] = [
+pub(super) const SHORTCUTS: [(&str, HashOp); 14] = [
     ("[]", HashOp::Get),
     ("[]=", HashOp::Set),
     ("key?", HashOp::KeyP),
@@ -1227,6 +1227,9 @@ pub(super) const SHORTCUTS: [(&str, HashOp); 11] = [
     ("values", HashOp::Values),
     ("to_a", HashOp::Rows),
     ("merge", HashOp::Merge),
+    ("size", HashOp::Count),
+    ("empty?", HashOp::EmptyP),
+    ("compare_by_identity?", HashOp::Identity),
 ];
 
 /// The answer of `op`'s method for the Hash `receiver`, under

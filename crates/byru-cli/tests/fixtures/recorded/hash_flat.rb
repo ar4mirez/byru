@@ -215,3 +215,38 @@ h = (0...20).to_h { |i| [i, i.to_s] }
 10.times { h.shift }
 h.delete(15)
 show("marshal", Marshal.dump(h).sum, Marshal.load(Marshal.dump(h)) == h, h.hash == h.dup.hash, h.inspect)
+
+# Methods that take no argument, given one, however they are called.
+class Passing < Hash
+  def size(...) = super
+  def length(...) = super
+  def empty?(...) = super
+  def compare_by_identity?(...) = super
+  def keys(...) = super
+  def values(...) = super
+  def to_a(...) = super
+  def shift(...) = super
+end
+%i[size length empty? compare_by_identity? keys values to_a shift].each do |name|
+  fresh = -> { {a: 1, b: 2} }
+  held = fresh.().method(name)
+  show("#{name} takes", held.arity, held.parameters, Hash.instance_method(name).arity)
+  2.times do
+    show("#{name} right", fresh.().send(name), fresh.().method(name).call, name.to_proc.call(fresh.()),
+         Passing[a: 1, b: 2].send(name), fresh.().send(name, *[], **{}), fresh.().send(name) { 5 })
+    show("#{name} wrong", *[answer { fresh.().send(name, 1) }, answer { fresh.().send(name, a: 1) },
+         answer { fresh.().public_send(name, 1, 2) }, answer { fresh.().send(name, *[1, 2, 3]) },
+         answer { fresh.().method(name).call(1) }, answer { fresh.().method(name).call(a: 1) },
+         answer { name.to_proc.call(fresh.(), 1) }, answer { name.to_proc.call(fresh.(), a: 1) },
+         answer { Passing[a: 1].send(name, 1) }, answer { Passing[a: 1].send(name, a: 1) },
+         answer { fresh.().send(name, 1, &:itself) }].tally)
+  end
+end
+2.times do
+  h = {a: 1}
+  show("written out", answer { h.size(1) }, answer { h.size(a: 1) }, answer { h.length(1) }, answer { h.length(a: 1) },
+       answer { h.empty?(1) }, answer { h.empty?(a: 1) }, answer { h.compare_by_identity?(1) },
+       answer { h.compare_by_identity?(a: 1) }, answer { h.size(*[1]) }, answer { h.size(**{a: 1}) },
+       h.size, h.length, h.empty?, h.compare_by_identity?, h.size(&:x), h.empty? { 1 }, {}.empty?)
+end
+show("two at a time", answer { [{a: 1}, 1].inject(&:size) }, answer { [{}, 1].inject(&:empty?) })

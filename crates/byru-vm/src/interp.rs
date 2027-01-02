@@ -21632,15 +21632,11 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
         ),
         (Builtin::Kernel, &["hash"], Native::HashValue),
         (Builtin::Kernel, &["__any_hash__"], Native::KeyHash),
+        (Builtin::Hash, &["__count__"], Native::Hash(HashOp::Count)),
+        (Builtin::Hash, &["__empty__?"], Native::Hash(HashOp::EmptyP)),
         (
             Builtin::Hash,
-            &["size", "length", "__count__"],
-            Native::Hash(HashOp::Count),
-        ),
-        (Builtin::Hash, &["empty?"], Native::Hash(HashOp::EmptyP)),
-        (
-            Builtin::Hash,
-            &["compare_by_identity?", "__identity__"],
+            &["__identity__"],
             Native::Hash(HashOp::Identity),
         ),
         (Builtin::Hash, &["__code__"], Native::Hash(HashOp::Code)),

@@ -223,3 +223,46 @@ default: 4 | {} | [2, 4] | nil | :none
 subclass: Kept | Hash | {3 => 4, 5 => 6} | Hash
 set: [15, 16, 17, 18, 19, 20, 3, 30] | true | false | 8 | true
 marshal: 4497 | true | true | "{10 => \"10\", 11 => \"11\", 12 => \"12\", 13 => \"13\", 14 => \"14\", 16 => \"16\", 17 => \"17\", 18 => \"18\", 19 => \"19\"}"
+size takes: 0 | [] | 0
+size right: 2 | 2 | 2 | 2 | 2 | 2
+size wrong: ["ArgumentError: wrong number of arguments (given 1, expected 0)", 9] | ["ArgumentError: wrong number of arguments (given 2, expected 0)", 1] | ["ArgumentError: wrong number of arguments (given 3, expected 0)", 1]
+size right: 2 | 2 | 2 | 2 | 2 | 2
+size wrong: ["ArgumentError: wrong number of arguments (given 1, expected 0)", 9] | ["ArgumentError: wrong number of arguments (given 2, expected 0)", 1] | ["ArgumentError: wrong number of arguments (given 3, expected 0)", 1]
+length takes: 0 | [] | 0
+length right: 2 | 2 | 2 | 2 | 2 | 2
+length wrong: ["ArgumentError: wrong number of arguments (given 1, expected 0)", 9] | ["ArgumentError: wrong number of arguments (given 2, expected 0)", 1] | ["ArgumentError: wrong number of arguments (given 3, expected 0)", 1]
+length right: 2 | 2 | 2 | 2 | 2 | 2
+length wrong: ["ArgumentError: wrong number of arguments (given 1, expected 0)", 9] | ["ArgumentError: wrong number of arguments (given 2, expected 0)", 1] | ["ArgumentError: wrong number of arguments (given 3, expected 0)", 1]
+empty? takes: 0 | [] | 0
+empty? right: false | false | false | false | false | false
+empty? wrong: ["ArgumentError: wrong number of arguments (given 1, expected 0)", 9] | ["ArgumentError: wrong number of arguments (given 2, expected 0)", 1] | ["ArgumentError: wrong number of arguments (given 3, expected 0)", 1]
+empty? right: false | false | false | false | false | false
+empty? wrong: ["ArgumentError: wrong number of arguments (given 1, expected 0)", 9] | ["ArgumentError: wrong number of arguments (given 2, expected 0)", 1] | ["ArgumentError: wrong number of arguments (given 3, expected 0)", 1]
+compare_by_identity? takes: 0 | [] | 0
+compare_by_identity? right: false | false | false | false | false | false
+compare_by_identity? wrong: ["ArgumentError: wrong number of arguments (given 1, expected 0)", 9] | ["ArgumentError: wrong number of arguments (given 2, expected 0)", 1] | ["ArgumentError: wrong number of arguments (given 3, expected 0)", 1]
+compare_by_identity? right: false | false | false | false | false | false
+compare_by_identity? wrong: ["ArgumentError: wrong number of arguments (given 1, expected 0)", 9] | ["ArgumentError: wrong number of arguments (given 2, expected 0)", 1] | ["ArgumentError: wrong number of arguments (given 3, expected 0)", 1]
+keys takes: 0 | [] | 0
+keys right: [:a, :b] | [:a, :b] | [:a, :b] | [:a, :b] | [:a, :b] | [:a, :b]
+keys wrong: ["ArgumentError: wrong number of arguments (given 1, expected 0)", 9] | ["ArgumentError: wrong number of arguments (given 2, expected 0)", 1] | ["ArgumentError: wrong number of arguments (given 3, expected 0)", 1]
+keys right: [:a, :b] | [:a, :b] | [:a, :b] | [:a, :b] | [:a, :b] | [:a, :b]
+keys wrong: ["ArgumentError: wrong number of arguments (given 1, expected 0)", 9] | ["ArgumentError: wrong number of arguments (given 2, expected 0)", 1] | ["ArgumentError: wrong number of arguments (given 3, expected 0)", 1]
+values takes: 0 | [] | 0
+values right: [1, 2] | [1, 2] | [1, 2] | [1, 2] | [1, 2] | [1, 2]
+values wrong: ["ArgumentError: wrong number of arguments (given 1, expected 0)", 9] | ["ArgumentError: wrong number of arguments (given 2, expected 0)", 1] | ["ArgumentError: wrong number of arguments (given 3, expected 0)", 1]
+values right: [1, 2] | [1, 2] | [1, 2] | [1, 2] | [1, 2] | [1, 2]
+values wrong: ["ArgumentError: wrong number of arguments (given 1, expected 0)", 9] | ["ArgumentError: wrong number of arguments (given 2, expected 0)", 1] | ["ArgumentError: wrong number of arguments (given 3, expected 0)", 1]
+to_a takes: 0 | [] | 0
+to_a right: [[:a, 1], [:b, 2]] | [[:a, 1], [:b, 2]] | [[:a, 1], [:b, 2]] | [[:a, 1], [:b, 2]] | [[:a, 1], [:b, 2]] | [[:a, 1], [:b, 2]]
+to_a wrong: ["ArgumentError: wrong number of arguments (given 1, expected 0)", 9] | ["ArgumentError: wrong number of arguments (given 2, expected 0)", 1] | ["ArgumentError: wrong number of arguments (given 3, expected 0)", 1]
+to_a right: [[:a, 1], [:b, 2]] | [[:a, 1], [:b, 2]] | [[:a, 1], [:b, 2]] | [[:a, 1], [:b, 2]] | [[:a, 1], [:b, 2]] | [[:a, 1], [:b, 2]]
+to_a wrong: ["ArgumentError: wrong number of arguments (given 1, expected 0)", 9] | ["ArgumentError: wrong number of arguments (given 2, expected 0)", 1] | ["ArgumentError: wrong number of arguments (given 3, expected 0)", 1]
+shift takes: 0 | [] | 0
+shift right: [:a, 1] | [:a, 1] | [:a, 1] | [:a, 1] | [:a, 1] | [:a, 1]
+shift wrong: ["ArgumentError: wrong number of arguments (given 1, expected 0)", 9] | ["ArgumentError: wrong number of arguments (given 2, expected 0)", 1] | ["ArgumentError: wrong number of arguments (given 3, expected 0)", 1]
+shift right: [:a, 1] | [:a, 1] | [:a, 1] | [:a, 1] | [:a, 1] | [:a, 1]
+shift wrong: ["ArgumentError: wrong number of arguments (given 1, expected 0)", 9] | ["ArgumentError: wrong number of arguments (given 2, expected 0)", 1] | ["ArgumentError: wrong number of arguments (given 3, expected 0)", 1]
+written out: "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | 1 | 1 | false | false | 1 | false | true
+written out: "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | 1 | 1 | false | false | 1 | false | true
+two at a time: "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)"

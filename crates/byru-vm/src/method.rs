@@ -2154,11 +2154,12 @@ pub enum HashOp {
     AddPairs,
     /// `Hash#__set_default__(default, is_proc)`.
     SetDefault,
-    /// `Hash#size`.
+    /// `Hash#__count__`, and `size`.
     Count,
-    /// `Hash#empty?`.
+    /// `Hash#__empty__?`, and `empty?`.
     EmptyP,
-    /// `Hash#__identity__`: whether it compares by identity.
+    /// `Hash#__identity__`, and `compare_by_identity?`: whether it compares by
+    /// identity.
     Identity,
     /// `Hash#__code__(key)`: the code the Hash keeps `key` under, or nil when
     /// that is the key's own `hash` to say.

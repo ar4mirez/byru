@@ -14,10 +14,11 @@
 # counts as an iteration, as below, or asks again where its pair is.
 #
 # `hash.rs` also answers a call of `[]`, `[]=`, `key?`, `fetch`, `delete`,
-# `shift`, `__index__`, `keys`, `values`, `to_a`, `merge`, `dup` or `clone`
-# where it stands, without running the method here, when the whole answer is in
-# the VM: a key it hashes itself or whose `hash` is `Kernel`'s, no block, no
-# `default` of the program's, no frozen Hash to change. It calls no Ruby. A key
+# `shift`, `__index__`, `keys`, `values`, `to_a`, `merge`, `size`, `empty?`,
+# `compare_by_identity?`, `dup` or `clone` where it stands, without running the
+# method here, when the whole answer is in the VM: a key it hashes itself or
+# whose `hash` is `Kernel`'s, no block, no `default` of the program's, no frozen
+# Hash to change. It calls no Ruby. A key
 # with a `hash` of its own is this file's: that is taken here, and `__find__`
 # asks a key's `eql?` about each pair the walk stops at. The two have to agree,
 # so what changes in one of those methods changes there too.
@@ -267,6 +268,15 @@ class Hash
     made
   end
 
+  def size
+    __count__
+  end
+  alias length size
+
+  def empty?
+    __empty__?
+  end
+
   # Key identity is `hash` then `eql?`, not `==`, which is CRuby's (#22): a
   # candidate must have the same hash code *and* be `eql?` — asked of the key
   # being looked up — or be the very same object. `1` and `1.0` stay distinct
@@ -340,6 +350,10 @@ class Hash
     __check_frozen__
     raise RuntimeError, "compare_by_identity during iteration" if __iterating__?
     __by_identity__
+  end
+
+  def compare_by_identity?
+    __identity__
   end
 
   # Every key's hash code taken afresh. Two keys that have become `eql?` since
