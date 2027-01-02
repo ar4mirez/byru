@@ -18232,8 +18232,26 @@ fn native_call<'h>(
             // With an argument, that Array is the keys and the receiver is
             // what they order: `sort_by`.
             let keys = call.args.first().copied();
-            let sorted = order::sort(scope, call.receiver, keys);
-            stack.push(sorted);
+            match order::sort(scope, call.receiver, keys) {
+                Ok(sorted) => stack.push(sorted),
+                Err(state) => {
+                    let args = vec![state];
+                    let rest = Pending { args, ..call };
+                    let to = "__sort_on__";
+                    return forward_to_ruby(scope, stack, frames, rest, to, proc_class, ids);
+                }
+            }
+            Ok(None)
+        }
+        Native::SortOn => {
+            let state = order::sort_on(scope, first_arg(&call));
+            stack.push(state);
+            Ok(None)
+        }
+        Native::ExtremeOn => {
+            let most = first_arg(&call).is_truthy();
+            let state = order::extreme_on(scope, call.receiver, most, nth_arg(&call, 1));
+            stack.push(state);
             Ok(None)
         }
         Native::ArrayMin | Native::ArrayMax => {
@@ -18242,9 +18260,15 @@ fn native_call<'h>(
             let found = if plain {
                 order::array_extreme(scope, call.receiver, most, &call.args)
             } else {
-                None
+                order::Extreme::Declined
             };
-            let Some(found) = found else {
+            if let order::Extreme::Part(state) = found {
+                let args = vec![bool_value(most), state];
+                let rest = Pending { args, ..call };
+                let to = ("Array", "__extreme_on__");
+                return forward_shown(scope, stack, frames, rest, to, proc_class, ids);
+            }
+            let order::Extreme::Found(found) = found else {
                 let name = if most { "__max_slow__" } else { "__min_slow__" };
                 let forwarded = Pending {
                     cache: None,
@@ -23309,6 +23333,8 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
         (Builtin::Symbol, &["<=>"], Native::SymbolCompare),
         (Builtin::Array, &["<=>"], Native::ArrayCompare),
         (Builtin::Array, &["__sort_plain__"], Native::SortPlain),
+        (Builtin::Array, &["__sort_more__"], Native::SortOn),
+        (Builtin::Array, &["__extreme_more__"], Native::ExtremeOn),
         (Builtin::Array, &["min", "__min__"], Native::ArrayMin),
         (Builtin::Array, &["max", "__max__"], Native::ArrayMax),
         (Builtin::Array, &["sum"], Native::ArraySum),

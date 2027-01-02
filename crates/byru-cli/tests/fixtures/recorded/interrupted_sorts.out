@@ -1,0 +1,20 @@
+arrays sort: raised now, elements kept true, sorts again true
+arrays sort!: raised now, elements kept true, sorts again true
+arrays sort_by: raised now, elements kept true, sorts again true
+arrays min: raised now, elements kept true, sorts again true
+arrays minmax: raised now, elements kept true, sorts again true
+symbols sort: raised now, elements kept true, sorts again true
+signal, nothing, sort: right true, size kept true, frozen false
+signal, nothing, sort!: right true, size kept true, frozen false
+signal, push, sort: right true, size kept false, frozen false
+signal, push, sort!: right true, size kept true, frozen false
+signal, clear, sort: right true, size kept false, frozen false
+signal, clear, sort!: right true, size kept true, frozen false
+signal, clear, min: right true, size kept false, frozen false
+signal, freeze, sort: right true, size kept true, frozen true
+signal, freeze, sort!: right FrozenError, size kept true, frozen true
+replaced: asked true, in order true
+signal, main in flock: before the end, in order true, locked 0
+timeout: Timeout::Error: execution expired
+held back: raised after the sort, in order true
+killed: before the end, false

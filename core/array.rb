@@ -812,6 +812,22 @@ class Array
     __extremum__(count, block, 1)
   end
 
+  # Goes on with a `min`, or a `max` when `most`, that the primitive stopped as
+  # it does a sort (`__sort_on__`), from what it left.
+  def __extreme_on__(most, state)
+    until state.__size__ == 1
+      if state.__size__ == 3
+        sorted = state.__aref__(0).__sort__
+        return most ? sorted.__reverse__ : sorted
+      end
+      Thread.__turn__
+      count = state.__size__ == 4 ? state.__aref__(1) : nil
+      state = __extreme_more__(most, state)
+      return __extremum__(count, nil, most ? 1 : -1) if nil.equal?(state)
+    end
+    state.__aref__(0)
+  end
+
   # Without a block the best so far is asked `<=>` the next; with one, the
   # block is given the next and then the best.
   def __extremum__(count, block, want)
@@ -1449,6 +1465,22 @@ class Array
       return plain unless plain.nil?
     end
     __merge_sort__(__copy__, block)
+  end
+
+  # Goes on with a sort the primitive stopped, each time something waited for
+  # the thread: another's turn, or a signal to handle. `state` is the elements
+  # so far, their keys or nil, and the ends of the runs in order. What runs in
+  # between may change the receiver, as in CRuby, which sorts a copy too.
+  def __sort_on__(state)
+    while state.__size__ == 3
+      Thread.__turn__
+      state = __sort_more__(state)
+    end
+    items = state.__aref__(0)
+    return items if state.__size__ == 1
+    # A `<=>` was replaced in between: Ruby asks that one.
+    keys = state.__aref__(1)
+    nil.equal?(keys) ? __merge_sort__(items, nil) : __merge_keyed__(keys, items)
   end
 
   def sort!(&block)
