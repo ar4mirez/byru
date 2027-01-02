@@ -31,11 +31,11 @@ use crate::method::{Definition, Native, StrCall};
 use crate::strings;
 use crate::value::{SymbolId, Value};
 
-/// The number of the first method sealed here of each class, after the ones
-/// `hash.rs` seals of it.
+/// The number of the first method sealed here of each class, after the
+/// operators and the ones `hash.rs` seals of it.
 const FIRST_OF_INTEGER: usize = super::hash::EQL_GUARD + 1;
 const FIRST_OF_STRING: usize = super::hash::FREEZE_GUARD + 1;
-const FIRST_OF_ARRAY: usize = super::hash::STORE_GUARD + 1;
+const FIRST_OF_ARRAY: usize = super::CASE_GUARD + 1;
 
 /// The methods the bodies in `core/string.rb` call that nothing else has
 /// sealed, numbered from there in this order.

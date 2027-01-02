@@ -2101,6 +2101,39 @@ impl<'h> HandleScope<'h> {
         self.root(value)
     }
 
+    /// Allocate a classless object of `len` slots holding those of `from` at
+    /// `range` and then `nil`, rooted in this scope: storage that outgrew its
+    /// room, or a copy of it, in one copy of the values. `from` must be
+    /// reachable from a root, as it must be to be held across any allocation.
+    ///
+    /// # Panics
+    ///
+    /// If `from` holds bytes, or `range` is past its slots or longer than
+    /// `len`.
+    pub(crate) fn alloc_slots_from(
+        &mut self,
+        from: Value,
+        range: std::ops::Range<usize>,
+        len: u32,
+    ) -> Handle<'h> {
+        let held = &self.slice_of(from).expect("an object of slots")[range];
+        let (held, count) = (held.as_ptr(), held.len());
+        assert!(count <= len as usize, "more values than slots");
+        let (object, _) = self.heap.allocate_header(None, Payload::Slots, len);
+        // SAFETY: `from` is still live, being reachable from a root, and the
+        // collector moves nothing, so its slots are where they were; the
+        // object is another, which nothing else can reach yet, and has `len`
+        // slots, at least `count`.
+        unsafe {
+            let slots = object.slots();
+            ptr::copy_nonoverlapping(held, slots, count);
+            for index in count..len as usize {
+                ptr::write(slots.add(index), Value::NIL);
+            }
+        }
+        self.root(Value::heap(object.0.cast()))
+    }
+
     /// An object of class `class` whose first slot is a fresh classless
     /// object of `len` slots holding `values` and then `nil`, and whose other
     /// slots hold `rest`, rooted in this scope: an `Array` and its storage,
@@ -4403,6 +4436,38 @@ mod tests {
         scope.mark_keywords(handle);
         assert!(scope.is_keywords_of(object));
         assert!(!scope.is_keywords_of(Value::fixnum(1).unwrap()));
+    }
+
+    /// `alloc_slots_from` copies a range of another object's slots, over the
+    /// collection the allocation may start, and leaves `nil` after them.
+    #[test]
+    fn alloc_slots_from_copies_a_range_and_pads_it() {
+        let mut heap = Heap::new();
+        let mut scope = heap.scope();
+        let held = scope.alloc(None, Payload::Bytes, 3);
+        let values = [
+            Value::TRUE,
+            scope.get(held),
+            Value::fixnum(7).unwrap(),
+            Value::UNDEF,
+        ];
+        let from = scope.alloc_slots(None, &values, 4);
+        let from = scope.get(from);
+        scope.set_gc_stress(true);
+        let padded = scope.alloc_slots_from(from, 1..3, 4);
+        let whole = scope.alloc_slots_from(from, 0..4, 4);
+        let none = scope.alloc_slots_from(from, 4..4, 1);
+        let empty = scope.alloc_slots_from(from, 0..0, 0);
+        scope.set_gc_stress(false);
+        scope.collect();
+        let read = |handle| scope.slice_of(scope.get(handle));
+        assert_eq!(
+            read(padded),
+            Some(&[values[1], values[2], Value::NIL, Value::NIL][..])
+        );
+        assert_eq!(read(whole), Some(&values[..]));
+        assert_eq!(read(none), Some(&[Value::NIL][..]));
+        assert_eq!(read(empty), Some(&[][..]));
     }
 
     /// Two class objects on one set of the remembered class ids are both

@@ -2800,7 +2800,7 @@ fn fiber_native(
                     matches!(scope.fibers().entries[id].state, FiberState::Created)
                 })
             {
-                args.push(hash_of_pairs(scope, &keywords)?);
+                args.push(hash_of_pairs(scope, &keywords));
                 keywords.clear();
             }
             let Some(id) = id else {
@@ -7241,7 +7241,9 @@ fn append_byte_plain(
 fn has_native_light(native: Native, argc: usize) -> bool {
     match native {
         Native::StringAppend(_) | Native::ArrayIndex | Native::ArrayPush => argc == 1,
-        Native::IvarReader(_) | Native::ArraySize | Native::BlockGiven => argc == 0,
+        Native::IvarReader(_) | Native::ArraySize | Native::BlockGiven | Native::PairRow => {
+            argc == 0
+        }
         Native::Math => argc == 2 || argc == 3,
         Native::Reflect(ReflectOp::KindOf) => argc == 2,
         Native::NilP => argc == 0,
@@ -7339,6 +7341,7 @@ fn native_light(
         Native::ArraySize => light_array_size(scope, receiver),
         Native::ArrayPush => light_array_push(scope, receiver, *args.first()?, may_allocate),
         Native::BlockGiven => Some(bool_value(block != Value::NIL)),
+        Native::PairRow => pair_row(scope, block, may_allocate),
         Native::StringAppend(rest) => {
             let &[other] = args else { return None };
             if !is_string(scope, plan.class) {
@@ -8624,7 +8627,7 @@ fn symbol_proc_read(scope: &mut HandleScope<'_>, block: Value) -> Option<SymbolP
 /// they make: `:itself.to_proc.call(k: 1)` is `{k: 1}`.
 fn keywords_as_receiver(scope: &mut HandleScope<'_>, call: &mut Pending) -> Result<(), Error> {
     if call.args.is_empty() && !call.keywords.is_empty() {
-        call.args.push(hash_of_pairs(scope, &call.keywords)?);
+        call.args.push(hash_of_pairs(scope, &call.keywords));
         call.keywords.clear();
     }
     Ok(())
@@ -9714,14 +9717,9 @@ fn expand_splats(
             match owner {
                 None => {}
                 Some(owner) if owner == Builtin::Hash.id() => {
-                    let pairs = ivar_get(scope, arg, symbol("@__pairs__"))?;
-                    let pairs = scope.root(pairs);
-                    let count = array_elements(scope, scope.get(pairs)).map_or(0, |p| p.len());
-                    for at in 0..count {
-                        let pair = array_get(scope, pairs, at);
-                        let parts = array_elements(scope, pair).unwrap_or_default();
-                        let copy = new_array(scope, &parts);
-                        out.push(scope.root(copy));
+                    for (key, value) in hash_pairs(scope, arg).unwrap_or_default() {
+                        let pair = new_array(scope, &[key, value]);
+                        out.push(scope.root(pair));
                     }
                     continue;
                 }
@@ -10619,7 +10617,7 @@ fn bind(
         && !call.keywords.is_empty()
     {
         let rooted: Vec<_> = args.iter().map(|&arg| scope.root(arg)).collect();
-        let hash = hash_of_pairs(scope, &call.keywords)?;
+        let hash = hash_of_pairs(scope, &call.keywords);
         if ruby2_keywords {
             let handle = scope.root(hash);
             scope.mark_keywords(handle);
@@ -10837,35 +10835,14 @@ fn bind_keywords(
     Ok(())
 }
 
-/// A `Hash` holding `pairs`, built the way `Hash.allocate` builds one: the
-/// three ivars `core/hash.rb` reads. The binder cannot send `Hash.[]`, and a
-/// Hash is only these ivars, so it writes them.
-///
-// ponytail: one of the places outside `core/hash.rb` that know the
-// representation, which that file's own note lists. It writes `@__pairs__` alone, which
-// is the truth there: the codes and the index over them (#729) are built
-// from it on first use. Both move behind a primitive if the pairs ever stop
-// being the whole of a Hash.
-fn hash_of_pairs(scope: &mut HandleScope<'_>, pairs: &[(Value, Value)]) -> Result<Value, Error> {
-    let rooted: Vec<_> = pairs
-        .iter()
-        .map(|&(key, value)| (scope.root(key), scope.root(value)))
-        .collect();
-    let class = class_handle(scope, Builtin::Hash);
-    let handle = alloc_hash_object(scope, Some(class));
-    let mut entries = Vec::with_capacity(rooted.len());
-    for &(key, value) in &rooted {
-        let parts = [scope.get(key), scope.get(value)];
-        let entry = new_array(scope, &parts);
-        entries.push(scope.root(entry));
+/// A `Hash` holding `pairs`, whose keys are all different. The binder cannot
+/// send `Hash.[]`.
+fn hash_of_pairs(scope: &mut HandleScope<'_>, pairs: &[(Value, Value)]) -> Value {
+    for &(key, value) in pairs {
+        scope.root(key);
+        scope.root(value);
     }
-    let entries: Vec<Value> = entries.iter().map(|&h| scope.get(h)).collect();
-    let list = new_array(scope, &entries);
-    let object = scope.get(handle);
-    ivar_set(scope, object, symbol("@__pairs__"), list)?;
-    ivar_set(scope, object, symbol("@__default__"), Value::NIL)?;
-    ivar_set(scope, object, symbol("@__default_is_proc__"), Value::FALSE)?;
-    Ok(object)
+    hash::of_pairs(scope, pairs)
 }
 
 /// How a keyword name reads in an `ArgumentError`.
@@ -12116,6 +12093,36 @@ fn proc_body_of(scope: &HandleScope<'_>, value: Value) -> Option<Value> {
     (scope.classes().repr(class) == Some(Builtin::Proc)).then(|| scope.slot_of(value, PROC_BODY))
 }
 
+/// [`Native::PairRow`]'s answer for `block`, `None` when it may not allocate
+/// it.
+#[inline(never)]
+fn pair_row(scope: &mut HandleScope<'_>, block: Value, may_allocate: bool) -> Option<Value> {
+    if block == Value::NIL {
+        return Some(Value::NIL);
+    }
+    if !block_splits(scope, block) {
+        return Some(Value::TRUE);
+    }
+    may_allocate.then(|| new_array(&mut scope.nested(), &[Value::NIL; 2]))
+}
+
+/// Whether `block` takes an Array it is yielded apart into two parameters or
+/// more, or is a core method's that yields what it is given to such a block:
+/// see [`Native::PairRow`].
+fn block_splits(scope: &HandleScope<'_>, mut block: Value) -> bool {
+    while !block.is_immediate()
+        && let Some(body) = proc_body_of(scope, block)
+        && let Some(Definition::Iseq(iseq)) = scope.definitions().get(body)
+        && !scope.slot_of(block, PROC_LAMBDA).is_truthy()
+    {
+        if !iseq.params.passes_on {
+            return iseq.params.required.len() + iseq.params.post.len() > 1;
+        }
+        block = scope.slot_of(block, PROC_BLOCK);
+    }
+    false
+}
+
 fn proc_body(scope: &mut HandleScope<'_>, value: Value) -> Option<Value> {
     if value.is_immediate() {
         return None;
@@ -12927,8 +12934,7 @@ pub fn watch_optimised(scope: &mut HandleScope<'_>) {
     }
     let [eq, neq, case_eq] = ["==", "!=", "==="].map(crate::shared::symbols::intern);
     let (string, array) = (Builtin::String.id(), Builtin::Array.id());
-    let [eql, freeze, default, store] =
-        ["eql?", "freeze", "default", "[]="].map(crate::shared::symbols::intern);
+    let [eql, freeze, default] = ["eql?", "freeze", "default"].map(crate::shared::symbols::intern);
     let [copy, copy_dup, copy_clone] = ["initialize_copy", "initialize_dup", "initialize_clone"]
         .map(crate::shared::symbols::intern);
     let (hash_class, object) = (Builtin::Hash.id(), Builtin::Object.id());
@@ -12945,7 +12951,6 @@ pub fn watch_optimised(scope: &mut HandleScope<'_>) {
         (1, Builtin::Float.id(), hash::EQL_GUARD, eql),
         (STRING_GUARD, string, hash::EQL_GUARD, eql),
         (STRING_GUARD, string, hash::FREEZE_GUARD, freeze),
-        (ARRAY_GUARD, array, hash::STORE_GUARD, store),
         (HASH_GUARD, hash_class, hash::DEFAULT_GUARD, default),
         (HASH_GUARD, hash_class, hash::COPY_GUARD, copy),
         (HASH_GUARD, hash_class, hash::COPY_DUP_GUARD, copy_dup),
@@ -13342,7 +13347,7 @@ fn autoload_pending(
         return Ok(false);
     }
     let key = Value::symbol(name);
-    let has = |scope: &mut HandleScope<'_>, hash: Value| symbol_key_get(scope, hash, key);
+    let has = |scope: &mut HandleScope<'_>, hash: Value| hash::symbol_get(scope, hash, key);
     if has(scope, entries).is_none() {
         return Ok(false);
     }
@@ -13370,14 +13375,14 @@ fn autoloading_by_me(
     let key = Value::symbol(name);
     let me = Value::fixnum(threads::current(scope) as i64).unwrap_or(Value::NIL);
     let loading = ivar_get(scope, module, symbol("@__autoloading__"))?;
-    if !loading.is_nil() && symbol_key_get(scope, loading, key) == Some(me) {
+    if !loading.is_nil() && hash::symbol_get(scope, loading, key) == Some(me) {
         return Ok(true);
     }
     let referred = ivar_get(scope, module, symbol("@__autoload_referred__"))?;
     if referred.is_nil() {
         return Ok(false);
     }
-    let Some(threads) = symbol_key_get(scope, referred, key) else {
+    let Some(threads) = hash::symbol_get(scope, referred, key) else {
         return Ok(false);
     };
     if heap_kind(scope, threads) != Some(HeapKind::Array) {
@@ -13385,30 +13390,6 @@ fn autoloading_by_me(
     }
     let threads = scope.root(threads);
     Ok((0..array_len(scope, threads)).any(|at| array_get(scope, threads, at) == me))
-}
-
-/// The value a Hash keeps under the Symbol `key`, read in place: the
-/// autoload tables are small and keyed by Symbol, so this walks the pairs
-/// without copying them out the way [`hash_pairs`] does.
-#[cold]
-#[inline(never)]
-fn symbol_key_get(scope: &mut HandleScope<'_>, hash: Value, key: Value) -> Option<Value> {
-    let pairs = ivar_get(scope, hash, symbol("@__pairs__")).ok()?;
-    if heap_kind(scope, pairs) != Some(HeapKind::Array) {
-        return None;
-    }
-    let pairs = scope.root(pairs);
-    for index in 0..array_len(scope, pairs) {
-        let pair = array_get(scope, pairs, index);
-        if heap_kind(scope, pair) != Some(HeapKind::Array) {
-            continue;
-        }
-        let pair = scope.root(pair);
-        if array_len(scope, pair) == 2 && array_get(scope, pair, 0) == key {
-            return Some(array_get(scope, pair, 1));
-        }
-    }
-    None
 }
 
 /// Whether an autoload on a module the reference searches comes before the
@@ -13489,7 +13470,7 @@ fn autoloading_elsewhere(
     }
     let key = Value::symbol(name);
     let me = Value::fixnum(threads::current(scope) as i64).unwrap_or(Value::NIL);
-    Ok(symbol_key_get(scope, loading, key).is_some_and(|thread| thread != me))
+    Ok(hash::symbol_get(scope, loading, key).is_some_and(|thread| thread != me))
 }
 
 /// Warn that `owner::name` had a value before the assignment just made.
@@ -13534,7 +13515,7 @@ fn autoloading_here(scope: &mut HandleScope<'_>, owner: ClassId, name: SymbolId)
         if table.is_nil() {
             return None;
         }
-        symbol_key_get(scope, table, key)
+        hash::symbol_get(scope, table, key)
     };
     let held = under("@__autoload_held__") == Some(Value::TRUE);
     let thread = under("@__autoloading__");
@@ -13607,7 +13588,7 @@ fn autoload_definee<'h>(
     let key = Value::symbol(name);
     let entries = ivar_get(scope, module, symbol("@__autoloads__"))?;
     if entries.is_nil()
-        || symbol_key_get(scope, entries, key).is_none()
+        || hash::symbol_get(scope, entries, key).is_none()
         || autoloading_by_me(scope, cbase, name)?
     {
         return Ok(None);
@@ -14819,9 +14800,6 @@ pub(crate) fn symbol(name: &str) -> SymbolId {
 const SLOT_IVARS: usize = 0;
 /// Slots in such an object, before its class's own representation adds any.
 const IVAR_SLOTS: u32 = 1;
-/// Slots in a `Hash`: a second one, which the cell has room for, counts the
-/// iterations under way (`hash.rs`).
-const HASH_SLOTS: u32 = IVAR_SLOTS + 1;
 /// Capacity of the first storage object. Doubling from here, as `Array` does.
 const IVAR_MIN_CAPACITY: u32 = 2;
 
@@ -14834,9 +14812,9 @@ pub(crate) fn alloc_ivar_object<'h>(
     alloc_ivar_slots(scope, class, IVAR_SLOTS)
 }
 
-/// A `Hash` of `class` with no instance variables yet.
+/// An empty `Hash` of `class`, with no instance variables.
 fn alloc_hash_object<'h>(scope: &mut HandleScope<'h>, class: Option<Handle<'h>>) -> Handle<'h> {
-    alloc_ivar_slots(scope, class, HASH_SLOTS)
+    alloc_ivar_slots(scope, class, hash::HASH_SLOTS)
 }
 
 /// An object of `slots` slots, all nil, the first of them for instance
@@ -15586,15 +15564,15 @@ fn string_slice<'h>(
 fn dup_value(scope: &mut HandleScope<'_>, value: Value) -> Result<Value, Error> {
     let copy = dup_cell(scope, value)?;
     if !value.is_immediate()
-        && scope.slice_of(value).map(<[Value]>::len) == Some(HASH_SLOTS as usize)
+        && scope.slice_of(value).map(<[Value]>::len) == Some(hash::HASH_SLOTS as usize)
         && is_builtin(scope, value, Builtin::Hash)
     {
-        hash::empty(scope, copy)?;
+        hash::without_default(scope, copy)?;
     }
     Ok(copy)
 }
 
-/// [`dup_value`], but for a Hash, whose copy still has the original's pairs.
+/// [`dup_value`], but for a Hash, whose copy still has the original's default.
 fn dup_cell(scope: &mut HandleScope<'_>, value: Value) -> Result<Value, Error> {
     // An immediate has no cell to copy, and Ruby answers with itself.
     if value.is_immediate() {
@@ -15632,9 +15610,9 @@ fn dup_cell(scope: &mut HandleScope<'_>, value: Value) -> Result<Value, Error> {
                 scope.set_slot(copy, ARRAY_STORAGE, Value::NIL);
                 array_set_window(scope, copy, 0, 0);
             }
-            // A copy of a Hash made while it is iterated is not iterated.
-            if len == HASH_SLOTS && is_builtin(scope, value, Builtin::Hash) {
-                hash::not_iterated(scope, copy);
+            // So would a Hash's its pairs.
+            if len == hash::HASH_SLOTS && is_builtin(scope, value, Builtin::Hash) {
+                hash::blank(scope, copy);
             }
         }
     }
@@ -16173,22 +16151,10 @@ fn allocate_instance(scope: &mut HandleScope<'_>, id: ClassId) -> Result<Value, 
         // answers; `initialize` sets contents and encoding from there (#19).
         Some(Builtin::String) => Ok(string_bytes_in(scope, id, b"", crate::strings::BINARY)),
         Some(Builtin::Hash) => {
-            // Three ordinary instance variables: the association list, the
-            // default, and whether that default is a block. They were three
-            // fixed slots with three `Getter`/`Setter` pairs in front of them
-            // until shapes landed; `core/hash.rb` now reads `@__pairs__` like any
-            // other Ruby class.
             let class = scope.class_object(id);
             let class = scope.root(class);
             let handle = alloc_hash_object(scope, Some(class));
-            let object = scope.get(handle);
-            let pairs = new_array(scope, &[]);
-            let [named_pairs, _, _, _, default, default_is_proc] =
-                *crate::shared::symbols::hash_ivars();
-            ivar_set(scope, object, named_pairs, pairs)?;
-            ivar_set(scope, object, default, Value::NIL)?;
-            ivar_set(scope, object, default_is_proc, Value::FALSE)?;
-            Ok(object)
+            Ok(scope.get(handle))
         }
         // CRuby undefines `Proc`'s allocator: a `Proc` is only ever a block,
         // which `Proc.new` copies into a subclass with `__proc_with_class__`.
@@ -16237,29 +16203,18 @@ fn allocate_instance(scope: &mut HandleScope<'_>, id: ClassId) -> Result<Value, 
     }
 }
 
-/// The elements of an `Array`, or `None` if the value is not one.
-/// A `Hash`'s pairs, for a `**` argument (#193).
-///
-/// Reads `@__pairs__` — the association list `core/hash.rb` keeps — rather than
-/// sending `each_pair`, because this runs from inside argument assembly and
+/// A `Hash`'s pairs, for a `**` argument (#193): read rather than asked for
+/// with `each_pair`, because this runs from inside argument assembly, and
 /// re-entering the interpreter there is what `expand_splats` already refuses to
-/// do. An ivar read is a shape lookup, not a call.
-///
-// ponytail: one of the places outside `core/hash.rb` that know the
-// representation, which that file's own note lists. The open-addressed index
-// (#729) left `@__pairs__` the ordered truth, so reading it here is still
-// whole; give `Hash` a primitive that hands out its pairs if that changes.
+/// do.
 fn hash_pairs(scope: &mut HandleScope<'_>, value: Value) -> Option<Vec<(Value, Value)>> {
-    let pairs = ivar_get(scope, value, symbol("@__pairs__")).ok()?;
-    let mut out = Vec::new();
-    for pair in array_elements(scope, pairs)? {
-        let entry = array_elements(scope, pair)?;
-        let [key, value] = entry[..] else { return None };
-        out.push((key, value));
+    if !is_builtin(scope, value, Builtin::Hash) {
+        return None;
     }
-    Some(out)
+    hash::pairs(scope, value)
 }
 
+/// The elements of an `Array`, or `None` if the value is not one.
 fn array_elements(scope: &mut HandleScope<'_>, value: Value) -> Option<Vec<Value>> {
     if heap_kind(scope, value) != Some(HeapKind::Array) {
         return None;
@@ -16667,6 +16622,12 @@ fn native_call<'h>(
             // one still on top: a primitive does not push a frame.
             let block = frames.last().map_or(Value::NIL, |f| f.block);
             stack.push(bool_value(block != Value::NIL));
+            Ok(None)
+        }
+        Native::PairRow => {
+            let block = frames.last().map_or(Value::NIL, |f| f.block);
+            let row = pair_row(scope, block, true).unwrap_or(Value::NIL);
+            stack.push(row);
             Ok(None)
         }
         Native::New => {
@@ -18275,7 +18236,7 @@ fn native_call<'h>(
         Native::ArraySum => {
             let mut call = call;
             if !call.keywords.is_empty() {
-                call.args.push(hash_of_pairs(scope, &call.keywords)?);
+                call.args.push(hash_of_pairs(scope, &call.keywords));
                 call.keywords.clear();
             }
             if call.args.len() > 1 {
@@ -19771,8 +19732,17 @@ fn native_call<'h>(
             operands: "a call that did not come from one",
         }),
         Native::Hash(op) => {
-            let answer = hash::call(scope, op, call.receiver, &call.args)?;
-            stack.push(answer);
+            let answer = hash::call(scope, op, call.receiver, &call.args);
+            if let (Err(_), Some(asking)) = (&answer, hash::asking(op)) {
+                // CRuby has no frame for a literal.
+                let depth = frames.len();
+                let unwind = forward_to_ruby(scope, stack, frames, call, asking, proc_class, ids)?;
+                if let Some(frame) = frames.get_mut(depth) {
+                    frame.set_shown(Shown::Hidden);
+                }
+                return Ok(unwind);
+            }
+            stack.push(answer?);
             Ok(None)
         }
 
@@ -20633,7 +20603,7 @@ fn native_call<'h>(
             let value = match op {
                 IvarOp::Names => {
                     // `@__name__` is the core library's own state — a class's
-                    // table id, a Hash's pairs — which CRuby keeps where Ruby
+                    // table id, a Hash's default — which CRuby keeps where Ruby
                     // cannot see it. `{}.instance_variables` is `[]` there, so
                     // it is here: the spelling is the marker.
                     let names: Vec<Value> = ivar_names(scope, call.receiver)
@@ -21414,6 +21384,27 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
             Native::MakeProc { lambda: true },
         ),
         (Builtin::Kernel, &["block_given?"], Native::BlockGiven),
+        (Builtin::Kernel, &["__pair_row__"], Native::PairRow),
+        (
+            Builtin::Class,
+            &["__new_hash__"],
+            Native::Hash(HashOp::Literal),
+        ),
+        (
+            Builtin::Class,
+            &["__hash_of_rest__"],
+            Native::Hash(HashOp::Rest),
+        ),
+        (
+            Builtin::Hash,
+            &["__add_pairs__"],
+            Native::Hash(HashOp::AddPairs),
+        ),
+        (
+            Builtin::Hash,
+            &["__set_default__"],
+            Native::Hash(HashOp::SetDefault),
+        ),
         (Builtin::Kernel, &["class"], Native::ClassOf),
         (Builtin::Class, &["new"], Native::New),
         (Builtin::Array, &["+"], Native::ArrayPlus),
@@ -21641,12 +21632,25 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
         ),
         (Builtin::Kernel, &["hash"], Native::HashValue),
         (Builtin::Kernel, &["__any_hash__"], Native::KeyHash),
-        (Builtin::Hash, &["__seek__"], Native::Hash(HashOp::Seek)),
-        (Builtin::Hash, &["__walk__"], Native::Hash(HashOp::Walk)),
+        (Builtin::Hash, &["__count__"], Native::Hash(HashOp::Count)),
+        (Builtin::Hash, &["__empty__?"], Native::Hash(HashOp::EmptyP)),
         (
             Builtin::Hash,
-            &["__index_codes__"],
-            Native::Hash(HashOp::Table),
+            &["__identity__"],
+            Native::Hash(HashOp::Identity),
+        ),
+        (Builtin::Hash, &["__code__"], Native::Hash(HashOp::Code)),
+        (Builtin::Hash, &["__seek__"], Native::Hash(HashOp::Seek)),
+        (Builtin::Hash, &["__next__"], Native::Hash(HashOp::Next)),
+        (
+            Builtin::Hash,
+            &["__uncoded__"],
+            Native::Hash(HashOp::Uncoded),
+        ),
+        (
+            Builtin::Hash,
+            &["__file_code__"],
+            Native::Hash(HashOp::FileCode),
         ),
         (Builtin::Hash, &["__append__"], Native::Hash(HashOp::Append)),
         (
@@ -21664,14 +21668,19 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
             &["__iterating__?"],
             Native::Hash(HashOp::Iterating),
         ),
+        (Builtin::Hash, &["__live__"], Native::Hash(HashOp::Live)),
         (Builtin::Hash, &["__pair__"], Native::Hash(HashOp::Pair)),
+        (Builtin::Hash, &["__key_at__"], Native::Hash(HashOp::KeyAt)),
+        (
+            Builtin::Hash,
+            &["__value_at__"],
+            Native::Hash(HashOp::ValueAt),
+        ),
+        (Builtin::Hash, &["__put__"], Native::Hash(HashOp::Put)),
         (Builtin::Hash, &["__cut__"], Native::Hash(HashOp::Cut)),
         (Builtin::Hash, &["__column__"], Native::Hash(HashOp::Column)),
-        (Builtin::Hash, &["__filed__"], Native::Hash(HashOp::Filed)),
-        (Builtin::Hash, &["__turn__"], Native::Hash(HashOp::Turn)),
         (Builtin::Hash, &["__copied__"], Native::Hash(HashOp::Copied)),
-        (Builtin::Hash, &["__laid__"], Native::Hash(HashOp::Laid)),
-        (Builtin::Hash, &["__gather__"], Native::Hash(HashOp::Gather)),
+        (Builtin::Hash, &["__bare__"], Native::Hash(HashOp::Bare)),
         (Builtin::Hash, &["__fill__"], Native::Hash(HashOp::Fill)),
         (
             Builtin::Hash,
@@ -21679,8 +21688,17 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
             Native::Hash(HashOp::TakeIn),
         ),
         (Builtin::Hash, &["__same__"], Native::Hash(HashOp::Same)),
-        (Builtin::Hash, &["__drop__"], Native::Hash(HashOp::Drop)),
-        (Builtin::Hash, &["__put__"], Native::Hash(HashOp::Put)),
+        (
+            Builtin::Hash,
+            &["__compact__"],
+            Native::Hash(HashOp::Compact),
+        ),
+        (Builtin::Hash, &["__clear__"], Native::Hash(HashOp::Clear)),
+        (
+            Builtin::Hash,
+            &["__by_identity__"],
+            Native::Hash(HashOp::ByIdentity),
+        ),
         (
             Builtin::Module,
             &["__include__"],
@@ -25186,9 +25204,9 @@ fn run_calls(
 
 /// The call [`calls_loop`] has just declined, when it is a `yield` to a
 /// symbol's `Proc` whose call [`yield_symbol`] makes, or to a block with a splat
-/// or of a splat (both [`yield_collecting`]), or a `Proc#call` ([`call_proc`]):
-/// the loop then goes on after it, or in the frame it pushed. Answers whether
-/// the loop does.
+/// or of a splat (both [`yield_collecting`]), a `Proc#call` ([`call_proc`]), or
+/// a Hash's method that allocates: the loop then goes on after it, or in the
+/// frame it pushed. Answers whether the loop does.
 ///
 /// Here rather than in the loop, whose code every `map { |x| x.succ }` runs and
 /// an arm for it would change: a few instructions at each yield (#131).
@@ -25244,6 +25262,28 @@ fn calls_declined(
         {
             root_fresh(scope, stack);
             call_proc(scope, stack, frames, index, ids)
+        }
+        // A Hash's, with leave to allocate, and the method itself when it
+        // declines: a store makes room, a pair is an Array.
+        Insn::Send(index)
+            if roots
+                && matches!(
+                    scope.call_caches().plan(slot(index)),
+                    Plan::Native(NativePlan {
+                        native: Native::Hash(_) | Native::PairRow,
+                        ..
+                    })
+                ) =>
+        {
+            root_fresh(scope, stack);
+            if light_send_here(scope, stack, frames, index) {
+                state.at += 1;
+                state.ran += 1;
+                state.declined = false;
+                state.stretch_first = true;
+                return !scope.has_pending_finalizers();
+            }
+            send_declined(scope, stack, frames, index, ids).map(|()| frames[top + 1].receiver)
         }
         _ => None,
     };
@@ -32127,18 +32167,11 @@ impl crate::json::Sink for JsonSink<'_, '_> {
             return self.keep(value);
         }
         let pairs: Vec<(Value, Value)> = pairs.chunks(2).map(|kv| (kv[0], kv[1])).collect();
-        match hash_of_pairs(self.scope, &pairs) {
-            Ok(value) => {
-                if self.freeze {
-                    return self.frozen(value);
-                }
-                self.keep(value)
-            }
-            Err(error) => {
-                self.error.get_or_insert(error);
-                Value::NIL
-            }
+        let value = hash_of_pairs(self.scope, &pairs);
+        if self.freeze {
+            return self.frozen(value);
         }
+        self.keep(value)
     }
 }
 
@@ -32423,7 +32456,6 @@ fn json_generate(scope: &mut HandleScope<'_>, call: &Pending) -> Result<Value, E
     };
     let mut layout = |at: usize| string_bytes(scope, config[at]).filter(|s| !s.is_empty());
     let generator = JsonGenerator {
-        pairs: symbol("@__pairs__"),
         script_safe: config[0].as_fixnum().is_some_and(|f| f & 1 != 0),
         ascii_only: config[0].as_fixnum().is_some_and(|f| f & 2 != 0),
         tag_safe: config[0].as_fixnum().is_some_and(|f| f & 4 != 0),
@@ -32452,8 +32484,6 @@ fn json_generate(scope: &mut HandleScope<'_>, call: &Pending) -> Result<Value, E
 
 /// The configuration `json_generate` walks with.
 struct JsonGenerator {
-    /// `@__pairs__`, the ivar a Hash keeps its pairs in.
-    pairs: SymbolId,
     script_safe: bool,
     ascii_only: bool,
     /// json 3's `script_safe`.
@@ -32619,29 +32649,15 @@ impl JsonGenerator {
         out: &mut Vec<u8>,
     ) -> Option<()> {
         let depth = self.increase(depth, recursion)?;
-        // `hash_pairs`'s reading of the representation, without its copies.
-        let pairs = ivar_get(scope, hash, self.pairs).ok()?;
-        let (pairs, head, length) = Self::elements(scope, pairs)?;
-        if length == 0 {
+        let mut next = hash::next_pair(scope, hash, 0);
+        let Some((_, first, _)) = next else {
             out.extend_from_slice(b"{}");
             return Some(());
-        }
+        };
         out.push(b'{');
-        let mut symbols = false;
-        for index in 0..length {
-            let pair = scope.slot(pairs, head + index);
-            let (pair, pair_head, pair_length) = Self::elements(scope, pair)?;
-            if pair_length != 2 {
-                return None;
-            }
-            let key = scope.slot(pair, pair_head);
-            let value = scope.slot(pair, pair_head + 1);
-            if index == 0 {
-                symbols = key.as_symbol().is_some();
-            }
-            if index > 0 {
-                out.push(b',');
-            }
+        let symbols = first.as_symbol().is_some();
+        while let Some((at, key, value)) = next {
+            next = hash::next_pair(scope, hash, at + 1);
             if let Some(nl) = &self.object_nl {
                 out.extend_from_slice(nl);
             }
@@ -32665,6 +32681,9 @@ impl JsonGenerator {
                 out.extend_from_slice(space);
             }
             self.value(scope, value, depth, recursion + 1, out)?;
+            if next.is_some() {
+                out.push(b',');
+            }
         }
         if let Some(nl) = &self.object_nl {
             out.extend_from_slice(nl);

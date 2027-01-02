@@ -1,70 +1,57 @@
 # Hash.
 #
-# `Class#allocate` gives a Hash three instance variables: `@__pairs__`, an
-# association list of `[key, value]` Arrays in insertion order, plus the
-# default and whether it is a block. Three more arrive on use: `@__hashes__`,
-# each key's code as it was when stored (#22) — its hash code, or its
-# `__object_id__` under `@__identity__` — and `@__table__`, an open-addressed index
-# from code to position in `@__pairs__` (#729).
+# The pairs are kept by `hash.rs` in `byru-vm` (#131), in one list in insertion
+# order: each key's code as it was when stored (#22), the key and the value,
+# and past sixteen pairs an index from code to pair (#729). No instance
+# variable holds any of it. What is one is the default and whether it is a
+# block, and a Hash that was given no default has neither.
 #
-# `@__pairs__` is the truth and the other two are derived from it: anything
-# that rebuilds the pairs drops what it cannot keep (nil), and `__hashes__`
-# and `__build_table__` recompute on demand. A table only exists past
-# sixteen pairs; a smaller hash is scanned, which is cheaper than probing at
-# that size.
+# The methods here name a pair by its position in that list, which a delete
+# leaves as it was for every other: `__live__(at)` is the first pair from a
+# position on, `__key_at__` and `__value_at__` what is there, `__put__` and
+# `__cut__` change it. Positions are given out anew only while the Hash is not
+# being iterated. So a method that calls the program between two pairs either
+# counts as an iteration, as below, or asks again where its pair is.
 #
-# The walk over the three, and storing a pair, are `hash.rs` in `byru-vm`
-# (#131), which also answers a call of `[]`, `[]=`, `key?`, `fetch`,
-# `__index__`, `keys`, `values`, `to_a`, `merge`, `dup` or `clone` where it
-# stands, without running the method here, when the whole answer is in the VM:
-# a key it hashes itself or whose `hash` is `Kernel`'s, no block, no `default`
-# of the program's, no frozen Hash to store in. It calls no Ruby. A key with a
-# `hash` of its own is this file's: that is taken here, and `__find__` asks a
-# key's `eql?` about each pair the walk stops at. The two have to agree, so what
-# changes in one of those methods changes there too.
+# `hash.rs` also answers a call of `[]`, `[]=`, `key?`, `fetch`, `delete`,
+# `shift`, `__index__`, `keys`, `values`, `to_a`, `merge`, `size`, `empty?`,
+# `compare_by_identity?`, `dup` or `clone` where it stands, without running the
+# method here, when the whole answer is in the VM: a key it hashes itself or
+# whose `hash` is `Kernel`'s, no block, no `default` of the program's, no frozen
+# Hash to change. It calls no Ruby. A key
+# with a `hash` of its own is this file's: that is taken here, and `__find__`
+# asks a key's `eql?` about each pair the walk stops at. The two have to agree,
+# so what changes in one of those methods changes there too.
 #
-# So are the passes over all the pairs: a copy (`__fill__`, `__copied__`), the
-# keys, the values or the pairs (`__column__`), both lists to filter and the
-# Hash made of what is left (`__laid__`, `__gather__`), the pairs of another
-# Hash taken in (`__take_in__`) or compared (`__same__`), and some of them left
-# out (`__drop__`). A copy keeps the codes and the table, as CRuby's does, so a
-# key's `hash` is not asked again and one that changed since it was stored is
-# not found in the copy either. Each but `__drop__`, which makes no pair and
-# asks no key, goes over some thousands of pairs at most, and the loops here go
-# on from there, so that other threads run meanwhile.
+# So are the passes over all the pairs: a copy (`__fill__`, `__copied__`,
+# `__bare__`), the keys, the values or the pairs (`__column__`), and the pairs
+# of another Hash taken in (`__take_in__`) or compared (`__same__`). A copy
+# keeps the codes, as CRuby's does, so a key's `hash` is not asked again and one
+# that changed since it was stored is not found in the copy either. A copy is
+# made whole; the others go over some thousands of pairs at most, and the loops
+# here go on from there.
 # `__take_in__` and `__same__` stop at a pair whose key or value has a method of
 # its own to ask, which is asked here, and go on after it.
 #
-# Besides that file, only `hash_pairs`, `hash_of_pairs`, `expand_splats` and
-# `symbol_key_get` in `interp.rs` know the representation, and each says so:
-# they read or build `@__pairs__` alone, which a missing `@__hashes__` and
-# `@__table__` make whole again.
-#
-# ponytail: `delete` (and so `shift`) rebuilds the pair list and drops the
-# table, O(n) a call, as before #729: positions shift, and deleting in place
-# would change what an `each` already under way sees. The upgrade is pairs
-# with holes left by a delete and compacted on growth, as CRuby's `st_table`
-# does, which every iterating method here would have to skip.
-#
-# A Hash that is being iterated takes no new key, as in CRuby: the pairs grow
-# in place, and an `each` would go on into the ones its block adds. Its cell
-# counts the iterations under way, where no program can see them. `__iterate__`
-# adds one and says whether it did, which it does not for a frozen Hash, and
-# `__iterated__` takes that one back, in an `ensure`. So what leaves the block
-# leaves the count as it was, and an iteration that is never finished, by an
-# Enumerator's `next`, keeps it. `__append__` refuses the key, and it is the
-# only way to store one. Every method here that calls the program between two
-# pairs walks them with `__each_pair__`, which counts, or, where CRuby walks a
-# copy it made first, makes that copy.
+# A Hash that is being iterated takes no new key, as in CRuby: an `each` would
+# go on into the ones its block adds. Its cell counts the iterations under way,
+# where no program can see them. `__iterate__` adds one and says whether it did,
+# which it does not for a frozen Hash, and `__iterated__` takes that one back,
+# in an `ensure`. So what leaves the block leaves the count as it was, and an
+# iteration that is never finished, by an Enumerator's `next`, keeps it.
+# `__append__` refuses the key, and it is the only way to store one. Every
+# method here that calls the program between two pairs walks them with
+# `__each_pair__`, which counts, or, where CRuby walks a copy it made first,
+# makes that copy.
 #
 # A subclass may override any public method, and CRuby's C calls almost none
 # of them from another: `merge` does not call `to_a`, `[]=` or `dup`. So a
-# method here reaches the receiver, and a Hash it is given, through
-# `@__pairs__`, `__pairs__` and the private names at the end of this file, and
-# asks a class with `===`. What CRuby does call is written as the plain send it
-# is: `default` on a miss, `inspect` in a FrozenError, a key's `hash` and
-# `eql?`; a value's `==` is asked with `__equal__`. The calls CRuby 4.0.9
-# makes are in `crates/byru-vm/tests/overrides.txt`.
+# method here reaches the receiver, and a Hash it is given, through the private
+# names, `hash.rs`'s and those at the end of this file, and asks a class with
+# `===`. What CRuby does call is written as the plain send it is: `default` on a
+# miss, `inspect` in a FrozenError, a key's `hash` and `eql?`; a value's `==` is
+# asked with `__equal__`. The calls CRuby 4.0.9 makes are in
+# `crates/byru-vm/tests/overrides.txt`.
 class Hash
   include Enumerable
 
@@ -74,21 +61,19 @@ class Hash
     # A block *and* a positional default is an error even when that default is
     # `nil`: `Hash.new(nil) { 0 }` raises. So this counts arguments given rather
     # than testing one for nil.
-    if !blk.nil? && default.size > 0
-      raise ArgumentError, "wrong number of arguments (given " + default.size.to_s + ", expected 0)"
+    given = default.__size__
+    if given > 0 && (given > 1 || blk)
+      raise ArgumentError, "wrong number of arguments (given #{given}, expected #{blk ? "0" : "0..1"})"
     end
-    if default.size > 1
-      raise ArgumentError, "wrong number of arguments (given " + default.size.to_s + ", expected 0..1)"
+    __check_frozen__ if __frozen__
+    if blk
+      __set_default__(blk, true)
+    else
+      __set_default__(default.__aref__(0), false)
     end
-    @__default__ = blk.nil? ? default[0] : blk
-    @__default_is_proc__ = !blk.nil?
     self
   end
 
-  # What a hash literal is built from (#157). `allocate` rather than `new`: the
-  # literal has no arguments to check, and `Class#allocate` is already what
-  # gives a Hash its empty `@__pairs__`. `@__default__` and `@__default_is_proc__` are unset
-  # and so read as nil, which is the same answer `Hash.new` would have left.
   # `Hash[...]` takes one Array of pairs, one Hash, or an even-length flat
   # argument list. An odd flat list is an ArgumentError, not a dropped value.
   def self.[](*given)
@@ -134,24 +119,37 @@ class Hash
     out
   end
 
-  def self.__literal__
-    allocate
+  # A hash literal is `Hash.__new_hash__(key, value, ...)` (#157), and the pairs
+  # it has after a `**` are `__add_pairs__`'s. A `**kw` parameter is
+  # `Hash.__hash_of_rest__(pairs)` (#193): the binder is Rust and cannot send, so
+  # it leaves the keywords no named parameter claimed as an `Array` of
+  # `[key, value]` pairs, and the method's prologue makes the Hash of them, in
+  # the call's source order.
+  #
+  # `hash.rs` does all three, and hands them to these when a key has a `hash` or
+  # an `eql?` of its own.
+  def self.__new_hash_asking__(*pairs)
+    __new_hash__.__add_pairs_asking__(*pairs)
   end
 
-  # What a `**kw` parameter is handed (#193).
-  #
-  # The binder is Rust and cannot send, so it leaves the keywords no named
-  # parameter claimed as an `Array` of `[key, value]` pairs; the method's
-  # prologue calls this. In pair order, which is the call's source order.
-  def self.__from_pairs__(pairs)
-    out = allocate
+  def self.__hash_of_rest_asking__(pairs)
+    out = __new_hash__
     i = 0
-    while i < pairs.size
-      pair = pairs[i]
-      out[pair[0]] = pair[1]
+    while i < pairs.__size__
+      pair = pairs.__aref__(i)
+      out.__store__(pair.__aref__(0), pair.__aref__(1))
       i = i + 1
     end
     out
+  end
+
+  def __add_pairs_asking__(*pairs)
+    i = 0
+    while i < pairs.__size__
+      __store__(pairs.__aref__(i), pairs.__aref__(i + 1))
+      i = i + 2
+    end
+    self
   end
 
   # `{ **other }`. Ruby converts with `to_hash`, so a Hash is used as it is and
@@ -166,10 +164,7 @@ class Hash
     __merge_one__(Hash.__to_hash__(other))
   end
 
-  # `default` and `default(key)` are the same method: with a key it runs the
-  # default block, without one it answers nil where a block is what was set.
-  # Measured — `Hash.new { |h, k| k }.default` is nil and `.default(:k)` is `:k`.
-  # A copy has to get its own `@__pairs__`, and its own pair arrays inside it.
+  # A copy has to get its own pairs.
   #
   # `__dup__` leaves the copy empty, without a default, as CRuby's allocator
   # does, and this fills it. A class whose own `initialize_copy` does not call
@@ -189,41 +184,17 @@ class Hash
   end
   alias __copy_table__ initialize_copy
 
-  # The pairs of `other`, each in an Array of its own, with their codes, the
-  # table and `compare_by_identity`, and its default when `default` says so. The
-  # Hash has its own until they are all made.
+  # The pairs of `other`, with their codes and `compare_by_identity`, for this
+  # Hash's own, and its default when `default` says so.
   def __fill_from__(other, default)
-    return self if __fill__(other, default)
-    filed = other.__filed__(true)
-    pairs = __turned__(filed[0], 2)
-    @__pairs__ = pairs
-    @__hashes__ = filed[1]
-    @__table__ = filed[2]
-    @__identity__ = other.__identity__
-    __copy_default_from__(other) if default
-    self
-  end
-
-  # `pairs`, an Array no one else has, with what `which` says in place of each:
-  # its key for 0, its value for 1, and a copy of it for 2.
-  def __turned__(pairs, which)
-    at = 0
-    while at
-      at = __turn__(pairs, which, at)
-    end
-    pairs
+    __check_frozen__ if __frozen__
+    __fill__(other, default)
   end
 
   # CRuby's `rb_hash_dup`, which `merge`, `compact` and `ruby2_keywords_hash`
   # copy with: the class, the instance variables, the default and
   # `compare_by_identity`, without a subclass's own `dup` or `initialize_copy`.
-  def __copy__
-    copy = __copied__
-    return copy if copy
-    copy = __dup__
-    copy.__send__(:__copy_table__, self)
-    copy
-  end
+  alias __copy__ __copied__
 
   # `ruby2_keywords` (#200). The flag is a header bit that only the binder and
   # `ruby2_keywords_hash` set, so every other copy — `dup`, `merge` — is
@@ -248,6 +219,9 @@ class Hash
     raise TypeError, "wrong argument type #{__shown_class__(hash)} (expected Hash)"
   end
 
+  # `default` and `default(key)` are the same method: with a key it runs the
+  # default block, without one it answers nil where a block is what was set.
+  # Measured — `Hash.new { |h, k| k }.default` is nil and `.default(:k)` is `:k`.
   def default(*key)
     return @__default__ unless @__default_is_proc__
     key.empty? ? nil : @__default__.__call__(self, key[0])
@@ -294,33 +268,13 @@ class Hash
     made
   end
 
-  # Which of the two a hash carries, copied whole. `compact` and `replace` keep
-  # the default; `Hash[]`, `except` and `slice` deliberately do not — measured,
-  # and the reason those three build a fresh hash rather than `dup` one.
-  def __copy_default_from__(other)
-    @__default__ = other.__raw_default__
-    @__default_is_proc__ = other.__default_is_proc__
-    self
-  end
-
-  def __raw_default__
-    @__default__
-  end
-
-  def __default_is_proc__
-    @__default_is_proc__
-  end
-
   def size
-    @__pairs__.size
+    __count__
   end
   alias length size
 
-  # For another Hash's methods to read without a send a subclass can answer.
-  attr_reader :__pairs__
-
   def empty?
-    @__pairs__.empty?
+    __empty__?
   end
 
   # Key identity is `hash` then `eql?`, not `==`, which is CRuby's (#22): a
@@ -331,91 +285,54 @@ class Hash
   # the same walk, `__seek__` and then `__find__`, so `[]`, `[]=`, `key?`,
   # `fetch` and `delete` all agree by construction.
   #
-  # A key's code is taken when it is stored, in `@__hashes__` beside
-  # `@__pairs__`, so a key mutated afterwards is not found until `rehash` — which
-  # is Ruby's behaviour and what `rehash_spec.rb` checks.
+  # A key's code is taken when it is stored, and kept with the pair, so a key
+  # mutated afterwards is not found until `rehash` — which is Ruby's behaviour
+  # and what `rehash_spec.rb` checks.
   #
   # Under `compare_by_identity` the only question is identity, and neither
-  # `hash` nor `equal?` is called: measured. The code there is the key's
-  # `__object_id__`, so codes that match are the same object.
+  # `hash` nor `equal?` is called: measured. `__code__` answers a code of the
+  # object itself there.
   #
-  # Through `@__table__` when there is one, probing linearly from the slot
-  # the code picks; a scan of the codes when the hash is small. The arrays
-  # are read once, so a key's `eql?` that rebuilds this hash leaves the walk
-  # on the arrays it started with, which are never shortened in place.
-  #
-  # `__seek__` is that walk, in the VM, and answers unless a stored key with
-  # the same code has to be asked about with `eql?`: `__find__` is then the
-  # rest. The code is taken here rather than sent to `__code__`: every look-up
-  # pays for each send on this path. `[]`, `fetch`, `key?` and `[]=` write
-  # these lines out themselves for the same reason.
+  # `__seek__` is the walk, in the VM, and answers unless a stored key with the
+  # same code has to be asked about with `eql?`: `__find__` is then the rest.
+  # `[]`, `fetch`, `key?` and `[]=` write these lines out themselves, since
+  # every look-up pays for each send on this path.
   def __index__(key)
-    code = @__identity__ ? key.__object_id__ : (__any_hash__(key) || __element_hash__(key))
+    code = __code__(key) || __element_hash__(key)
     at = __seek__(key, code)
     at && at < 0 ? __find__(key, code, at) : at
   end
 
   # The rest of a look-up `__seek__` could not finish, `at` being its answer:
-  # -1 when it did not begin, for want of the codes or the table, and -2 - i
-  # when only `key.eql?` can tell whether the pair at `i` is the one. The
-  # arrays are read before the first `eql?`, which may change this very hash.
+  # -1 when it did not begin, for want of the codes, and less when only
+  # `key.eql?` can tell whether the pair there is the one. That may change this
+  # very Hash, and when the pairs have other positions after it the look-up
+  # begins again, as CRuby's does after a rebuild. In a small Hash it ends where
+  # the pairs ended when it began. A pair that `eql?` deletes and calls equal is
+  # found all the same, and what is stored in it is lost. Measured.
   def __find__(key, code, at)
-    pairs = @__pairs__
-    hashes = @__hashes__ || __hashes__
-    # At sixteen pairs or fewer there is no table: a scan of a few codes costs
-    # less than building and probing one, and most hashes — keyword arguments,
-    # small literals, `Array#sample`'s swaps — never grow past it. Measured:
-    # at twelve pairs a table was a fifth slower.
-    #
-    # A frozen hash cannot keep a table it builds, so one frozen without
-    # `freeze` building it first — by the VM, not the method — is scanned.
-    index = @__table__ || ((count = pairs.__size__) <= 16 || __frozen__ ? count : __build_table__)
-    if at < -1
-      pair = pairs[-2 - at]
-      return -2 - at if pair && key.eql?(pair[0])
+    while at && at < 0
+      if at == -1
+        __take_codes__
+        at = __seek__(key, code)
+      else
+        at = __next__(key, code, at, key.eql?(__key_at__(at)))
+      end
     end
-    while true
-      at = __walk__(pairs, hashes, index, key, code, at)
-      return at if at.nil? || at >= 0
-      from = -1 - at
-      at = Integer === index ? from : index[from]
-      return at if key.eql?(pairs[at][0])
-      at = from + 1
+    at
+  end
+
+  # The codes of pairs the VM filed without asking: those of a `**` argument.
+  def __take_codes__
+    at = nil
+    while at = __uncoded__(at)
+      __file_code__(at, __element_hash__(__key_at__(at)))
     end
   end
 
-  # What a key is filed under: its hash code, or under `compare_by_identity`
-  # its `__object_id__`, so that `hash` is never called there.
-  def __code__(key)
-    @__identity__ ? key.__object_id__ : __key_hash__(key)
-  end
-
-  # Kept when they can be: a frozen hash's codes are taken afresh each time,
-  # which `freeze` makes rare by taking them first.
-  def __hashes__
-    hashes = @__hashes__
-    return hashes unless hashes.nil?
-    hashes = @__pairs__.map { |pair| __code__(pair[0]) }
-    __frozen__ ? hashes : (@__hashes__ = hashes)
-  end
-
-  # The codes and the table are built before the hash is frozen, since a
-  # frozen one cannot store them, and its lookups would otherwise go back to
-  # a scan.
+  # CRuby's Hash has one of its own, which `instance_methods(false)` shows.
   def freeze
-    unless __frozen__
-      __hashes__
-      __build_table__ if @__table__.nil? && @__pairs__.size > 16
-    end
     super
-  end
-
-  # A table at most half full, so a probe ends soon at an empty slot; its
-  # size is a power of two, so the slot is a mask of the code. The code is
-  # folded with itself shifted first: an `__id__` steps by a power of two,
-  # and its low bits alone would fill one slot in four.
-  def __build_table__
-    @__table__ = __index_codes__(__hashes__)
   end
 
   # A key's hash code. CRuby's `any_hash` hashes nil, true, false, an Integer,
@@ -429,19 +346,15 @@ class Hash
 
   def compare_by_identity
     # Once it does, asking again changes nothing, frozen or not. Measured.
-    return self if @__identity__
+    return self if __identity__
     __check_frozen__
     raise RuntimeError, "compare_by_identity during iteration" if __iterating__?
-    @__identity__ = true
-    @__hashes__ = nil
-    @__table__ = nil
-    self
+    __by_identity__
   end
 
   def compare_by_identity?
-    @__identity__ == true
+    __identity__
   end
-  alias __identity__ compare_by_identity?
 
   # Every key's hash code taken afresh. Two keys that have become `eql?` since
   # they were stored collapse into the first one's position, keeping the later
@@ -451,21 +364,18 @@ class Hash
     raise RuntimeError, "rehash during iteration" if __iterating__?
     __check_frozen__
     fresh = __like_self__
-    __each_pair__ { |pair| fresh.__store__(pair[0], pair[1]) }
-    @__pairs__ = fresh.__pairs__
-    @__hashes__ = fresh.__hashes__
-    @__table__ = nil
-    self
+    __each_pair__ { |key, value| fresh.__store__(key, value) }
+    __fill__(fresh, false)
   end
 
   # A miss goes through `default`, which is a method rather than the ivar: a
   # `Hash` subclass overriding `default(key)` is how ruby/spec's `DefaultHash`
   # answers 100 for every key, and reading `@__default__` here would never see it.
   def [](key)
-    code = @__identity__ ? key.__object_id__ : (__any_hash__(key) || __element_hash__(key))
+    code = __code__(key) || __element_hash__(key)
     at = __seek__(key, code)
     at = __find__(key, code, at) if at && at < 0
-    return @__pairs__[at][1] unless at.nil?
+    return __value_at__(at) unless at.nil?
     default(key)
   end
 
@@ -478,10 +388,10 @@ class Hash
     end
     __warning__("block supersedes default value argument") if fallback.size > 1 && block_given?
     key = fallback[0]
-    code = @__identity__ ? key.__object_id__ : (__any_hash__(key) || __element_hash__(key))
+    code = __code__(key) || __element_hash__(key)
     at = __seek__(key, code)
     at = __find__(key, code, at) if at && at < 0
-    return @__pairs__[at][1] unless at.nil?
+    return __value_at__(at) unless at.nil?
     return yield(key) if block_given?
     return fallback[1] if fallback.size > 1
     raise KeyError, "key not found: " + key.inspect
@@ -494,32 +404,42 @@ class Hash
   # `String === key`, not `key.is_a?`: a key may be a `BasicObject`.
   #
   # The key's code is taken once and filed with it, so a key's `hash` runs
-  # once per store, as CRuby's does. A new key goes into the table in place
-  # while the table stays half empty, and past that the table is dropped and
-  # built twice the size by the next lookup, which keeps a store amortised
-  # O(1) (#729).
+  # once per store, as CRuby's does.
   def []=(key, value)
     __check_frozen__
-    code = @__identity__ ? key.__object_id__ : (__any_hash__(key) || __element_hash__(key))
+    code = __code__(key) || __element_hash__(key)
     at = __seek__(key, code)
     at = __find__(key, code, at) if at && at < 0
     if at.nil?
-      # The class is asked through its singleton only when it has one.
-      if !@__identity__ && String === key &&
-         (String.equal?(__reflect_class_of__(key)) || String.equal?(Kernel.__class_of__(key))) && !key.__frozen__
-        key = key.__dup__.freeze
-      end
-      __append__(key, value, code)
+      __add__(key, value, code)
     else
-      @__pairs__[at].__aset__(1, value)
+      __set_value__(at, value)
     end
     value
   end
 
   alias store []=
 
+  # Another value for the pair at `at`. What the program did meanwhile may have
+  # frozen this, and then the very value it has is still no error. Measured.
+  def __set_value__(at, value)
+    __check_frozen__ if __frozen__ && !value.__identical__(__value_at__(at))
+    __put__(at, value)
+  end
+
+  # A pair whose key the Hash does not have, `code` being the key's.
+  def __add__(key, value, code)
+    __check_frozen__ if __frozen__
+    # The class is asked through its singleton only when it has one.
+    if !__identity__ && String === key &&
+       (String.equal?(__reflect_class_of__(key)) || String.equal?(Kernel.__class_of__(key))) && !key.__frozen__
+      key = key.__dup__.freeze
+    end
+    __append__(key, value, code)
+  end
+
   def key?(key)
-    code = @__identity__ ? key.__object_id__ : (__any_hash__(key) || __element_hash__(key))
+    code = __code__(key) || __element_hash__(key)
     at = __seek__(key, code)
     at = __find__(key, code, at) if at && at < 0
     !at.nil?
@@ -530,7 +450,7 @@ class Hash
   alias member? key?
 
   def value?(value)
-    __each_pair__ { |pair| return true if pair[1].__equal__(value) }
+    __each_pair__ { |_, held| return true if held.__equal__(value) }
     false
   end
 
@@ -555,24 +475,18 @@ class Hash
     # `__each_pair__`, written out, as `each_pair` has it.
     counted = __iterate__
     begin
-      pairs = @__pairs__
       i = 0
-      while true
-        while pair = __pair__(pairs, @__pairs__, i)
-          key, value = pair
-          made = yield(key, value)
-          row = Array === made ? made : Array.__check_array__(made)
-          if row.nil?
-            raise TypeError, "wrong element type #{Kernel.__class_of__(made)} (expected array)"
-          end
-          unless row.__size__ == 2
-            raise ArgumentError, "element has wrong array length (expected 2, was #{row.__size__})"
-          end
-          out.__store__(row.__aref__(0), row.__aref__(1))
-          i = i + 1
+      while i = __live__(i)
+        made = yield(__key_at__(i), __value_at__(i))
+        row = Array === made ? made : Array.__check_array__(made)
+        if row.nil?
+          raise TypeError, "wrong element type #{Kernel.__class_of__(made)} (expected array)"
         end
-        break if pair.nil?
-        i = __resume__(pairs, i, pairs = @__pairs__)
+        unless row.__size__ == 2
+          raise ArgumentError, "element has wrong array length (expected 2, was #{row.__size__})"
+        end
+        out.__store__(row.__aref__(0), row.__aref__(1))
+        i = i + 1
       end
     ensure
       __iterated__ if counted
@@ -584,67 +498,56 @@ class Hash
   # Enumerable would build. Hash overrides exactly these three — `find_all`,
   # `filter_map`, `map` and `partition` all still answer Arrays. Measured.
   # CRuby makes a copy and takes pairs out of it: the block may add keys, which
-  # are not reached, and sees no change to this Hash in what it is handed. So
-  # the keys and the values are laid out first, and the pairs made at the end,
-  # of what is kept. The loop is written out in each, since a block of its own
-  # would be a second call for every pair.
+  # are not reached, and sees no change to this Hash in what it is handed. The
+  # copy has no holes, so its positions are 0 up, and counts as iterated to
+  # keep them. The loop is written out in each, since a block of its own would
+  # be a second call for every pair.
   def select
     return __sized_enum__(:filter.equal?(__callee__) ? :filter : :select) unless block_given?
-    laid = __laid__ || __laid_out__
-    keys, values = laid
-    count = keys.__size__
-    doomed = nil
+    out = __bare__
+    out.__iterate__
+    count = out.__count__
     i = 0
     while i < count
-      (doomed ||= []).push(i) unless yield(keys.__aref__(i), values.__aref__(i))
+      out.__cut__(i) unless yield(out.__key_at__(i), out.__value_at__(i))
       i = i + 1
     end
-    return __gathered__(laid, doomed, count) if count > 10_000
-    __gather__(laid, doomed, nil, 0)
+    out.__iterated__
+    out
   end
   alias filter select
 
   def reject
     return __sized_enum__(:reject) unless block_given?
-    laid = __laid__ || __laid_out__
-    keys, values = laid
-    count = keys.__size__
-    doomed = nil
+    out = __bare__
+    out.__iterate__
+    count = out.__count__
     i = 0
     while i < count
-      (doomed ||= []).push(i) if yield(keys.__aref__(i), values.__aref__(i))
+      out.__cut__(i) if yield(out.__key_at__(i), out.__value_at__(i))
       i = i + 1
     end
-    return __gathered__(laid, doomed, count) if count > 10_000
-    __gather__(laid, doomed, nil, 0)
-  end
-
-  # `__laid__` of a Hash too large for one pass. The pairs and the codes are of
-  # one moment, where other threads may change this Hash between the passes.
-  def __laid_out__
-    pairs, codes = __filed__(true)
-    identity = @__identity__ ? true : false
-    [__turned__([*pairs], 0), __turned__(pairs, 1), codes, identity]
-  end
-
-  # A Hash of what was laid out, without the positions in `doomed`, by as many
-  # passes as it takes: each is of `hash.rs`'s `PASS`.
-  def __gathered__(laid, doomed, count)
-    out = __gather__(laid, doomed, nil, 0)
-    at = 10_000
-    while at < count
-      __gather__(laid, doomed, out, at)
-      at = at + 10_000
-    end
+    out.__iterated__
     out
   end
 
   def keys
-    __column__(0) || __turned__(__filed__(false)[0], 0)
+    __column__(0) || __columns__(0)
   end
 
   def values
-    __column__(1) || __turned__(__filed__(false)[0], 1)
+    __column__(1) || __columns__(1)
+  end
+
+  # An Array of what `__column__` says of every pair, where they are too many
+  # for it to answer at once: by as many passes as it takes.
+  def __columns__(which)
+    out = []
+    at = 0
+    while at
+      at = __column__(which, out, at)
+    end
+    out
   end
 
   # Yields one value, the `[key, value]` pair — not two. Measured: a
@@ -657,21 +560,22 @@ class Hash
   # enumerator, and one of `filter!` a `select!`. Exact once a method keeps the
   # name it was aliased from.
   def each_pair
-    return __sized_enum__(:each_pair.equal?(__callee__) ? :each_pair : :each) unless block_given?
+    # Each pair is a new Array, as CRuby's is, but one serves for all when the
+    # block takes it apart. Nil when there is no block.
+    row = __pair_row__
+    return __sized_enum__(:each_pair.equal?(__callee__) ? :each_pair : :each) unless row
     # `__each_pair__`, written out: a block of its own would be a second call
     # for every pair.
     counted = __iterate__
     begin
-      pairs = @__pairs__
       i = 0
-      while true
-        while pair = __pair__(pairs, @__pairs__, i)
+      begin
+        while pair = __pair__(i, row)
           yield pair
           i = i + 1
         end
-        break if pair.nil?
-        i = __resume__(pairs, i, pairs = @__pairs__)
-      end
+        # The end, or a hole.
+      end while i = __live__(i)
     ensure
       __iterated__ if counted
     end
@@ -679,49 +583,49 @@ class Hash
   end
   alias each each_pair
 
-  # CRuby's `rb_hash_foreach`: each pair, while the Hash takes no new key.
+  # CRuby's `rb_hash_foreach`: each key and value, while the Hash takes no new
+  # key. A pair deleted before it is reached is not reached.
   def __each_pair__
     counted = __iterate__
     begin
-      pairs = @__pairs__
       i = 0
-      while true
-        while pair = __pair__(pairs, @__pairs__, i)
-          yield pair
-          i = i + 1
-        end
-        break if pair.nil?
-        i = __resume__(pairs, i, pairs = @__pairs__)
+      while i = __live__(i)
+        yield __key_at__(i), __value_at__(i)
+        i = i + 1
       end
     ensure
       __iterated__ if counted
     end
   end
 
-  # `__pair__` answered false: where to go on after the first `count` of the
-  # pairs `walked`, now that the block has deleted some and they are `left`:
-  # past the ones of them that are still there. A pair deleted before it is
-  # reached is not reached, and as an iterated Hash takes no new key, what is
-  # left is in the order it was.
-  def __resume__(walked, count, left)
-    at = 0
-    i = 0
-    while i < count
-      at = at + 1 if walked.__aref__(i).__identical__(left.__aref__(at))
-      i = i + 1
-    end
-    at
-  end
-
   def each_key
     return __sized_enum__(:each_key) unless block_given?
-    __each_pair__ { |pair| yield pair[0] }
+    # `__each_pair__`, written out.
+    counted = __iterate__
+    begin
+      i = 0
+      while i = __live__(i)
+        yield __key_at__(i)
+        i = i + 1
+      end
+    ensure
+      __iterated__ if counted
+    end
     self
   end
 
   def each_value
     return __sized_enum__(:each_value) unless block_given?
-    __each_pair__ { |pair| yield pair[1] }
+    counted = __iterate__
+    begin
+      i = 0
+      while i = __live__(i)
+        yield __value_at__(i)
+        i = i + 1
+      end
+    ensure
+      __iterated__ if counted
+    end
     self
   end
 
@@ -734,8 +638,6 @@ class Hash
       return yield(key) if block_given?
       return nil
     end
-    # The codes the remaining keys were stored under stay with them: a key
-    # mutated since it was stored stays where it was until `rehash`.
     __cut__(at)
   end
 
@@ -747,7 +649,7 @@ class Hash
   end
 
   def to_a
-    __column__(2) || __turned__(__filed__(false)[0], 2)
+    __column__(2) || __columns__(2)
   end
 
   # Every mutation checks first, the way `core/regexp.rb` and `core/range.rb`
@@ -786,20 +688,14 @@ class Hash
   # either Hash. A Hash merged into itself has every key already, so it gains
   # none.
   def __merge_one__(other)
-    pairs = other.__pairs__
-    i = __take_in__(other, pairs, 0)
-    return self if i == pairs.__size__
+    i = __take_in__(other, 0)
+    return self unless other.__live__(i)
     # `__each_pair__`, written out.
     counted = other.__iterate__
     begin
-      while true
-        while pair = __pair__(pairs, other.__pairs__, i)
-          key, value = pair
-          __store__(key, value)
-          i = __take_in__(other, pairs, i + 1)
-        end
-        break if pair.nil?
-        i = __resume__(pairs, i, pairs = other.__pairs__)
+      while i = other.__live__(i)
+        __store__(other.__key_at__(i), other.__value_at__(i))
+        i = __take_in__(other, i + 1)
       end
     ensure
       other.__iterated__ if counted
@@ -811,42 +707,27 @@ class Hash
   def __merge_asking__(other)
     counted = other.__iterate__
     begin
-      pairs = other.__pairs__
       i = 0
-      while true
-        while pair = __pair__(pairs, other.__pairs__, i)
-          key, value = pair
-          code = @__identity__ ? key.__object_id__ : (__any_hash__(key) || __element_hash__(key))
-          at = __seek__(key, code)
-          at = __find__(key, code, at) if at && at < 0
-          if at.nil?
-            # `[]=` for a new key, with the code in hand.
-            __check_frozen__
-            if !@__identity__ && String === key &&
-               (String.equal?(__reflect_class_of__(key)) || String.equal?(Kernel.__class_of__(key))) && !key.__frozen__
-              key = key.__dup__.freeze
-            end
-            __append__(key, value, code)
-          else
-            # The block is called with the entry in hand, and may add no other.
-            # One it deletes stays deleted. Measured.
-            mine = @__pairs__
-            entry = mine.__aref__(at)
-            entered = __iterate__
-            begin
-              value = yield(key, entry.__aref__(1), value)
-            ensure
-              __iterated__ if entered
-            end
-            unless __put__(mine, at, value)
-              __check_frozen__ if __frozen__
-              entry.__aset__(1, value)
-            end
+      while i = other.__live__(i)
+        key = other.__key_at__(i)
+        value = other.__value_at__(i)
+        code = __code__(key) || __element_hash__(key)
+        at = __seek__(key, code)
+        at = __find__(key, code, at) if at && at < 0
+        if at.nil?
+          __add__(key, value, code)
+        else
+          # The block is called with the entry in hand, and may add no other.
+          # One it deletes stays deleted. Measured.
+          entered = __iterate__
+          begin
+            value = yield(key, __value_at__(at), value)
+            __set_value__(at, value)
+          ensure
+            __iterated__ if entered
           end
-          i = i + 1
         end
-        break if pair.nil?
-        i = __resume__(pairs, i, pairs = other.__pairs__)
+        i = i + 1
       end
     ensure
       other.__iterated__ if counted
@@ -867,10 +748,7 @@ class Hash
 
   def clear
     __check_frozen__
-    @__pairs__ = []
-    @__hashes__ = []
-    @__table__ = nil
-    self
+    __clear__
   end
 
   # --- lookup ----------------------------------------------------------------
@@ -879,12 +757,12 @@ class Hash
   # `key?(1)` would not, because `1.0.eql?(1)` is false while `1.0 == 1` is
   # true. So this scans rather than indexes.
   def assoc(key)
-    __each_pair__ { |pair| return [pair[0], pair[1]] if key.__equal__(pair[0]) }
+    __each_pair__ { |held, value| return [held, value] if key.__equal__(held) }
     nil
   end
 
   def rassoc(value)
-    __each_pair__ { |pair| return [pair[0], pair[1]] if value.__equal__(pair[1]) }
+    __each_pair__ { |key, held| return [key, held] if value.__equal__(held) }
     nil
   end
 
@@ -920,18 +798,15 @@ class Hash
   # subclass that overrides `[]`, which `slice_spec.rb` pins.
   def slice(*wanted)
     out = __like_self__
-    # The pair's value, read straight from the table: `__index__` is where the
-    # pair is, and a subclass's own `[]` is not consulted — measured, and
-    # `slice_spec.rb` pins it.
     wanted.each do |key|
       at = __index__(key)
-      out[key] = @__pairs__[at][1] unless at.nil?
+      out[key] = __value_at__(at) unless at.nil?
     end
     out
   end
 
   def except(*unwanted)
-    out = {}.__fill_from__(self, false)
+    out = __bare__
     unwanted.each { |key| out.__delete__(key) }
     out
   end
@@ -969,56 +844,45 @@ class Hash
     self
   end
 
-  # Whether any pair is gone, one the block deleted itself included. They all
-  # go at the end, and however the block leaves: no key is asked its `hash`.
-  #
-  # ponytail: CRuby deletes each as it is found, so its block sees the Hash
-  # shrink. Here that would rebuild the pairs for each; the upgrade is the one
-  # `delete` waits for.
+  # Whether any pair is gone, one the block deleted itself included. Each goes
+  # as it is found, so the block sees the Hash shrink, and a Hash it has frozen
+  # keeps the rest. Measured.
   def __remove_where__(when_true)
-    size = @__pairs__.__size__
-    doomed = nil
+    size = __count__
     # `__each_pair__`, written out, as `each_pair` has it.
     counted = __iterate__
     begin
-      pairs = @__pairs__
       i = 0
-      while true
-        while pair = __pair__(pairs, @__pairs__, i)
-          key, value = pair
-          if yield(key, value) ? when_true : !when_true
-            __check_frozen__ if __frozen__
-            (doomed ||= []).push(pair)
-          end
-          i = i + 1
+      while i = __live__(i)
+        if yield(__key_at__(i), __value_at__(i)) ? when_true : !when_true
+          __check_frozen__ if __frozen__
+          __cut__(i)
         end
-        break if pair.nil?
-        i = __resume__(pairs, i, pairs = @__pairs__)
+        i = i + 1
       end
     ensure
-      __drop__(doomed) if doomed && !__frozen__
       __iterated__ if counted
     end
-    size != @__pairs__.__size__
+    size != __count__
   end
 
   # A copy as `merge` makes one, a subclass's own class included. Measured.
   def compact
     copy = __copy__
-    copy.__drop__(nil)
+    copy.__compact__
     copy
   end
 
   def compact!
     __check_frozen__
-    __drop__(nil) == 0 ? nil : self
+    __compact__ == 0 ? nil : self
   end
 
   # --- shaping ---------------------------------------------------------------
 
   def invert
     out = {}
-    __each_pair__ { |pair| out[pair[1]] = pair[0] }
+    __each_pair__ { |key, value| out[value] = key }
     out
   end
 
@@ -1029,31 +893,38 @@ class Hash
   def flatten(*depth)
     level = depth.empty? ? 1 : __to_int__(depth[0])
     return __to_a__ if level == 0
-    out = []
-    @__pairs__.each { |pair| out.push(pair[0], pair[1]) }
+    out = __column__(3) || __columns__(3)
     level == 1 ? out : out.flatten(level < 0 ? level : level - 1)
   end
 
   def transform_values
     return __sized_enum__(:transform_values) unless block_given?
     # As `select` has it.
-    keys, values, codes, identity = __laid__ || __laid_out__
-    count = keys.__size__
-    made = []
+    out = __bare__
+    count = out.__count__
     i = 0
     while i < count
-      made.push(yield(values.__aref__(i)))
+      out.__put__(i, yield(out.__value_at__(i)))
       i = i + 1
     end
-    laid = [keys, made, codes, identity]
-    return __gathered__(laid, nil, count) if count > 10_000
-    __gather__(laid, nil, nil, 0)
+    out
   end
 
   def transform_values!(&block)
     return __sized_enum__(:transform_values!) if block.nil?
     __check_frozen__
-    __each_pair__ { |pair| pair.__aset__(1, block.__call__(pair[1])) }
+    counted = __iterate__
+    begin
+      i = 0
+      while i = __live__(i)
+        value = block.__call__(__value_at__(i))
+        __check_frozen__ if __frozen__
+        __put__(i, value)
+        i = i + 1
+      end
+    ensure
+      __iterated__ if counted
+    end
     self
   end
 
@@ -1066,17 +937,13 @@ class Hash
     # `__each_pair__`, written out, as `each_pair` has it.
     counted = __iterate__
     begin
-      pairs = @__pairs__
       i = 0
-      while true
-        while pair = __pair__(pairs, @__pairs__, i)
-          key, value = pair
-          key = table.nil? ? yield(key) : Hash.__mapped__(key, table, block)
-          out.__store__(key, value)
-          i = i + 1
-        end
-        break if pair.nil?
-        i = __resume__(pairs, i, pairs = @__pairs__)
+      while i = __live__(i)
+        key = __key_at__(i)
+        value = __value_at__(i)
+        key = table.nil? ? yield(key) : Hash.__mapped__(key, table, block)
+        out.__store__(key, value)
+        i = i + 1
       end
     ensure
       __iterated__ if counted
@@ -1095,7 +962,7 @@ class Hash
   # of it; else the key.
   def self.__mapped__(key, table, block)
     at = table.nil? ? nil : table.__index__(key)
-    return table.__pairs__[at][1] unless at.nil?
+    return table.__value_at__(at) unless at.nil?
     block.nil? ? key : block.__call__(key)
   end
 
@@ -1114,22 +981,18 @@ class Hash
     if pattern.size == 1
       __warning__("given block not used") if block_given?
       wanted = pattern[0]
-      __each_pair__ { |pair| return true if wanted === [pair[0], pair[1]] }
+      __each_pair__ { |key, value| return true if wanted === [key, value] }
       return false
     end
-    return !@__pairs__.empty? unless block_given?
+    row = __pair_row__
+    return __count__ > 0 unless row
     # `__each_pair__`, written out, as `each_pair` has it.
     counted = __iterate__
     begin
-      pairs = @__pairs__
       i = 0
-      while true
-        while pair = __pair__(pairs, @__pairs__, i)
-          return true if yield pair
-          i = i + 1
-        end
-        break if pair.nil?
-        i = __resume__(pairs, i, pairs = @__pairs__)
+      while i = __live__(i)
+        return true if yield __pair__(i, row)
+        i = i + 1
       end
     ensure
       __iterated__ if counted
@@ -1189,21 +1052,14 @@ class Hash
     comparing.push(self, other)
     counted = __iterate__
     begin
-      pairs = @__pairs__
-      while true
-        while pair = __pair__(pairs, @__pairs__, i)
-          at = other.__index__(pair[0])
-          return false if at.nil?
-          mine = pair[1]
-          value = other.__pairs__[at][1]
-          return false unless strict ? mine.__identical__(value) || mine.eql?(value) : mine.__equal__(value)
-          i = i + 1
-          break unless pairs.__identical__(@__pairs__)
-          i = __same__(other, strict, i)
-          return i unless Integer === i
-        end
-        break if pair.nil?
-        i = __resume__(pairs, i, pairs = @__pairs__)
+      while i = __live__(i)
+        at = other.__index__(__key_at__(i))
+        return false if at.nil?
+        mine = __value_at__(i)
+        value = other.__value_at__(at)
+        return false unless strict ? mine.__identical__(value) || mine.eql?(value) : mine.__equal__(value)
+        i = __same__(other, strict, i + 1)
+        return i unless Integer === i
       end
     ensure
       __iterated__ if counted
@@ -1213,7 +1069,7 @@ class Hash
   end
 
   def inspect
-    return "{}".b.__force_encoding__(2) if @__pairs__.empty?
+    return "{}".b.__force_encoding__(2) if __count__ == 0
     Kernel.__inspect_guard__(self, "{...}") do
       out = "{".b.__force_encoding__(2)
       # `rb_inspect`'s `rb_obj_as_string`: a key's or value's `inspect` that
@@ -1221,9 +1077,8 @@ class Hash
       # neither the default encoding nor ASCII (`String.__inspect_target__`),
       # tested inline so the common one pays for no send.
       target = String.__inspect_target__
-      __each_pair__ do |pair|
+      __each_pair__ do |key, value|
         out << ", " unless out.__bytesize__ == 1
-        key = pair[0]
         if Symbol === key
           out << Hash.__symbol_key__(key) << " "
         else
@@ -1236,7 +1091,7 @@ class Hash
           end
           out << part << " => "
         end
-        part = pair[1].inspect
+        part = value.inspect
         if String === part
           part = String.__escape__(part) if part.__encoding_index__ != target && !part.ascii_only?
         else
@@ -1269,7 +1124,7 @@ class Hash
   # on ruby 4.0.7, one method at a time.
   def __like_self__
     out = {}
-    out.compare_by_identity if @__identity__
+    out.__by_identity__ if __identity__
     out
   end
 
@@ -1279,13 +1134,13 @@ class Hash
   # and a value's are both taken as a key's is: a String subclass's own `hash`
   # is not called. Measured.
   def hash
-    __recursive_hash__(__hash_combine__(:__byru_recursive_hash__, @__pairs__.size)) do
+    __recursive_hash__(__hash_combine__(:__byru_recursive_hash__, __count__)) do
       sum = 0
-      __each_pair__ do |pair|
-        digest = __hash_combine__(__key_hash__(pair[0]), __key_hash__(pair[1]))
+      __each_pair__ do |key, value|
+        digest = __hash_combine__(__key_hash__(key), __key_hash__(value))
         sum = (sum + digest) & 0x3fffffffffffffff
       end
-      __hash_combine__(:__byru_hash__, @__pairs__.size, sum)
+      __hash_combine__(:__byru_hash__, __count__, sum)
     end
   end
 
@@ -1294,10 +1149,11 @@ class Hash
   # `Hash.new(5).shift` is nil.
   def shift
     __check_frozen__
-    return nil if @__pairs__.empty?
-    pair = @__pairs__[0]
-    __cut__(0)
-    [pair[0], pair[1]]
+    at = __live__(0)
+    return nil if at.nil?
+    pair = __pair__(at, true)
+    __cut__(at)
+    pair
   end
 
   # The subset order: `a <= b` when every pair of `a` is in `b`, by the same
@@ -1308,7 +1164,7 @@ class Hash
 
   def <(other)
     other = Hash.__to_hash__(other)
-    @__pairs__.size < other.__pairs__.size && __within__(other)
+    __count__ < other.__count__ && __within__(other)
   end
 
   def >=(other)
@@ -1317,21 +1173,21 @@ class Hash
 
   def >(other)
     other = Hash.__to_hash__(other)
-    other.__pairs__.size < @__pairs__.size && other.__within__(self)
+    other.__count__ < __count__ && other.__within__(self)
   end
 
   def __within__(other)
-    return false if @__pairs__.size > other.__pairs__.size
-    __each_pair__ do |pair|
-      at = other.__index__(pair[0])
-      return false unless !at.nil? && pair[1].__equal__(other.__pairs__[at][1])
+    return false if __count__ > other.__count__
+    __each_pair__ do |key, value|
+      at = other.__index__(key)
+      return false unless !at.nil? && value.__equal__(other.__value_at__(at))
     end
     true
   end
 
   # The first key whose value is `==` to `value`; never the default.
   def key(value)
-    __each_pair__ { |pair| return pair[0] if pair[1].__equal__(value) }
+    __each_pair__ { |key, held| return key if held.__equal__(value) }
     nil
   end
 
@@ -1399,7 +1255,7 @@ class Hash
   # `to_enum` with the size, for the methods here that take a block and were
   # given none. CRuby's `RETURN_SIZED_ENUMERATOR` calls neither.
   def __sized_enum__(method)
-    Enumerator.allocate.__init_for__(self, method, [], -> { @__pairs__.size })
+    Enumerator.allocate.__init_for__(self, method, [], -> { __count__ })
   end
 
   # The public methods the ones above call on a Hash, under names a subclass

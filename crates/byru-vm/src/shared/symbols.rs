@@ -154,7 +154,7 @@ pub fn math_float() -> &'static [SymbolId; MATH_FLOAT.len()] {
 }
 
 /// The ids of [`HASH_IVARS`], memoised as [`class_id_ivar`] is: a `Hash`'s
-/// look-up reads its parts by them at every call (#131).
+/// look-up that finds no key reads its default by them (#131).
 #[must_use]
 pub fn hash_ivars() -> &'static [SymbolId; HASH_IVARS.len()] {
     static IDS: OnceLock<[SymbolId; HASH_IVARS.len()]> = OnceLock::new();
@@ -216,16 +216,9 @@ pub fn array_calls() -> &'static [SymbolId; 3] {
     IDS.get_or_init(|| ["$,", "to_ary", "hash"].map(intern))
 }
 
-/// The instance variables `core/hash.rb` keeps a Hash in, in the order
-/// `hash.rs` reads them.
-pub const HASH_IVARS: [&str; 6] = [
-    "@__pairs__",
-    "@__hashes__",
-    "@__table__",
-    "@__identity__",
-    "@__default__",
-    "@__default_is_proc__",
-];
+/// The instance variables `core/hash.rb` keeps a Hash's default in, in the
+/// order `hash.rs` reads them.
+pub const HASH_IVARS: [&str; 2] = ["@__default__", "@__default_is_proc__"];
 
 /// The ids of `eql?` and `==`, memoised as [`class_id_ivar`] is: a `Hash`
 /// asks whether a String subclass has its own (#131).

@@ -82,6 +82,10 @@ type Emit = Result<(), Unsupported>;
 /// it (#38). `Binding#implicit_parameters` is what reads it, by this name.
 pub(crate) const IT: &str = "%it";
 
+/// The most pairs of a Hash literal evaluated before they are stored, which is
+/// CRuby's number.
+const LITERAL_PAIRS: u16 = 128;
+
 /// The slot a `for` body's block is handed each element in.
 ///
 /// Spelled the way the multiple-assignment temporaries are, with a leading `%`,
@@ -988,6 +992,7 @@ impl Compiler {
                 _ => {}
             }
         }
+        self.params.passes_on = self.passes_on();
         // Last, over the instructions as they will run, sites and all.
         crate::bytecode::fuse(&mut self.insns);
         Iseq {
@@ -1025,6 +1030,22 @@ impl Compiler {
             symbol_encoding,
             linked: crate::shared::symbols::Linked::default(),
         }
+    }
+
+    /// [`ParamSpec::passes_on`]: each read of the packed value is one that
+    /// [`Self::pass_packed`] makes for a `yield`.
+    fn passes_on(&self) -> bool {
+        let Some(packed) = self.params.rest.filter(|_| self.params.packs) else {
+            return false;
+        };
+        self.children.is_empty()
+            && self.insns.windows(2).all(|pair| match pair[0] {
+                Insn::GetLocal(slot, 0) if slot == packed => {
+                    matches!(pair[1], Insn::Yield(_) | Insn::JumpIf(_))
+                }
+                Insn::SetLocal(slot, 0) => slot != packed,
+                _ => true,
+            })
     }
 
     /// Make `offset` the source position of what is emitted next.
@@ -2096,32 +2117,31 @@ impl Compiler {
 
     /// `{ k => v, sym: v, **other }`.
     ///
-    /// An empty `Hash` is built by `Hash.__literal__` and then filled by `[]=`,
-    /// one send per pair, so insertion order and last-key-wins are whatever
-    /// `core/hash.rb` says they are and this lowering knows nothing about the
-    /// representation.
-    ///
-    /// ponytail: a send per pair, and a program that redefines `Hash#[]=`
-    /// changes what a literal means — CRuby's literal calls neither. The upgrade
-    /// is one `NewHash(n)` opcode building the object in Rust, and it is worth
-    /// writing when `Hash` stops being an association list (#22).
-    fn hash_literal(&mut self, hash: &byru_ast::HashLit, _span: Span) -> Emit {
+    /// The keys and values are pushed first, and one send makes the Hash of
+    /// them: CRuby too has evaluated them all when it takes the first key's
+    /// `hash`, up to [`LITERAL_PAIRS`] at a time. A program's own `Hash#[]=` is
+    /// not asked. Measured.
+    fn hash_literal(&mut self, hash: &byru_ast::HashLit, span: Span) -> Emit {
         self.push_const_name("Hash");
-        self.emit_send("__literal__", 0);
+        // The pairs pushed and not yet stored, and whether there is a Hash to
+        // store them in.
+        let (mut pushed, mut made) = (0, false);
         for entry in &hash.entries {
             match &entry.kind {
                 byru_ast::HashEntryKind::Pair { key, value } => {
-                    self.emit(Insn::Dup);
+                    if pushed == LITERAL_PAIRS {
+                        self.at(span.start);
+                        self.literal_pairs(&mut pushed, &mut made);
+                    }
                     self.expr(key)?;
                     self.expr(value)?;
-                    self.emit_send("[]=", 2);
-                    self.emit(Insn::Pop);
+                    pushed += 1;
                 }
                 byru_ast::HashEntryKind::Splat(Some(inner)) => {
-                    self.emit(Insn::Dup);
+                    self.at(span.start);
+                    self.literal_pairs(&mut pushed, &mut made);
                     self.expr(inner)?;
                     self.emit_send("__merge_literal__", 1);
-                    self.emit(Insn::Pop);
                 }
                 // The anonymous `**` forwarded on: `def f(**) = e(**)`.
                 //
@@ -2132,15 +2152,30 @@ impl Compiler {
                 // all. Treating the two as one silently answered `{}` where
                 // Ruby forwards the caller's keywords.
                 byru_ast::HashEntryKind::Splat(None) => {
+                    self.at(span.start);
+                    self.literal_pairs(&mut pushed, &mut made);
                     let (slot, depth) = self.forwarded_slot("**", entry.span)?;
-                    self.emit(Insn::Dup);
                     self.emit(Insn::GetLocal(slot, depth));
                     self.emit_send("__merge_literal__", 1);
-                    self.emit(Insn::Pop);
                 }
             }
         }
+        if pushed > 0 || !made {
+            self.at(span.start);
+            self.literal_pairs(&mut pushed, &mut made);
+        }
         Ok(())
+    }
+
+    /// The send that stores the `pushed` pairs of a literal, in a new Hash when
+    /// none is `made`. It answers the Hash, in the place of what it took.
+    fn literal_pairs(&mut self, pushed: &mut u16, made: &mut bool) {
+        if !*made {
+            self.emit_send("__new_hash__", *pushed * 2);
+        } else if *pushed > 0 {
+            self.emit_send("__add_pairs__", *pushed * 2);
+        }
+        (*pushed, *made) = (0, true);
     }
 
     /// `a..b`, `a...b`, and the beginless and endless forms.
@@ -4578,7 +4613,7 @@ impl Compiler {
         if let Some(slot) = self.params.kwrest {
             self.push_const_name("Hash");
             self.emit(Insn::GetLocal(slot, 0));
-            self.emit_send("__from_pairs__", 1);
+            self.emit_send("__hash_of_rest__", 1);
             self.emit(Insn::SetLocal(slot, 0));
         }
         // `{ |a, (b, c)| }`: destructuring the bound value is exactly the
@@ -5137,19 +5172,16 @@ impl Compiler {
             // first, then the rest merged in — the lowering a `**` argument
             // gets, so an empty rest passes no keywords at all.
             self.push_const_name("Hash");
-            self.emit_send("__literal__", 0);
+            let mut pairs = 0;
             for (name, slot) in &forward.keywords {
                 let (name, slot) = (self.symbol(name), *slot);
-                self.emit(Insn::Dup);
                 self.emit(Insn::PushSym(name));
                 self.emit(Insn::GetLocal(slot, forward.depth));
-                self.emit_send("[]=", 2);
-                self.emit(Insn::Pop);
+                pairs += 1;
             }
-            self.emit(Insn::Dup);
+            self.emit_send("__new_hash__", pairs * 2);
             self.emit(Insn::GetLocal(rest, forward.depth));
             self.emit_send("__merge_literal__", 1);
-            self.emit(Insn::Pop);
             site.kwsplat = true;
         } else {
             for (name, slot) in &forward.keywords {

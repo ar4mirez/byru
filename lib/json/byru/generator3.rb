@@ -543,8 +543,7 @@ module JSON
             hash = sorted(@sort_keys, hash)
           end
           depth = increase(depth)
-          pairs = hash.__pairs__
-          if pairs.empty?
+          if hash.__count__ == 0
             @buffer << "{}"
             return
           end

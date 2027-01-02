@@ -1,9 +1,6 @@
-//! A `Hash` whose pairs the program changed through `each`, which yields the
-//! pair the Hash itself keeps: a missing key or value reads as nil, and a pair
-//! with a singleton class is found as any other.
-//!
-//! CRuby hands out a fresh pair, so it is not the oracle here: these are the
-//! answers of `pair[0]` and `pair[1]` in `core/hash.rb`.
+//! A `Hash` whose pairs the program changed as `each` yielded them: each is an
+//! Array of its own, as CRuby's is, so the Hash stays as it was. And keys and
+//! Arrays that were given a singleton class, which are found as any other.
 
 //! Skipped under miri: `byru_parse` calls into Prism, which is C.
 #![cfg(not(miri))]
@@ -43,26 +40,15 @@ fn answers(n: usize, change: &str) -> String {
 const SIZES: [usize; 2] = [2, 20];
 
 #[test]
-fn an_emptied_pair_is_no_longer_found() {
+fn a_changed_pair_leaves_the_hash_as_it_was() {
     for n in SIZES {
-        for change in ["pair.shift; pair.shift", "pair.clear"] {
+        for change in ["pair.clear", "pair.pop", "pair[0] = 7", "pair[1] = 7"] {
             assert_eq!(
                 answers(n, change),
-                format!("[nil, false, :none, nil, false, {}, 5]", n + 1),
+                format!("[1, true, 1, nil, false, {n}, 5]"),
                 "{n} pairs, {change}"
             );
         }
-    }
-}
-
-#[test]
-fn a_pair_without_its_value_answers_nil_and_takes_a_new_one() {
-    for n in SIZES {
-        assert_eq!(
-            answers(n, "pair.pop"),
-            format!("[nil, true, nil, nil, false, {n}, 5]"),
-            "{n} pairs"
-        );
     }
 }
 
