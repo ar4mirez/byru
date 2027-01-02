@@ -75,6 +75,7 @@ engine allocate: TypeError: "allocator undefined for Puma::MiniSSL::Engine"
 sslcontext dup: Kernel
 sslcontext: [true, []]
 sslcontext verify: true
+sslcontext session ids in forks: [[64, 64], 2]
 bad cert: "Puma::MiniSSL::SSLError: SSL_CTX_use_certificate_chain_file: error..."
 bad key: "Puma::MiniSSL::SSLError: SSL_CTX_use_PrivateKey_file: error..."
 bad ciphers: true
