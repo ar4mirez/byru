@@ -334,12 +334,13 @@ fn untouched(scope: &mut HandleScope<'_>, seen: u8) -> bool {
 }
 
 /// How many elements are sorted at once, without a look at whether something
-/// waits for the running thread: some 10 to 20 ms.
-const PIECE: usize = 65536;
+/// waits for the running thread: some 10 to 20 ms. Fewer under miri, as of
+/// [`RUN`], where a test that sorts a few times as many would take an hour.
+const PIECE: usize = if cfg!(miri) { 256 } else { 65536 };
 
 /// How many are merged, or looked at once each, between two such looks; and
 /// how many in order already are a run to merge.
-const RUN: usize = 4096;
+const RUN: usize = if cfg!(miri) { 16 } else { 4096 };
 
 /// Whether a sort or a walk should stop for now.
 ///
