@@ -20,7 +20,7 @@ module Pack
   def self.integer_arg(value)
     case value
     when Integer then value
-    when Float then Kernel.__float_to_i__(value)
+    when Float then __math__(:truncate, value)
     when nil then raise TypeError, "no implicit conversion of nil into Integer"
     # `rb_to_int`, so a `to_int` that answers something else is a TypeError.
     else Integer.__to_int__(value)
@@ -30,12 +30,15 @@ module Pack
   def self.float_arg(value)
     case value
     when Float then value
-    when Integer then value.to_f
     when nil then raise TypeError, "can't convert nil into Float"
     when String then raise TypeError, "can't convert String into Float"
     else
-      raise TypeError, "can't convert #{value.class} into Float" unless value.respond_to?(:to_f)
-      value.to_f
+      float = Kernel.__check_funcall__(value, :to_f) do
+        raise TypeError, "can't convert #{value.class} into Float"
+      end
+      return float if Float === float
+      klass = Kernel.__class_of__(value)
+      raise TypeError, "can't convert #{klass} to Float (#{klass}#to_f gives #{Kernel.__class_of__(float)})"
     end
   end
 

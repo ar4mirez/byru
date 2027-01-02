@@ -407,6 +407,78 @@ nil h => "\x00"
 nil m => TypeError: no implicit conversion of nil into String
 nil u => TypeError: no implicit conversion of nil into String
 nil m0 => TypeError: no implicit conversion of nil into String
+Real :self d => TypeError: can't convert Real to Float (Real#to_f gives Real)
+Real :self E => TypeError: can't convert Real to Float (Real#to_f gives Real)
+Real :self G => TypeError: can't convert Real to Float (Real#to_f gives Real)
+Real :self d2 => TypeError: can't convert Real to Float (Real#to_f gives Real)
+  with a buffer => TypeError: can't convert Real to Float (Real#to_f gives Real)
+"q@\u0000\u0000\u0000"
+Real "1" d => TypeError: can't convert Real to Float (Real#to_f gives String)
+Real "1" E => TypeError: can't convert Real to Float (Real#to_f gives String)
+Real "1" G => TypeError: can't convert Real to Float (Real#to_f gives String)
+Real "1" d2 => TypeError: can't convert Real to Float (Real#to_f gives String)
+  with a buffer => TypeError: can't convert Real to Float (Real#to_f gives String)
+"q@\u0000\u0000\u0000"
+Real 1 d => TypeError: can't convert Real to Float (Real#to_f gives Integer)
+Real 1 E => TypeError: can't convert Real to Float (Real#to_f gives Integer)
+Real 1 G => TypeError: can't convert Real to Float (Real#to_f gives Integer)
+Real 1 d2 => TypeError: can't convert Real to Float (Real#to_f gives Integer)
+  with a buffer => TypeError: can't convert Real to Float (Real#to_f gives Integer)
+"q@\u0000\u0000\u0000"
+Real 1180591620717411303424 d => TypeError: can't convert Real to Float (Real#to_f gives Integer)
+Real 1180591620717411303424 E => TypeError: can't convert Real to Float (Real#to_f gives Integer)
+Real 1180591620717411303424 G => TypeError: can't convert Real to Float (Real#to_f gives Integer)
+Real 1180591620717411303424 d2 => TypeError: can't convert Real to Float (Real#to_f gives Integer)
+  with a buffer => TypeError: can't convert Real to Float (Real#to_f gives Integer)
+"q@\u0000\u0000\u0000"
+Real nil d => TypeError: can't convert Real to Float (Real#to_f gives NilClass)
+Real nil E => TypeError: can't convert Real to Float (Real#to_f gives NilClass)
+Real nil G => TypeError: can't convert Real to Float (Real#to_f gives NilClass)
+Real nil d2 => TypeError: can't convert Real to Float (Real#to_f gives NilClass)
+  with a buffer => TypeError: can't convert Real to Float (Real#to_f gives NilClass)
+"q@\u0000\u0000\u0000"
+Real 1.5 d => "\x00\x00\x00\x00\x00\x00\xF8?"
+Real 1.5 E => "\x00\x00\x00\x00\x00\x00\xF8?"
+Real 1.5 G => "?\xF8\x00\x00\x00\x00\x00\x00"
+Real 1.5 d2 => "\x00\x00\x00\x00\x00\x00\xF8?\x00\x00\x00\x00\x00\x00\x00@"
+  with a buffer => "q@\u0000\u0000\u0000?\xC0\u0000\u0000"
+"q@\u0000\u0000\u0000?\xC0\u0000\u0000"
+Hidden :self d => TypeError: can't convert Hidden to Float (Hidden#to_f gives Hidden)
+Hidden :self E => TypeError: can't convert Hidden to Float (Hidden#to_f gives Hidden)
+Hidden :self G => TypeError: can't convert Hidden to Float (Hidden#to_f gives Hidden)
+Hidden :self d2 => TypeError: can't convert Hidden to Float (Hidden#to_f gives Hidden)
+  with a buffer => TypeError: can't convert Hidden to Float (Hidden#to_f gives Hidden)
+"q@\u0000\u0000\u0000"
+Hidden "1" d => TypeError: can't convert Hidden to Float (Hidden#to_f gives String)
+Hidden "1" E => TypeError: can't convert Hidden to Float (Hidden#to_f gives String)
+Hidden "1" G => TypeError: can't convert Hidden to Float (Hidden#to_f gives String)
+Hidden "1" d2 => TypeError: can't convert Hidden to Float (Hidden#to_f gives String)
+  with a buffer => TypeError: can't convert Hidden to Float (Hidden#to_f gives String)
+"q@\u0000\u0000\u0000"
+Hidden 1 d => TypeError: can't convert Hidden to Float (Hidden#to_f gives Integer)
+Hidden 1 E => TypeError: can't convert Hidden to Float (Hidden#to_f gives Integer)
+Hidden 1 G => TypeError: can't convert Hidden to Float (Hidden#to_f gives Integer)
+Hidden 1 d2 => TypeError: can't convert Hidden to Float (Hidden#to_f gives Integer)
+  with a buffer => TypeError: can't convert Hidden to Float (Hidden#to_f gives Integer)
+"q@\u0000\u0000\u0000"
+Hidden 1180591620717411303424 d => TypeError: can't convert Hidden to Float (Hidden#to_f gives Integer)
+Hidden 1180591620717411303424 E => TypeError: can't convert Hidden to Float (Hidden#to_f gives Integer)
+Hidden 1180591620717411303424 G => TypeError: can't convert Hidden to Float (Hidden#to_f gives Integer)
+Hidden 1180591620717411303424 d2 => TypeError: can't convert Hidden to Float (Hidden#to_f gives Integer)
+  with a buffer => TypeError: can't convert Hidden to Float (Hidden#to_f gives Integer)
+"q@\u0000\u0000\u0000"
+Hidden nil d => TypeError: can't convert Hidden to Float (Hidden#to_f gives NilClass)
+Hidden nil E => TypeError: can't convert Hidden to Float (Hidden#to_f gives NilClass)
+Hidden nil G => TypeError: can't convert Hidden to Float (Hidden#to_f gives NilClass)
+Hidden nil d2 => TypeError: can't convert Hidden to Float (Hidden#to_f gives NilClass)
+  with a buffer => TypeError: can't convert Hidden to Float (Hidden#to_f gives NilClass)
+"q@\u0000\u0000\u0000"
+Hidden 1.5 d => "\x00\x00\x00\x00\x00\x00\xF8?"
+Hidden 1.5 E => "\x00\x00\x00\x00\x00\x00\xF8?"
+Hidden 1.5 G => "?\xF8\x00\x00\x00\x00\x00\x00"
+Hidden 1.5 d2 => "\x00\x00\x00\x00\x00\x00\xF8?\x00\x00\x00\x00\x00\x00\x00@"
+  with a buffer => "q@\u0000\u0000\u0000?\xC0\u0000\u0000"
+"q@\u0000\u0000\u0000?\xC0\u0000\u0000"
 NaN C => FloatDomainError: NaN
 NaN Q => FloatDomainError: NaN
 NaN U => FloatDomainError: NaN

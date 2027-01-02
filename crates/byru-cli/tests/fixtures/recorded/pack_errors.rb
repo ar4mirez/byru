@@ -25,6 +25,22 @@ end
 [1, :a, true, [1], 1.5, Object, nil].each do |value|
   %w[a A Z3 B b* H h m u m0].each { |format| try("#{value.inspect} #{format}") { [value].pack(format) } }
 end
+class Real < Numeric
+  def initialize(answer) = @answer = answer
+  def to_f = @answer == :self ? self : @answer
+  def inspect = "real #{@answer.inspect}"
+end
+class Hidden < Real
+  private :to_f
+end
+[Real, Hidden].each do |kind|
+  [:self, "1", 1, 2**70, nil, 1.5].each do |answer|
+    %w[d E G d2].each { |format| try("#{kind} #{answer.inspect} #{format}") { [kind.new(answer), 2].pack(format) } }
+    buffer = +"q"
+    try("  with a buffer") { [2, kind.new(answer)].pack("g*", buffer: buffer) }
+    p buffer
+  end
+end
 [Float::NAN, Float::INFINITY, -Float::INFINITY].each { |value| %w[C Q U w].each { |format| try("#{value} #{format}") { [value].pack(format) } } }
 
 ["C2?", "?", "C<", "s<>", "C9223372036854775808", "C%", "x9", "X", "@9", "CX2", "a\u00e9", "\xff", "-", "C\0?"].each do |format|
