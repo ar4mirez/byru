@@ -250,3 +250,28 @@ end
        h.size, h.length, h.empty?, h.compare_by_identity?, h.size(&:x), h.empty? { 1 }, {}.empty?)
 end
 show("two at a time", answer { [{a: 1}, 1].inject(&:size) }, answer { [{}, 1].inject(&:empty?) })
+
+# What takes all the pairs, of a few and of more than one pass goes over,
+# whole and with pairs gone from the front, the middle and the end.
+class Whole < Hash
+  def keys = super
+  def values = super
+  def to_a = super
+  def flatten(*) = super
+end
+[0, 3, 10_000, 10_001, 25_000].each do |size|
+  gone = {none: [], front: 0...size / 3, middle: size / 3...size / 2, end: size - size / 4...size, thirds: (0...size).step(3)}
+  gone.each do |where, positions|
+    h = (0...size).to_h { |i| [i, i.to_s] }
+    positions.each { |i| h.delete(i) }
+    whole = Whole[h]
+    left = (0...size).to_a - positions.to_a
+    want = {keys: left, values: left.map(&:to_s), to_a: left.map { |i| [i, i.to_s] }, flatten: left.flat_map { |i| [i, i.to_s] }}
+    got = want.map do |name, answer|
+      [h.public_send(name), h.method(name).call, name.to_proc.call(h), whole.public_send(name)].map { |list| list == answer }
+    end
+    got << [h.keys == left, h.values == want[:values], h.to_a == want[:to_a], h.flatten == want[:flatten]]
+    got << [h.keys.push(:more).size, h.to_a.unshift(1).size, h.values.pop, h.flatten.shift, h.to_a.first&.frozen?]
+    show("#{where} of #{size}", h.size, *got.map(&:tally))
+  end
+end

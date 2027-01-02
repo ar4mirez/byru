@@ -266,3 +266,28 @@ shift wrong: ["ArgumentError: wrong number of arguments (given 1, expected 0)", 
 written out: "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | 1 | 1 | false | false | 1 | false | true
 written out: "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)" | 1 | 1 | false | false | 1 | false | true
 two at a time: "ArgumentError: wrong number of arguments (given 1, expected 0)" | "ArgumentError: wrong number of arguments (given 1, expected 0)"
+none of 0: 0 | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {1 => 2, nil => 3}
+front of 0: 0 | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {1 => 2, nil => 3}
+middle of 0: 0 | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {1 => 2, nil => 3}
+end of 0: 0 | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {1 => 2, nil => 3}
+thirds of 0: 0 | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {1 => 2, nil => 3}
+none of 3: 3 | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {4 => 2, "2" => 1, 0 => 1, false => 1}
+front of 3: 2 | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {3 => 2, "2" => 1, 1 => 1, false => 1}
+middle of 3: 3 | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {4 => 2, "2" => 1, 0 => 1, false => 1}
+end of 3: 3 | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {4 => 2, "2" => 1, 0 => 1, false => 1}
+thirds of 3: 2 | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {3 => 2, "2" => 1, 1 => 1, false => 1}
+none of 10000: 10000 | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {10001 => 2, "9999" => 1, 0 => 1, false => 1}
+front of 10000: 6667 | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {6668 => 2, "9999" => 1, 3333 => 1, false => 1}
+middle of 10000: 8333 | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {8334 => 2, "9999" => 1, 0 => 1, false => 1}
+end of 10000: 7500 | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {7501 => 2, "7499" => 1, 0 => 1, false => 1}
+thirds of 10000: 6666 | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {6667 => 2, "9998" => 1, 1 => 1, false => 1}
+none of 10001: 10001 | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {10002 => 2, "10000" => 1, 0 => 1, false => 1}
+front of 10001: 6668 | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {6669 => 2, "10000" => 1, 3333 => 1, false => 1}
+middle of 10001: 8334 | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {8335 => 2, "10000" => 1, 0 => 1, false => 1}
+end of 10001: 7501 | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {7502 => 2, "7500" => 1, 0 => 1, false => 1}
+thirds of 10001: 6667 | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {6668 => 2, "10000" => 1, 1 => 1, false => 1}
+none of 25000: 25000 | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {25001 => 2, "24999" => 1, 0 => 1, false => 1}
+front of 25000: 16667 | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {16668 => 2, "24999" => 1, 8333 => 1, false => 1}
+middle of 25000: 20833 | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {20834 => 2, "24999" => 1, 0 => 1, false => 1}
+end of 25000: 18750 | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {18751 => 2, "18749" => 1, 0 => 1, false => 1}
+thirds of 25000: 16666 | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {true => 4} | {16667 => 2, "24998" => 1, 1 => 1, false => 1}

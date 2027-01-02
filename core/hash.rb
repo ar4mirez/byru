@@ -532,15 +532,15 @@ class Hash
   end
 
   def keys
-    __columns__(0)
+    __column__(0) || __columns__(0)
   end
 
   def values
-    __columns__(1)
+    __column__(1) || __columns__(1)
   end
 
-  # An Array of what `__column__` says of every pair, by as many passes as it
-  # takes.
+  # An Array of what `__column__` says of every pair, where they are too many
+  # for it to answer at once: by as many passes as it takes.
   def __columns__(which)
     out = []
     at = 0
@@ -649,7 +649,7 @@ class Hash
   end
 
   def to_a
-    __columns__(2)
+    __column__(2) || __columns__(2)
   end
 
   # Every mutation checks first, the way `core/regexp.rb` and `core/range.rb`
@@ -893,7 +893,7 @@ class Hash
   def flatten(*depth)
     level = depth.empty? ? 1 : __to_int__(depth[0])
     return __to_a__ if level == 0
-    out = __columns__(3)
+    out = __column__(3) || __columns__(3)
     level == 1 ? out : out.flatten(level < 0 ? level : level - 1)
   end
 

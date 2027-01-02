@@ -30,9 +30,9 @@
 //! would run them.
 
 use super::{
-    Error, HeapKind, SLOT_IVARS, alloc_hash_object, array_calls, array_push, class_handle,
-    class_of, dup_cell, dup_value, hash_value, heap_kind, ivar_set, known_class_of, native_mask,
-    new_array,
+    Error, HeapKind, SLOT_IVARS, alloc_hash_object, array_calls, array_reserve, array_set_window,
+    array_window, class_handle, class_of, dup_cell, dup_value, hash_value, heap_kind, ivar_set,
+    known_class_of, native_mask, new_array,
 };
 use crate::callcache::NativePlan;
 use crate::class::{Builtin, HASH_GUARD, Method, OBJECT_GUARD, STRING_GUARD, Visibility};
@@ -1188,7 +1188,8 @@ impl HashOp {
             | HashOp::SetDefault => argc == 2,
             HashOp::Literal | HashOp::AddPairs => argc % 2 == 0,
             HashOp::Fetch => argc == 1 || argc == 2,
-            HashOp::Same | HashOp::Column => argc == 3,
+            HashOp::Same => argc == 3,
+            HashOp::Column => argc == 1 || argc == 3,
             HashOp::Count
             | HashOp::EmptyP
             | HashOp::Shift
@@ -1345,26 +1346,60 @@ impl Column {
             _ => return None,
         })
     }
+
+    /// How many values it takes of a pair.
+    fn each(self) -> usize {
+        match self {
+            Column::Keys | Column::Values => 1,
+            Column::Rows | Column::Both => 2,
+        }
+    }
 }
 
-/// An Array of the keys or the values, `None` when they are more than one
-/// [`PASS`].
+/// What `which` takes of the pairs at `places`, which are in the list, one
+/// after the other: a row's key and value, for [`Column::Rows`].
+fn taken_of(
+    scope: &HandleScope<'_>,
+    store: &Store,
+    which: Column,
+    places: std::ops::Range<usize>,
+) -> Option<Vec<Value>> {
+    if places.is_empty() {
+        return Some(Vec::new());
+    }
+    let mut taken = Vec::with_capacity(places.len().min(store.live) * which.each());
+    let dense = store.live == store.end - store.start;
+    let list = scope
+        .slice_of(store.entries)?
+        .get(places.start * WIDTH..places.end * WIDTH)?
+        .chunks_exact(WIDTH);
+    let held = |entry: &&[Value]| entry[KEY] != Value::UNDEF;
+    match which {
+        // Most lists have no hole, and then nothing is asked of each pair.
+        Column::Keys if dense => taken.extend(list.map(|entry| entry[KEY])),
+        Column::Values if dense => taken.extend(list.map(|entry| entry[VALUE])),
+        Column::Keys => taken.extend(list.filter(held).map(|entry| entry[KEY])),
+        Column::Values => taken.extend(list.filter(held).map(|entry| entry[VALUE])),
+        Column::Rows | Column::Both => {
+            for entry in list.filter(held) {
+                taken.extend([entry[KEY], entry[VALUE]]);
+            }
+        }
+    }
+    Some(taken)
+}
+
+/// An Array of what `which` takes of every pair, `None` when they are more
+/// than one [`PASS`].
 fn column(scope: &mut HandleScope<'_>, hash: Value, which: Column) -> Option<Value> {
+    if let Column::Rows = which {
+        return rows(scope, hash, PASS);
+    }
     let store = store_of(scope, hash)?;
     if store.live > PASS {
         return None;
     }
-    let slot = if let Column::Keys = which { KEY } else { VALUE };
-    let mut taken = Vec::with_capacity(store.live);
-    if store.live > 0 {
-        let list = scope
-            .slice_of(store.entries)?
-            .get(store.start * WIDTH..store.end * WIDTH)?;
-        let pairs = list
-            .chunks_exact(WIDTH)
-            .filter(|entry| entry[KEY] != Value::UNDEF);
-        taken.extend(pairs.map(|entry| entry[slot]));
-    }
+    let taken = taken_of(scope, &store, which, store.start..store.end)?;
     Some(new_array(&mut scope.nested(), &taken))
 }
 
@@ -1405,25 +1440,35 @@ fn push_column(
     let mut nested = scope.nested();
     let out = nested.root(out);
     let end = store.end.min(from + PASS);
-    for at in from..end {
-        let Some([key, value]) = pair_of(&nested, &store, at) else {
-            continue;
-        };
-        let mut nested = nested.nested();
-        match which {
-            Column::Keys => array_push(&mut nested, out, key),
-            Column::Values => array_push(&mut nested, out, value),
-            Column::Rows => {
-                let pair = new_array(&mut nested, &[key, value]);
-                nested.root(pair);
-                array_push(&mut nested, out, pair);
-            }
-            Column::Both => {
-                array_push(&mut nested, out, key);
-                array_push(&mut nested, out, value);
-            }
+    let places = from.max(store.start).min(end)..end;
+    // Each is reachable from the Hash meanwhile.
+    let taken = taken_of(&nested, &store, which, places)?;
+    let rows = matches!(which, Column::Rows);
+    let (_, length) = array_window(&mut nested, out);
+    if length == 0 {
+        // Room for every pair, made once.
+        let room = store.live * if rows { 1 } else { which.each() };
+        let storage = nested.alloc_slots(None, &[], u32::try_from(room).ok()?);
+        let storage = nested.get(storage);
+        nested.set_slot(out, super::ARRAY_STORAGE, storage);
+    }
+    let count = if rows { taken.len() / 2 } else { taken.len() };
+    // The Hash may have grown between two passes.
+    array_reserve(&mut nested, out, length + count);
+    let (head, _) = array_window(&mut nested, out);
+    let storage = nested.slot(out, super::ARRAY_STORAGE);
+    let to = head + length;
+    if rows {
+        for (at, row) in taken.chunks_exact(2).enumerate() {
+            let row = new_array(&mut nested.nested(), row);
+            nested.set_slot_of(storage, to + at, row);
+        }
+    } else {
+        for (at, &value) in taken.iter().enumerate() {
+            nested.set_slot_of(storage, to + at, value);
         }
     }
+    array_set_window(&mut nested, out, head, length + count);
     Some(if end < store.end {
         position(end)
     } else {
@@ -1978,6 +2023,7 @@ fn primitive(
             }
         }
         (HashOp::Cut, &[at]) => cut(scope, hash, index(at)?)?,
+        (HashOp::Column, &[which]) => column(scope, hash, Column::of(which)?).unwrap_or(Value::NIL),
         (HashOp::Column, &[which, out, at]) => {
             push_column(scope, hash, Column::of(which)?, out, index(at)?)?
         }

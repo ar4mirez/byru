@@ -2206,7 +2206,8 @@ pub enum HashOp {
     /// `Hash#__column__(which, out, at)`: push what `which` says of one pass of
     /// pairs from `at` on onto the Array `out`: the key for 0, the value for 1,
     /// a new `[key, value]` for 2, and both, one after the other, for 3. Where
-    /// the next pass begins, or nil.
+    /// the next pass begins, or nil. `Hash#__column__(which)`: an Array of what
+    /// `which` says of every pair, or nil when they are more than one pass.
     Column,
     /// `Hash#__copied__`: what CRuby's `rb_hash_dup` answers.
     Copied,
