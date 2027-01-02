@@ -60,6 +60,14 @@ it read is still the primitive: a program that has written its own is asked.
 `sort_by` uses the same primitive on its keys, and `Array#min` and `max` the
 same order (`crates/byru-vm/src/order.rs`).
 
+A long one can be interrupted where CRuby 4.0.10 lets it: with Symbols, large
+Integers, Integers among Floats, or Arrays, but not with small Integers,
+Floats or Strings alone. The primitive stops when a signal or another thread
+waits, and hands what it has done to Ruby (`Array#__sort_on__`,
+`#__extreme_on__`), which lets that run (`Thread.__turn__`) and goes on from
+there. The receiver is as it was until the sort is over.
+`crates/byru-cli/tests/fixtures/recorded/interrupted_sorts.rb` checks it.
+
 ## Not done
 
 - A regexp match from a position still copies the subject and checks that it
