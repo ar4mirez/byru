@@ -18470,6 +18470,11 @@ fn native_call<'h>(
             stack.push(value);
             Ok(None)
         }
+        Native::Urandom => {
+            let value = urandom(scope, &call)?;
+            stack.push(value);
+            Ok(None)
+        }
         Native::MtReal => {
             let inclusive = call.args.get(1).is_some_and(|v| v.is_truthy());
             let r = mt_state(scope, &call, "__mt_real__")?.real(inclusive);
@@ -23589,6 +23594,7 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
         (Builtin::Kernel, &["__mt_new__"], Native::MtNew),
         (Builtin::Kernel, &["__mt_next__"], Native::MtNext),
         (Builtin::Kernel, &["__mt_bytes__"], Native::MtBytes),
+        (Builtin::Kernel, &["__urandom__"], Native::Urandom),
         (Builtin::Kernel, &["__mt_real__"], Native::MtReal),
         (Builtin::Kernel, &["__mt_limited__"], Native::MtLimited),
         (
@@ -31564,6 +31570,95 @@ fn mt_state<'s, 'h>(
         op,
         operands: "a String that is not a generator's state",
     })
+}
+
+/// A String's buffer as `Random.urandom` fills it.
+struct RandomRoom<'s, 'h> {
+    scope: &'s mut HandleScope<'h>,
+    string: Handle<'h>,
+    since: std::time::Instant,
+}
+
+impl crate::urandom::Room for RandomRoom<'_, '_> {
+    fn rest(&mut self, filled: usize) -> &mut [u8] {
+        &mut crate::strings::room_mut(self.scope, self.string)[filled..]
+    }
+
+    fn stop(&mut self) -> bool {
+        threads::wanted(self.scope, self.since)
+    }
+}
+
+/// [`Native::Urandom`].
+///
+/// The String is as long as the bytes the system gave at every point where
+/// Ruby can run, so one left unfinished by a raise holds nothing else.
+///
+/// ponytail: the heap is held throughout, so until the kernel has seeded its
+/// pool, in a machine's first moments, a request keeps the other threads
+/// waiting, as CRuby's does. The upgrade is `threads::outside_interruptibly`.
+fn urandom(scope: &mut HandleScope<'_>, call: &Pending) -> Result<Value, Error> {
+    let refuse = || Error::NoDispatch {
+        op: "__urandom__",
+        operands: "a size that is not a non-negative Integer, or not its String",
+    };
+    let size = int_arg(call, 0).and_then(|size| usize::try_from(size).ok());
+    let size = size.ok_or_else(refuse)?;
+    let (string, filled) = if let Some(&part) = call.args.get(1) {
+        if !is_string(scope, part) {
+            return Err(refuse());
+        }
+        let part = scope.root(part);
+        let filled = crate::strings::bytesize(scope, part);
+        // A program can find any object there is, and may have changed it.
+        if crate::strings::room_mut(scope, part).len() != size || filled > size {
+            return Err(Error::raise("RuntimeError", "failed to get urandom"));
+        }
+        (part, filled)
+    } else {
+        if !has_memory_for(size) {
+            return Ok(Value::NIL);
+        }
+        let class = class_handle(scope, Builtin::String);
+        let string = scope.alloc(Some(class), Payload::Slots, crate::strings::SLOTS);
+        crate::strings::init_empty(scope, string, size as u32, crate::strings::BINARY);
+        (string, 0)
+    };
+    let since = threads::running_since(scope);
+    let mut room = RandomRoom {
+        scope: &mut *scope,
+        string,
+        since,
+    };
+    let filled = crate::urandom::fill(&mut crate::urandom::System::default(), &mut room, filled)
+        .map_err(|_| Error::raise("RuntimeError", "failed to get urandom"))?;
+    crate::strings::set_bytesize(scope, string, filled);
+    let value = scope.get(string);
+    Ok(if filled == size {
+        value
+    } else {
+        new_array(scope, &[value])
+    })
+}
+
+/// Whether the system has room for a String of `size` bytes, which the heap
+/// takes for granted: for a long one, that much is asked for and given back.
+///
+/// ponytail: a String is at most 4 GiB less a byte, its buffer's length being
+/// a `u32`, so a longer one that CRuby makes is refused. The upgrade is a
+/// 64-bit length in the heap's header.
+fn has_memory_for(size: usize) -> bool {
+    if size <= crate::urandom::PIECE {
+        return true;
+    }
+    if size > u32::MAX as usize {
+        return false;
+    }
+    let mut bytes = Vec::<u8>::new();
+    let room = bytes.try_reserve_exact(size + crate::urandom::PIECE);
+    // Or the compiler leaves out an allocation that nothing uses.
+    std::hint::black_box(&bytes);
+    room.is_ok()
 }
 
 /// The zlib primitives (#59), over `zlib.rs`. A state String that is not one

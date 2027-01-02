@@ -1,0 +1,82 @@
+0: String ASCII-8BIT 0 frozen=false
+1: String ASCII-8BIT 1 frozen=false
+255: String ASCII-8BIT 255 frozen=false
+256: String ASCII-8BIT 256 frozen=false
+257: String ASCII-8BIT 257 frozen=false
+4096: String ASCII-8BIT 4096 frozen=false
+65537: String ASCII-8BIT 65537 frozen=false
+1000000: String ASCII-8BIT 1000000 frozen=false
+3000000: String ASCII-8BIT 3000000 frozen=false
+-- arguments
+3.9: String ASCII-8BIT 3 frozen=false
+-0.5: String ASCII-8BIT 0 frozen=false
+(3/1): String ASCII-8BIT 3 frozen=false
+"3": TypeError: no implicit conversion of String into Integer
+nil: TypeError: no implicit conversion of nil into Integer
+true: TypeError: no implicit conversion of true into Integer
+false: TypeError: no implicit conversion of false into Integer
+:size: TypeError: no implicit conversion of Symbol into Integer
+Array: TypeError: no implicit conversion of Array into Integer
+Hash: TypeError: no implicit conversion of Hash into Integer
+(0+2i): RangeError: can't convert 0+2i into Integer
+-1: ArgumentError: negative string size (or size too big)
+-2147483648: ArgumentError: negative string size (or size too big)
+-4611686018427387904: ArgumentError: negative string size (or size too big)
+-9223372036854775808: ArgumentError: negative string size (or size too big)
+-9223372036854775809: RangeError: bignum out of range of unsigned long
+-18446744073709551616: RangeError: bignum too big to convert into 'unsigned long'
+4611686018427387903: NoMemoryError: failed to allocate memory
+4611686018427387904: NoMemoryError: failed to allocate memory
+9223372036854775806: NoMemoryError: failed to allocate memory
+9223372036854775807: NoMemoryError: too large allocation size
+9223372036854775808: ArgumentError: negative string size (or size too big)
+18446744073709551615: ArgumentError: negative string size (or size too big)
+18446744073709551616: RangeError: bignum too big to convert into 'unsigned long'
+1208925819614629174706176: RangeError: bignum too big to convert into 'unsigned long'
+1.0e+18: NoMemoryError: failed to allocate memory
+1.0e+19: ArgumentError: negative string size (or size too big)
+1.0e+30: RangeError: float 1e+30 out of range of integer
+-1.0e+18: ArgumentError: negative string size (or size too big)
+-1.0e+19: RangeError: float -1e+19 out of range of integer
+NaN: RangeError: float NaN out of range of integer
+Infinity: RangeError: float Inf out of range of integer
+-Infinity: RangeError: float -Inf out of range of integer
+: ArgumentError: wrong number of arguments (given 0, expected 1)
+1, 2: ArgumentError: wrong number of arguments (given 2, expected 1)
+Converts: String ASCII-8BIT 5 frozen=false
+Converts: ArgumentError: negative string size (or size too big)
+Converts: RangeError: bignum too big to convert into 'unsigned long'
+Converts: RuntimeError: from to_int
+-- each answer is its own
+false
+false
+false
+36
+#<Encoding:BINARY (ASCII-8BIT)>
+32
+#<Encoding:BINARY (ASCII-8BIT)>
+32
+2000
+-- every byte is written
+[1, 0]
+[16, 0]
+[255, 0]
+[256, 0]
+[257, 0]
+[5000, 0]
+0
+false
+256
+-- by other names
+7
+1
+true
+Integer
+false
+false
+32
+6
+#<Encoding:BINARY (ASCII-8BIT)>
+36
+false
+true

@@ -797,6 +797,12 @@ pub enum Native {
     /// the last one cut short, as CRuby's `rb_random_bytes` writes them
     /// (#744).
     MtBytes,
+    /// `Kernel#__urandom__(size, part)`: `size` bytes from the operating
+    /// system as a new BINARY String, or `RuntimeError`. Stopped part-way
+    /// because something waits for the thread, it answers an Array of the
+    /// String so far, as long as what it holds, to be handed back as `part`;
+    /// and `nil` when there is no memory for the String.
+    Urandom,
     /// `Kernel#__mt_real__(state, inclusive)`: a Float in [0, 1) from the
     /// next two outputs, or in [0, 1] when `inclusive` — `Random#rand`'s
     /// draw, without an Array of the outputs in between (#705).

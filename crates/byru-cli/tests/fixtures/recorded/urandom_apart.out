@@ -1,0 +1,11 @@
+1600
+1600
+true
+200
+true
+250
+200
+true
+250
+[ArgumentError, "negative string size (or size too big)"]
+2500000

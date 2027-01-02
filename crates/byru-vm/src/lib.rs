@@ -115,6 +115,7 @@ pub mod socket;
 pub mod strings;
 pub mod strtod;
 pub mod transcode;
+pub mod urandom;
 pub mod value;
 pub(crate) mod vm;
 pub mod zlib;
