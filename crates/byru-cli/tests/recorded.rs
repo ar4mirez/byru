@@ -596,6 +596,22 @@ fn hash_copies_gc() {
     prints_what_ruby_does_compiled("hash_copies_gc");
 }
 
+/// Pairs taken out of a Hash and stored again: alone, as a queue and a cache,
+/// while it is iterated, and by its keys' own `hash` and `eql?`; the Arrays it
+/// hands its pairs out in; and a Hash frozen midway.
+#[test]
+fn hash_flat() {
+    prints_what_ruby_does("hash_flat");
+    prints_what_ruby_does_compiled("hash_flat");
+}
+
+/// The same while every allocation collects.
+#[test]
+fn hash_flat_gc() {
+    prints_what_ruby_does("hash_flat_gc");
+    prints_what_ruby_does_compiled("hash_flat_gc");
+}
+
 /// `allocate` of every kind of class, and of those that have no allocator.
 #[test]
 fn allocate() {

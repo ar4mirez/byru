@@ -1304,6 +1304,9 @@ pub struct ParamSpec {
     /// the three apart: `nil`, `true` and `false`. Only a block of the core
     /// library has one, by the name the compiler calls `PACKED`.
     pub packs: bool,
+    /// What a splat that packs was given is passed on by `yield`, and nothing
+    /// else is done with it: `map`'s block, and not `to_a`'s, which keeps it.
+    pub passes_on: bool,
     /// The trailing comma in `|a,|`, which is not a rest parameter.
     ///
     /// It spreads a single `Array` across the parameters the way a rest does —

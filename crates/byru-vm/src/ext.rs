@@ -396,7 +396,7 @@ pub(super) fn call<'h>(
     let mut args = call.args.clone();
     // Keywords arrive as a trailing Hash, as CRuby hands them to a C method.
     if !call.keywords.is_empty() {
-        let hash = hash_of_pairs(scope, &call.keywords)?;
+        let hash = hash_of_pairs(scope, &call.keywords);
         let hash = scope.root(hash);
         args.push(scope.get(hash));
     }

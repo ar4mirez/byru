@@ -104,6 +104,12 @@ pub enum Native {
     ProcBinding,
     /// `Kernel#block_given?`
     BlockGiven,
+    /// `__pair_row__`: an Array of two for the method that asks to yield each
+    /// of its pairs in, when its block takes an Array apart into two parameters
+    /// or more, so that the program never sees the Array itself. CRuby's
+    /// `rb_block_pair_yield_optimizable`. True for any other block, and nil for
+    /// none.
+    PairRow,
     /// CRuby's `rb_f_notimplement`: a method this platform has no system
     /// call for, which raises `NotImplementedError` whatever it is passed.
     /// `respond_to?` and the `method_defined?` family say it is not there,
@@ -2100,10 +2106,15 @@ pub enum StrCall {
 
 /// What a [`Native::Hash`] does.
 ///
-/// The first five, and the six from [`HashOp::Keys`] on, are not installed as
-/// methods. Each is what a method of `core/hash.rb`, or `Kernel#dup` or `clone` of a Hash,
-/// answers when no Ruby has to run for it, and only a call site's plan names
-/// one: a call it does not take runs the method itself.
+/// The ones up to [`HashOp::Merge`] are not installed as methods. Each is what
+/// a method of `core/hash.rb`, or `Kernel#dup` or `clone` of a Hash, answers
+/// when no Ruby has to run for it, and only a call site's plan names one: a
+/// call it does not take runs the method itself.
+///
+/// A *position* is a pair's place in the Hash's list, which has holes where
+/// pairs were deleted: see `hash.rs`. A *place* is a position that Ruby holds
+/// while it calls the program, and names no pair once the pairs have been
+/// given other positions.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HashOp {
     /// `Hash#[]`.
@@ -2114,32 +2125,12 @@ pub enum HashOp {
     KeyP,
     /// `Hash#fetch` without a block.
     Fetch,
+    /// `Hash#delete` without a block.
+    Delete,
+    /// `Hash#shift`.
+    Shift,
     /// `Hash#__index__`: a key's position.
     Index,
-    /// `Hash#__seek__(key, code)`: a key's position, nil, or where Ruby is
-    /// to take the look-up over.
-    Seek,
-    /// `Hash#__walk__(pairs, hashes, index, key, code, from)`: the same from
-    /// a place on, over arrays Ruby holds.
-    Walk,
-    /// `Hash#__index_codes__(hashes)`: a new `@__table__`.
-    Table,
-    /// `Hash#__append__(key, value, code)`: a pair the Hash does not have.
-    Append,
-    /// `Hash#__iterate__`: one more iteration is under way, unless the Hash is
-    /// frozen; whether it was counted.
-    Iterate,
-    /// `Hash#__iterated__`: a counted iteration has ended.
-    Iterated,
-    /// `Hash#__iterating__?`: whether a counted iteration is under way.
-    Iterating,
-    /// `Hash#__pair__(walked, now, at)`: the pair an iteration of `walked` has
-    /// come to, nil past the last, and false when the Hash's pairs are `now`
-    /// others.
-    Pair,
-    /// `Hash#__cut__(at)`: the Hash without the pair at that position, whose
-    /// value it answers.
-    Cut,
     /// `Hash#keys`.
     Keys,
     /// `Hash#values`.
@@ -2152,40 +2143,91 @@ pub enum HashOp {
     Clone,
     /// `Hash#merge` of one Hash.
     Merge,
-    /// `Hash#__put__(pairs, at, value)`: the value of the pair at `at` while the
-    /// Hash's pairs are `pairs`, and whether it was set.
+    /// `Hash.__new_hash__(key, value, ...)`: the Hash of a literal. Ruby's to
+    /// make when a key has a `hash` or `eql?` of its own.
+    Literal,
+    /// `Hash.__hash_of_rest__(pairs)`: the Hash of a `**rest` parameter, from
+    /// the binder's `[key, value]` pairs. Ruby's as above.
+    Rest,
+    /// `Hash#__add_pairs__(key, value, ...)`: those of a literal after a `**`.
+    /// Ruby's as above.
+    AddPairs,
+    /// `Hash#__set_default__(default, is_proc)`.
+    SetDefault,
+    /// `Hash#size`.
+    Count,
+    /// `Hash#empty?`.
+    EmptyP,
+    /// `Hash#__identity__`: whether it compares by identity.
+    Identity,
+    /// `Hash#__code__(key)`: the code the Hash keeps `key` under, or nil when
+    /// that is the key's own `hash` to say.
+    Code,
+    /// `Hash#__seek__(key, code)`: a key's position, nil when it is not there,
+    /// the place of a pair that only `key.eql?` can tell, or -1 when
+    /// `__take_codes__` has to run first.
+    Seek,
+    /// `Hash#__next__(key, code, place, equal)`: the same after Ruby has asked
+    /// about the pair at `place`, and been told whether it is `equal`. From
+    /// the start once the place names no pair.
+    Next,
+    /// `Hash#__uncoded__(after)`: take the codes the pairs have not got, from
+    /// the place `after` on, or from the start for nil, and answer the place of
+    /// the first whose key Ruby has to ask, or nil.
+    Uncoded,
+    /// `Hash#__file_code__(place, code)`: the code of the pair there.
+    FileCode,
+    /// `Hash#__append__(key, value, code)`: a pair the Hash does not have.
+    Append,
+    /// `Hash#__iterate__`: one more iteration is under way, unless the Hash is
+    /// frozen; whether it was counted.
+    Iterate,
+    /// `Hash#__iterated__`: a counted iteration has ended.
+    Iterated,
+    /// `Hash#__iterating__?`: whether a counted iteration is under way.
+    Iterating,
+    /// `Hash#__live__(at)`: the position of the first pair from `at` on, or nil.
+    Live,
+    /// `Hash#__pair__(at, row)`: the `[key, value]` at `at`, false where the
+    /// pair was deleted, and nil past the last. A new Array when `row` is true,
+    /// and otherwise `row`, which no program can have seen.
+    Pair,
+    /// `Hash#__key_at__(at)`: the key at a position or a place, nil for none.
+    KeyAt,
+    /// `Hash#__value_at__(at)`: the value, as above.
+    ValueAt,
+    /// `Hash#__put__(at, value)`: the value of the pair at `at`, if there is one
+    /// still.
     Put,
-    /// `Hash#__column__(which)`: the keys for 0, the values for 1 and a copy of
-    /// each pair for 2, or nil for a Hash too large for one pass.
+    /// `Hash#__cut__(at)`: the Hash without the pair at that position, whose
+    /// value it answers.
+    Cut,
+    /// `Hash#__column__(which, out, at)`: push what `which` says of one pass of
+    /// pairs from `at` on onto the Array `out`: the key for 0, the value for 1,
+    /// a new `[key, value]` for 2, and both, one after the other, for 3. Where
+    /// the next pass begins, or nil.
     Column,
-    /// `Hash#__filed__(codes)`: an Array of the pairs themselves and, when
-    /// asked, the codes and the table, each in an Array of its own.
-    Filed,
-    /// `Hash#__turn__(pairs, which, at)`: one pass of `__column__` over an Array
-    /// of pairs from `at` on, in place; where the next begins, or nil.
-    Turn,
-    /// `Hash#__copied__`: what `__copy__` answers, or nil for one too large.
+    /// `Hash#__copied__`: what CRuby's `rb_hash_dup` answers.
     Copied,
-    /// `Hash#__laid__`: `[keys, values, codes, whether by identity]`, each list
-    /// an Array of its own and the codes nil when none are kept, or nil for a
-    /// Hash too large for one pass.
-    Laid,
-    /// `Hash#__gather__(laid, doomed, out, at)`: `out`, or for nil a new Hash of
-    /// no subclass and no default, with one pass of the pairs `laid` has from
-    /// `at` on, but for the positions in `doomed`, which are in order.
-    Gather,
+    /// `Hash#__bare__`: a Hash of no subclass and no default with the same
+    /// pairs, which compares as this one does.
+    Bare,
     /// `Hash#__fill__(other, default)`: give the Hash the pairs of `other`, and
-    /// its default when asked; nil, with nothing changed, when that is Ruby's.
+    /// its default when asked, for its own.
     Fill,
-    /// `Hash#__take_in__(other, pairs, at)`: store the pairs of `other` from
-    /// `at` on, and answer the position of the first that was not.
+    /// `Hash#__take_in__(other, at)`: store the pairs of `other` from `at` on,
+    /// and answer the position of the first that was not.
     TakeIn,
     /// `Hash#__same__(other, strict, at)`: whether the pairs from `at` on are in
     /// `other`, or the position of the first that only Ruby can compare.
     Same,
-    /// `Hash#__drop__(pairs)`: the Hash without those of its pairs, which are in
-    /// its order, or without those whose value is nil.
-    Drop,
+    /// `Hash#__compact__`: the Hash without the pairs whose value is nil, and
+    /// how many they were.
+    Compact,
+    /// `Hash#__clear__`.
+    Clear,
+    /// `Hash#__by_identity__`: compare by identity from now on.
+    ByIdentity,
 }
 
 /// What `core/load.rb` asks of `feature.rs`. Each answers `false` for what it

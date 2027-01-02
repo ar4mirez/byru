@@ -165,19 +165,17 @@ enum Reach {
     /// A core class's own state, as CRuby's C struct is, and all under it:
     /// not held to it.
     Hidden,
-    /// A container a core class keeps the program's values in, the values
-    /// `n` containers in: a `Hash`'s `@__pairs__` (2: the list, then each
-    /// `[key, value]`), a `Struct`'s `@__values__` (1). The Array or Hash
-    /// itself is not held to `shareable_only`; what it holds `n` deep is.
-    Container(u8),
+    /// A container a core class keeps the program's values in: a `Struct`'s
+    /// `@__values__`, a `Set`'s `@__hash__`. The Array or Hash itself is not
+    /// held to `shareable_only`; what it holds is.
+    Container,
 }
 
 impl Reach {
     /// What the elements of an object reached this way are reached as.
     fn inner(self) -> Reach {
         match self {
-            Reach::Container(n) if n > 1 => Reach::Container(n - 1),
-            Reach::Container(_) => Reach::Program,
+            Reach::Container => Reach::Program,
             other => other,
         }
     }
@@ -195,8 +193,7 @@ impl Reach {
             return Reach::Program;
         }
         match name.as_str() {
-            "@__pairs__" => Reach::Container(2),
-            "@__values__" | "@__hash__" => Reach::Container(1),
+            "@__values__" | "@__hash__" => Reach::Container,
             "@__default__" | "@__begin__" | "@__end__" | "@__message__" | "@__receiver__" => {
                 Reach::Program
             }
@@ -499,7 +496,7 @@ impl Export<'_> {
             (reach, classes.repr(id)),
             (Reach::Hidden, _)
                 | (_, Some(Builtin::Integer | Builtin::Float))
-                | (Reach::Container(_), Some(Builtin::Array | Builtin::Hash))
+                | (Reach::Container, Some(Builtin::Array | Builtin::Hash))
         )
     }
 
