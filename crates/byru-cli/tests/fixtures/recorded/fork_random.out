@@ -243,6 +243,39 @@ seed: 5
 42
 372
 42
+-- a subclass's class methods
+after Sub.rand:
+  Sub.rand: different
+  Sub.random_number: different
+  Sub.bytes: different
+  Sub.seed: different
+  Sub.srand: different
+after Sub.srand:
+  Sub.rand: different
+  Sub.random_number: different
+  Sub.bytes: different
+  Sub.seed: different
+  Sub.srand: different
+after Sub.srand(42):
+  Sub.rand: different
+  Sub.random_number: different
+  Sub.bytes: different
+  Sub.seed: different
+  Sub.srand: different
+seeded by new_seed: false
+42
+42
+102
+435
+860
+270
+"6af463bb"
+in a child: [7, 7, 175, 196]
+71
+42
+3
+3
+4
 -- a Ractor made in a child
 rand: different
 after srand(42): [102, 435]

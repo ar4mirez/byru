@@ -182,15 +182,19 @@ class Random
     @__default__ = nil
   end
 
-  def self.seed = __default__.seed
-  def self.bytes(size) = __default__.bytes(size)
-  def self.rand(*args) = __default__.rand(*args)
-  def self.random_number(*args) = __default__.random_number(*args)
+  def self.__reseed__(seed)
+    @__default__ = new(seed)
+  end
+
+  def self.seed = Random.__default__.seed
+  def self.bytes(size) = Random.__default__.bytes(size)
+  def self.rand(*args) = Random.__default__.rand(*args)
+  def self.random_number(*args) = Random.__default__.random_number(*args)
 
   # A new default generator from `seed`; answers the old one's seed.
-  def self.srand(seed = new_seed)
-    old = __default__.seed
-    @__default__ = new(seed)
+  def self.srand(seed = Random.new_seed)
+    old = Random.__default__.seed
+    Random.__reseed__(seed)
     old
   end
 

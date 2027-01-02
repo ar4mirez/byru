@@ -169,6 +169,37 @@ IO.popen("-") { |io| io ? io.read : rand }
 p (0..99).to_a.sample(3), Random.seed, rand(1000)
 p srand(1)
 
+puts "-- a subclass's class methods"
+class Sub < Random
+  def self.new_seed = 5
+  def initialize(*) = raise("the default generator is not a Sub")
+end
+SUB_DRAWS = {
+  "Sub.rand" => -> { Sub.rand(2**64) },
+  "Sub.random_number" => -> { Sub.random_number(2**64) },
+  "Sub.bytes" => -> { Sub.bytes(16).unpack1("H*") },
+  "Sub.seed" => -> { Sub.seed },
+  "Sub.srand" => -> { Sub.srand(7) },
+}
+{
+  "after Sub.rand" => -> { Sub.rand },
+  "after Sub.srand" => -> { Sub.srand },
+  "after Sub.srand(42)" => -> { Sub.srand(42) },
+}.each do |title, before|
+  puts "#{title}:"
+  SUB_DRAWS.each do |name, draw|
+    before.call
+    puts "  #{name}: #{verdict(Array.new(3) { child.call(&draw) } << draw.call.inspect)}"
+  end
+end
+Sub.srand
+puts "seeded by new_seed: #{Random.seed == 5}"
+Sub.srand(42)
+p Sub.seed, Random.seed
+p Sub.rand(1000), rand(1000), Random.rand(1000), Sub.random_number(1000), Sub.bytes(4).unpack1("H*")
+puts "in a child: #{child.call { Sub.srand(7); [Random.seed, Sub.seed, rand(1000), Sub.rand(1000)] }}"
+p Sub.rand(1000), srand(3), Sub.seed, Sub.srand(4), Random.seed
+
 puts "-- a Ractor made in a child"
 srand(42)
 puts "rand: #{verdict(Array.new(3) { child.call { Ractor.new { rand(2**64) }.value } })}"
