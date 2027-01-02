@@ -143,6 +143,26 @@ end
 masked = ->(e) { "#{e.class}: #{e.message.sub(/(: error|:)[^:]*:.*\z/m, '\1...')}" }
 show("sslcontext") { c = Puma::MiniSSL::SSLContext.new(context.call); [c.frozen?, c.instance_variables] }
 show("sslcontext verify") { Puma::MiniSSL::SSLContext.new(context.call(verify_mode: Puma::MiniSSL::VERIFY_PEER)).frozen? }
+# The session id context each forked worker's SSLContext is given, which Puma
+# takes from `Random.bytes`: how many bytes, and whether two workers differ.
+show("sslcontext session ids in forks") do
+  srand(42)
+  ids = Array.new(2) do
+    reader, writer = IO.pipe
+    pid = fork do
+      drawn = []
+      Random.singleton_class.prepend(Module.new { define_method(:bytes) { |n| super(n).tap { |b| drawn << b } } })
+      Puma::MiniSSL::SSLContext.new(context.call)
+      writer.write(drawn.map { |b| b.unpack1("H*") }.join(" "))
+      writer.close
+      exit!(0)
+    end
+    writer.close
+    Process.wait(pid)
+    reader.read
+  end
+  [ids.map(&:size), ids.uniq.size]
+end
 show("bad cert") do
   ctx = context.call
   ctx.instance_variable_set(:@cert, "#{certs}/missing.pem")

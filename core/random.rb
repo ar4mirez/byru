@@ -175,6 +175,13 @@ class Random
     @__default__ ||= new
   end
 
+  # In a child after `fork`, CRuby's `rb_reset_random_seed`: the next use makes
+  # a default generator from a seed of the child's own, whatever `srand` the
+  # parent called, so no two processes draw the same numbers.
+  def self.__forked__
+    @__default__ = nil
+  end
+
   def self.seed = __default__.seed
   def self.bytes(size) = __default__.bytes(size)
   def self.rand(*args) = __default__.rand(*args)

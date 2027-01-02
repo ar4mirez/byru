@@ -1,0 +1,248 @@
+-- after rand
+fork with a block:
+  rand: different
+  rand Float: different
+  rand Range: different
+  Random.rand: different
+  Random.random_number: different
+  Random.bytes: different
+  Random.seed: different
+  shuffle: different
+  shuffle!: different
+  sample: different
+  sample(n): different
+fork without one:
+  rand: different
+  rand Float: different
+  rand Range: different
+  Random.rand: different
+  Random.random_number: different
+  Random.bytes: different
+  Random.seed: different
+  shuffle: different
+  shuffle!: different
+  sample: different
+  sample(n): different
+Process.fork:
+  rand: different
+  rand Float: different
+  rand Range: different
+  Random.rand: different
+  Random.random_number: different
+  Random.bytes: different
+  Random.seed: different
+  shuffle: different
+  shuffle!: different
+  sample: different
+  sample(n): different
+Process._fork:
+  rand: different
+  rand Float: different
+  rand Range: different
+  Random.rand: different
+  Random.random_number: different
+  Random.bytes: different
+  Random.seed: different
+  shuffle: different
+  shuffle!: different
+  sample: different
+  sample(n): different
+IO.popen with a block:
+  rand: different
+  rand Float: different
+  rand Range: different
+  Random.rand: different
+  Random.random_number: different
+  Random.bytes: different
+  Random.seed: different
+  shuffle: different
+  shuffle!: different
+  sample: different
+  sample(n): different
+IO.popen without one:
+  rand: different
+  rand Float: different
+  rand Range: different
+  Random.rand: different
+  Random.random_number: different
+  Random.bytes: different
+  Random.seed: different
+  shuffle: different
+  shuffle!: different
+  sample: different
+  sample(n): different
+fork in a thread:
+  rand: different
+  rand Float: different
+  rand Range: different
+  Random.rand: different
+  Random.random_number: different
+  Random.bytes: different
+  Random.seed: different
+  shuffle: different
+  shuffle!: different
+  sample: different
+  sample(n): different
+fork in a fork:
+  rand: different
+  rand Float: different
+  rand Range: different
+  Random.rand: different
+  Random.random_number: different
+  Random.bytes: different
+  Random.seed: different
+  shuffle: different
+  shuffle!: different
+  sample: different
+  sample(n): different
+Process.daemon:
+  rand: different
+  rand Float: different
+  rand Range: different
+  Random.rand: different
+  Random.random_number: different
+  Random.bytes: different
+  Random.seed: different
+  shuffle: different
+  shuffle!: different
+  sample: different
+  sample(n): different
+-- after srand(42)
+fork with a block:
+  rand: different
+  rand Float: different
+  rand Range: different
+  Random.rand: different
+  Random.random_number: different
+  Random.bytes: different
+  Random.seed: different
+  shuffle: different
+  shuffle!: different
+  sample: different
+  sample(n): different
+fork without one:
+  rand: different
+  rand Float: different
+  rand Range: different
+  Random.rand: different
+  Random.random_number: different
+  Random.bytes: different
+  Random.seed: different
+  shuffle: different
+  shuffle!: different
+  sample: different
+  sample(n): different
+Process.fork:
+  rand: different
+  rand Float: different
+  rand Range: different
+  Random.rand: different
+  Random.random_number: different
+  Random.bytes: different
+  Random.seed: different
+  shuffle: different
+  shuffle!: different
+  sample: different
+  sample(n): different
+Process._fork:
+  rand: different
+  rand Float: different
+  rand Range: different
+  Random.rand: different
+  Random.random_number: different
+  Random.bytes: different
+  Random.seed: different
+  shuffle: different
+  shuffle!: different
+  sample: different
+  sample(n): different
+IO.popen with a block:
+  rand: different
+  rand Float: different
+  rand Range: different
+  Random.rand: different
+  Random.random_number: different
+  Random.bytes: different
+  Random.seed: different
+  shuffle: different
+  shuffle!: different
+  sample: different
+  sample(n): different
+IO.popen without one:
+  rand: different
+  rand Float: different
+  rand Range: different
+  Random.rand: different
+  Random.random_number: different
+  Random.bytes: different
+  Random.seed: different
+  shuffle: different
+  shuffle!: different
+  sample: different
+  sample(n): different
+fork in a thread:
+  rand: different
+  rand Float: different
+  rand Range: different
+  Random.rand: different
+  Random.random_number: different
+  Random.bytes: different
+  Random.seed: different
+  shuffle: different
+  shuffle!: different
+  sample: different
+  sample(n): different
+fork in a fork:
+  rand: different
+  rand Float: different
+  rand Range: different
+  Random.rand: different
+  Random.random_number: different
+  Random.bytes: different
+  Random.seed: different
+  shuffle: different
+  shuffle!: different
+  sample: different
+  sample(n): different
+Process.daemon:
+  rand: different
+  rand Float: different
+  rand Range: different
+  Random.rand: different
+  Random.random_number: different
+  Random.bytes: different
+  Random.seed: different
+  shuffle: different
+  shuffle!: different
+  sample: different
+  sample(n): different
+-- a child and its own child
+different
+-- the seed in a child
+Random.seed is 42: false
+Random.seed stays: true
+srand answers 42: false
+srand answers Random.seed: true
+srand, then rand: [7, 175, 196]
+what srand answers: different
+-- an overridden _fork
+drawn in it: different
+drawn after it: different
+-- a generator of the program's own
+rand: SAME
+shuffle: SAME
+seed: 5
+-- the parent's sequence
+102
+0.7965429868602328
+270
+0.7319939418114051
+[4, 1, 2, 3, 6, 5]
+"d6f49719"
+[74, 75, 89]
+42
+372
+42
+-- a Ractor made in a child
+rand: different
+after srand(42): [102, 435]

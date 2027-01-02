@@ -790,6 +790,7 @@ module Process
     result = __sys_fork__
     raise SystemCallError.new("fork(2)", result) if Integer === result
     if result[0] == 0
+      Random.__forked__
       __global_store__(:$$, Process.pid)
       Thread.__forked__
     end

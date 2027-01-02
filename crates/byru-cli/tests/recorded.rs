@@ -826,6 +826,15 @@ fn a_program_nested_too_deeply_ends_with_an_error() {
     assert!(errors.contains("nesting too deep"), "{errors}");
 }
 
+/// Default random numbers after `fork`: each child's own by every way to fork,
+/// before and after `srand`, and the parent's sequence as if it had not forked.
+#[cfg(unix)]
+#[test]
+fn a_forked_process_draws_random_numbers_of_its_own() {
+    prints_what_ruby_does("fork_random");
+    prints_what_ruby_does_compiled("fork_random");
+}
+
 /// Strings by what sorting them looks at: what they begin with alike, where
 /// they end, and the encodings of those whose bytes are equal.
 #[test]
