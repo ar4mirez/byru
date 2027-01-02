@@ -831,3 +831,23 @@ fn a_long_sort_is_interrupted() {
 fn a_long_sort_is_interrupted_compiled() {
     prints_what_ruby_does_compiled("interrupted_sorts");
 }
+
+/// `Array#pack`, `String#unpack` and `#unpack1`: every directive, what each
+/// refuses and in what order, and a program's own conversions changing the
+/// Array, the buffer and the format while they run.
+#[test]
+fn packing_gives_what_ruby_gives() {
+    for name in ["pack_values", "unpack_values", "pack_errors", "pack_heard"] {
+        prints_what_ruby_does(name);
+        prints_what_ruby_does_compiled(name);
+    }
+}
+
+/// The same while every allocation collects, and in Ractors.
+#[test]
+fn packing_holds_under_gc_and_in_ractors() {
+    for name in ["pack_gc", "pack_ractor"] {
+        prints_what_ruby_does(name);
+        prints_what_ruby_does_compiled(name);
+    }
+}

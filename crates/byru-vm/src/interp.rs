@@ -789,6 +789,9 @@ mod order;
 #[path = "fold.rs"]
 mod fold;
 
+#[path = "pack.rs"]
+mod pack;
+
 #[path = "feature.rs"]
 mod feature;
 
@@ -1114,44 +1117,20 @@ fn str_native(
     if op == StrOp::NeedsCharTable {
         return Err(unknown_encoding("a character in this encoding"));
     }
-    if op == StrOp::NeedsPointers {
-        return Err(Error::Unknowable {
-            what: "`pack`/`unpack` with `p` or `P`, which move raw pointers",
-            needs: "a foreign-memory API, which is `Byru::FFI`'s (#105)",
-        });
-    }
-    if op == StrOp::FloatBits || op == StrOp::FloatFromBits {
+    if op == StrOp::FloatBits {
         let wide = index_arg(0)? == 64;
-        let value = if op == StrOp::FloatBits {
-            let Some(f) = crate::float::read(scope, call.receiver) else {
-                return Err(Error::NoDispatch {
-                    op: "Float#__bits__",
-                    operands: "a Float that is not an immediate",
-                });
-            };
-            let bits = if wide {
-                f.to_bits()
-            } else {
-                u64::from((f as f32).to_bits())
-            };
-            crate::bignum::value(scope, &num_bigint::BigInt::from(bits))
-        } else {
-            let bits = match call.receiver.as_fixnum() {
-                Some(n) => n as u64,
-                None => crate::bignum::read(scope, call.receiver)
-                    .and_then(|big| u64::try_from(big).ok())
-                    .ok_or(Error::NoDispatch {
-                        op: "Integer#__float_from_bits__",
-                        operands: "bits that are not an unsigned 64-bit Integer",
-                    })?,
-            };
-            let f = if wide {
-                f64::from_bits(bits)
-            } else {
-                f64::from(f32::from_bits(bits as u32))
-            };
-            crate::float::value(scope, f)
+        let Some(f) = crate::float::read(scope, call.receiver) else {
+            return Err(Error::NoDispatch {
+                op: "Float#__bits__",
+                operands: "a Float that is not an immediate",
+            });
         };
+        let bits = if wide {
+            f.to_bits()
+        } else {
+            u64::from((f as f32).to_bits())
+        };
+        let value = crate::bignum::value(scope, &num_bigint::BigInt::from(bits));
         stack.push(value);
         return Ok(None);
     }
@@ -1777,9 +1756,7 @@ fn str_native(
         | StrOp::EncodingInstall
         | StrOp::FloatFormat
         | StrOp::NeedsCharTable
-        | StrOp::NeedsPointers
-        | StrOp::FloatBits
-        | StrOp::FloatFromBits => {
+        | StrOp::FloatBits => {
             unreachable!("answered above")
         }
     };
@@ -7269,6 +7246,8 @@ fn has_native_light(native: Native, argc: usize) -> bool {
         Native::Reflect(ReflectOp::KindOf) => argc == 2,
         Native::NilP => argc == 0,
         Native::SumAdd => argc == 1,
+        Native::Pack => argc == 2,
+        Native::Unpack => argc == 3,
         Native::Hash(op) => op.has_light(argc),
         Native::StrCall(op) => op.has_light(argc),
         Native::ArrayCall(op) => op.has_light(argc),
@@ -7385,6 +7364,16 @@ fn native_light(
         // (#923). Last, so that the forms before it keep the tests they had.
         Native::NilP => Some(Value::FALSE),
         Native::SumAdd => fold::add_light(scope, receiver, *args.first()?),
+        Native::Pack if may_allocate => {
+            let &[format, buffer] = args else { return None };
+            pack::pack_light(scope, receiver, format, buffer)
+        }
+        Native::Unpack if may_allocate => {
+            let &[format, offset, mode] = args else {
+                return None;
+            };
+            pack::unpack_light(scope, receiver, format, offset, mode)
+        }
         Native::Hash(op) => hash::light(scope, plan, op, receiver, args, may_allocate),
         Native::StrCall(op) => string_calls::light(scope, plan, op, receiver, args, may_allocate),
         Native::ArrayCall(op) => array_calls::light(scope, plan, op, receiver, args, may_allocate),
@@ -18337,6 +18326,72 @@ fn native_call<'h>(
             stack.push(index_value(reached));
             Ok(None)
         }
+        Native::Pack | Native::PackOn => {
+            let (array, on) = (call.receiver, native == Native::PackOn);
+            let packed = match call.args[..] {
+                [saved, value] if on => pack::pack_on(scope, array, saved, value)?,
+                [format, buffer] => pack::pack(scope, array, format, buffer)?,
+                _ => pack::Packed::Ask,
+            };
+            let (name, args) = match packed {
+                pack::Packed::Done(_) if on => {
+                    stack.push(Value::NIL);
+                    return Ok(None);
+                }
+                pack::Packed::Done(value) => {
+                    stack.push(value);
+                    return Ok(None);
+                }
+                pack::Packed::Convert(saved) if on => {
+                    stack.push(saved);
+                    return Ok(None);
+                }
+                pack::Packed::Convert(saved) => ("__pack_rest__", vec![saved]),
+                pack::Packed::Ask => ("__pack_asked__", call.args),
+                pack::Packed::Unknown(letter) => {
+                    // The format is what was given, or what was saved of it.
+                    let format = pack::format_of(scope, &call.args, on);
+                    ("__pack_unknown__", vec![index_value(letter.into()), format])
+                }
+            };
+            let forwarded = Pending {
+                cache: None,
+                name: crate::shared::symbols::intern(name),
+                args,
+                target: Target::Method,
+                owner: None,
+                defined_as: None,
+                ..call
+            };
+            dispatch(scope, stack, frames, forwarded, proc_class, ids)
+        }
+        Native::Unpack => {
+            let unpacked = match call.args[..] {
+                [format, offset, mode] => pack::unpack(scope, call.receiver, format, offset, mode)?,
+                _ => pack::Unpacked::Ask,
+            };
+            let (name, args) = match unpacked {
+                pack::Unpacked::Done(value) => {
+                    stack.push(value);
+                    return Ok(None);
+                }
+                pack::Unpacked::Ask => ("__unpack_asked__", call.args),
+                pack::Unpacked::Unknown(letter) => {
+                    let letter = index_value(letter.into());
+                    ("__unpack_unknown__", vec![letter, first_arg(&call)])
+                }
+            };
+            let forwarded = Pending {
+                cache: None,
+                name: crate::shared::symbols::intern(name),
+                args,
+                target: Target::Method,
+                owner: None,
+                defined_as: None,
+                ..call
+            };
+            dispatch(scope, stack, frames, forwarded, proc_class, ids)
+        }
         Native::Inject => {
             let named = match call.args[..] {
                 _ if call.block != Value::NIL || !call.keywords.is_empty() => None,
@@ -23340,6 +23395,9 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
         (Builtin::Array, &["sum"], Native::ArraySum),
         (Builtin::Array, &["__sum_add__"], Native::SumAdd),
         (Builtin::Array, &["__sum_run__"], Native::SumRun),
+        (Builtin::Array, &["__pack__"], Native::Pack),
+        (Builtin::Array, &["__pack_on__"], Native::PackOn),
+        (Builtin::String, &["__unpack__"], Native::Unpack),
         (
             Builtin::Enumerable,
             &["inject", "reduce", "__inject__"],
@@ -23387,16 +23445,6 @@ pub fn install_primitives(scope: &mut HandleScope<'_>) {
             Native::Str(StrOp::FloatFormat),
         ),
         (Builtin::Float, &["__bits__"], Native::Str(StrOp::FloatBits)),
-        (
-            Builtin::Integer,
-            &["__float_from_bits__"],
-            Native::Str(StrOp::FloatFromBits),
-        ),
-        (
-            Builtin::Kernel,
-            &["__needs_pointers__"],
-            Native::Str(StrOp::NeedsPointers),
-        ),
         (
             Builtin::Kernel,
             &["__needs_char_table__"],

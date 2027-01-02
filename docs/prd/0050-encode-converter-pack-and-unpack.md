@@ -53,16 +53,17 @@ waits for the next call), bytes read past an error kept for the next call
 
 ## `pack` and `unpack`
 
-`core/pack.rb` is `pack.c` in Ruby: every integer directive with `_`/`!` and
-`<`/`>`, `U`, `w` (BER), the floats through `Float#__bits__` and
-`Integer#__float_from_bits__`, `a`/`A`/`Z`, `B`/`b`/`H`/`h` (including CRuby's padding
-formula for a count past the input, which differs between bits and nibbles),
-`m` (base64, strict with `m0`), `M` (CRuby's `qpencode`, ported), `u`, and
-`x`/`X`/`@` (whose missing count is 1 in `pack` and 0 in `unpack`), with
-`buffer:` and `offset:`. The result is UTF-8 when `U` comes first, US-ASCII for
-`m`/`M`/`u` or an empty format, and BINARY otherwise. `p` and `P` move raw
-pointers and are refused; a float that needs the heap (NaN, Infinity, -0.0)
-is refused until #18 boxes floats.
+`crates/byru-vm/src/pack.rs` is `pack.c`, over the bytes and elements where they
+stand, and `core/pack.rb` is what calls a program's own code: the conversion of
+an element that is no Integer, Float or String. All of it was Ruby at first,
+which took hundreds of times what CRuby does for a value. It has every integer
+directive with `_`/`!` and `<`/`>`, `U`, `w` (BER), the floats, `a`/`A`/`Z`,
+`B`/`b`/`H`/`h` (including CRuby's padding formula for a count past the input,
+which differs between bits and nibbles), `m` (base64, strict with `m0`), `M`
+(CRuby's `qpencode`, ported), `u`, and `x`/`X`/`@` (whose missing count is 1 in
+`pack` and 0 in `unpack`), with `buffer:` and `offset:`. The result is UTF-8
+when `U` comes first, US-ASCII for `m`/`M`/`u` or an empty format, and BINARY
+otherwise. `p` and `P` move raw pointers and are refused.
 
 ## Found on the way
 

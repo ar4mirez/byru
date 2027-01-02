@@ -1,0 +1,110 @@
+  a.to_int
+  b.to_str
+  to_f
+  c.to_int
+order => "\x01\x02x\x00?\xC0\x00\x00\x03"
+  a.to_int
+  b.to_int
+star => "\x00\x01\x00\x02\x00\x03\x00\x00\x00\x05"
+  a.to_int
+before an unknown directive => ArgumentError: unknown pack directive '?' in 'C?'
+  a.to_int
+before too few => ArgumentError: too few arguments
+  a.to_int
+  a.to_int
+  a.to_int
+  a.to_int
+  a.to_int
+  a.to_int
+every directive => [",", "\x01,", ",\x01\x00\x00\x00\x00\x00\x00", "\x00\x00\x01,", "Ĭ", "\x82,"]
+  a.to_str
+  a.to_str
+  a.to_str
+  a.to_str
+  a.to_str
+  a.to_str
+  a.to_str
+  a.to_str
+  a.to_str
+  a.to_str
+every text => ["0101\x00", "0101 ", "0101\x00", "P", "\x02", "\x01\x01", "\x10\x00", "MDEwMQ==\n", "MDEwMQ==", "$,\#$P,0``\n"]
+  a.to_s
+M => "q=3D=\n"
+  a.to_s
+M answered by no String => "#<Told:>=\n"
+  to_int? true
+  missing to_int
+  to_str? true
+  missing to_str
+missing => "\aseven"
+  a.to_str
+  a.to_str
+refused => TypeError: can't convert Told to String (Told#to_str gives Integer)
+  a.to_int
+a raise => RuntimeError: no
+  to_f
+  to_f
+numeric => "\x00\x00\x00?\xC0\x00\x00\x00\x00\x00\x00\x00"
+  a.to_int
+break => LocalJumpError: break from proc-closure
+  a.to_int
+:thrown
+  a.to_int
+"q\u0001"
+  b.to_int
+"q\u0001\u0002\u0000\u0000\u0000\u0003\u0000"
+seen => "q\u0001\u0002\u0000\u0000\u0000\u0003\u0000\u0004z"
+  a.to_int
+left => RuntimeError: no
+"q\u0001"
+  a.to_int
+""
+moved back => "\u0002"
+  a.to_int
+cleared => "\u0002\u0003"
+  a.to_int
+grown => "abcdef\u0001moremoremoremoremoremoremoremoremoremoremoremoremoremoremoremoremoremoremoremor\u0003"
+  a.to_int
+cleared and moved => ArgumentError: X outside of string
+"\u0002"
+  a.to_int
+frozen => FrozenError: can't modify frozen String: "abcdef\u0001"
+"abcdef\u0001"
+  a.to_int
+packed in turn => "abcdef\u0001\t\t\u0002\u0003"
+  a.to_int
+array cleared => ArgumentError: too few arguments
+  a.to_int
+array grown, star => "\x01\x02\x03"
+  a.to_int
+array grown => "\x01\x02\x03\x04\x05"
+  a.to_int
+array changed => "\x01\x02text"
+  a.to_int
+array replaced => "\x02z\x00\x00\x00"
+  a.to_int
+format replaced by one as long => "\x01\x02z"
+  a.to_int
+format grown => RuntimeError: format string modified
+  a.to_int
+format cut => RuntimeError: format string modified
+  a.to_int
+format cut after its last => "\x01\x02"
+  format.to_str
+format => "\x01"
+  format.to_str
+format of unpack => [97, 98, 99]
+  offset.to_int
+  format.to_str
+format and offset => [98, 99]
+  offset.to_int
+  format.to_str
+format and offset of unpack1 => 98
+  format.to_str
+TypeError
+buffer => nil
+yielded => ArgumentError: X outside of string
+["a", "b"]
+breaking off => 98
+nil
+raising => RuntimeError: no
